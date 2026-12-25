@@ -33,7 +33,7 @@ function enterLevel(seed, spec) {
   }
   L.start.state = 'clear';
   P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
-  P.fight = 0; P.stepD = 0; if (!inHub()) { placeFallen(); placeNodes(st); populate(); enterEvents(); }
+  P.fight = 0; P.stepD = 0; if (!inHub()) { placeRemnant(); placeNodes(st); populate(); enterEvents(); }
   P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
   Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');
 }
@@ -179,7 +179,7 @@ function enterMap() {
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
-  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
   const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
   if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
 }

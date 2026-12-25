@@ -127,6 +127,7 @@ function step(dt) {
   if (run.intro > 0) run.intro -= dt;
   if (run.state === 'dying') { if ((run.dieT -= dt) <= 0) { run.state = 'over'; UI.show('fallen'); } }
   if ((L.flowT -= dt) <= 0) { L.flowT = 0.25; updateFlow(); }
+  if ((run.lookT = (run.lookT || 0) - dt) <= 0) { run.lookT = 1; if (!P.dead) seeLook(); }
   updatePlayer(dt); updateRooms(); tickAlly(dt); tickDrops(dt);
   for (const e of foes.slice()) if (!e.dead) updateFoe(e, dt);
   tickEvents(dt); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;

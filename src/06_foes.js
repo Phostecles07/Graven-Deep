@@ -42,7 +42,7 @@ function populate() {
     const c = run.mode === 'story' && camp(), stand = r.type === 'boss' && c && run.area === 6 && c.f.truth;
     if (r.type === 'boss' && !stand) { const two = run.mode === 'map' && secondKeeper(), a = spawnBoss(r); if (two) { const b = spawnBoss(r, two); a.x -= 100; b.x += 100; for (const e of [a, b]) e.max = e.hp *= 0.7; } continue; }
     if (stand) { L.ally = { kind: 'npc_edrin', npc: 'edrin', x: r.px, y: r.py, r: 12, hp: 1e9, room: r, seed: 0, cd: 0, face: 0 }; L.props.push(L.ally); }
-    const n = r.script ? 0 : stand ? 4 : packsIn(r.type === 'elite' ? 3 : pick([2, 2, 3])), packs = r.script ? r.script.map(parseWave) : Array.from({ length: n }, (_, i) => rollPack(r, i % 3 + 1, i === n - 1, atl('rank'))), at = [];
+    const n = r.script ? 0 : stand ? 4 : packsIn(r.type === 'elite' ? 3 : pick([2, 2, 3])), packs = r.script ? r.script.map(parseWave) : Array.from({ length: n }, (_, i) => rollPack(r, i % 3 + 1, i === n - 1, atl('rank'))), at = foes.filter(e => e.past && inRoom(r, e.x, e.y));   // the others keep clear of a Remnant
     for (const k of packs) { let best = null, bd = -1; for (let i = 0; i < 14; i++) { const p = roomPoint(r), d = Math.min(...at.map(q => dist(p, q)), stand ? hypot(p.x - r.px, p.y - r.py) : 420); if (d > bd) { bd = d; best = p; } } at.push(best); setPack(k, best, r); }
   }
   // a few stragglers in the passages between
@@ -57,12 +57,12 @@ function rouse(e) {
 /** Unaware foes shuffle about their spot. Returns true while they stay that way. */
 function dozing(e, dt) {
   const d = dist(e, P); if (d > 900) return true;
-  if (!P.dead && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
+  if (!P.dead && !(e.past && (L.locked || L.ring)) && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
   if ((e.idle -= dt) <= 0) { e.idle = rand(1.5, 5); e.go = e.spd && chance(0.6) ? besideOf(e.home, 4, 56) : null; if (!e.go) e.face += rand(-1.2, 1.2); }
   if (e.go) { const a = Math.atan2(e.go.y - e.y, e.go.x - e.x); e.face += angDiff(e.face, a) * Math.min(1, dt * 5); steer(e, a, e.spd * 0.32, dt); if (hypot(e.go.x - e.x, e.go.y - e.y) < 8) e.go = null; } return true;
 }
 /** A foe that has lost you goes back to where it stood, whole again. */
-function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0, stagger: 0 }); if (e.poiseMax) givePoise(e, e.poiseBase); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
+function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0, stagger: 0 }); if (e.past) { mirrorHush(e); e.arm = e.slide = null; e.sip = 0; e.sips = PAST.sips; } if (e.poiseMax) givePoise(e, e.poiseBase); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
 /** Is anyone awake and close enough to matter? */
 const inFight = () => !!L.locked || (P.fight || 0) > gameT;
 
@@ -81,9 +81,9 @@ function foeStatus(e, dt) {
   // time multiplier: slows stretch a foe's attacks as well as its feet
   let tm = 1; e.inStasis = false; e.slowed = false;
   for (const z of zones) if (z.type === 'stasis' && hypot(e.x - z.x, e.y - z.y) < z.r + e.r * 0.5) e.inStasis = true;
-  if (e.inStasis) tm *= e.boss ? 0.7 : 0.35;
-  if (P.over > 0) tm *= e.boss ? 0.75 : 0.5;
-  if (e.chill > 0) { e.chill -= dt; tm *= e.boss ? 0.8 : 0.5; }
+  if (e.inStasis) tm *= firm(e) ? 0.7 : 0.35;
+  if (P.over > 0) tm *= firm(e) ? 0.75 : 0.5;
+  if (e.chill > 0) { e.chill -= dt; tm *= firm(e) ? 0.8 : 0.5; }
   e.slowed = tm < 0.95;
   if (e.freeze > 0) { e.freeze -= dt; tm *= 0.02; e.slowed = true; }
   if (e.stun > 0) { e.stun -= dt; if (!e.boss) { tm *= 0.02; if (e.st === 'wind') { e.st = 'chase'; e.t = 0.6; teles.forEach(t => { if (t.owner === e) t.dead = true; }); } } }
@@ -200,9 +200,11 @@ const AI = {
 };
 
 /* ---------- Bosses ---------- */
+/** Health of a keeper at this depth. */
+const keeperHp = B => B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1) * (atl('deep') ? 1.5 : 1);
 function spawnBoss(room, other) {
   const B = other || BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
-  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1) * (atl('deep') ? 1.5 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
+  e.max = e.hp = keeperHp(B); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
   return e;
 }
 function bossAI(e, dt, edt, d) {

@@ -9,6 +9,7 @@
      step(a, d, t)   how it moves when a skill moves it: angle, distance, seconds. Leave out to stand still
      mend(k)         how it heals: a share of its health. Leave out if it cannot
      struck(dot)     told each time it hurts the hero
+     g, force        the Support Gems of the skill in use, as { id: rank }, and how much harder it hits. A hit never passes a quarter
    o: k, what the cast was worth (more than 1 for a Bellwright on the beat or a signed skill).
    Harm is a share of a normal hero's health and never the hero's own damage: 12% to 25% a hit, less for ground that burns.
    What a caster has going (bells, lamps, letters, red ink) is kept on M.m, so two casters never share it.
@@ -17,7 +18,11 @@ const BITE_MAX = 0.25, BITE_MIN = 0.12, LETTERS_MAX = 5;
 /** The health of an ordinary hero at this depth, measured with a scripted hero of each class in epic gear. */
 const normalHp = () => run.mode === 'map' && run.map ? 300 + 55 * run.map.t : 130 + 35 * run.floor;
 /** Hurt the hero for a share of a normal hero's health. Armour and map lines do not change it. */
-function bite(M, share, on, dot) { const ok = hurt(Math.min(share, BITE_MAX) * normalHp(), M, { flat: true, dot }); if (ok && on) on(); return ok; }
+function bite(M, share, on, dot) { const ok = hurt(Math.min(dot ? share : share * mForce(M), BITE_MAX) * normalHp(), M, { flat: true, dot }); if (ok && on) on(); return ok; }
+/** Strength of a Support Gem on the skill M is using, or 0. */
+const mGem = (M, id) => M.g && M.g[id] ? GEMS[id].v(M.g[id]) : 0;
+const mForce = M => (M.force || 1) * (mGem(M, 'brutal') || mGem(M, 'focus') || mGem(M, 'keen') ? 1.12 : 1);
+const mWide = M => 1 + mGem(M, 'wide') / 200 - (mGem(M, 'focus') ? 0.12 : 0);
 /** The hero has been hurt by something of M's. */
 function mStruck(M, dot) { if (M.struck) M.struck(dot); if (!dot && M.m && mOn(M, 'carbon')) linger(M, 0.02, 2); }
 /** A warning that stays where it was drawn, whatever its owner does next. */
@@ -29,9 +34,10 @@ const both = (...f) => () => { for (const q of f) q(); };
 
 /* ---------- The ways a mirrored skill can reach the hero ---------- */
 /** A shot. on: what else it does to whoever it hits. */
-function mShot(M, x, y, a, v, share, o = {}) { shots.push(Object.assign({ x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, dmg: share * normalHp(), flat: true, r: 8, life: 1100 / v, kind: 'orb', by: M }, o)); }
+function mShot(M, x, y, a, v, share, o = {}) { shots.push(Object.assign({ x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, dmg: Math.min(share * mForce(M), BITE_MAX) * normalHp(), flat: true, r: 8, life: 1100 / v, kind: 'orb', by: M }, o)); if (!o.forked && o.kind !== 'mhook' && mGem(M, 'fork')) for (const s of [-0.24, 0.24]) mShot(M, x, y, a + s, v, share, Object.assign({}, o, { forked: 1 })); }
 /** A warned circle on the floor. then: runs when it lands, hit or miss. */
 function mSpot(M, x, y, r, wait, share, o = {}) {
+  r *= mWide(M);
   return still(tele('circle', { x, y, r }, wait, t => {
     if (o.off && o.off()) return; ringFx(x, y, r, o.col || '#ff8a9a', 0.35, 7); burst(x, y, o.col || '#ff8a9a', 18, 300, 3.5); Snd.play(o.snd || 'slam', 0.08); shake(4);
     const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (share && on(P)) bite(M, share, o.on); if (o.then) o.then();
@@ -156,8 +162,9 @@ const MIRROR = {
 };
 /** M casts skill id at the hero. */
 function mirrorCast(M, id, o = {}) { if (M.dead || P.dead || !MIRROR[id]) return false; const ab = srcAb; srcAb = -1; M.face = angTo(M, P); M.castT = 0.35; MIRROR[id](M, o.k || 1); srcAb = ab; return true; }
-/** Take back everything M has in the world. */
-function mirrorEnd(M) { M.dead = true; for (const t of teles) if (t.owner === M) t.dead = true; sched = sched.filter(s => s.owner !== M); shots = shots.filter(s => s.by !== M); rings = rings.filter(r => r.src !== M); beams = beams.filter(b => b.owner !== M); zones = zones.filter(z => z.by !== M); }
+/** M is done. mirrorHush only takes back everything it has in the world. */
+function mirrorEnd(M) { M.dead = true; mirrorHush(M); }
+function mirrorHush(M) { M.m = null; for (const t of teles) if (t.owner === M) t.dead = true; sched = sched.filter(s => s.owner !== M); shots = shots.filter(s => s.by !== M); rings = rings.filter(r => r.src !== M); beams = beams.filter(b => b.owner !== M); zones = zones.filter(z => z.by !== M); }
 
 /* ---------- Ground, bells and lamps of a mirrored caster ---------- */
 Object.assign(ZONE, {

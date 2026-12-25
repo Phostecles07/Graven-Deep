@@ -227,8 +227,6 @@ const MODEL = {
   shrinewater: () => prop(limb([0, 31, 0], [0, 32.4, 0], 16, 16, '#8affb8', 2, 20)),
   // The namestone: a standing slab with one lit line, waiting
   rest: () => prop(limb([0, 0, 0], [0, 5, 0], 26, 24, '#5a5e66', 0, 7), limb([0, 5, 0], [0, 9, 0], 19, 18, '#666b73', 0, 7), slab([0, 36, 0], [9, 56, 26], '#6a6f78', 0.1), limb([-4.5, 64, 0], [4.5, 64, 0], 13, 13, '#6a6f78', 0.1, 14), Array.from({ length: 6 }, (_, i) => slab([4.8, 58 - i * 5, 0], [0.7, 1.4, 17 - (i * 5) % 8], '#3f434b')), slab([4.9, 26, 0], [1, 2, 16], LAMP, 2), mirror(s => [limb([12, 9, s * 13], [12, 14, s * 13], 2.4, 2.2, BONE, 0, 7), ball([12, 15.8, s * 13], [1, 2, 1], LAMP, 2)]), [0, 1, 2, 3].map(i => limb([14 + (i % 2) * 3, 9, (i - 1.5) * 4], [15 + (i % 2) * 3, 11, (i - 1.5) * 4], 1.6, 1.5, BONE, 0, 6))),
-  // What a fallen hero was carrying: an open cloth and a heap of shards
-  fallen: () => prop(slab([0, 1, 0], [30, 1.4, 26], '#4a4038', 0, Q(0, 0.5, 0)), slab([9, 2.4, -7], [15, 2, 9], '#5a4e42', 0, Q(0, -0.3, 0.12)), Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, d = 2 + i * 1.05; return limb([Math.cos(a) * d, 1, Math.sin(a) * d], [Math.cos(a) * d * 1.5, 14 - i * 0.9, Math.sin(a) * d * 1.5], 2.6, 0.2, '#9fe8ff', 1.7, 5); })),
   // An epitaph worth reading
   epi: () => prop(slate([0, 15, 0], [6, 30, 21], '#6a6f78', Q(0, 0, 0.09)), limb([-4, 30, 0], [2, 30, 0], 10.4, 10.4, '#6a6f78', 0.1, 12), rock([5, 2, 9], [6, 3.4, 5], MOSS), slab([3.4, 24, 0], [1, 1.4, 12], LAMP, 1.9, Q(0, 0, 0.09))),
   epiread: () => prop(slate([0, 15, 0], [6, 30, 21], '#6a6f78', Q(0, 0, 0.09)), limb([-4, 30, 0], [2, 30, 0], 10.4, 10.4, '#6a6f78', 0.1, 12), rock([5, 2, 9], [6, 3.4, 5], MOSS)),
