@@ -71,7 +71,8 @@ function comparePanel(it, vw, vh) {
   g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 32).slice(0, 2), h = 50 + name.length * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); let yy = y + 26; for (const l of name) { label(l, x + 16, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, compared with yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 16, yy, 12, '#a79f8f'); yy += 24;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
-  if (!Input.touch) label(Input.usingPad ? '(Y) Equip' : 'F equip   G stash   X salvage', x + 16, y + h - 14, 13, '#a79f8f');
+  if (Grab && Grab.g.it === it) { g.fillStyle = c; g.fillRect(x, y + h - 3, w * grabbed(), 3); }
+  if (!Input.touch) label(Input.usingPad ? '(Y) Bag   Hold (Y) wear' : 'F bag   Hold F wear   X salvage', x + 16, y + h - 14, 13, '#a79f8f');
 }
 function glow(x, y, r, col, a = 1) { g.globalAlpha = a; g.drawImage(glowOf(col), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }
 /** Lantern and candle light, never quite steady. */
@@ -135,7 +136,7 @@ function foeOverlay(e) {
 }
 /** Loot names lie on the floor in rarity colours, stacked so they never overlap. */
 function lootLabels(F) {
-  const used = [], k = Input.touch ? Math.max(1, 0.95 / Cam.zoom) : 1; for (const i of items.slice().sort((a, b) => IY(b.x, b.y) - IY(a.x, a.y))) if (i.z <= 0 && inView(i.x, i.y)) {
+  const used = [], k = Input.touch ? Math.max(1, 0.95 / Cam.zoom) : 1; for (const i of items.slice().sort((a, b) => IY(b.x, b.y) - IY(a.x, a.y))) if (i.z <= 0 && lootShown(i) && inView(i.x, i.y)) {
     const c = RARITY[i.it.rar].col, on = F && F.item === i; g.font = `${fitSize(13 * k)}px ${SERIF}`; const up = i.it.score - itemScore(P.gear[i.it.slot]), txt = i.it.name.replace(/ of .*/, i.it.rar === 3 ? '$&' : ''), w = g.measureText(txt).width + 30 * k, X = IX(i.x, i.y); let Y = IY(i.x, i.y) - 28 * k;
     for (let n = 0; n < 8 && used.some(u => Math.abs(u[0] - X) < (u[2] + w) / 2 && Math.abs(u[1] - Y) < 19 * k); n++) Y -= 19 * k; used.push([X, Y, w]); g.fillStyle = on ? 'rgba(62,58,52,.94)' : 'rgba(19,16,12,.85)'; g.fillRect(X - w / 2, Y - 9 * k, w, 18 * k); if (on) { g.strokeStyle = c; g.lineWidth = 1.5; g.strokeRect(X - w / 2, Y - 9 * k, w, 18 * k); }
     label(txt, X - 7 * k, Y + 4.5 * k, 13 * k, c, 'center'); if (!i.old) label(up > 0 ? '▲' : '▼', X + w / 2 - 10 * k, Y + 4.5 * k, 13 * k, up > 0 ? '#7dff9a' : '#8d8478', 'center');
@@ -223,6 +224,7 @@ function drawMap(mx, my, ms) {
   g.save(); g.globalAlpha = 0.92; g.translate(mx + MH * R2 * ms, my); g.transform(R2 * ms, R2 * ms * 0.5, -R2 * ms, R2 * ms * 0.5, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(L.map, 0, 0); g.imageSmoothingEnabled = true; g.restore(); const mp = (x, y) => [mx + (MH + x - y) * R2 * ms, my + (x + y) * R2 * ms * 0.5];
   for (const r of L.rooms) if (L.seen[r.cy * MW + r.cx]) { const [x, y] = mp(r.cx + .5, r.cy + .5), has = k => L.props.some(p => p.room === r && p.kind === k && p.use); if (r.type === 'boss' && r.state !== 'clear') oval(x, y, 5, 5, '#ff3b2e', 1.5); else if (has('chest')) poly([x - 4, y - 3, x + 4, y - 3, x + 4, y + 3, x - 4, y + 3], '#c7b9a3', 1); else if (has('door')) oval(x, y, 4, 4, '#ffd89a', 1); else if (has('rest')) poly([x - 3, y + 5, x - 3, y - 4, x + 3, y - 4, x + 3, y + 5], '#ffd89a', 1); else if (has('epi')) poly([x - 2, y + 3, x - 2, y - 3, x + 2, y - 3, x + 2, y + 3], '#ffffff', 1); else if (has('shrine')) oval(x, y, 3.6, 3.6, '#7dff9a', 1); else if (has('stairs')) poly([x, y + 5, x + 5, y - 3, x - 5, y - 3], '#c7b9a3', 1); else if (r.type === 'elite' && r.state !== 'clear') poly([x, y - 5, x + 4.5, y, x, y + 5, x - 4.5, y], '#d58bff', 1); }
   for (const p of L.props) if (p.node && !p.sealed && L.seen[p.room.cy * MW + p.room.cx]) { const [x, y] = mp(p.x / T, p.y / T); g.fillStyle = (p.node === 'ore' ? ORES : HERBS)[p.t].col; g.fillRect(x - 1.8, y - 1.8, 3.6, 3.6); }
+  for (const i of items) if (i.left && lootShown(i)) { const [x, y] = mp(i.x / T, i.y / T); poly([x, y - 5, x + 4, y, x, y + 5, x - 4, y], RARITY[i.it.rar].col, 1.5, '#ffffff'); }
   for (const e of foes) if (!(e.spawn > 0) && !e.calm) { const [x, y] = mp(e.x / T, e.y / T); g.fillStyle = '#ff5a4a'; g.fillRect(x - 1.3, y - 1.3, 2.6, 2.6); } { const [x, y] = mp(P.x / T, P.y / T); line([x - 4, y, x + 4, y], '#ffffff', 2); line([x, y - 4, x, y + 4], '#ffffff', 2); }
 }
 /** How full the class resource is, 0 to 1. */

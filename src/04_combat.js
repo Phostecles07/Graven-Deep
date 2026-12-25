@@ -211,12 +211,11 @@ function dropItem(x, y, min = 0) {
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
   Snd.play(it.rar === 3 ? 'mythic' : it.rar > 0 ? 'drop' : 'ui', 0.1); if (it.rar === 3) { shake(6); flash(x, y, 300, RARITY[3].col, 0.6); }
 }
+/** Put on something from the ground. The caller has already found room for the old piece. */
 function equip(g) {
-  const old = P.gear[g.it.slot]; P.gear[g.it.slot] = g.it; items.splice(items.indexOf(g), 1);
-  if (old && !toStash(old)) items.push({ it: old, x: P.x, y: P.y + 26, vx: 0, vy: 0, z: 0, vz: 0, seed: rand(9), old: true });
+  P.gear[g.it.slot] = g.it; lift(g);
   const b = P.st.maxHp; computeStats(); if (P.st.maxHp > b) P.hp += P.st.maxHp - b;
   Snd.play('equip'); burst(P.x, P.y - 10, RARITY[g.it.rar].col, 16, 180); toast(g.it.name, RARITY[g.it.rar].col);
 }
 function salvage(g) { items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, RARITY[g.it.rar].col, 18, 220); }
-function stashItem(g) { if (!toStash(g.it)) { Snd.play('deny', 0.3); num(P.x, P.y, 'stash full', '#ff9aa6', 14); return; } items.splice(items.indexOf(g), 1); Snd.play('equip'); num(g.x, g.y, 'to stash', '#e0c68a', 14); }
 function bank(v) { Save.d.shards += v; run.shards += v; }

@@ -132,7 +132,7 @@ function enterHub() {
   newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
   const c = camp(), r = L.start, put = (kind, x, y, use, go, o) => L.props.push(Object.assign({ kind, x: r.px + x * T, y: r.py + y * T, r: 16, hp: 1e9, room: r, seed: 0, use, go }, o));
   put('rest', 0, -4.2, !c.began ? 'Begin the story' : c.a >= AREAS.length ? 'Walk the story again' : 'Continue the story', 'story', { r: 24 });
-  put('npc_hessel', -5, -2.6, 'Talk to Hessel', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4);
+  put('npc_hessel', -5, -2.6, 'Talk to Hessel', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4); put('chest', -2.8, -4.2, 'Open the stash', 'page', { page: 'stash', r: 20 });
   put('still', -5.4, 2.8, 'Brew tonics', 'page', { page: 'brew' }); put('basin', 5.4, 2.8, 'Offer Soul Shards', 'shrine', { r: 24 });
   put('npc_tobin', 5, -2.6, 'Talk to Tobin', 'page', { page: 'maps', npc: 'tobin' }); put('maptable', 6.4, -2.2);
   if (c.a >= 6 || c.done) put('npc_pim', -2.6, 3.6, 'Talk to Pim', 'page', { page: 'skills', npc: 'pim' });

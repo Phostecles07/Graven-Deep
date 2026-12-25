@@ -15,7 +15,7 @@ export LC_ALL=C
   GRAVEN DEEP: a single-file action RPG. No external assets.
 
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
-             F equip, mine, gather or interact, X salvage, G stash, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause
+             F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause
              Touch: left thumb moves, right thumb attacks, slide off a button to aim
              Gamepad: sticks, RT / LT / X / B abilities, A dash, Y interact, LB draught, RB salvage
   Chronomancer  Stasis Field, volley so echoes overlap, Lance slowed foes, then Rewind to heal or ride into Overdrive
