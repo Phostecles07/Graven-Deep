@@ -2,7 +2,7 @@
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
-  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1], close: 0, cb: {}, nm: { g: null, l: null, gd: 0, ld: 0 } };
+  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1], close: 0, cb: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0], left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
   computeStats(); P.maxPotions = P.potions = 3 + Save.up('flask'); P.hp = P.st.maxHp; if (cls === 'warden') P.res = P.st.maxCharge;
 }
 const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.cls === 'bell' ? 1 + P.res * 0.03 : 1) * nameSpeed();
@@ -21,9 +21,9 @@ function tryAbility(i) {
   const A = ABIL[id], cost = costOf(id);
   if (cost && P.res < cost) return deny(P.cls === 'warden' ? 'no charge' : 'not enough ' + CLASSES[P.cls].res.toLowerCase());
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
-  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; srcAb = i; const ok = CAST[id](A) !== false;
+  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; const ok = CAST[id](A) !== false;
   if (ok) {
-    fuseCast(id, i, aim); srcAb = i; if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) gainSk('agility', 7);
+    fuseCast(id, i, aim); srcAb = i; if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) { gainSk('agility', 7); markDash(); }
     const t = gem('twin', i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
   }
   srcAb = -1; return ok;
@@ -90,7 +90,7 @@ function anchorEnd(s, wall, heavy) {
 }
 function zipLand() {
   srcAb = slotOf('anchor'); P.zip = null; P.inv = Math.max(P.inv, 0.15); const r = 110 * AR(); ringFx(P.x, P.y, r, '#ff9d4d', 0.35, 8); Snd.play('slam'); shake(10);
-  if (blast(P.x, P.y, r, 28, { kb: 260, col: '#ffb06b', fn: e => { if (!e.boss) e.stun = Math.max(e.stun, 0.6); } })) { refund(1); stop(0.07); }
+  if (blast(P.x, P.y, r, 28, { kb: 260, col: '#ffb06b', fn: e => { stunFoe(e, 0.6); } })) { refund(1); stop(0.07); }
   srcAb = -1;
 }
 /* ---------- Blightcaller ---------- */
@@ -128,8 +128,8 @@ function react(z) {
   const doAt = (el, a, x, y, r, delay) => after(delay, () => {
     const pair = [el, a].sort().join('+');
     if (pair === 'acid+fire') { Snd.play('boom', 0.06); shake(7); flash(x, y, r * 2, '#ffb03a', 0.3); ringFx(x, y, r * 1.5 * size, '#ffd06b', 0.4, 9); burst(x, y, '#ffb03a', 30, 460, 4); burst(x, y, '#a8f04a', 14, 320, 3); blast(x, y, r * 1.5 * size, 23 * k, { kb: 280, col: '#ffd06b' }); }
-    else if (pair === 'acid+frost') { Snd.play('shatter', 0.06); shake(5); flash(x, y, r * 2, '#c9f6ff', 0.25); ringFx(x, y, r * 1.45 * size, '#c9f6ff', 0.4, 7); burst(x, y, '#c9f6ff', 26, 400, 4); blast(x, y, r * 1.45 * size, 18 * k, { col: '#c9f6ff', fn: e => { e.vuln = 6; if (!e.boss) e.freeze = Math.max(e.freeze, 1.1); if (!(P.shatT > gameT)) P.shatT = gameT + 0.5, num(e.x, e.y - 16, 'shattered', '#c9f6ff', 12); } }); }
-    else { Snd.play('steam', 0.1); shake(4); zones.push({ type: 'steam', ab: srcAb, x, y, r: r * 1.5 * size, t: 3, age: 0, tick: 0, k, seed: rand(99) }); blast(x, y, r * 1.5 * size, 14 * k, { col: '#e8eef5', fn: e => { if (!e.boss) e.stun = Math.max(e.stun, 1.2); } }); }
+    else if (pair === 'acid+frost') { Snd.play('shatter', 0.06); shake(5); flash(x, y, r * 2, '#c9f6ff', 0.25); ringFx(x, y, r * 1.45 * size, '#c9f6ff', 0.4, 7); burst(x, y, '#c9f6ff', 26, 400, 4); blast(x, y, r * 1.45 * size, 18 * k, { col: '#c9f6ff', fn: e => { e.vuln = 6; freezeFoe(e, 1.1); if (!(P.shatT > gameT)) P.shatT = gameT + 0.5, num(e.x, e.y - 16, 'shattered', '#c9f6ff', 12); } }); }
+    else { Snd.play('steam', 0.1); shake(4); zones.push({ type: 'steam', ab: srcAb, x, y, r: r * 1.5 * size, t: 3, age: 0, tick: 0, k, seed: rand(99) }); blast(x, y, r * 1.5 * size, 14 * k, { col: '#e8eef5', fn: e => { stunFoe(e, 1.2); } }); }
   });
   hits.sort((a, b) => dist(a, z) - dist(b, z)).slice(0, 7).forEach((q, i) => { q.gone = true; q.t = 0; doAt(q.el, z.el, q.x, q.y, Math.max(q.r, 66), i * 0.07); });
   z.gone = true; z.t = 0;
