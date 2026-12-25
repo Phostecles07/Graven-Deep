@@ -243,3 +243,4 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .uq .sm{vertical-align:-7px;margin-right:8px}.odds{margin:12px 0}.odds li{max-width:none;gap:18px;padding:6px 0;border-bottom:1px solid var(--line)}.odds li span{color:var(--mid)}.odds li b{display:block;font-weight:400;color:var(--bone)}.cutit{display:block}.p-bench .hold{position:sticky;bottom:-24px;margin:0 -26px;padding:10px 26px 14px;background:#14110d;z-index:1}.p-bench .affs{border:0}
 
 .keyline{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line)}.keyline span{flex:1}.nd.asleep{opacity:.35}
+.potlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 18px;max-height:38vh;overflow:auto;margin:10px 0 14px;text-align:left}.potlist .line{min-height:44px;padding:4px 0}

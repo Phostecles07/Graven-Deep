@@ -64,6 +64,7 @@ const MATS = {
   kindle: { n: 'Gilder\'s Leaf', col: '#5aa9ff', w: 10, t: 'Raises rarity by one step.' },
   dust: { n: 'Bone Dust', col: '#ffe45e', w: 9, t: 'Rerolls how strong each affix is.' },
   drill: { n: 'Mason\'s Drill', col: '#d9c7a0', w: 7, t: 'Bores a jewel socket.' },
+  chip: { n: 'Chisel Shard', col: '#d9b48a', t: '40 of them make a Name Chisel. Brannoc\'s Last Load turns gear into these.' },
   chisel: { n: 'Name Chisel', col: '#e8d6a0', t: 'For Epitaphs and Over-Carving, at the Chisel Bench.' },
   sigil: { n: 'Nameless Seal', col: '#d43b6a', w: 5, t: 'Corrupts an item: great, strange or ruinous. It can never be crafted again.' }
 };

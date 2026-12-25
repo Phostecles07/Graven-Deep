@@ -22,7 +22,7 @@ FACE_OF.pilgrim = 'npc_pilgrim'; PEOPLE.pilgrim = 'The pilgrims';
 function syncWalkers(dt) {
   for (const p of (L.walk || []).concat(L.home || [])) { const b = bodyOf(p); if (!b || !inView(b.x, b.y)) continue; const r = rigFor(b, p.face ? 'npc_named' : 'npc_pilgrim'); r.material(b.hurt > 0.4 ? Mat.flash : Mat.std); r.place(b.x, b.y, 0, motion(r, b.x, b.y, b.face, dt)); r.pose({ walk: gameT * (p.face ? 9 : 5), move: b.vel, wind: 0, strike: 0, t: gameT + p.n, hold: 0.3 }); }
 }
-function lightEvents() { { const e = remnantHere(); if (e) light(e.x, e.y, 150, '#ff7a86', 0.75); } if (L.duel) { light(L.duel.x, L.duel.y, 420, '#e8dcc0', 0.7); light(L.duel.e.x, L.duel.e.y, 150, '#ffe9c0', 0.5); } for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.go === 'duel') light(p.x, p.y, 210, '#e8dcc0', 0.75); else if (p.kind === 'facemirror') light(p.x, p.y, 190, '#e0b070', p.use || (maskEv() || {}).on ? 0.85 : 0.3); else if (p.kind === 'husharch') light(p.x, p.y, 170, '#a9bcf0', 0.6); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
+function lightEvents() { lightPit(); { const e = remnantHere(); if (e) light(e.x, e.y, 150, '#ff7a86', 0.75); } if (L.duel) { light(L.duel.x, L.duel.y, 420, '#e8dcc0', 0.7); light(L.duel.e.x, L.duel.e.y, 150, '#ffe9c0', 0.5); } for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.go === 'duel') light(p.x, p.y, 210, '#e8dcc0', 0.75); else if (p.kind === 'facemirror') light(p.x, p.y, 190, '#e0b070', p.use || (maskEv() || {}).on ? 0.85 : 0.3); else if (p.kind === 'husharch') light(p.x, p.y, 170, '#a9bcf0', 0.6); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
 /** The ring on the floor, burning down as the time runs out. */
 function paintRing() {
   const R = L.ring; if (!R) return; g.lineCap = 'butt'; for (const [c, w] of [['rgba(10,8,7,.8)', 13], ['rgba(255,90,50,.45)', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(R.x, R.y, R.r, 0, TAU); g.stroke(); }
@@ -39,11 +39,12 @@ function walkerOver() {
 }
 /** Time left in the ring, and how much of the lesson has been earned. */
 function eventHud(cx, y, w) {
-  if (L.duel) return duelHud(cx, y, w); maskHud(cx, y, w); const R = L.ring; if (!R) return; const x = cx - w / 2, f = clamp(R.worth / RING_FULL, 0, 1); label(`${Math.max(0, Math.ceil(R.t))} ${Math.ceil(R.t) === 1 ? 'second' : 'seconds'}`, cx, y - 8, 16, '#ffd0a0', 'center', SERIF);
+  if (L.duel) return duelHud(cx, y, w); y = clockHud(cx, y, w); maskHud(cx, y, w); const R = L.ring; if (!R) return; const x = cx - w / 2, f = clamp(R.worth / RING_FULL, 0, 1); label(`${Math.max(0, Math.ceil(R.t))} ${Math.ceil(R.t) === 1 ? 'second' : 'seconds'}`, cx, y - 8, 16, '#ffd0a0', 'center', SERIF);
   g.fillStyle = '#0a0908'; g.fillRect(x - 3, y - 3, w + 6, 14); g.fillStyle = '#1d1a14'; g.fillRect(x, y, w, 8); g.fillStyle = f >= 1 ? '#ffd66b' : '#ff9a6a'; g.fillRect(x, y, w * f, 8); label(f >= 1 ? 'The stone has nothing left to teach' : `Lesson ${Math.round(f * 100)}%`, cx, y + 25, 13, '#e6d8c4', 'center');
 }
 /** Marks on the small map: the shrine, the pilgrims and their cache. */
 function eventMap(mp) {
+  storyMap(mp);
   for (const p of L.props) if ((p.kind === 'ringstone' || p.kind === 'cache' || p.kind === 'waterstone' || p.kind === 'facemirror' || p.kind === 'husharch' || p.go === 'duel') && L.seen[Math.floor(p.y / T) * MW + Math.floor(p.x / T)]) { const [x, y] = mp(p.x / T, p.y / T); oval(x, y, 4, 4, p.kind === 'cache' ? '#ffe9c0' : p.kind === 'facemirror' ? '#e0a050' : p.kind === 'husharch' ? '#a9bcf0' : p.go === 'duel' ? '#cfc8b8' : p.kind === 'waterstone' ? '#9fc4e8' : '#ff9a6a', 1.5, '#ffffff'); }
   for (const b of walkers()) { const [x, y] = mp(b.x / T, b.y / T); g.fillStyle = INK; g.fillRect(x - 2.6, y - 2.6, 5.2, 5.2); g.fillStyle = '#ffe9c0'; g.fillRect(x - 1.6, y - 1.6, 3.2, 3.2); }
 }

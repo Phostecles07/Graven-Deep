@@ -29,7 +29,8 @@ function storyGoal(c = camp()) {
 /** The quest shown on screen: the one the player follows, or the story. */
 function followed() {
   const h = questBook(), id = h.follow; if (id && QUESTS[id] && !h.qd[id]) { const Q = QUESTS[id], n = questCount(id, h); return [Q.n, n >= Q.need ? 'Done. Collect it in Quests' : Q.need > 1 ? `${Q.goal}, ${n} of ${Q.need}` : Q.goal]; }
-  if (run.mode === 'map') { const ev = eventGoal(); if (ev) return [mapName(run.map), ev]; const M = MAPS[run.map.b]; return [mapName(run.map), L.boss && L.boss.state === 'clear' ? 'Return to the Sanctuary' : `Find ${BOSSES[M.boss].n.replace(/,.*/, '').replace(/^The /, 'the ')}`]; } return ['Story', storyGoal()];
+  if (inPit()) return [L.name, run.hole ? 'Drop down, or climb out' : 'Slay what lives here']; if (inRift()) return ['An Echoing Rift', RIFT_ASK[run.ask]];
+  if (run.mode === 'map') { const ev = eventGoal(); if (ev) return [mapName(run.map), ev]; const M = MAPS[run.map.b]; return [mapName(run.map), openFloor(Save.d.way) ? 'Find the hole in the last hall' : L.boss && L.boss.state === 'clear' ? 'Return to the Sanctuary' : `Find ${BOSSES[M.boss].n.replace(/,.*/, '').replace(/^The /, 'the ')}`]; } return ['Story', storyGoal()];
 }
 
 /* ---------- Lessons ---------- */
@@ -38,7 +39,7 @@ const Tips = { q: [], id: null, page: 0, at: 0, t: 0 };
 function teach(id) { const s = Save.d.tut || (Save.d.tut = {}); if (s[id] || s.off || Tips.q.includes(id)) return; Tips.q.push(id); }
 /** Look for moments worth a lesson, a few times a second, and show the next one when nothing else is on screen. */
 function tickTips(dt) {
-  if ((Tips.t -= dt) > 0 || !P || P.dead || run.state !== 'play') return; Tips.t = 0.25; const s = Save.d.tut || (Save.d.tut = {}), h = hero(P.cls); questWatch();
+  if ((Tips.t -= dt) > 0 || !P || P.dead || run.state !== 'play') return; Tips.t = 0.25; const s = Save.d.tut || (Save.d.tut = {}), h = hero(run.cls); questWatch();
   if (!s.off) {
     if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && handWeight(carved())) teach('weight'); if (mat('chisel')) teach('bench'); if (skill('smithing') >= BIND.lv && Save.d.mapsOpen) teach('bind'); }
     else {

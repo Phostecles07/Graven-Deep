@@ -18,7 +18,7 @@ const bounty = () => (run.q || 0) + (Object.keys(run.boons).length && !ul('cup')
 
 function newRun(mode, o = {}) {
   Tips.q.length = 0; const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
-  if (!Save.d.task) newTask(); newPlayer(cls);
+  if (!Save.d.task) newTask(); newPlayer(run.lent ? run.lent.cls : cls);
 }
 /** Drink the readied tonic. Tonics are saved for the road, never spent in the Sanctuary. */
 function drinkTonic() { const sip = pourTonic(); if (!sip) return; P.tonic = sip; computeStats(); P.hp = P.st.maxHp; toast(TONICS[sip].n, '#c4ff5e', 3); }
@@ -29,11 +29,11 @@ function enterLevel(seed, spec) {
   if (st) {
     for (const r of L.rooms) if (st.clear.includes(r.id)) r.state = 'clear';
     for (const p of L.props.slice()) { const r = p.room; if (r.state === 'clear') { p.sealed = false; if (p.hp < 1e8) L.props.splice(L.props.indexOf(p), 1); } if (p.pid && st.used.includes(p.pid)) spent(p); }
-    if (st.rest !== null) at = L.rooms[st.rest]; if (L.boss && L.boss.state === 'clear') wayOut();
+    if (st.rest !== null) at = L.rooms[st.rest]; if (L.boss && L.boss.state === 'clear' && !spec.open) wayOut();
   }
   L.start.state = 'clear';
   P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
-  P.fight = 0; P.stepD = 0; if (!inHub()) { placeRemnant(); placeNodes(st); populate(); enterEvents(); if (ul('blank') && run.mode === 'map') drawAll(); }
+  P.fight = 0; P.stepD = 0; if (!inHub()) { placeRemnant(); if (!away()) placeNodes(st); populate(); enterEvents(); if (ul('blank') && run.mode === 'map') drawAll(); }
   P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
   Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');
 }
@@ -139,7 +139,7 @@ function enterHub() {
   put('npc_tobin', 5, -2.6, 'Talk to Tobin', 'page', { page: 'atlas', npc: 'tobin' }); put('maptable', 6.4, -2.2);
   if (c.a >= 6 || c.done) put('npc_pim', -2.6, 3.6, 'Talk to Pim', 'page', { page: 'skills', npc: 'pim' });
   if (c.f.truth && (c.a >= 7 || c.done)) put('npc_edrin', 2.6, -4.4, 'Speak with Edrin', null, { npc: 'edrin', talk: 'edrin1' });
-  openDoor();
+  openDoor(); if (Save.d.pot) { payPot(); toast('What you won in the Pit is in your stash', '#d9b48a', 4); }
 }
 function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}${w.m.lord ? '' : `, tier ${w.m.t}`} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
 /** Walk out of wherever the hero is. A map with nothing left to do closes behind them. */
@@ -172,10 +172,11 @@ function openMap(m) {
   const tree = Save.d.atree.slice(), boons = tree.includes('bad') ? { [pick(Object.keys(BOONS).filter(k => k !== 'vault'))]: 1 } : {};
   closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); rollGuard(Save.d.way); Save.d.runs++; Save.write(); openDoor();
 }
-function enterMap() {
-  const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = w.m.lord ? Object.assign({}, MAPS[w.m.b], { n: mapName(w.m) }) : MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1;
-  newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree), hand: takeHand(w) }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
-  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings') || !!w.m.lord, stone: !atl('dark'), events: rollEvents(w) }); if (w.m.d) toast(DRAUGHTS[w.m.d].n, DRAUGHTS[w.m.d].col, 3); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+/** back: the hero comes up from a place under the map, which costs no entry. */
+function enterMap(back) {
+  const w = Save.d.way; if (!w || (w.left <= 0 && !back)) return; if (!back) w.left--; const M = w.m.lord ? Object.assign({}, MAPS[w.m.b], { n: mapName(w.m) }) : MAPS[w.m.b];
+  newRun('map', wayRun(w)); if (run.mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
+  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings') || !!w.m.lord, open: openFloor(w), stone: !atl('dark'), events: rollEvents(w) }); placeHole(w); if (back) return; if (w.m.d) toast(DRAUGHTS[w.m.d].n, DRAUGHTS[w.m.d].col, 3); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {

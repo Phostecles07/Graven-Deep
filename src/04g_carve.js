@@ -49,7 +49,7 @@ function overCarve(it, k, ink) {
 
 /* ---------- What Epitaphs do ---------- */
 /** How far the hero's light reaches, before anything makes it flicker. */
-const lightReach = () => (bn('dark') ? 380 : 620) * (mm('dim') ? 0.65 : 1) * (epiOn('little') ? EPI.light : 1);
+const lightReach = () => (bn('dark') ? 380 : 620) * (mm('dim') ? 0.65 : 1) * (epiOn('little') ? EPI.light : 1) * lampLight();
 /** Slow at the edge of the light. It is not counted as a slow by skills that look for one. */
 function edgeSlow(e) { if (!epiOn('little') || e.calm) return 1; const r = lightReach(), d = dist(e, P); return d < r && d > r * EPI.edge && canSee(e, P) ? EPI.slow : 1; }
 const epiArmor = () => epiOn('masons') ? Math.min(EPI.foes, P.close || 0) / 100 : 0;

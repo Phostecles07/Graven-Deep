@@ -171,13 +171,13 @@ Object.assign(ZONE, {
   mfloor(z, dt) {
     if (z.by.dead) { z.t = 0; return; } if (z.vx) { const x = z.x + z.vx * dt, y = z.y + z.vy * dt; if (solidAt(x, y)) z.vx = z.vy = 0; else { z.x = x; z.y = y; } }
     const d = hypot(P.x - z.x, P.y - z.y), on = d < z.r + 4 && !P.dead && z.age > 0.3; if (on && z.pull && d > 12 && !P.dash) moveBody(P, (z.x - P.x) / d * z.pull * dt, (z.y - P.y) / d * z.pull * dt, P.st.r); if (on && z.slow && !P.dash) P.slow = Math.max(P.slow, 0.2);
-    if (!on || P.dash) { z.tick = Math.max(0.1, z.tick - dt); return; } if ((z.tick -= dt) > 0) return; z.tick = z.every; if (z.pen) mWrite(z.by); if (z.share) bite(z.by, z.share, null, true);
+    if (!on || cleanDash()) { z.tick = Math.max(0.1, z.tick - dt); return; } if ((z.tick -= dt) > 0) return; z.tick = z.every; if (z.pen) mWrite(z.by); if (z.share) bite(z.by, z.share, null, true);
   },
   mbell(z, dt) { if (z.by.dead) { z.t = 0; return; } z.rung = Math.max(0, (z.rung || 0) - dt); if ((z.tick -= dt) <= 0) { z.tick = BEAT * 3; if (z.t > 0.7) mRing(z.by, z, 0.12, 95); } },
   /** Lamps in reach of each other are joined by burning thread. The first one does the work for all. */
   mlamp(z, dt) {
     if (z.by.dead) { z.t = 0; return; } const q = mOwn(z.by, 'mlamp'); if (z !== q[0] || (z.webT = (z.webT || 0) - dt) > 0) return; z.webT = 0.3;
-    if (!P.dash && mWeb(z.by).some(([a, b]) => Math.min(a.age, b.age) > 0.7 && segDist(P.x, P.y, a.x, a.y, b.x, b.y) < 8 + P.st.r)) bite(z.by, mOn(z.by, 'night') ? 0.045 : 0.03, null, true);
+    if (!cleanDash() && mWeb(z.by).some(([a, b]) => Math.min(a.age, b.age) > 0.7 && segDist(P.x, P.y, a.x, a.y, b.x, b.y) < 8 + P.st.r)) bite(z.by, mOn(z.by, 'night') ? 0.045 : 0.03, null, true);
   }
 });
 /** Every pair of lamps joined by thread. */

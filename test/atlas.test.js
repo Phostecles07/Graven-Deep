@@ -44,8 +44,8 @@ test('four branches of 45: 36 small marks, 7 notables, 2 keystones', () => {
 });
 test('ids never change, because saves use them', () => { const h = require('crypto').createHash('sha1').update(Object.keys(load(1).ATREE).sort().join()).digest('hex'); assert.equal(h, '76ca8514cbac429c142bbfa974e0de5ad3274b3d'); });
 test('marks for parts not built yet are hidden, and every mark shown can be reached', () => {
-  const G = load(1); carveAll(G); const shown = Object.keys(G.ATREE).filter(k => k !== 'seat' && G.markShown(k)); assert.equal(shown.length, 138);
-  for (const k of shown) assert.ok(G.markPath(k).length, k); for (const k of ['h2.1', 'trophy']) { assert.ok(!G.markShown(k)); assert.equal(G.buyMark(k), false); }
+  const G = load(1); carveAll(G); const shown = Object.keys(G.ATREE).filter(k => k !== 'seat' && G.markShown(k)); assert.equal(shown.length, 166);
+  for (const k of shown) assert.ok(G.markPath(k).length, k); for (const k of ['r2.1', 'trophy']) { assert.ok(!G.markShown(k)); assert.equal(G.buyMark(k), false); }
 });
 test('each limb can be opened later without leaving anything out of reach', () => { const G = load(1); carveAll(G); G.ATLAS_SOON.clear(); for (const k in G.ATREE) if (k !== 'seat') assert.ok(G.markPath(k).length, k); });
 test('points pay for marks, two keystones at most, and refunds cost shards', () => {
@@ -54,7 +54,7 @@ test('points pay for marks, two keystones at most, and refunds cost shards', () 
   carveAll(G); for (const k of ['uncarved', 'flood']) assert.ok(G.buyMark(k)); assert.equal(G.buyMark('deep'), false); assert.ok(G.buyMark('r0.12'));
 });
 test('a broken save is mended', () => {
-  const G = load(1), d = G.Save.d; carveAll(G, 4); d.atree = ['c0.1', 'c0.1', 'nothing', 'c0.3', 'c0.2', 'l0.5', 'steady', 'h1.1', 'c0.4', 'c0.5', 'c0.6']; G.mendMarks(); same(d.atree, ['c0.1', 'c0.3', 'c0.2', 'c0.4']); d.atree = 'x'; G.mendMarks(); same(d.atree, []);
+  const G = load(1), d = G.Save.d; carveAll(G, 4); d.atree = ['c0.1', 'c0.1', 'nothing', 'c0.3', 'c0.2', 'l0.5', 'steady', 'r2.1', 'c0.4', 'c0.5', 'c0.6']; G.mendMarks(); same(d.atree, ['c0.1', 'c0.3', 'c0.2', 'c0.4']); d.atree = 'x'; G.mendMarks(); same(d.atree, []);
 });
 test('small marks add up, and a pre-carved map has one line more than it should', () => {
   const G = load(6); assert.ok(Math.abs(G.markSums(['c0.1', 'c0.2', 'l0.1', 'uncarved', 'steady']).mat - 0.04) < 1e-9); assert.equal(G.markSums(['uncarved']).uncarved, 1); assert.equal(G.markSums(['steady']).steady, 1); assert.equal(G.markSums(['trophy']).trophy, undefined);

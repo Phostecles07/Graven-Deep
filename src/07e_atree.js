@@ -37,7 +37,7 @@ function shardRate(more = 0) {
   return deep * Math.min(SHARD_CAP, 1 + own + bounty() + (uq('greed') ? 0.5 : 0) + 0.7 * bn('swarm') + weightPay() + maskShards() + more);
 }
 /** The Uncarved: what foes carry is worth three times as much. */
-const foeMats = () => atl('uncarved') ? 3 : 1, foeShards = () => atl('uncarved') ? 2 : 0;
+const foeMats = () => atl('uncarved') && !ul('load') ? 3 : 1, foeShards = () => atl('uncarved') && !ul('load') ? 2 : 0;
 /** Loot a guardian leaves. */
 function keeperLoot(e) {
   if (atl('flood')) return; const more = atl('keep'), item = (x, y, min) => { for (let n = share(1 + more + 0.6 * atl('dark')); n > 0; n--) dropItem(x, y, min); };

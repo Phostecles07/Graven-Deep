@@ -5,6 +5,7 @@ let srcAb = -1;                     // ability index whose effect is resolving, 
 
 /* ---------- Characters persist between runs ---------- */
 function hero(cls = Save.d.cls) {
+  if (run && run.lent && run.lent.cls === cls) return run.lent.h;
   const h = Save.d.ch[cls] || (Save.d.ch[cls] = { lvl: 1, xp: 0, tree: [], gear: {}, gems: [[], [], [], []] });
   if (!h.gift) { h.gift = 1; addGem('brutal', 1); addGem(cls === 'warden' || cls === 'scriv' ? 'wide' : 'fork', 1); }
   if (!h.sk) giveSkills(h, cls);
@@ -105,7 +106,7 @@ function dropMat(x, y, n = 1) {
 /** A material by its id. Ores have a list of their own. */
 const matOf = id => id.startsWith('rub_') ? { n: `Rubbing of ${EPIS[id.slice(4)].n}`, col: EPIS[id.slice(4)].col } : MATS[id] || ORES[+id.slice(3)];
 function takeOrb(o) {
-  if (o.kind === 'twist') return takeTwist(o.id); if (o.kind === 'letter') return takeLetter(); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
+  if (o.kind === 'twist') return takeTwist(o.id); if (o.id === 'chip') return takeChips(o.n); if (o.kind === 'letter') return takeLetter(); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
   if (o.kind === 'gem') { addGem(o.id, o.r); gainSk('runecutting', 14 * o.r); num(P.x, P.y - 14, `${GEMS[o.id].n} ${RANKS[o.r - 1]}`, GEMS[o.id].col, 15); Snd.play('drop'); }
   else if (o.kind === 'jewel') { addJewel(o.id, o.q); num(P.x, P.y - 14, `${JEWEL_Q[o.q]} ${JEWELS[o.id].n}`, JEWELS[o.id].col, 15); Snd.play('drop'); }
   else { const n = uq('wealth') && !/^(chisel|rub_)/.test(o.id) ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + matOf(o.id).n, matOf(o.id).col, 13); Snd.play('drop', 0.1); }
@@ -249,7 +250,7 @@ function deepKill(e) {
   if (srcAb >= 0 && gem('reap')) P.cd[srcAb] = Math.max(0, P.cd[srcAb] - gem('reap'));
   if (e.minion) return; const F = e.boss ? null : FOES[e.type], k = (1 + (run.floor - 1) * 0.3) * (1 + run.tier * 0.4);
   if (!atl('learn')) gainXp((e.boss ? 90 : F.cost * 3 * (e.elite ? 4 : 1)) * k);
-  if (e.boss) { if (atl('flood')) return; const more = 1 + atl('keep'); dropMat(e.x, e.y, 4 * more * foeMats()); findGem(e.x, e.y, 1.5 * more); if (chance(0.3 + run.tier * 0.08)) for (let n = share(more * foeMats() * (1 + atl('mat'))); n > 0; n--) orbs.push({ kind: 'mat', id: 'sigil', x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); return; }
+  if (e.boss) { if (atl('flood') || away()) return; const more = 1 + atl('keep'); dropMat(e.x, e.y, 4 * more * foeMats()); findGem(e.x, e.y, 1.5 * more); if (chance(0.3 + run.tier * 0.08)) for (let n = share(more * foeMats() * (1 + atl('mat'))); n > 0; n--) orbs.push({ kind: 'mat', id: 'sigil', x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); return; }
   if (e.bare) return; taskKill(e); if (e.elite) { questEvent('elite'); dropMat(e.x, e.y, (1 + (chance(0.5) ? 1 : 0)) * foeMats()); findGem(e.x, e.y, 0.4); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y, foeMats()); findGem(e.x, e.y, 0.012); }
 }
 
@@ -284,14 +285,15 @@ function deepBag(s) {
   if (epiOn('queen') && !P.nm.l && !Object.keys(P.nm.x || {}).some(k => NAMES[k].el)) s.luck += EPI.luck;
   P.kit = kitOf(P.cls); P.rank = P.kit.map((id, i) => id ? rankOf(id, h) + bindRank(h, i, id) : 0);
   P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(wornIds(h))) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = (wornCut(h) || {}).s || null; P.oath = oathBag(h);
-  P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell');
-  P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; });
+  P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell'); P.ct = (wornTwist(h) || {}).k || null; if (P.ct === 'bell') P.keeps = true;
+  P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; }); if (ul('hand')) P.gemx[2] = P.gemx[3] = P.gemx[1];
 }
 function deepStats(st, s) {
   let d = (1 + skillVal('onslaught') / 100) * (1 + s.dmgM / 100) * (1 + 0.02 * Math.min(14, hero(P.cls).lvl - 1)); if (uq('sage')) d *= 1 + totalLevel() / 2000;
   if (ks('colossus')) d *= 1.45; if (ks('blood')) d *= 1.35; if (ks('bastion')) d *= 0.85; if (ks('sprawl')) d *= 0.88; if (ks('thin')) d *= 1.4; if (ks('purse')) d *= 0.9; st.dmg *= d;
   if (ks('colossus')) st.aspd *= 0.75; if (ks('sprawl')) st.area *= 1.35; if (ks('breath')) st.cdr *= 0.75; if (ks('stone')) { st.aspd *= 0.9; st.move *= 0.95; } if (ks('tread')) st.move *= 0.85; if (ks('tide')) st.regen *= 3;
   st.maxHp = Math.round(st.maxHp * (1 + s.hpP / 100) * (1 + skillVal('vitality') / 100) * (ks('conduit') ? 0.85 : 1) * (ks('thin') ? 0.7 : 1) * (ks('tread') ? 1.3 : 1));
+  if (ul('second')) st.maxHp = Math.max(1, Math.round(st.maxHp * (1 - GRAVE.cost * graves())));
   st.armor = clamp(s.armor / 100, 0, ks('bastion') ? 0.75 : 0.6);
   st.dot = s.dot / 100; st.thorns = s.thorns; st.leech = ks('tide') ? 0 : s.leech; st.own = s.own / 100; st.bor = s.bor / 100; st.boss = s.boss / 100 + skillVal('slayer') / 100; st.shard = s.shard / 100 + (ks('purse') ? 0.6 : 0); if (ks('purse')) st.luck += 0.4; st.xp = s.xp / 100;
 }

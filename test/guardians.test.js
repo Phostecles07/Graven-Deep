@@ -7,13 +7,13 @@ const load = seed => { const M = Object.create(Math); M.random = seeded(seed); r
   ${['02_data.js', '02b_depth_data.js', '02c_story.js', '02d_classes.js', '02e_quests.js', '02h_atlas.js', '02i_atree.js', '02j_ultras.js', '04e_ultras.js', '07d_atlas.js', '07e_atree.js', '07j_sway.js'].map(src).join('\n')}
   ;({ ATLAS, Save, run, items, me, BOSSES, GUARDS, ULTRAS, ultraOdds, rollUltra, makeUltra, ultraClash, tendSway, swayMoves, rollGuard, swayed, spotOpen, carveSpot, ultraOf, RARITY, hue })`, { Math: M, console }); };
 
-test('each of the five belongs to a keeper that exists, in a slot that exists', () => {
-  const G = load(1); assert.equal(Object.keys(G.ULTRAS).length, 5); for (const k in G.ULTRAS) { const U = G.ULTRAS[k]; assert.ok(U.guard ? G.GUARDS[U.guard].ult === k : G.BOSSES[U.boss], k); }
+test('each of the thirteen belongs to a keeper that exists, in a slot that exists', () => {
+  const G = load(1); assert.equal(Object.keys(G.ULTRAS).length, 13); for (const k in G.ULTRAS) { const U = G.ULTRAS[k]; assert.ok(U.guard ? G.GUARDS[U.guard].ult === k : G.BOSSES[U.boss], k); }
   assert.match(G.BOSSES[G.ULTRAS.sword.boss].n, /Edrin/); assert.match(G.BOSSES[G.ULTRAS.record.boss].n, /Osmer/);
 });
 test('odds: 3% from a Guardian, 0.5% at tier 11 to 1% at tier 16 from a story boss, never before tier 11', () => {
   const G = load(1), o = (k, t) => G.ultraOdds(G.ULTRAS[k], t); assert.equal(o('cup', 11), 0.03); assert.equal(o('sword', 11), 0.005); assert.equal(o('sword', 16), 0.01); assert.equal(o('sword', 10), 0);
-  G.run.map.t = 10; assert.equal(G.ultraOf({ boss: G.BOSSES[8] }), null); G.run.map.t = 11; assert.equal(G.ultraOf({ boss: G.BOSSES[8] }), 'sword'); assert.equal(G.ultraOf({ boss: G.BOSSES[0] }), null); G.run.mode = 'story'; assert.equal(G.ultraOf({ boss: G.BOSSES[8] }), null);
+  G.run.map.t = 10; assert.equal(G.ultraOf({ boss: G.BOSSES[8] }), null); G.run.map.t = 11; assert.equal(G.ultraOf({ boss: G.BOSSES[8] }), 'sword'); assert.equal(G.ultraOf({ boss: G.BOSSES[0] }), 'gate'); G.run.mode = 'story'; assert.equal(G.ultraOf({ boss: G.BOSSES[8] }), null);
 });
 for (const [name, k, at, sure, first] of [['a Guardian', 'cup', {}, 100, 0.03], ['a Guardian with Trophy Shelf', 'cup', { trophy: 1 }, 80, 0.0375], ['Edrin at tier 11', 'sword', {}, 600, 0.005]]) test(`measured: ${name} always pays by kill ${sure}, and the first kill is no luckier than it says`, () => {
   const G = load(7); G.run.at = at; const e = { guard: G.ULTRAS[k].guard, boss: G.ULTRAS[k].guard ? G.GUARDS[G.ULTRAS[k].guard] : G.BOSSES[G.ULTRAS[k].boss], x: 0, y: 0 }; let max = 0, sum = 0, one = 0; const runs = 12000;

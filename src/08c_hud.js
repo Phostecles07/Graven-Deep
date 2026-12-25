@@ -169,7 +169,7 @@ function paintOver() {
   for (const p of parts) { const a = p.t / p.m, hh = p.grav > 0 ? 26 * a : 20 + (p.grav < 0 ? (1 - a) * 40 : 0), X = IX(p.x, p.y), Y = IY(p.x, p.y, hh); g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = p.col; const vx = IX(p.vx, p.vy), vy = IY(p.vx, p.vy), v = hypot(vx, vy); if (v > 60) { g.save(); g.translate(X, Y); g.rotate(Math.atan2(vy, vx)); g.fillRect(-v * 0.024, -p.size * a * 0.45, v * 0.048, p.size * a * 0.9); g.restore(); } else g.fillRect(X - p.size * a / 2, Y - p.size * a / 2, p.size * a, p.size * a); } g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   for (const f of flashes) if (f.line) { const x1 = IX(f.x, f.y), x2 = IX(f.x2, f.y2), sky = f.y2 - f.y > 380 && Math.abs(f.x2 - f.x) < 60, y2 = IY(f.x2, f.y2, sky ? 0 : 24), X1 = sky ? x2 + (f.x - f.x2) : x1, Y1 = sky ? y2 - 440 : IY(f.x, f.y, 24), p = [X1, Y1], n = 7; for (let i = 1; i < n; i++) { const k = i / n; p.push(lerp(X1, x2, k) + (hash2(i, f.seed | 0) - 0.5) * 30, lerp(Y1, y2, k) + (hash2(f.seed | 0, i) - 0.5) * 30); } p.push(x2, y2); line(p, rgba(f.col, 0.5 * f.t / f.m), 9); line(p, '#fff', 2.5 * f.t / f.m); }
-  for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver(); faceOver();
+  for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver(); faceOver(); storyOver();
   if (!UI.open && !L.duel) lootLabels(F);
   for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 3.5), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
   if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label((Input.usingPad ? '(Y) ' : '[F] ') + o.use, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
@@ -183,7 +183,7 @@ const WIN_X = 172, WIN_W = 42, WIN_H = 82, SLOT_S = 42, SLOT_X = i => -115 + i *
 const Glance = {};
 function glance(k, v, hold = 4) { const q = Glance[k]; if (!q || q.run !== run) { Glance[k] = { v, t: -99, run }; return 0; } if (q.v !== v) { q.v = v; q.t = gameT; } return clamp((hold - gameT + q.t) * 2, 0, 1); }
 /** Points waiting to be spent, as one short line, only once the room is quiet. */
-const pointsNote = h => { const s = skillPoints(h), p = pointsLeft(h), n = s + p; return n > 0 && !inFight() ? `${n} ${n > 1 ? 'points' : 'point'} to spend` : ''; };
+const pointsNote = h => { if (run && run.lent) return ''; const s = skillPoints(h), p = pointsLeft(h), n = s + p; return n > 0 && !inFight() ? `${n} ${n > 1 ? 'points' : 'point'} to spend` : ''; };
 /** A pointed church window: centre, sill, width and height. */
 function lancet(c, x, y, w, h) { const r = w / 2, t = y - h, s = t + w * 0.92; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x - r, s); c.quadraticCurveTo(x - r, t + w * 0.3, x, t); c.quadraticCurveTo(x + r, t + w * 0.3, x + r, s); c.lineTo(x + r, y); c.closePath(); }
 /** Draw the bottom panel once per resize: a stone ledge with six niches between two leaded windows. */

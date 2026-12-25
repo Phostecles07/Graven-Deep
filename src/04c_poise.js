@@ -16,8 +16,10 @@ function markDash() { P.left = P.hitInv > 0 ? null : { x: P.castAt.x, y: P.castA
 const dodging = () => !!P.left && gameT - P.left.t < DODGE_WIN + 0.008 + bindWin() && !P.dead;
 /** Would this attack have struck the spot the hero just dashed from? */
 function dodgedAt(test, src) { if (dodging() && test(P.left)) perfectDodge(src); }
+/** A dash that hits pass through, which is every dash but the one that leaves a real gate behind. */
+const cleanDash = () => !!P.dash && !P.dash.bare, veiled = () => cleanDash() || P.inv > 0;
 /** An attack met the hero mid-dash and passed through. */
-function slipped(src) { if (dodging() && (P.dash || P.inv > 0)) perfectDodge(src); }
+function slipped(src) { if (dodging() && veiled()) perfectDodge(src); }
 function perfectDodge(src) {
   if (src && src.plain) return; const q = P.left; P.left = null; if (P.dodgeCd > gameT || hushed()) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
   P.keen = gameT + KEEN_FOR; P.keenFrom = gameT; P.keenHit = -1; bullet = 0.6; run.dodges = (run.dodges || 0) + 1;

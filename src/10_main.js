@@ -45,7 +45,7 @@ let lastT = performance.now(), saveT = 0;
  */
 function advance(raw) {
   if (Grab) grabTick();
-  let dt = clamp(raw, 0, 0.05); stepFx(dt);
+  let dt = clamp(raw, 0, 0.05); stepFx(dt); tickClock(raw);
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (slowmo > 0) { slowmo -= dt; dt *= 0.32; }
   else if (bullet > 0) { bullet -= dt; dt *= 0.4; }
