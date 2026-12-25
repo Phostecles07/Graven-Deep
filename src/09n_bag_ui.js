@@ -34,7 +34,7 @@ function carryPane(q) {
   return `${itemHtml(it, it.slot)}${acts}${bad ? '' : handNote(it)}${ultraClash(it) && !handsFull(it) ? `<p class="dn1">You can wear ${it.word ? 'one True Word' : 'one Ultra Unique'} at a time.</p>` : ''}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
 }
 /** Epitaphs and extra names that go with the item being replaced. */
-const carveLoss = (old, it) => { const l = [old.epi && old.epi !== it.epi && EPIS[old.epi].n, old.over && old.over !== it.over && NAMES[old.over].n, old.bind && old.bind !== it.bind && 'its Deep-Touched line', old.word && WORDS[old.word].n, ...(old.syl || []).filter(k => SYLS[k].up && !old.word).map(k => 'Syllable ' + SYLS[k].say)].filter(Boolean); return l.length ? `<p class="dn1">Goes with the old one: ${l.join(', ')}</p>` : ''; };
+const carveLoss = (old, it) => { const l = [old.epi && old.epi !== it.epi && EPIS[old.epi].n, old.over && old.over !== it.over && NAMES[old.over].n, old.bind && old.bind !== it.bind && 'its Deep-Touched line', old.word && WORDS[old.word].n, old.imp && old.imp !== it.imp && IMPRINTS[old.imp].n, ...(old.syl || []).filter(k => SYLS[k].up && !old.word).map(k => 'Syllable ' + SYLS[k].say)].filter(Boolean); return l.length ? `<p class="dn1">Goes with the old one: ${l.join(', ')}</p>` : ''; };
 const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
 
 /* ---------- Things that stack: they take no room, so bag and stash show the same piles ---------- */

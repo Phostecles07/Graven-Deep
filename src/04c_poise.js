@@ -41,7 +41,7 @@ const bossPoise = () => run.mode === 'story' ? 60 + 4 * run.area : BOSS_POISE;
 const POISE_GAP = { basic: 0.5, skill: 2.5 };
 /** Poise lost to one hit. Each cast counts once against each foe, however many times it strikes. */
 function hitPoise(e, o, keen) {
-  if (srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return; if (P.ties && P.ties.length) tiePoise(e, blowPoise(keen)); if (!e.poiseMax) return;
+  if (srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return; if (P.ties && P.ties.length) tiePoise(e, blowPoise(keen)); impPoise(e, blowPoise(keen)); if (!e.poiseMax) return;
   const by = e.poiseBy || (e.poiseBy = []), n = P.castN[srcAb]; if (by[srcAb] === n) return;
   const at = e.poiseAt || (e.poiseAt = [0, 0, 0, 0]); if (at[srcAb] > gameT) return; at[srcAb] = gameT + (srcAb ? POISE_GAP.skill : POISE_GAP.basic); by[srcAb] = n;
   takePoise(e, blowPoise(keen));

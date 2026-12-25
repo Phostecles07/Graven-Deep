@@ -60,7 +60,7 @@ function endDuel(won) {
   const R = L.duel, e = R.e, st = duelBook(), p = R.prop; clearDuel(); foes = foes.filter(q => q !== e); shots = shots.filter(s => s.by !== e); Input.clear();
   burst(e.x, e.y, '#e8e2d2', 50, 260, 4, 0.9, 300); ringFx(R.x, R.y, R.r, won ? '#ffd89a' : '#a79f8f', 0.8, 8);
   if (won) {
-    P.cut = null; Save.d.crow = (Save.d.crow || 0) + 1; st.prize = 1; addMat('chisel'); eventPays(R.x, R.y); toast('He leaves you a Name Chisel', MATS.chisel.col, 3); L.props.push(Object.assign(p, DUEL_STONE)); Snd.play('mythic'); flash(R.x, R.y, 380, '#ffd89a', 0.5);
+    P.cut = null; Save.d.crow = (Save.d.crow || 0) + 1; st.prize = 1; addMat('chisel'); eventPays(R.x, R.y); if (onWay()) findSeal(R.x, R.y, PULL_DROP.duel); toast('He leaves you a Name Chisel', MATS.chisel.col, 3); L.props.push(Object.assign(p, DUEL_STONE)); Snd.play('mythic'); flash(R.x, R.y, 380, '#ffd89a', 0.5);
     const l = [['crowther', Save.d.crow === 1 ? 'Well cut. That is a tidy hand. Show me something you are wearing, and pick a line. I will cut it deeper, or cut you another.' : 'There it goes again. It grows back, you know. Pick your line.']];
     if (Save.d.crow === 5) l.unshift(['crowther', 'Five times. All right. You have earned a straight answer. I do not cut names out for the king. He only signed for it.'], ['crowther', 'There is something under the Deep that never had a name, and it wants to know what they taste like. I call it the Unwritten. It has never complained.']);
     soon(0.9, () => say(l, () => { if (!duelBook().done) UI.show('chisel'); }));
