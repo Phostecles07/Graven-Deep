@@ -11,7 +11,7 @@ function takeBoon(k) {
 }
 function playerDies(src) {
   P.dead = true; P.hp = 0; run.state = 'dying'; eventsFall(); if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.who ? src.who : src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
-  Snd.play('die'); shake(22); slowmo = 1.6; burst(P.x, P.y, CLASSES[P.cls].col, 90, 420, 4, 1.2); burst(P.x, P.y, '#e0304a', 60, 300, 4, 1, 300); flash(P.x, P.y, 420, '#fff', 0.4);
+  if (!Music.sting('fallen')) Snd.play('die'); shake(22); slowmo = 1.6; burst(P.x, P.y, CLASSES[P.cls].col, 90, 420, 4, 1.2); burst(P.x, P.y, '#e0304a', 60, 300, 4, 1, 300); flash(P.x, P.y, 420, '#fff', 0.4);
   Save.write(); run.dieT = 1.9;
 }
 function bossDown(e) {
