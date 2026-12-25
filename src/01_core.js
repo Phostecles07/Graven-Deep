@@ -153,7 +153,7 @@ const Snd = {
     for (let i = 0; i < nl; i++) nd[i] = Math.random() * 2 - 1;
     // Ambient drone: detuned saws through a slowly breathing low-pass
     const f = this.dronF = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160; f.Q.value = 3;
-    const dg = ac.createGain(); dg.gain.value = 0.10; f.connect(dg); dg.connect(this.mus);
+    const dg = this.dronG = ac.createGain(); dg.gain.value = 0.10; f.connect(dg); dg.connect(this.mus);
     this.dron = [36.7, 36.95, 55.1, 73.2].map((hz, i) => {
       const o = ac.createOscillator(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = hz; o.connect(f); o.start(); return o;
     });
