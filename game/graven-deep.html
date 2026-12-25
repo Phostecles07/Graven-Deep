@@ -252,6 +252,7 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 #tree.marks{background:#0b0a08}#tree.marks image{image-rendering:pixelated;pointer-events:none}#tree.marks line{stroke:#4a4236;stroke-width:5}#tree.marks line.on{stroke:#e0cfae;stroke-width:7}#tree.marks line.pt{stroke:#a19788}#tree.marks text{font-size:52px}
 #wall .fresh text{animation:carve 1.6s steps(8)}@keyframes carve{from{opacity:0;fill:#fff}}@media(prefers-reduced-motion:reduce){#wall .fresh text{animation:none}}
 .p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}
+.mirs .line{flex-wrap:wrap}.mirs .line>div{flex:1 1 170px}.mirs .line>button{margin-left:62px}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -6051,6 +6052,7 @@ function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb }); }
 
 /* ---------- Damaging foes ---------- */
 function hitFoe(e, dmg, o = {}) {
+  if (e.glass && !glassHit(e, o)) return 0;
   if (e.calm) rouse(e); e.spite = gameT + 4; if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
   let d = dmg * P.st.dmg; if (!o.proc || o.dot) d *= deepMult(e, o);
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
@@ -6142,15 +6144,16 @@ function hurt(amt, src, o = {}) {
   if (P.dead || P.inv > 0 || run.state !== 'play') return false;
   if (!o.dot && P.hitInv > 0) return false;
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
-  let d = amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
+  // flat: the harm is already worked out, so only what the hero does about it can change it
+  let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
   if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1);
-  d *= 1 - P.st.armor; if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
+  if (!o.flat) { d *= 1 - P.st.armor; if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; } if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
   if (P.cls === 'warden') {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
   if (P.stand > 0) d *= 0.6; d = wardTakes(twistTakes(d * nameTough()));
-  P.hp -= d; run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot);
+  P.hp -= d; run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
   if (!o.dot) {
     P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
     burst(P.x, P.y - 10, '#e0304a', 12, 260, 3.5, 0.5, 300); num(P.x, P.y, '-' + Math.round(d), '#ff5a6e', 20);
@@ -6443,7 +6446,7 @@ function deepMult(e, o) {
   if (e.elite || e.boss) m *= 1 + S.boss; if (ks('motion')) m *= P.moveT > 0 ? 1.3 : 0.8; if (ks('gambler') && !o.dot) m *= rand(0.4, 2);
   if (srcAb >= 0) {
     const from = ABIL[P.kit[srcAb]].cls, own = from === P.cls; m *= (1 + skillVal(from) / 100) * (1 + (own ? S.own : S.bor)) * (srcAb && P.boost[srcAb] || 1); if (ks('open')) m *= own ? 0.85 : 1.3; if (ks('vows')) m *= own ? 1.25 : 0.6; if (ks('breath') && !srcAb) m *= 0.7;
-    m *= (1 + RANK_DMG * ((P.rank[srcAb] || 1) - 1)); const b = gem('brutal'), f = gem('focus'), k = gem('fork'); if (b) m *= 1 + b / 100; if (f) m *= 1 + f / 100; if (k) m *= 1 - k / 100; }
+    m *= (1 + RANK_DMG * ((P.rank[srcAb] || 1) - 1)); if (P.mir && P.mir === P.kit[srcAb]) m *= 1 + MIRROR_CUT; const b = gem('brutal'), f = gem('focus'), k = gem('fork'); if (b) m *= 1 + b / 100; if (f) m *= 1 + f / 100; if (k) m *= 1 - k / 100; }
   const hp = e.hp / e.max; if (ks('first') && !o.dot) m *= hp > 0.99 ? 2.2 : hp < 0.5 ? 0.85 : 1; if (ks('last')) m *= hp < 0.34 ? 1.6 : 0.9;
   if (ks('host')) m *= P.close > 1 ? 1 + 0.05 * Math.min(8, P.close) : 0.8; if (ks('lone')) m *= P.close <= 1 ? 1.35 : P.close > 3 ? 0.85 : 1;
   return m;
@@ -6508,7 +6511,7 @@ function deepBag(s) {
   if (P.tonic) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   P.kit = kitOf(P.cls); P.rank = P.kit.map(id => id ? rankOf(id, h) : 0);
-  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.nm = Object.assign({}, carved(P.cls));
+  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = h.mir ? h.mir.s : null; P.nm = Object.assign({}, carved(P.cls));
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell');
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; });
 }
@@ -6545,7 +6548,7 @@ function dodgedAt(test, src) { if (dodging() && test(P.left)) perfectDodge(src);
 /** An attack met the hero mid-dash and passed through. */
 function slipped(src) { if (dodging() && (P.dash || P.inv > 0)) perfectDodge(src); }
 function perfectDodge(src) {
-  const q = P.left; P.left = null; if (P.dodgeCd > gameT) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
+  if (src && src.plain) return; const q = P.left; P.left = null; if (P.dodgeCd > gameT) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
   P.keen = gameT + KEEN_FOR; P.keenFrom = gameT; P.keenHit = -1; bullet = 0.6; run.dodges = (run.dodges || 0) + 1;
   Snd.play('perfect'); ringFx(q.x, q.y, 74, '#fff2c4', 0.45, 6); flash(P.x, P.y, 190, '#ffe9a8', 0.35); ghosts.push({ x: q.x, y: q.y, t: 0.6, m: 0.6, face: P.aim, col: '#ffe9a8' }); burst(P.x, P.y - 10, '#ffe9a8', 16, 260, 3, 0.5);
   num(P.x, P.y - 18, 'PERFECT', '#ffe9a8', 21); gainSk('agility', 18 * (1 + run.floor * 0.2 + run.tier * 0.3)); teach('keen'); for (const f of ON.dodge) f(src || null);
@@ -6692,7 +6695,7 @@ function tryAbility(i) {
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
   const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; const ok = CAST[id](A) !== false;
   if (ok) {
-    fuseCast(id, i, aim); srcAb = i; if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) { gainSk('agility', 7); markDash(); }
+    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) { gainSk('agility', 7); markDash(); }
     const t = gem('twin', i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
   }
   srcAb = -1; return ok;
@@ -6904,7 +6907,7 @@ function updatePlayer(dt) {
     if (D.t <= 0) { P.dash = null; quake(); }
   } else {
     let sp = P.st.move * nameSpeed() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
-    P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * 16)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * 16));
+    const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
     const ox = P.x, oy = P.y; moveBody(P, P.vx * dt, P.vy * dt, P.st.r); P.walk += hypot(P.vx, P.vy) * dt * 0.05; footfall(ox, oy);
     if (tileAt(P.x, P.y) === 2) { P.hazT = (P.hazT || 0) - dt; if (P.hazT <= 0) { P.hazT = 0.35; hurt(4 + run.floor, null, { env: true, dot: true }); burst(P.x, P.y, L.biome.haz, 6, 120); } }
   }
@@ -7383,7 +7386,7 @@ const twistsOf = (id, h = hero()) => (h.tw && h.tw[id]) || [];
 const ownsRare = id => !!(Save.d.twists && Save.d.twists[id]);
 /** Twists that count at the skill's present rank. Picks are remembered through a refund. */
 const twistsOn = (id, h = hero()) => TWISTS[id] ? twistsOf(id, h).filter((n, i) => n >= 0 && n !== null && TWISTS[id][n] && rankOf(id, h) >= TWIST_AT[i] && (n < 4 || ownsRare(id))) : [];
-function twistBag(h) { const o = {}; for (const id of h.eq) if (id) for (const n of twistsOn(id, h)) o[id + '.' + TWISTS[id][n][0]] = 1; return o; }
+function twistBag(h) { const o = {}; for (const id of h.eq) if (id) for (const n of twistsOn(id, h)) o[id + '.' + TWISTS[id][n][0]] = 1; const j = h.mir; if (j && h.eq.includes(j.s)) o[j.s + '.' + TWISTS[j.s][j.k][0]] = 1; return o; }
 /** Places in the row for rank 5 (0) or rank 10 (1), the rare one last. */
 const twistRow = (id, row) => [row * 2, row * 2 + 1, ...(ownsRare(id) ? [4] : [])];
 const twistPicked = (id, row, h = hero()) => { const n = twistsOf(id, h)[row]; return twistRow(id, row).includes(n) ? n : null; };
@@ -7406,7 +7409,7 @@ function takeTwist(id) { (Save.d.twists = Save.d.twists || {})[id] = 1; Snd.play
 /** Send one enemy shot back at the nearest foe. */
 function turnShot(s, col = '#ffffff') {
   const n = nearFoe(s.x, s.y, 520), a = n ? angTo(s, n) : Math.atan2(-s.vy, -s.vx), v = Math.max(360, hypot(s.vx, s.vy) * 1.3);
-  Object.assign(s, { mine: true, ab: srcAb, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: 12, hit: new Set(), pierce: 0, life: 1.8, home: 0, kind: 'shard', r: 9, col, by: null }); burst(s.x, s.y, col, 6, 170);
+  Object.assign(s, { mine: true, ab: srcAb, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: 12, hit: new Set(), pierce: 0, life: 1.8, home: 0, on: null, kind: 'shard', r: 9, col, by: null }); burst(s.x, s.y, col, 6, 170);
 }
 /** Enemy shots that pass test(s): break them, or turn them. Returns how many. */
 function stopShots(test, turn, col = '#ffffff') { let n = 0; for (const s of shots) if (!s.mine && !s.dead && test(s)) { n++; if (turn) turnShot(s, col); else { s.dead = true; burst(s.x, s.y, col, 6, 120, 2.5, 0.3); } } if (n) Snd.play(turn ? 'clank' : 'ding', 0.08); return n; }
@@ -7717,6 +7720,183 @@ function twistDeath() {
 /** Basic attacks knock bells away. */
 function twistBasic(aim) { if (!tw('plant.throw')) return; for (const z of bells()) if (!(z.thrown > gameT) && dist(z, P) < 125 && Math.abs(angDiff(aim, angTo(P, z))) < 0.8) { z.vx = Math.cos(aim) * 640; z.vy = Math.sin(aim) * 640; z.fly = clamp(dist(z, { x: P.ax, y: P.ay }) / 640, 0.12, 0.45); z.thrown = gameT + 4; z.rung = 0.35; Snd.play('gong'); spray(z.x, z.y, aim, 0.5, '#ffe07a', 12, 320, 3); return; } }
 /* =====================================================================
+   5e. MIRRORED SKILLS: every skill of the six heroes, turned on the hero
+   mirror(M, id, o) makes M cast skill id at the hero. M is whoever casts:
+     x, y, r, tm     where it stands and how fast its time runs. A foe has all four already
+     dead            set it, and everything it has cast stops: warnings, shots, floors, bells
+     far             short skills reach across the room as waves and rings, for a caster that cannot walk up
+     plain           its attacks give no Perfect Dodge
+     who             what it is called when it kills
+     step(a, d, t)   how it moves when a skill moves it: angle, distance, seconds. Leave out to stand still
+     mend(k)         how it heals: a share of its health. Leave out if it cannot
+     struck(dot)     told each time it hurts the hero
+   o: k, what the cast was worth (more than 1 for a Bellwright on the beat or a signed skill).
+   Harm is a share of a normal hero's health and never the hero's own damage: 12% to 25% a hit, less for ground that burns.
+   What a caster has going (bells, lamps, letters, red ink) is kept on M.m, so two casters never share it.
+   ===================================================================== */
+const BITE_MAX = 0.25, BITE_MIN = 0.12, LETTERS_MAX = 5;
+/** The health of an ordinary hero at this depth, measured with a scripted hero of each class in epic gear. */
+const normalHp = () => run.mode === 'map' && run.map ? 300 + 55 * run.map.t : 130 + 35 * run.floor;
+/** Hurt the hero for a share of a normal hero's health. Armour and map lines do not change it. */
+function bite(M, share, on, dot) { const ok = hurt(Math.min(share, BITE_MAX) * normalHp(), M, { flat: true, dot }); if (ok && on) on(); return ok; }
+/** The hero has been hurt by something of M's. */
+function mStruck(M, dot) { if (M.struck) M.struck(dot); if (!dot && M.m && mOn(M, 'carbon')) linger(M, 0.02, 2); }
+/** A warning that stays where it was drawn, whatever its owner does next. */
+const still = t => { t.follow = false; return t; };
+const lag = t => () => { P.slow = Math.max(P.slow, t); };
+/** Fire or toxin that stays on the hero: n small bites, half a second apart. */
+const linger = (M, share, n) => { for (let i = 1; i <= n; i++) after(i * 0.5, () => bite(M, share, null, true), M); };
+const both = (...f) => () => { for (const q of f) q(); };
+
+/* ---------- The ways a mirrored skill can reach the hero ---------- */
+/** A shot. on: what else it does to whoever it hits. */
+function mShot(M, x, y, a, v, share, o = {}) { shots.push(Object.assign({ x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, dmg: share * normalHp(), flat: true, r: 8, life: 1100 / v, kind: 'orb', by: M }, o)); }
+/** A warned circle on the floor. then: runs when it lands, hit or miss. */
+function mSpot(M, x, y, r, wait, share, o = {}) {
+  return still(tele('circle', { x, y, r }, wait, t => {
+    if (o.off && o.off()) return; ringFx(x, y, r, o.col || '#ff8a9a', 0.35, 7); burst(x, y, o.col || '#ff8a9a', 18, 300, 3.5); Snd.play(o.snd || 'slam', 0.08); shake(4);
+    const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (share && on(P)) bite(M, share, o.on); if (o.then) o.then();
+  }, M));
+}
+/** A warned line from a point. */
+function mLine(M, x, y, a, len, w, wait, share, o = {}) {
+  const n = rayDist(x, y, a, len); return still(tele('line', { x, y, a, len: n, w }, wait, t => {
+    beams.push({ fx: true, x, y, x2: x + Math.cos(a) * n, y2: y + Math.sin(a) * n, w, col: o.col || '#ff8a9a', t: 0.3, m: 0.3 }); Snd.play(o.snd || 'lance', 0.08); shake(3);
+    const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (on(P)) bite(M, typeof share === 'function' ? share() : share, o.on); if (o.then) o.then();
+  }, M));
+}
+/** A swing in front of the caster. From afar it leaves as a fan of waves. */
+function mSwing(M, r, half, wait, share, o = {}) {
+  const a = angTo(M, P); if (!M.far) return still(tele('cone', { x: M.x, y: M.y, r, a, half }, wait, t => { spray(M.x, M.y, a, half, o.col || '#ff8a9a', 14, 420, 4); Snd.play(o.snd || 'swing', 0.08); const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (on(P)) bite(M, share, o.on); }, M));
+  const n = half > 2 ? 3 : half > 0.5 ? 2 : 1; after(wait, () => { Snd.play(o.snd || 'swing', 0.08); for (let i = -n; i <= n; i++) if (n > 1 || !i) mShot(M, M.x, M.y, a + i * 0.3, 430, share, { r: 15, wave: 1, on: o.on }); }, M);
+}
+/** Everything around the caster. From afar it is a ring that rolls over the room, with one gap to stand in. */
+function mAround(M, r, wait, share, o = {}) {
+  if (!M.far) return mSpot(M, M.x, M.y, r, wait, share, o);
+  after(wait, () => { Snd.play(o.snd || 'slam', 0.08); shake(4); rings.push({ x: M.x, y: M.y, r: 20, spd: 330, reach: 1300, w: 8, dmg: share * normalHp(), flat: true, src: M, gap: 1.1, ga: angTo(M, P) + rand(-0.9, 0.9), on: o.on }); if (o.then) o.then(); }, M);
+}
+/** Bad ground. share: harm each time it ticks. slow, pen, pull, drift: what else it does. end: runs when it is spent. */
+function mFloor(M, el, x, y, r, t, share, o = {}) { if (solidAt(x, y)) return null; const z = Object.assign({ type: 'mfloor', el, x, y, r, t, m: t, age: 0, tick: 0.35, seed: rand(99), by: M, share, every: 0.4 }, o); zones.push(z); return z; }
+/** Throw a flask. It can be shot down like anything else in the air. */
+function mFlask(M, el, x, y, r, wait, share, o = {}) {
+  const s = { kind: 'flask', el, x: M.x, y: M.y, sx: M.x, sy: M.y, tx: x, ty: y, t: 0, dur: wait, life: 9, z: 0, col: MCOL[el], a: 0, r: 8, by: M, vx: 0, vy: 0, land: q => { q.dead = q.landed = true; } }; shots.push(s); Snd.play('toss');
+  mSpot(M, x, y, r, wait, share, Object.assign({ snd: 'glass', col: MCOL[el] }, o, { off: () => s.kind !== 'flask' || (s.dead && !s.landed) }));
+}
+/** A puddle that reacts with the caster's own puddles of another kind, as the Blightcaller's do. */
+function mPuddle(M, el, x, y, r) {
+  const other = zones.find(z => z.type === 'mfloor' && z.by === M && z.t > 0.3 && z.wet && z.el !== el && hypot(z.x - x, z.y - y) < (z.r + r) * 0.85);
+  if (other) { other.t = 0; return mSpot(M, (x + other.x) / 2, (y + other.y) / 2, r * 1.6, 0.55, 0.22, { snd: 'boom', col: MCOL[el], on: el === 'frost' || other.el === 'frost' ? lag(1.4) : null }); }
+  const all = zones.filter(z => z.type === 'mfloor' && z.by === M && z.wet && z.t > 0.3); if (all.length >= 6) all[0].t = 0.2;   // a fast thrower must leave somewhere to stand
+  mFloor(M, el, x, y, r, { acid: 2.4, fire: 3, frost: 4 }[el], el === 'frost' ? 0.01 : 0.022, { wet: 1, slow: el === 'frost' ? 0.6 : 0 });
+}
+const mStep = (M, a, d, t) => { if (M.step) M.step(a, d, t); };
+/** Pull or push the hero over a few steps, never through a wall. */
+function mDrag(M, x, y, d) { const a = Math.atan2(y - P.y, x - P.x), n = Math.min(d, hypot(x - P.x, y - P.y)); for (let i = 0; i < 8; i++) after(i * 0.025, () => { if (!P.dead && !P.dash && !P.zip) moveBody(P, Math.cos(a) * n / 8, Math.sin(a) * n / 8, P.st.r); }, M); }
+
+/* ---------- What a caster has going ---------- */
+const mSelf = M => M.m || (M.m = { combo: 0, let: 0, letT: 0, on: {} });
+const mOn = (M, k) => mSelf(M).on[k] > gameT, mSet = (M, k, t) => { mSelf(M).on[k] = gameT + t; };
+const mOwn = (M, type) => zones.filter(z => z.type === type && z.by === M && z.t > 0.05);
+/** Set down a bell or a lamp, retiring the oldest. */
+function mPlant(M, type, x, y, max, t) { const q = mOwn(M, type); if (q.length >= max) q[0].t = 0.01; if (solidAt(x, y)) { x = M.x; y = M.y; } zones.push({ type, x, y, r: type === 'mlamp' ? 26 : 18, t, age: 0, tick: 1, seed: rand(99), by: M }); burst(x, y, type === 'mlamp' ? '#5fe8b0' : '#ffe07a', 12, 160, 3); }
+/** Part of the way from the caster to the hero. */
+const mToward = (M, k) => ({ x: lerp(M.x, P.x, k), y: lerp(M.y, P.y, k) });
+const mRing = (M, z, share, r = 105) => { z.rung = 0.35; Snd.play('gong', 0.1); mSpot(M, z.x, z.y, r, 0.6, share, { col: '#ffe07a', snd: 'ding' }); };
+/** Write on the hero. Five letters are a whole name. */
+function mWrite(M, n = 1) { const m = mSelf(M); if (!(m.letT > gameT)) m.let = 0; m.let = Math.min(LETTERS_MAX, m.let + n * (mOn(M, 'red') ? 2 : 1)); m.letT = gameT + 9; num(P.x, P.y - 16, m.let >= LETTERS_MAX ? 'named' : m.let + (m.let > 1 ? ' letters' : ' letter'), '#c9adff', 13); }
+const mLetters = M => { const m = mSelf(M); return m.letT > gameT ? m.let : 0; };
+/** Strike the name out. Returns how long it was. */
+const mCash = M => { const n = mLetters(M); mSelf(M).let = 0; return n; };
+const inked = (M, n) => () => mWrite(M, n);
+/** Where the caster stands, and beside it the second self while Split Second lasts. */
+const mSelves = M => { if (!mOn(M, 'split')) return [M]; const a = angTo(M, P) + 1.57; return [M, { x: M.x + Math.cos(a) * 58, y: M.y + Math.sin(a) * 58 }]; };
+const MCOL = { acid: '#a8f04a', frost: '#8fe6ff', fire: '#ffb03a', sand: '#e8d39a', hold: '#6fe0ff', well: '#ff9d4d', page: '#b18cff', ink: '#7a5ac8', spore: '#a8f04a' };
+
+/* ---------- All forty-eight. M casts, k is what the cast was worth ---------- */
+const MIRROR = {
+  /* Chronomancer */
+  shard(M) { for (const s of mSelves(M)) { const a = angTo(s, P), x = s.x, y = s.y; mShot(M, x, y, a, 560, 0.12, { r: 7, col: '#6fe0ff' }); after(1, () => { ghosts.push({ x, y, t: 0.4, m: 0.4, face: a, col: '#b9a5ff' }); mShot(M, x, y, a, 560, 0.12, { r: 6, col: '#b9a5ff' }); }, M); } Snd.play('bolt', 0.05); },
+  stasis(M) { mFloor(M, 'hold', P.x, P.y, 128, 4, 0, { slow: 0.5 }); Snd.play('stasis'); },
+  lance(M) { for (const s of mSelves(M)) { const a = angTo(s, P), x = s.x, y = s.y, col = '#8beaff'; mLine(M, x, y, a, 900, 18, 0.5, () => P.slow > 0 ? 0.25 : 0.19, { col }); after(1, () => mLine(M, x, y, a, 900, 16, 0.4, 0.14, { col: '#b9a5ff' }), M); } },
+  rewind(M) {
+    const m = mSelf(M), col = '#e8d39a', at = m.mark && m.mark.t > gameT ? m.mark : null; if (!at) { m.mark = { x: M.x, y: M.y, t: gameT + 9 }; ringFx(M.x, M.y, 50, col); Snd.play('stasis'); return; }
+    m.mark = null; mSpot(M, M.x, M.y, 125, 0.6, 0.2, { col }); mSpot(M, at.x, at.y, 125, 0.6, 0.2, { col, snd: 'rewind' }); mStep(M, angTo(M, at), dist(M, at), 0.05); if (M.mend) M.mend(0.12);
+  },
+  sand(M) { const x = P.x, y = P.y; mFloor(M, 'sand', x, y, 92, 3, 0.02); after(2.2, () => mSpot(M, x, y, 92, 0.8, 0.23, { col: '#e8d39a' }), M); Snd.play('stasis'); },
+  clock(M) { mAround(M, 205, 0.7, 0.16, { col: '#e8d39a', snd: 'shatter', on: lag(1.4) }); },
+  split(M) { mSet(M, 'split', 6); Snd.play('overdrive'); ringFx(M.x, M.y, 90, '#b9a5ff', 0.5, 6); },
+  blink(M) { mStep(M, angTo(M, P) + 1.57 * (chance(0.5) ? 1 : -1), 170, 0.1); Snd.play('dash'); },
+  /* Riftwarden */
+  flail(M) { const m = mSelf(M); m.combo = m.comboT > gameT ? (m.combo + 1) % 3 : 0; m.comboT = gameT + 1.4; if (m.combo === 2) mAround(M, 118, 0.4, 0.16, { col: '#ff9d4d' }); else mSwing(M, 104, 0.4, 0.3, 0.12, { col: '#ffb06b' }); },
+  anchor(M) { mShot(M, M.x, M.y, angTo(M, P), 800, 0.13, { kind: 'mhook', r: 14, on: () => { mDrag(M, M.x, M.y, 220); Snd.play('clank'); } }); Snd.play('chain'); },
+  well(M) { const x = P.x, y = P.y; mFloor(M, 'well', x, y, 165, 1.7, 0, { pull: 95 }); after(0.7, () => mSpot(M, x, y, 105, 1, 0.23, { col: '#ff9d4d', snd: 'boom' }), M); Snd.play('well'); },
+  bulwark(M) { mSet(M, 'guard', 3); Snd.play('ward'); ringFx(M.x, M.y, 90, '#ffd9a8'); after(2.6, () => mAround(M, 180, 0.4, 0.2, { col: '#ffd9a8', snd: 'boom' }), M); },
+  crash(M) { mSwing(M, 215, 0.7, 0.6, 0.22, { col: '#ffb06b', snd: 'slam', on: lag(0.9) }); },
+  spin(M) { const a0 = angTo(M, P); Snd.play('chain'); if (!M.far) { for (let i = 0; i < 5; i++) after(i * 0.5, () => mSpot(M, M.x, M.y, 138, 0.4, 0.13, { col: '#ffb06b', snd: 'swing' }), M); return; } for (let i = 0; i < 9; i++) after(0.3 + i * 0.25, () => { for (const s of [0, 1]) mShot(M, M.x, M.y, a0 + 0.9 + i * 0.42 + s * Math.PI, 330, 0.12, { r: 11, wave: 1 }); Snd.play('swing', 0.1); }, M); },
+  stand(M) { mSet(M, 'stand', 4); Snd.play('chain'); bolt(M.x, M.y - 12, P.x, P.y - 12, '#ffb06b'); mDrag(M, M.x, M.y, 170); mAround(M, 150, 0.8, 0.13, { col: '#ffb06b' }); if (M.mend) M.mend(0.07); },
+  rush(M) { const a = angTo(M, P); mLine(M, M.x, M.y, a, 260, 28, 0.35, 0.14, { col: '#ffb06b', snd: 'dash', on: () => mDrag(M, P.x + Math.cos(a) * 200, P.y + Math.sin(a) * 200, 90), then: () => mStep(M, a, 200, 0.2) }); },
+  /* Blightcaller */
+  acid(M) { const x = P.x, y = P.y, r = mOn(M, 'bitter') ? 81 : 58; mFlask(M, 'acid', x, y, r, 0.65, 0.12, { then: () => mPuddle(M, 'acid', x, y, r) }); },
+  frost(M) { const x = P.x, y = P.y, r = mOn(M, 'bitter') ? 112 : 80; mFlask(M, 'frost', x, y, r, 0.75, 0.14, { on: lag(2), then: () => mPuddle(M, 'frost', x, y, r) }); },
+  fire(M) { const x = P.x, y = P.y, r = mOn(M, 'bitter') ? 106 : 76; mFlask(M, 'fire', x, y, r, 0.75, 0.16, { on: () => linger(M, 0.02, 3), then: () => mPuddle(M, 'fire', x, y, r) }); },
+  raise(M) { const a = angTo(M, P); Snd.play('raise'); for (const o of [-0.7, 0.7]) mShot(M, M.x, M.y, a + o, 215, 0.16, { kind: 'mclay', r: 13, life: 5, home: 1.9, col: '#c4ff5e', on: () => linger(M, 0.015, 3) }); },
+  spore(M) { const a = angTo(M, P), q = mToward(M, 0.35); mFloor(M, 'spore', q.x, q.y, 85, 6, 0.022, { vx: Math.cos(a) * 78, vy: Math.sin(a) * 78, every: 0.5 }); Snd.play('steam'); },
+  vine(M) { mSpot(M, P.x, P.y, 62, 0.65, 0.12, { col: '#7fbf3a', snd: 'raise', on: () => { lag(1.7)(); linger(M, 0.025, 4); bolt(M.x, M.y - 12, P.x, P.y - 8, '#a8f04a'); if (M.mend) M.mend(0.05); } }); },
+  bitter(M) { mSet(M, 'bitter', 6); Snd.play('heal'); burst(M.x, M.y, '#c4ff5e', 30, 200, 3, 0.9); if (M.mend) M.mend(0.15); },
+  vapour(M) { const a = angTo(M, P) + rand(-0.8, 0.8); for (let i = 0; i < 3; i++) mFloor(M, 'acid', M.x + Math.cos(a) * i * 60, M.y + Math.sin(a) * i * 60, 42, 4, 0.022, { wet: 1 }); mStep(M, a, 170, 0.17); Snd.play('dash'); },
+  /* Bellwright */
+  toll(M, k) { mShot(M, M.x, M.y, angTo(M, P), 520, k > 1 ? 0.15 : 0.12, { r: 19, wave: 1 }); Snd.play(k > 1 ? 'gong' : 'ding', 0.05); if (k > 1) for (const z of mOwn(M, 'mbell')) mRing(M, z, 0.12); },
+  plant(M) { const q = mToward(M, rand(0.4, 0.7)); mPlant(M, 'mbell', q.x, q.y, 3, 12); Snd.play('clank'); mRing(M, zones[zones.length - 1], 0.13); },
+  peal(M, k) { mSwing(M, 250, 0.66, 0.55, k > 1 ? 0.23 : 0.19, { col: '#ffe07a', snd: 'gong' }); for (const z of mOwn(M, 'mbell')) after(0.5, () => mRing(M, z, 0.16, 130), M); },
+  note(M) { const a = angTo(M, P); Snd.play('hum'); beams = beams.filter(b => b.owner !== M); beams.push({ owner: M, x: M.x, y: M.y, len: 0, a: a - 0.75, spin: 0.55, w: 9, dmg: 0.13 * normalHp(), flat: true, t: 3.4, warm: 0.7 }); },
+  hush(M) { const n = shots.length; shots = shots.filter(s => !s.mine || hypot(s.x - M.x, s.y - M.y) > 235); if (shots.length < n) burst(M.x, M.y, '#fff6c8', 20, 200); Snd.play('ward'); mAround(M, 235, 0.65, 0.15, { col: '#fff6c8', on: lag(1.4) }); },
+  round(M, k) { const n = k > 1 ? 5 : 3, a = angTo(M, P); Snd.play('gong'); for (let i = 0; i < n; i++) after(0.3 + i * 0.35, () => mShot(M, M.x, M.y, a + (i - (n - 1) / 2) * 0.5, 300, 0.13, { r: 12, home: 1.3, life: 3.2, col: '#ffe07a', kind: 'mnote' }), M); },
+  cresc(M, k) { for (let i = 0; i < 3; i++) if (M.far) mAround(M, 0, 0.5 + i * 0.75, k > 1 ? 0.18 : 0.15, { snd: 'gong' }); else after(i * 0.3, () => mSpot(M, M.x, M.y, 100 + i * 60, 0.5, k > 1 ? 0.18 : 0.15, { col: '#ffe07a', snd: 'gong' }), M); },
+  halfstep(M) { mStep(M, angTo(M, P) + 1.2 * (chance(0.5) ? 1 : -1), 170, 0.16); Snd.play('dash'); },
+  /* Lamplighter */
+  taper(M) { const a = angTo(M, P), lit = mOwn(M, 'mlamp').length > 0, on = () => linger(M, 0.015, 2); for (const o of lit ? [-0.24, 0, 0.24] : [0]) mShot(M, M.x, M.y, a + o, 540, 0.12, { r: 7, col: '#5fe8b0', on }); Snd.play('bolt', 0.05); },
+  lamp(M) { const q = mToward(M, rand(0.35, 0.8)), s = rand(-130, 130), a = angTo(M, P) + 1.57; mPlant(M, 'mlamp', q.x + Math.cos(a) * s, q.y + Math.sin(a) * s, 4, 14); Snd.play('light'); },
+  snuff(M) { const q = mOwn(M, 'mlamp'), col = '#5fe8b0', o = { col, snd: 'boom', on: () => linger(M, 0.02, 3) }; if (!q.length) return mSpot(M, P.x, P.y, 90, 0.7, 0.16, o); for (const z of q) { z.t = Math.min(z.t, 0.7); mSpot(M, z.x, z.y, 125, 0.7, 0.21, o); } },
+  drawn(M) { for (const q of [M, ...mOwn(M, 'mlamp')]) mLine(M, q.x, q.y, Math.atan2(P.y - q.y, P.x - q.x), 760, 11, 0.5, 0.18, { col: '#a6ffd8', on: () => linger(M, 0.02, 2) }); },
+  moths(M) { for (const q of [M, M, ...mOwn(M, 'mlamp')]) for (const o of [-0.9, 0.9]) mShot(M, q.x, q.y, angTo(q, P) + o + rand(-0.3, 0.3), 250, 0.12, { r: 8, home: 2.2, life: 3.4, kind: 'mmoth', col: '#ffe2a0', on: () => linger(M, 0.015, 2) }); Snd.play('raise'); },
+  wick(M) {
+    const q = mOwn(M, 'mlamp').sort((a, b) => dist(a, P) - dist(b, P))[0], o = { col: '#5fe8b0', snd: 'boom', on: () => linger(M, 0.02, 3) }; Snd.play('rewind'); mSpot(M, M.x, M.y, 105, 0.6, 0.18, o);
+    if (q) { q.t = Math.max(q.t, 6); mSpot(M, q.x, q.y, 105, 0.6, 0.18, o); mStep(M, angTo(M, q), dist(M, q), 0.05); } else { mPlant(M, 'mlamp', M.x, M.y, 4, 14); mStep(M, angTo(M, P), 150, 0.12); }
+  },
+  night(M) { mSet(M, 'night', 7); Snd.play('stasis'); const a = rand(TAU); for (let i = 0; i < 3; i++) mPlant(M, 'mlamp', P.x + Math.cos(a + i * TAU / 3) * 175, P.y + Math.sin(a + i * TAU / 3) * 175, 5, 7); },
+  smoke(M) { const a = angTo(M, P) + rand(-0.8, 0.8); for (let i = 0; i < 3; i++) mFloor(M, 'fire', M.x + Math.cos(a) * i * 60, M.y + Math.sin(a) * i * 60, 34, 2.5, 0.025); mStep(M, a, 170, 0.17); Snd.play('dash'); },
+  /* Scrivener */
+  nib(M) { const a = angTo(M, P); Snd.play('scratch', 0.05); if (M.far) mShot(M, M.x, M.y, a, 640, 0.12, { kind: 'arrow', r: 7, on: inked(M, 1) }); else mLine(M, M.x, M.y, a, 190, 15, 0.3, 0.12, { col: '#c9adff', snd: 'scratch', on: inked(M, 1) }); },
+  strike(M) { const a = angTo(M, P); mLine(M, M.x, M.y, a, M.far ? 1000 : 420, 24, 0.55, () => 0.14 + 0.022 * mCash(M), { col: '#b18cff', then: () => mStep(M, a, M.far ? 200 : 420, 0.2) }); },
+  print(M) { mFloor(M, 'page', P.x, P.y, 112, 6, 0.018, { every: 0.5, pen: 1 }); Snd.play('scratch'); },
+  blot(M) { const x = P.x, y = P.y; mFlask(M, 'ink', x, y, 112, 0.7, 0.14, { on: both(lag(2), inked(M, 2)), then: () => mFloor(M, 'ink', x, y, 112, 2.4, 0, { slow: 0.5 }) }); },
+  carbon(M) { mSet(M, 'carbon', 6); Snd.play('ward'); ringFx(M.x, M.y, 200, '#b18cff', 0.6, 6); },
+  redink(M) { mSet(M, 'red', 6); Snd.play('hurt'); burst(M.x, M.y, '#e0304a', 26, 240, 3.5); },
+  final(M) { const n = mCash(M); Snd.play('scratch'); mSpot(M, P.x, P.y, 70 + n * 10, 0.75, 0.13 + n * 0.024, { col: '#c9adff', snd: n >= LETTERS_MAX ? 'boom' : 'shatter' }); },
+  margin(M) { if (dist(M, P) < 105) mWrite(M); mStep(M, angTo(M, P) + 1.57 * (chance(0.5) ? 1 : -1), 170, 0.14); Snd.play('dash'); }
+};
+/** M casts skill id at the hero. */
+function mirrorCast(M, id, o = {}) { if (M.dead || P.dead || !MIRROR[id]) return false; const ab = srcAb; srcAb = -1; M.face = angTo(M, P); M.castT = 0.35; MIRROR[id](M, o.k || 1); srcAb = ab; return true; }
+/** Take back everything M has in the world. */
+function mirrorEnd(M) { M.dead = true; for (const t of teles) if (t.owner === M) t.dead = true; sched = sched.filter(s => s.owner !== M); shots = shots.filter(s => s.by !== M); rings = rings.filter(r => r.src !== M); beams = beams.filter(b => b.owner !== M); zones = zones.filter(z => z.by !== M); }
+
+/* ---------- Ground, bells and lamps of a mirrored caster ---------- */
+Object.assign(ZONE, {
+  mfloor(z, dt) {
+    if (z.by.dead) { z.t = 0; return; } if (z.vx) { const x = z.x + z.vx * dt, y = z.y + z.vy * dt; if (solidAt(x, y)) z.vx = z.vy = 0; else { z.x = x; z.y = y; } }
+    const d = hypot(P.x - z.x, P.y - z.y), on = d < z.r + 4 && !P.dead && z.age > 0.3; if (on && z.pull && d > 12 && !P.dash) moveBody(P, (z.x - P.x) / d * z.pull * dt, (z.y - P.y) / d * z.pull * dt, P.st.r); if (on && z.slow && !P.dash) P.slow = Math.max(P.slow, 0.2);
+    if (!on || P.dash) { z.tick = Math.max(0.1, z.tick - dt); return; } if ((z.tick -= dt) > 0) return; z.tick = z.every; if (z.pen) mWrite(z.by); if (z.share) bite(z.by, z.share, null, true);
+  },
+  mbell(z, dt) { if (z.by.dead) { z.t = 0; return; } z.rung = Math.max(0, (z.rung || 0) - dt); if ((z.tick -= dt) <= 0) { z.tick = BEAT * 3; if (z.t > 0.7) mRing(z.by, z, 0.12, 95); } },
+  /** Lamps in reach of each other are joined by burning thread. The first one does the work for all. */
+  mlamp(z, dt) {
+    if (z.by.dead) { z.t = 0; return; } const q = mOwn(z.by, 'mlamp'); if (z !== q[0] || (z.webT = (z.webT || 0) - dt) > 0) return; z.webT = 0.3;
+    if (!P.dash && mWeb(z.by).some(([a, b]) => Math.min(a.age, b.age) > 0.7 && segDist(P.x, P.y, a.x, a.y, b.x, b.y) < 8 + P.st.r)) bite(z.by, mOn(z.by, 'night') ? 0.045 : 0.03, null, true);
+  }
+});
+/** Every pair of lamps joined by thread. */
+function mWeb(M) { const q = mOwn(M, 'mlamp'), reach = mOn(M, 'night') ? 480 : 330, l = []; for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) if (dist(q[i], q[j]) < reach) l.push([q[i], q[j]]); return l; }
+/* =====================================================================
    6. FOES: spawning, AI, elites and multi-phase bosses
    ===================================================================== */
 /** The story is one long climb with rests, so it presses harder than a single map of the same depth. */
@@ -7969,7 +8149,7 @@ function takeBoon(k) {
   Snd.play('mythic'); Save.write(); if (run.mode === 'map') { run.state = 'play'; UI.hide(); toast(BOONS[k].n, '#ff9ab0', 3); } else chapterCard(camp().a);
 }
 function playerDies(src) {
-  P.dead = true; P.hp = 0; run.state = 'dying'; if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
+  P.dead = true; P.hp = 0; run.state = 'dying'; if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.who ? src.who : src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
   Snd.play('die'); shake(22); slowmo = 1.6; burst(P.x, P.y, CLASSES[P.cls].col, 90, 420, 4, 1.2); burst(P.x, P.y, '#e0304a', 60, 300, 4, 1, 300); flash(P.x, P.y, 420, '#fff', 0.4);
   Save.write(); run.dieT = 1.9;
 }
@@ -8012,7 +8192,7 @@ function updateRooms() {
 function updateShots(dt) {
   for (const s of shots) {
     srcAb = s.mine && s.ab !== undefined ? s.ab : -1; if (s.dead) continue;
-    if (s.kind === 'flask') { s.t += dt / s.dur; s.x = lerp(s.sx, s.tx, Math.min(1, s.t)); s.y = lerp(s.sy, s.ty, Math.min(1, s.t)); s.z = Math.sin(Math.min(1, s.t) * Math.PI) * 60; if (s.t >= 1) flaskLand(s); continue; }
+    if (s.kind === 'flask') { s.t += dt / s.dur; s.x = lerp(s.sx, s.tx, Math.min(1, s.t)); s.y = lerp(s.sy, s.ty, Math.min(1, s.t)); s.z = Math.sin(Math.min(1, s.t) * Math.PI) * 60; if (s.t >= 1) (s.land || flaskLand)(s); continue; }
     let k = 1;
     if (!s.mine) { for (const z of zones) if (z.type === 'stasis' && hypot(s.x - z.x, s.y - z.y) < z.r) k = 0.18; if (P.over > 0) k *= 0.5; }
     if (s.mine && (s.seek || s.wick)) guide(s, dt);
@@ -8034,8 +8214,8 @@ function updateShots(dt) {
     } else {
       if (L.walk && woundPilgrims(q => hypot(q.x - s.x, q.y - 10 - s.y) < s.r + 12, s.dmg, s.by)) { s.dead = true; continue; }
       const d = hypot(P.x - s.x, P.y - 6 - s.y); dodgedAt(q => hypot(q.x - s.x, q.y - 6 - s.y) < s.r + P.st.r - 2, s.by);
-      if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + s.dmg; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
-      if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } hurt(s.dmg, null, { by: s.by }); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
+      if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + (s.flat ? 0 : s.dmg); s.on = null; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
+      if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } if (hurt(s.dmg, null, { by: s.by, flat: s.flat }) && s.on) s.on(); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
     }
   }
   srcAb = -1; shots = shots.filter(s => !s.dead); if (shots.length > 420) shots.splice(0, shots.length - 420);
@@ -8097,12 +8277,12 @@ function step(dt) {
     if (r.fx) { r.t -= dt; r.r = r.max * ease(1 - r.t / r.m); if (r.t <= 0) r.dead = true; continue; }
     r.r += r.spd * dt * (r.src.tm || 1); if (r.r > r.reach || r.src.dead) { r.dead = true; continue; }
     const on = q => Math.abs(hypot(q.x - r.x, q.y - r.y) - r.r) < r.w + 7 && !(r.gap && Math.abs(angDiff(r.ga, Math.atan2(q.y - r.y, q.x - r.x))) < r.gap / 2 + 0.06);
-    if (!r.hit) dodgedAt(on, r.src); if (!r.hit && on(P)) { if (P.dash || P.inv > 0) { r.hit = true; slipped(r.src); } else if (hurt(r.dmg, r.src)) r.hit = true; }
+    if (!r.hit) dodgedAt(on, r.src); if (!r.hit && on(P)) { if (P.dash || P.inv > 0) { r.hit = true; slipped(r.src); } else if (hurt(r.dmg, r.src, { flat: r.flat })) { r.hit = true; if (r.on) r.on(); } }
   } rings = rings.filter(r => !r.dead);
   for (const b of beams) {
     if (b.fx) { b.t -= dt; continue; } const e = b.owner; if (e.dead) { b.t = 0; continue; }
     const k = dt * e.tm; b.t -= k; if (b.warm > 0) { b.warm -= k; b.a += b.spin * k * 0.3; } else { b.a += b.spin * k; Snd.play('laser', 0.35); }
-    b.x = e.x; b.y = e.y - 10; b.len = rayDist(b.x, b.y, b.a, 900); if (!(b.warm > 0) && segDist(P.x, P.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) < b.w + P.st.r - 5) hurt(b.dmg, null, { by: e });
+    b.x = e.x; b.y = e.y - 10; b.len = rayDist(b.x, b.y, b.a, 900); if (!(b.warm > 0) && segDist(P.x, P.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) < b.w + P.st.r - 5) hurt(b.dmg, null, { by: e, flat: b.flat });
   } beams = beams.filter(b => b.t > 0);
   for (const e of echoes) { e.t -= dt * (P.over > 0 ? 1.6 : 1); if (e.t <= 0 && !P.dead) { srcAb = e.ab; chronoCast(e.kind, e.x, e.y, e.ang, e.mul, true); srcAb = -1; } } echoes = echoes.filter(e => e.t > 0);
   const kids = []; for (const p of pets) {
@@ -8544,7 +8724,7 @@ function fallInMap() {
 /** The nearest floor to a point that a hero can safely stand on: not water or lime, not by a trap, and not behind a guardian's door. */
 function fallSpot(x, y) {
   const x0 = Math.floor(x / T), y0 = Math.floor(y / T), B = L.boss, shut = B && B.state !== 'clear' ? B : null, seen = new Set([y0 * MW + x0]), q = [[x0, y0]];
-  const open = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.tile[(ty + j) * MW + tx + i] !== 1) return false; const px = (tx + .5) * T, py = (ty + .5) * T; return !(shut && inRoom(shut, px, py, -2 * T)) && !L.traps.some(t => hypot(t.x - px, t.y - py) < (t.kind === 'vent' ? 165 : 60)) && !L.props.some(p => p.use && hypot(p.x - px, p.y - py) < 70); };
+  const open = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.tile[(ty + j) * MW + tx + i] !== 1) return false; const px = (tx + .5) * T, py = (ty + .5) * T; return !(shut && inRoom(shut, px, py, -2 * T)) && !(L.water && inRoom(L.water.room, px, py, -T)) && !L.traps.some(t => hypot(t.x - px, t.y - py) < (t.kind === 'vent' ? 165 : 60)) && !L.props.some(p => p.use && hypot(p.x - px, p.y - py) < 70); };
   for (let i = 0; i < q.length; i++) {
     const [tx, ty] = q[i]; if (open(tx, ty)) return { x: (tx + .5) * T, y: (ty + .5) * T };
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = tx + dx, ny = ty + dy, k = ny * MW + nx; if (nx < 1 || ny < 1 || nx >= MW - 1 || ny >= MH - 1 || seen.has(k) || !L.tile[k]) continue; seen.add(k); q.push([nx, ny]); }
@@ -8815,6 +8995,91 @@ function borneStruck(e) {
 Object.assign(LESSONS, {
   ring: { t: 'A stone in a ring', art: 'ringstone', p: () => ['This is a Namestone Shrine. Touch it and you are shut in with the dead for thirty seconds. If you last, it teaches you one skill of three.', 'What you put down in the ring decides how much you learn, so hiding is worth almost nothing. If you fall, you can try again when you come back.'] },
   walk: { t: 'Walking with the nameless', art: 'npc_pilgrim', p: () => ['The pilgrims go to the guardian\'s hall. They stop when you are too far away and when they can see the dead, so go ahead and clear the road.', 'Foes may go for them. Hit a foe and it turns on you instead. Elites drop Scraped Letters, and two letters give a pilgrim their face back: they walk at your pace and stand twice as much.'] }
+});
+/* =====================================================================
+   7h. THE WEIGHTLESS FLOOR: a room of black water, and your own reflection a moment behind you
+   ev: { done } once the room has been cleared, { won } if the reflection never touched the hero
+   L.water: { room, on, M: the reflection, seen: casts it still has to repeat, hits: casts that landed, wave, touched }
+   The skills themselves are in 05e_mirror.js. Mirror-Cut Jewels are at the end.
+   ===================================================================== */
+const ECHO_LATE = 1.5, WATER_CASTS = 12, WATER_WAVES = 2, MIRROR_CUT = 0.15;
+EVENTS.water = {
+  from: 9, odds: () => 0.05, words: 'the Weightless Floor',
+  build(lv, ev, from, boss) {
+    // Ordinary fights only: the elite room keeps its elite. No walls, pools, traps or crates in the way
+    const l = eventRooms(lv, from, boss), plain = l.filter(r => r.type === 'combat'), r = pick(plain.length ? plain : l); if (!r) return; r.type = 'quiet'; r.shape = 'cut';
+    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) lv.tile[y * MW + x] = 1;
+    lv.traps = lv.traps.filter(t => !(t.x > (r.x0 - 3) * T && t.x < (r.x1 + 4) * T && t.y > (r.y0 - 3) * T && t.y < (r.y1 + 4) * T)); lv.props = lv.props.filter(p => p.use || p.room !== r);
+    lv.water = { room: r, on: false, M: null }; if (!ev.done) lv.props.push({ kind: 'waterstone', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, use: 'Look into the water', go: 'water' });
+  },
+  tick(dt, ev) { const w = L.water; if (!w) return; if (w.on) tickWater(dt, ev, w); else if (!ev.done && !(gameT < (this.at || 0))) { this.at = gameT + 0.5; if (run.state === 'play' && !inFight() && inRoom(w.room, P.x, P.y, 30)) teach('water'); } },
+  goal() { const w = L.water; if (!w || !w.on) return null; const n = w.hits.size; return n < WATER_CASTS ? `Land ${WATER_CASTS} skills. ${n} so far` : 'Clear the room'; }
+};
+const waterFoes = () => foes.filter(e => e.glass && !e.dead);
+GO.water = p => {
+  const ev = eventHere('water'), w = L.water; if (!ev || ev.done || !w || w.on) return; if (P.fight > gameT) { Snd.play('deny', 0.3); num(P.x, P.y, 'not with them so close', '#ffb06b', 13); return; }
+  say([['', 'You look down, and your face looks up. It is a moment late. When you lift a hand, it waits, and then it lifts one too.'], ['', 'It will repeat every skill you use, and it will be aiming at you. The dead in the water only feel your skills.']], null, [{ t: 'Step onto the water', fn: () => openWater(w, p) }, { t: 'Look away', fn: () => {} }]);
+};
+function openWater(w, p) {
+  const r = w.room; L.props = L.props.filter(q => q !== p); L.locked = r; setDoors(r, 1); Object.assign(w, { on: true, seen: [], hits: new Set(), wave: 0, next: 0.6, touched: 0 }); P.fight = gameT + 1;
+  if (P.mark && !inRoom(r, P.mark.x, P.mark.y)) { P.mark.x = P.x; P.mark.y = P.y; }
+  const M = w.M = { who: 'your own reflection', x: 0, y: 0, r: 14, tm: 1, face: 0, far: true, plain: true, ox: 0, oy: 0, step: (a, d, t) => { M.gx = Math.cos(a) * d; M.gy = Math.sin(a) * d; M.gt = t + 0.35; }, struck: () => { if (!w.touched++) toast('Your reflection has touched you', '#ff8a9a', 2.4); } };
+  placeMirror(w, 1); Snd.play('seal'); Snd.play('stasis'); shake(6); ringFx(r.px, r.py, 420, '#9fc4e8', 0.9, 9); burst(M.x, M.y, '#9fc4e8', 40, 240, 3, 0.9);
+}
+/** The reflection stands across the middle of the room from the hero, and slides back there after a skill has moved it. */
+function placeMirror(w, dt) {
+  const M = w.M, r = w.room, k = M.gt > 0 ? 1 : 0; if (k) M.gt -= dt; M.ox = lerp(M.ox, k ? M.gx : 0, 1 - Math.exp(-dt * (k ? 14 : 4))); M.oy = lerp(M.oy, k ? M.gy : 0, 1 - Math.exp(-dt * (k ? 14 : 4)));
+  M.x = clamp(2 * r.px - P.x + M.ox, r.x0 * T + 30, (r.x1 + 1) * T - 30); M.y = clamp(2 * r.py - P.y + M.oy, r.y0 * T + 30, (r.y1 + 1) * T - 30); if (!(M.castT > 0)) M.face += angDiff(M.face, angTo(M, P)) * Math.min(1, dt * 8);
+}
+/** The hero has used a skill. Counted for the jewel in any map, and remembered by the water. */
+function castSeen(id, i) {
+  const w = onWay(); if (w && i > 0 && i < 4) { const c = w.cast || (w.cast = {}); c[id] = (c[id] || 0) + 1; }
+  if (L.water && L.water.on) L.water.seen.push({ id, k: P.k, t: ECHO_LATE });
+}
+/** Foes in the water only feel skills, and what skills leave on them. Returns false when a blow does nothing. */
+function glassHit(e, o) {
+  if (srcAb < 0) { if (o.dot) return true; if (!(e.missT > gameT)) { e.missT = gameT + 1; num(e.x, e.y, 'only skills', '#9fc4e8', 12); } return false; }
+  const w = L.water; if (w && w.on && !(e.spawn > 0)) w.hits.add(srcAb + ':' + P.castN[srcAb]); return true;
+}
+/** How well the hero stops and turns. Black water gives a little less hold when the feet stop. */
+const footing = m => !L.water || !inRoom(L.water.room, P.x, P.y, -8) ? 16 : m.x || m.y ? 9 : 2.6;
+function tickWater(dt, ev, w) {
+  const M = w.M; if (P.dead) return; P.fight = Math.max(P.fight || 0, gameT + 0.5); if (M.castT > 0) M.castT -= dt; placeMirror(w, dt);
+  for (const q of w.seen) if ((q.t -= dt) <= 0) { if (ABIL[q.id].cd >= 1) num(M.x, M.y - 12, ABIL[q.id].n, '#9fc4e8', 13); mirrorCast(M, q.id, { k: q.k }); } w.seen = w.seen.filter(q => q.t > 0);
+  const n = waterFoes().length; w.next -= dt;
+  if (w.wave < WATER_WAVES ? w.next <= 0 && n < 2 : !n && w.next <= 0 && w.hits.size < WATER_CASTS) waterWave(w);
+  else if (!n && w.wave >= WATER_WAVES && w.hits.size >= WATER_CASTS) closeWater(ev, w);
+}
+/** A pack comes up out of the water, away from the hero. Later ones are nobody's loot. */
+function waterWave(w) {
+  const r = w.room, more = ++w.wave > WATER_WAVES; w.next = 1.2; let at = null, best = -1; for (let i = 0; i < 10; i++) { const p = roomPoint(r, 90), d = Math.min(420, dist(p, P)); if (d > best) { best = d; at = p; } }
+  const l = rollPack({ type: 'combat' }, w.wave).filter(q => q[0] !== 'pod' && q[0] !== 'necro'); if (!l.length) l.push(['ghoul', false]);
+  l.slice(0, more ? 3 : 6).forEach(([k, elite], i) => { const p = i ? besideOf(at, 34, 130) : at; Object.assign(spawnFoe(k, p.x, p.y, { elite: more ? false : elite }), { glass: 1, room: r, minion: more }); }); Snd.play('raise'); ringFx(at.x, at.y, 130, '#9fc4e8', 0.6, 6);
+}
+function closeWater(ev, w) {
+  const r = w.room, clean = !w.touched; w.on = false; mirrorEnd(w.M); ev.done = 1; if (clean) ev.won = 1; L.locked = null; setDoors(r, 0); shots = shots.filter(s => s.mine);
+  Snd.play('clear'); flash(r.px, r.py, 420, '#9fc4e8', 0.5); ringFx(w.M.x, w.M.y, 200, '#9fc4e8', 0.8, 8); burst(w.M.x, w.M.y, '#d9f3ff', 60, 320, 4, 1); dropMat(P.x, P.y - 40, 6);
+  if (clean) { const j = cutMirror(); Snd.play('mythic'); toast(`Mirror-Cut Jewel for ${ABIL[j.s].n}`, '#d9f3ff', 4); teach('mirror'); } else toast('The water is still', '#9fc4e8', 3); Save.write();
+}
+
+/* =====================================================================
+   Mirror-Cut Jewels: { s: the skill, k: which of its twists, a place in TWISTS[s] }
+   Loose ones are in Save.d.mirrors, for any hero of the save file. The one a hero wears is hero().mir.
+   ===================================================================== */
+const mirrors = () => Save.d.mirrors || (Save.d.mirrors = []);
+/** The skill used most in this map. Attacks and dashes are left out: a jewel can do nothing for them. */
+function favourite() { const c = (onWay() || {}).cast || {}, l = Object.keys(c).filter(id => TWISTS[id]).sort((a, b) => c[b] - c[a]); return l[0] || P.kit.slice(1, 4).find(Boolean) || skillsOf(P.cls)[0]; }
+/** Cut a jewel for it, with a twist the hero does not have on it now. A Rare Twist only if the save file has found it. */
+function cutMirror(s = favourite()) { const on = twistsOn(s), l = [0, 1, 2, 3].concat(ownsRare(s) ? [4] : []).filter(k => !on.includes(k)), j = { s, k: pick(l) }; mirrors().push(j); return j; }
+const mirrorText = j => `${ABIL[j.s].n} deals ${Math.round(MIRROR_CUT * 100)}% more damage and has ${TWISTS[j.s][j.k][1]}: ${TWISTS[j.s][j.k][2]}`;
+/** Wear loose jewel i, or none. Not in a fight. */
+function wearMirror(i) {
+  if (!canSwap()) return false; const h = hero(), l = mirrors(), j = i === null ? null : l[i]; if (i !== null && !j) return false;
+  if (j) l.splice(i, 1); if (h.mir) l.push(h.mir); if (j) h.mir = j; else delete h.mir; if (run && P && P.cls === Save.d.cls) computeStats(); return true;
+}
+Object.assign(LESSONS, {
+  water: { t: 'The Weightless Floor', art: 'waterstone', p: () => ['Your reflection repeats every skill you use, a second and a half later, aimed at where you are by then. Use a skill, then move.', `The dead in here can only be hurt by your skills, your basic attack included, and you must land ${WATER_CASTS} before the water lets you go. If the reflection never touches you, it leaves a Mirror-Cut Jewel.`] },
+  mirror: { t: 'A jewel cut by a reflection', art: 'hero', p: () => ['It is cut for the skill you used most in this map. That skill hits harder and gains a twist it did not have.', 'Set it on the Passives page. A hero can wear one, and it only works while you wear that skill.'], go: ['Set it', 'tree'] }
 });
 /* =====================================================================
    8a. MODELS: every figure and prop is modelled in code, then posed per frame
@@ -9351,13 +9616,13 @@ function wallH(x, y) {
 function disposeStatic() { for (const m of staticG.children.slice()) { staticG.remove(m); m.geometry.dispose(); if (m.userData.own) m.material.dispose(); } }
 let builtFor = null, hazMat = null;
 function buildLevel() {
-  disposeStatic(); builtFor = L; const tx = biomeTex(L.bi), fl = { p: [], n: [], u: [], c: [] }, hz = { p: [], n: [], u: [], c: [] }, wl = { p: [], n: [], u: [], c: [] };
+  disposeStatic(); builtFor = L; const tx = biomeTex(L.bi), fl = { p: [], n: [], u: [], c: [] }, hz = { p: [], n: [], u: [], c: [] }, bw = { p: [], n: [], u: [], c: [] }, wl = { p: [], n: [], u: [], c: [] };
   const quad = (o, a, b, c, d, n, uv, col) => { for (const i of [0, 1, 2, 0, 2, 3]) { const v = [a, b, c, d][i]; o.p.push(...v); o.n.push(...n); o.u.push(...uv[i]); o.c.push(col[i], col[i], col[i]); } };
   const trims = [], C = '#8d867c', S = T, F8 = 1 / (T * 8), WU = 1 / (T * 2);
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const t = tl(x, y), X = x * T, Z = y * T;
     if (t) {
-      const o = t === 2 ? hz : fl, h = t === 2 ? -10 : 0, ao = (a, b) => { let n = 0; for (const [i, j] of [[a - 1, b - 1], [a, b - 1], [a - 1, b], [a, b]]) if (!isFloor(i, j)) n++; return n ? 0.62 - n * 0.09 : 1; };
+      const o = t === 2 ? hz : inWater(x, y) ? bw : fl, h = t === 2 ? -10 : 0, ao = (a, b) => { let n = 0; for (const [i, j] of [[a - 1, b - 1], [a, b - 1], [a - 1, b], [a, b]]) if (!isFloor(i, j)) n++; return n ? 0.62 - n * 0.09 : 1; };
       quad(o, [X, h, Z], [X, h, Z + S], [X + S, h, Z + S], [X + S, h, Z], [0, 1, 0], [[X * F8, Z * F8], [X * F8, (Z + S) * F8], [(X + S) * F8, (Z + S) * F8], [(X + S) * F8, Z * F8]], [ao(x, y), ao(x, y + 1), ao(x + 1, y + 1), ao(x + 1, y)]);
       if (t === 2) { if (tl(x, y - 1) !== 2) quad(fl, [X, 0, Z], [X, -10, Z], [X + S, -10, Z], [X + S, 0, Z], [0, 0, 1], [[0, 0], [0, .05], [.1, .05], [.1, 0]], [.8, .3, .3, .8]); if (tl(x - 1, y) !== 2) quad(fl, [X, 0, Z + S], [X, -10, Z + S], [X, -10, Z], [X, 0, Z], [1, 0, 0], [[0, 0], [0, .05], [.1, .05], [.1, 0]], [.8, .3, .3, .8]); }
       continue;
@@ -9384,6 +9649,7 @@ function buildLevel() {
   const mk = (o, mat, own) => { if (!o.p.length) return null; const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); q.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); const m = new THREE.Mesh(q, mat); m.receiveShadow = true; m.frustumCulled = false; m.userData.own = own; staticG.add(m); return m; };
   mk(fl, lamb({ map: tx.floor, vertexColors: true }, { tex: true }), true).renderOrder = 0; hazMat = null;
   if (hz.p.length) { hazMat = new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(L.biome.haz) }, time: U.time }, vertexShader: 'varying vec2 v; void main(){ v = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec2 v; uniform vec3 c; uniform float time; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); } void main(){ vec2 p = v * 0.05; float a = n(p + time * 0.25), b = n(p * 2.3 - time * 0.35 + a * 2.0); float k = a * 0.6 + b * 0.5; float vein = smoothstep(0.10, 0.0, abs(k - 0.52)); gl_FragColor = vec4(c * (0.16 + k * 0.42) + c * vein * 0.75 + vein * 0.12, 1.0); }` }); mk(hz, hazMat, true).renderOrder = 0; }
+  if (bw.p.length) mk(bw, waterMat(), true).renderOrder = 0;
   const w = mk(wl, lamb({ map: tx.wall, vertexColors: true }, { tex: true }), true); w.castShadow = true; w.renderOrder = 2;
   if (trims.length) { const m = new THREE.Mesh(weld(trims), Mat.std); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = 2; staticG.add(m); }
   for (const t of L.torches) { const ty = Math.floor(t.ly / T) - 1, tx2 = Math.floor(t.x / T), hh = wallH(tx2, ty); t.wall = hh >= 74; if (t.wall) { t.fx = t.x; t.fy = (ty + 1) * T + 11; t.fh = 72; } else { t.fx = t.x; t.fy = t.ly + 6; t.fh = 36; } }
@@ -9424,7 +9690,7 @@ function syncActors(dt) {
   let n = 0; for (const e of echoes) if (e.t < 1 && n++ < 8) gh(e, e.x, e.y, e.ang, '#3f8fd0', 0.12 + (1 - e.t) * 0.45); n = 0; for (const q of ghosts) if (n++ < 9) gh(q, q.x, q.y, q.face, q.col, q.t / q.m * 0.5); if (P.mark) gh(P.mark, P.mark.x, P.mark.y, P.aim, '#d8b46a', 0.4);
   for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) for (const [i, s] of splitSpots().entries()) { const k = i ? 'splitRig2' : 'splitRig'; P[k] = P[k] || {}; gh(P[k], s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
-  syncProps(); syncWalkers(dt);
+  syncProps(); syncWalkers(dt); syncMirror(dt);
   for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
   for (const s of shots) if (s.kind === 'anchor') { const r = rigFor(s, 'anchor'); r.place(s.x, s.y, 24, s.a); r.root.scale.setScalar(1.1); }
   sweep();
@@ -9432,7 +9698,7 @@ function syncActors(dt) {
 const HID = {};
 const inView = (x, y, m = 160) => { const u = (IX(x, y) - IX(Cam.x, Cam.y)) * Cam.zoom, v = (IY(x, y) - IY(Cam.x, Cam.y)) * Cam.zoom; return Math.abs(u) < W / 2 + m && Math.abs(v) < H / 2 + m; };
 function syncProps() {
-  for (const p of L.props) if (p.kind !== 'stairs' && p.kind !== 'door' && inView(p.x, p.y)) { const r = rigFor(p, p.kind); if (p.npc || p.kind === 'npc_wren') { const near = hypot(P.x - p.x, P.y - p.y) < 420; r.material(Mat.std); r.place(p.x, p.y, 0, p.vel ? motion(r, p.x, p.y, p.face, 1 / 60) : p === L.ally ? p.face : near ? angTo(p, P) : 0.785); r.pose({ walk: gameT * 9, move: p.vel || 0, wind: 0, strike: p.hit || 0, t: gameT + p.x, hold: 0.3 }); continue; } r.place(p.x, p.y, 0, p.kind === 'chest' || p.kind === 'openchest' || p.kind === 'rest' || p.kind === 'cache' || p.kind === 'ringstone' || p.kind === 'ringdone' || p.kind === 'epi' || p.kind === 'epiread' || p.kind === 'bargain' ? Math.PI / 4 : p.rot !== undefined ? p.rot : (p.seed || 0) * 6); if (p.kind === 'shrine' && !p.spent) { const w = p.w || (p.w = {}); rigFor(w, 'shrinewater').place(p.x, p.y, 0, 0); } }
+  for (const p of L.props) if (p.kind !== 'stairs' && p.kind !== 'door' && inView(p.x, p.y)) { const r = rigFor(p, p.kind); if (p.npc || p.kind === 'npc_wren') { const near = hypot(P.x - p.x, P.y - p.y) < 420; r.material(Mat.std); r.place(p.x, p.y, 0, p.vel ? motion(r, p.x, p.y, p.face, 1 / 60) : p === L.ally ? p.face : near ? angTo(p, P) : 0.785); r.pose({ walk: gameT * 9, move: p.vel || 0, wind: 0, strike: p.hit || 0, t: gameT + p.x, hold: 0.3 }); continue; } r.place(p.x, p.y, 0, p.kind === 'chest' || p.kind === 'openchest' || p.kind === 'rest' || p.kind === 'cache' || p.kind === 'ringstone' || p.kind === 'ringdone' || p.kind === 'waterstone' || p.kind === 'epi' || p.kind === 'epiread' || p.kind === 'bargain' ? Math.PI / 4 : p.rot !== undefined ? p.rot : (p.seed || 0) * 6); if (p.kind === 'shrine' && !p.spent) { const w = p.w || (p.w = {}); rigFor(w, 'shrinewater').place(p.x, p.y, 0, 0); } }
   for (const t of L.torches) if (inView(t.x, t.y, 240)) { const r = rigFor(t, t.wall ? 'torch' : 'brazier'); if (t.wall) r.place(t.fx, t.fy - 11, 62, Math.PI / 2); else r.place(t.fx, t.fy, 0, 0); }
   for (const t of L.traps) if (inView(t.x, t.y)) { if (t.kind === 'vent') rigFor(t, 'vent').place(t.x, t.y, 0, t.ang); else if (t.k > 0.02) rigFor(t, 'spikes').place(t.x, t.y, -28 * (1 - t.k), 0); }
 }
@@ -9456,7 +9722,7 @@ function paintLights() {
   for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
   for (const p of L.props) if (p.node) light(p.x, p.y, 85, (p.node === 'ore' ? ORES : HERBS)[p.t].col, 0.55);
   for (const p of L.props) if (p.kind === 'shrine' && !p.spent) light(p.x, p.y, 220, '#7dff9a', 0.7); else if (p.kind === 'chest') light(p.x, p.y, 150, '#ffe9c0', 0.55); else if (p.kind === 'stairs' || p.kind === 'door') light(p.x, p.y, 270, '#ffd89a', 1); else if (p.kind === 'rest') light(p.x + 20, p.y + 20, 230, '#ffd89a', 0.85); else if (p.kind === 'fallen') light(p.x, p.y, 190, '#9fe8ff', 0.8); else if (p.npc || p.kind === 'epi' || p.kind === 'bargain') light(p.x, p.y, 130, '#ffe9c0', 0.6);
-  lightEvents();
+  lightEvents(); lightWater();
   for (const b of beams) { const x2 = b.fx ? b.x2 : b.x + Math.cos(b.a) * b.len, y2 = b.fx ? b.y2 : b.y + Math.sin(b.a) * b.len; for (let i = 0; i <= 5; i++) light(lerp(b.x || 0, x2 || 0, i / 5), lerp(b.y || 0, y2 || 0, i / 5), 130, b.fx ? b.col : '#ff3b5c', 0.4); }
 }
 function draw3D(t) {
@@ -9587,7 +9853,7 @@ function paintGround() {
   for (const p of L.props) if (p.kind === 'door' && see(p)) { for (let k = 0; k < 4; k++) { g.strokeStyle = rgba(k % 2 ? '#e8e2d2' : '#ffd89a', 0.7 - k * 0.13); g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 26; i++) { const a = k * TAU / 4 + i * 0.17 + gameT * 1.3, r = 54 * (1 - i / 27); g[i ? 'lineTo' : 'moveTo'](p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); } g.stroke(); } }
   for (const q of zones) if (see(q) && q.type !== 'steam') drawZone(q);
   for (const e of foes) if (e.wait) continue; else if (e.spawn > 0) { const k = clamp(e.spawn / 0.85, 0, 1), r = e.r + 14; g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath(); g.arc(e.x, e.y, r, 0, TAU * (1 - k) + 0.3); g.stroke(); g.fillStyle = 'rgba(255,40,40,.16)'; g.fill(); } else if (e.elite) { g.strokeStyle = ELITE[e.elite[0]].col; g.lineWidth = 3; g.setLineDash([10, 7]); g.lineDashOffset = -gameT * 26; g.beginPath(); g.arc(e.x, e.y, e.r * 1.6, 0, TAU); g.stroke(); g.setLineDash([]); }
-  paintRing(); if (!P.dead) kitGround();
+  paintRing(); paintWater(); if (!P.dead) kitGround();
   if (P.mark) { const m = P.mark; g.strokeStyle = '#e8d39a'; g.lineWidth = 3; g.beginPath(); g.arc(m.x, m.y, 20, 0, TAU); g.stroke(); g.beginPath(); g.arc(m.x, m.y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * m.t / 8); g.stroke(); }
   for (const t of teles) drawTele(t);
   for (const r of rings) if (r.fx) { const a = r.t / r.m; g.strokeStyle = rgba(r.col, a); g.lineWidth = r.w * a + 1.5; g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke(); } else { const a0 = r.gap ? r.ga + r.gap / 2 : 0, a1 = r.gap ? r.ga - r.gap / 2 + TAU : TAU; g.lineCap = 'butt'; for (const [c, w] of [['#0a0908', r.w * 2 + 5], ['#ff3b3a', r.w * 1.8], ['#ffd6c0', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(r.x, r.y, r.r, a0, a1); g.stroke(); } }
@@ -9604,7 +9870,7 @@ function paintGround() {
 function planeAt(h, fn) { const m = g.getTransform(); g.transform(R2, R2 * 0.5, -R2, R2 * 0.5, 0, -h * 0.866); fn(); g.setTransform(m); }
 function drawShot(s) {
   if (s.kind === 'anchor') { const n = Math.max(3, Math.ceil(hypot(s.x - P.x, s.y - P.y) / 13)); for (let i = 0; i < n; i++) { const k = i / n, x = lerp(P.x, s.x, k), y = lerp(P.y, s.y, k), X = IX(x, y), Y = IY(x, y, lerp(30, 24, k)), a = Math.atan2(IY(s.x, s.y) - IY(P.x, P.y), IX(s.x, s.y) - IX(P.x, P.y)); oval(X, Y, 5.4, i % 2 ? 1.6 : 3, i % 2 ? '#6d7078' : '#aeaca8', 1.4, INK, a); } return; }
-  if (kitShot(s)) return;
+  if (kitShot(s) || mirrorShot(s)) return;
   if (s.kind === 'flask') { const X = IX(s.x, s.y), Y = IY(s.x, s.y, 26 + s.z * 1.1); glow(X, Y, 22, s.col, 0.6); g.save(); g.translate(X, Y); g.rotate(s.t * 9); oval(0, 0, 5.5, 6.4, s.col, 1.6, '#f3ffe0'); line([0, -6, 0, -10], '#d8cba6', 3.4); g.restore(); return; }
   const X = IX(s.x, s.y), Y = IY(s.x, s.y, 22), a = Math.atan2((Math.cos(s.a) + Math.sin(s.a)) * 0.5, Math.cos(s.a) - Math.sin(s.a)); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(X, IY(s.x, s.y), 6, 3, 0, 0, TAU); g.fill();
   g.globalCompositeOperation = 'lighter'; glow(X, Y, s.mine ? 26 : 22, s.mine ? s.col : '#ff3a2a', 0.7); g.globalCompositeOperation = 'source-over'; g.save(); g.translate(X, Y); g.rotate(a);
@@ -9655,7 +9921,7 @@ function paintOver() {
   for (const p of parts) { const a = p.t / p.m, hh = p.grav > 0 ? 26 * a : 20 + (p.grav < 0 ? (1 - a) * 40 : 0), X = IX(p.x, p.y), Y = IY(p.x, p.y, hh); g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = p.col; const vx = IX(p.vx, p.vy), vy = IY(p.vx, p.vy), v = hypot(vx, vy); if (v > 60) { g.save(); g.translate(X, Y); g.rotate(Math.atan2(vy, vx)); g.fillRect(-v * 0.024, -p.size * a * 0.45, v * 0.048, p.size * a * 0.9); g.restore(); } else g.fillRect(X - p.size * a / 2, Y - p.size * a / 2, p.size * a, p.size * a); } g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   for (const f of flashes) if (f.line) { const x1 = IX(f.x, f.y), x2 = IX(f.x2, f.y2), sky = f.y2 - f.y > 380 && Math.abs(f.x2 - f.x) < 60, y2 = IY(f.x2, f.y2, sky ? 0 : 24), X1 = sky ? x2 + (f.x - f.x2) : x1, Y1 = sky ? y2 - 440 : IY(f.x, f.y, 24), p = [X1, Y1], n = 7; for (let i = 1; i < n; i++) { const k = i / n; p.push(lerp(X1, x2, k) + (hash2(i, f.seed | 0) - 0.5) * 30, lerp(Y1, y2, k) + (hash2(f.seed | 0, i) - 0.5) * 30); } p.push(x2, y2); line(p, rgba(f.col, 0.5 * f.t / f.m), 9); line(p, '#fff', 2.5 * f.t / f.m); }
-  for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver();
+  for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver();
   if (!UI.open) lootLabels(F);
   for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 3.5), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
   if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label((Input.usingPad ? '(Y) ' : '[F] ') + o.use, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
@@ -10108,6 +10374,7 @@ const ITEM_ART = {
   'twist.carbon': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgkei5e4kdbkjha2hlbgfkeie3ie4kefbjha.ahbfekeiei5e2kedbha.2ahbfekeieie3ie2kedbha.2ahbfekei3ei4ekedbha.2ahbfeke3ieie2iekedbha.ahlbfeke3i3e2iekd2bkha2hljbfke5i4ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'twist.redink': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke4i2e4kdbkjha2hlbgfke4i2e4kefbjha.ahbfeke3i4e3kedbha.2ahbfeke2i6e2kedbha.2ahbfeke2i6e2kedbha.2ahbfeke2i6e2kedbha.ahlbfeke3i4e3kd2bkha2hljbfke4i2e4kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'twist.final': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke7i2ekdbkjha2hlbgfke6ieiekefbjha.ahbfeke5ieie2kedbha.2ahbfeke4ieie3kedbha.2ahbfeke3ieie4kedbha.2ahbfeke2i3e5kedbha.ahlbfeke2i2e6kd2bkha2hljbfkeie2i5ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'mirror': '0 19 20 21 22 23 105 106 117 118 119 125 126 127 128|.10ab2a.19abf2ba.16a2bfe2fba.14ab2fehgefba2.11abf2eohgoefb2a.9abfe2o2hgo2ef2ba.7abfe2ohohgo3e2fba.5abfeo2ho2hgo5efba.3abfeo6hgo4n2efba.2abfe3o4hgo3ne3dba.3abfk2e2o2hgo2e2m2dba.4abfk2j2e2hge2m3ldba.4abfej5hgm4ledba.4abfej5hgm3l2edba.4abfej5hgm2l3dba.6abfj5hgml4dba.6abfj5hgl5dba.6abfej3ihgl4dcba.6abfej2i2hgl4dcba.7abfe4hged3cba.8abfd8c3ba.9ab12a.11a12.30',
   'letter': '0 3 9 19 21 22 23 24 25 58|.35a6.13a5d6a.11ad5h6da.9adi2h3g5bhda.8adih2g6bcbda.7adih2g6bcbghda.6adh2g3j2gbcbg2fda.6adhg4j2bcbg4hda.5adhg3jg2jbg5fda.5adhg3jg2jg6fda.4adhg4j4g5fda.5adhg3jg4jg4fda.5adhg3jg4jg4fda.6adhg12fda.7adhg11fda.7adhg10fda.9adhg8f2da.9adhg7f2eda.10adhg2f5d2a.12adhfd5a2.14ad2a5.17a2.37',
   'power.bounce': '0 4 5 6 7 8 9|.3e5.5fa5d.3fa4g2ad.ea5g2a2ceaga7cea2ga3ga2cea3gaga3cea4ga4c.da7b.3da5b.5c5.3',
   'power.critRes': '0 92 93 94 95 96 97|.3e5.5fa5d.3fa3ga3d.ea3g3a3cea3g3a3cea2g5a2ceag7acea4ga4c.da7b.3da5b.5c5.3',
@@ -10138,7 +10405,7 @@ const artOf = it => `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cl
 /** Every picture the game can ask for, from its own tables, so a new item without one shows up here. */
 function artNeeded() {
   const k = Object.keys, of = (kind, l) => l.map(q => `${kind}.${q}`), W = SLOT_NAMES.weapon;
-  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), 'letter'];
+  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), 'letter', 'mirror'];
 }
 const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 
@@ -10240,7 +10507,7 @@ FACE_OF.pilgrim = 'npc_pilgrim'; PEOPLE.pilgrim = 'The pilgrims';
 function syncWalkers(dt) {
   for (const p of (L.walk || []).concat(L.home || [])) { const b = bodyOf(p); if (!b || !inView(b.x, b.y)) continue; const r = rigFor(b, p.face ? 'npc_named' : 'npc_pilgrim'); r.material(b.hurt > 0.4 ? Mat.flash : Mat.std); r.place(b.x, b.y, 0, motion(r, b.x, b.y, b.face, dt)); r.pose({ walk: gameT * (p.face ? 9 : 5), move: b.vel, wind: 0, strike: 0, t: gameT + p.n, hold: 0.3 }); }
 }
-function lightEvents() { for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
+function lightEvents() { for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
 /** The ring on the floor, burning down as the time runs out. */
 function paintRing() {
   const R = L.ring; if (!R) return; g.lineCap = 'butt'; for (const [c, w] of [['rgba(10,8,7,.8)', 13], ['rgba(255,90,50,.45)', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(R.x, R.y, R.r, 0, TAU); g.stroke(); }
@@ -10262,8 +10529,48 @@ function eventHud(cx, y, w) {
 }
 /** Marks on the small map: the shrine, the pilgrims and their cache. */
 function eventMap(mp) {
-  for (const p of L.props) if ((p.kind === 'ringstone' || p.kind === 'cache') && L.seen[Math.floor(p.y / T) * MW + Math.floor(p.x / T)]) { const [x, y] = mp(p.x / T, p.y / T); oval(x, y, 4, 4, p.kind === 'cache' ? '#ffe9c0' : '#ff9a6a', 1.5, '#ffffff'); }
+  for (const p of L.props) if ((p.kind === 'ringstone' || p.kind === 'cache' || p.kind === 'waterstone') && L.seen[Math.floor(p.y / T) * MW + Math.floor(p.x / T)]) { const [x, y] = mp(p.x / T, p.y / T); oval(x, y, 4, 4, p.kind === 'cache' ? '#ffe9c0' : p.kind === 'waterstone' ? '#9fc4e8' : '#ff9a6a', 1.5, '#ffffff'); }
   for (const b of walkers()) { const [x, y] = mp(b.x / T, b.y / T); g.fillStyle = INK; g.fillRect(x - 2.6, y - 2.6, 5.2, 5.2); g.fillStyle = '#ffe9c0'; g.fillRect(x - 1.6, y - 1.6, 3.2, 3.2); }
+}
+/* =====================================================================
+   8k. BLACK WATER ART: the room, the reflection, and everything a mirrored caster leaves lying about
+   Whatever can hurt the hero keeps a red edge, with the colour of its skill inside.
+   ===================================================================== */
+MODEL.waterstone = () => prop(limb([0, 0, 0], [0, 6, 0], 25, 23, '#5a5e66', 0, 9), limb([0, 6, 0], [0, 7, 0], 19, 19, '#0e1c2a', 0.5, 9), slab([-17, 24, 0], [6, 42, 20], '#3f434b', 0.1, Q(0, 0, 0.12)), slab([-13.2, 25, 0], [1, 32, 14], '#9fc4e8', 1.1, Q(0, 0, 0.12)));
+const inWater = (x, y) => { const r = L.water && L.water.room; return r && x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1; };
+/** Slow dark water with thin light on it. */
+const waterMat = () => new THREE.ShaderMaterial({ uniforms: { time: U.time }, vertexShader: 'varying vec2 v; void main(){ v = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec2 v; uniform float time; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); } void main(){ vec2 p = v * 0.016; float a = n(p + time * 0.10), b = n(p * 2.1 - time * 0.13 + a * 1.6), k = a * 0.55 + b * 0.5; float line = smoothstep(0.045, 0.0, abs(k - 0.5)); gl_FragColor = vec4(vec3(0.030, 0.052, 0.085) + vec3(0.05, 0.08, 0.12) * k + vec3(0.20, 0.32, 0.42) * line * 0.55, 1.0); }` });
+const DARKGLASS = lamb({ vertexColors: true }, { tint: '#2c5a80', tintA: 0.68 });
+/** Anyone who casts mirrored skills but is not a foe with a figure of its own. */
+function syncMirror(dt) {
+  const w = L.water; if (w && w.on && w.M) { const M = w.M, r = rigFor(M, P.cls), k = M.castT > 0 ? 1 : 0, a = motion(r, M.x, M.y, M.face, dt); r.material(DARKGLASS); r.place(M.x, M.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: 0.5 }); }
+  for (const z of zones) if (z.type === 'mbell' || z.type === 'mlamp') { const r = rigFor(z, z.type === 'mbell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.tint('#ff5a6e')); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2)); }
+  for (const s of shots) if (s.kind === 'mclay') { const r = rigFor(s, 'pet'); r.place(s.x, s.y, Math.abs(Math.sin(gameT * 9 + s.r)) * 6, s.a); r.pose({ walk: gameT * 12, move: 1, wind: 0, strike: 0, t: gameT }); r.material(Mat.tint('#ff5a6e')); }
+}
+function lightWater() { const w = L.water; if (!w) return; const r = w.room, n = w.on ? 0.75 : 0.45; for (const x of [0.25, 0.75]) for (const y of [0.25, 0.75]) light(lerp(r.x0, r.x1, x) * T, lerp(r.y0, r.y1, y) * T, 430, '#5a86b0', n); if (w.on) light(w.M.x, w.M.y, 170, '#9fd4ff', 0.9); }
+ZDRAW.mfloor = (z, a, inn) => {
+  const c = MCOL[z.el], r = z.r * inn, ring = () => { if (z.wet || z.el === 'ink') blob(z.x, z.y, r, z.seed); else { g.beginPath(); g.arc(z.x, z.y, r, 0, TAU); } }; ring(); g.fillStyle = rgba(c, 0.22 * a); g.fill(); ring(); g.strokeStyle = rgba('#0a0908', 0.7 * a); g.lineWidth = 6; g.stroke(); g.strokeStyle = rgba('#ff5a6e', 0.95 * a); g.lineWidth = 2.5; g.stroke();
+  g.strokeStyle = rgba(c, 0.8 * a); g.lineWidth = 2; if (z.pull) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(z.x, z.y, r * (1 - (z.age * 1.3 + i / 3) % 1), 0, TAU); g.stroke(); } else if (z.pen) for (let i = -3; i <= 3; i++) { const h = Math.sqrt(Math.max(0, r * r - i * i * 625)) * 0.8; line([z.x - h, z.y + i * 25, z.x + h * (hash2(i + 9, 3) * 0.6 + 0.3), z.y + i * 25], rgba(c, 0.75 * a), 4); } else { g.beginPath(); g.arc(z.x, z.y, r * (0.45 + 0.12 * Math.sin(gameT * 4 + z.seed)), 0, TAU); g.stroke(); }
+};
+ZDRAW.mbell = ZDRAW.mlamp = (z, a) => { g.strokeStyle = rgba('#ff5a6e', 0.9 * a); g.lineWidth = 2.5; g.beginPath(); g.arc(z.x, z.y, 24, 0, TAU); g.stroke(); if (z.type === 'mlamp' && mOwn(z.by, 'mlamp')[0] === z) for (const [p, q] of mWeb(z.by)) { const ok = Math.min(p.age, q.age) > 0.7; line([p.x, p.y, q.x, q.y], rgba('#0a0908', 0.7), ok ? 11 : 3); line([p.x, p.y, q.x, q.y], rgba('#ff5a6e', ok ? 0.9 : 0.5), ok ? 7 : 2); if (ok) line([p.x, p.y, q.x, q.y], '#c8ffe6', 2.5); } };
+Object.assign(ZCOL, { mfloor: '#ff5a6e', mbell: '#ffe07a', mlamp: '#5fe8b0' });
+/** Shots of a mirrored caster that are more than a red ball. */
+function mirrorShot(s) {
+  if (s.mine) return false; if (s.wave) { planeAt(20, () => { g.lineCap = 'butt'; for (const [c, w] of [[INK, 9], ['#ff3b3a', 6], ['#ffd6c0', 2.4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(s.x - Math.cos(s.a) * s.r, s.y - Math.sin(s.a) * s.r, s.r * 1.5, s.a - 0.8, s.a + 0.8); g.stroke(); } }); return true; }
+  if (s.kind === 'mclay') return true; if (!/^m(hook|moth|note)$/.test(s.kind)) return false; const X = IX(s.x, s.y), Y = IY(s.x, s.y, 24); glow(X, Y, 24, '#ff3a2a', 0.8);
+  if (s.kind === 'mhook') { line([IX(s.by.x, s.by.y), IY(s.by.x, s.by.y, 28), X, Y], INK, 6); line([IX(s.by.x, s.by.y), IY(s.by.x, s.by.y, 28), X, Y], '#ff8a7a', 2.5); oval(X, Y, 10, 9, '#ff3b2e', 2, INK); return true; }
+  if (s.kind === 'mnote') { oval(X, Y, 9, 8, '#ff3b2e', 2, INK); oval(X, Y, 4.5, 4, '#ffe07a', 0); return true; }
+  const f = Math.abs(Math.sin(gameT * 26 + s.x)) * 5 + 2; poly([X, Y, X - 9, Y - f, X - 8, Y + 3], '#ff7a5a', 1.4, INK); poly([X, Y, X + 9, Y - f, X + 8, Y + 3], '#ff7a5a', 1.4, INK); return true;
+}
+/** Over the reflection: how much of your timing it still holds. */
+function waterOver() {
+  const w = L.water; if (!w || !w.on || !inView(w.M.x, w.M.y)) return; const X = IX(w.M.x, w.M.y), Y = IY(w.M.x, w.M.y, 78);
+  for (const q of w.seen) { const k = 1 - q.t / ECHO_LATE, big = ABIL[q.id].cd >= 1; oval(X - 30 + 60 * k, Y, big ? 5 : 2.6, big ? 5 : 2.6, big ? '#d9f3ff' : '#7fa8cc', 1.2, INK); } g.fillStyle = '#ff5a6e'; g.fillRect(X + 30, Y - 7, 2.5, 14);
+}
+/** Rings and wakes on the water, under everyone's feet. */
+function paintWater() {
+  const w = L.water; if (!w || !inView(w.room.px, w.room.py, 900)) return; const l = [P, ...(w.on ? [w.M] : []), ...waterFoes()].filter(o => inRoom(w.room, o.x, o.y));
+  g.lineWidth = 2; for (const o of l) for (let i = 0; i < 2; i++) { const k = (gameT * 0.7 + i / 2 + (o.x + o.y) * 0.0007) % 1; g.strokeStyle = rgba('#9fc4e8', (1 - k) * 0.5); g.beginPath(); g.arc(o.x, o.y, 14 + k * 38, 0, TAU); g.stroke(); }
 }
 /* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
@@ -10425,7 +10732,7 @@ SCREENS.tree = () => {
   // carved rings behind the nodes, and a little of each branch's colour
   const back = `<defs>${THEMES.map((t, i) => `<radialGradient id="tg${i}"><stop offset="0" stop-color="${t.col}" stop-opacity=".13"/><stop offset="1" stop-color="${t.col}" stop-opacity="0"/></radialGradient>`).join('')}</defs>${THEMES.map((t, i) => { const a = (i * 30 - 90) * Math.PI / 180; return `<circle cx="${(Math.cos(a) * 720).toFixed(0)}" cy="${(Math.sin(a) * 720).toFixed(0)}" r="390" fill="url(#tg${i})"/>`; }).join('')}${[[118, 2, ''], [128, 6, '2 8'], [578, 2, ''], [588, 8, '2 13'], [1120, 3, ''], [1134, 14, '3 22'], [1150, 3, '']].map(q => `<circle class="ringc" r="${q[0]}" stroke-width="${q[1]}" stroke-dasharray="${q[2]}"/>`).join('')}`;
   const left = pointsLeft(h), act = !n || n.kind === 'start' ? '' : own.has(n.id) ? (canRefund(n.id) ? '<button class="alt" data-act="unnode">Refund this point</button>' : '<p class="dim">Other points depend on this one.</p>') : path.size && path.size <= left ? `<button class="go" data-act="node">Take for ${path.size} ${path.size > 1 ? 'points' : 'point'}</button>` : `<p class="dim">Needs ${path.size} ${path.size > 1 ? 'points' : 'point'}. You have ${left}.</p>`;
-  return page(`<div class="split wide treemap" style="--c:${n ? n.col || C.col : C.col}"><svg id="tree" viewBox="${(Deep.view = Deep.view || treeView()).join(' ')}">${back}${lines}${names}${dots}</svg><div class="pane">${cap(left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), h.tree.length ? '<button class="quiet" data-act="untree">Refund all</button>' : '')}${n && n.kind !== 'start' ? `<h3>${n.n}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${nodeText(n)}<div class="acts2">${act}</div>` : `<p class="dim">Pick a node. ${Input.touch ? 'Pinch' : 'Scroll'} to zoom, drag to move. Pick a branch's name to go there.</p><p class="dim">${Object.keys(TREE).length - 6} nodes. ${h.tree.length} taken.</p>`}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="treeview:all">Whole tree</button><button class="alt" data-act="treeview:home">My start</button></div></div><div id="nodetip" hidden></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${n ? n.col || C.col : C.col}"><svg id="tree" viewBox="${(Deep.view = Deep.view || treeView()).join(' ')}">${back}${lines}${names}${dots}</svg><div class="pane">${cap(left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), h.tree.length ? '<button class="quiet" data-act="untree">Refund all</button>' : '')}${n && n.kind !== 'start' ? `<h3>${n.n}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${nodeText(n)}<div class="acts2">${act}</div>` : `<p class="dim">Pick a node. ${Input.touch ? 'Pinch' : 'Scroll'} to zoom, drag to move. Pick a branch's name to go there.</p><p class="dim">${Object.keys(TREE).length - 6} nodes. ${h.tree.length} taken.</p>`}${mirrorNote()}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="treeview:all">Whole tree</button><button class="alt" data-act="treeview:home">My start</button></div></div><div id="nodetip" hidden></div></div>`);
 };
 /** Zoom with the wheel, pan by dragging, select with a click. */
 /** Whole tree on a big screen; on a phone, the part around the hero's start. */
@@ -11636,8 +11943,8 @@ function twistNote(id) {
     const on = twistPicked(id, row, h), open = r >= at;
     const opt = n => { const q = T[n], can = canTwist(id, row, n, h); return `<button class="twist ${on === n ? 'on' : ''} ${n === 4 ? 'rare' : ''}" data-act="twist:${row}${n}_${id}" aria-pressed="${on === n}" ${can || on === n ? '' : 'disabled'}><b>${q[1]}${n === 4 ? '<em>Rare</em>' : ''}</b><span>${q[2]}</span></button>`; };
     return cap(`Twist at rank ${at}`, open && on === null ? '<b class="pts">Pick one</b>' : '') + `<div class="twists">${twistRow(id, row).map(opt).join('')}</div>`;
-  }).join('');
-  return part + (r >= TWIST_AT[0] && !home && twistsOf(id, h).some(n => n !== null && n !== undefined) ? '<p class="dim">You can change a twist for free in the Sanctuary.</p>' : '');
+  }).join(''), j = h.mir && h.mir.s === id ? T[h.mir.k] : null;
+  return part + (j ? cap('From your Mirror-Cut Jewel') + `<p><b>${j[1]}</b>. ${j[2]}</p>` : '') + (r >= TWIST_AT[0] && !home && twistsOf(id, h).some(n => n !== null && n !== undefined) ? '<p class="dim">You can change a twist for free in the Sanctuary.</p>' : '');
 }
 Object.assign(ACT, { twist(v) { const row = +v[0], n = +v[1], id = v.slice(3); if (setTwist(id, row, n)) changed('scratch'); else if (twistPicked(id, row) !== n) Snd.play('deny'); } });
 { const gems = PILES.gems; PILES.gems = () => [...Object.keys(TWISTS).filter(ownsRare).map(id => ({ n: TWISTS[id][4][1], t: `Rare Twist for ${ABIL[id].n}. ${TWISTS[id][4][2]}`, art: 'twist.' + id, col: '#ffb3e6', c: 1, one: 1 })), ...gems()]; }
@@ -11813,6 +12120,17 @@ ACT.lesson = id => {
   const ev = eventHere('shrine'); if (!ev || !ev.offer || !ev.offer.includes(id)) return; giveSkill(id, training(id, 5) * ev.share); delete ev.offer; ev.done = 1; UI.hide();
   const p = L.props.find(q => q.go === 'ring'); if (p) { p.kind = 'ringdone'; p.use = null; burst(p.x, p.y, SKILLS[id].col, 40, 260, 3, 1, -120); } Snd.play('mythic'); Save.write();
 };
+/* =====================================================================
+   9s. MIRROR-CUT JEWELS UI: one place on the Passives page, and the loose ones among the gems
+   ===================================================================== */
+/** Shown once there is a jewel to show. */
+function mirrorNote() {
+  const h = hero(), l = mirrors(), j = h.mir; if (!j && !l.length) return ''; const fits = q => h.eq.includes(q.s), line = (q, btn) => `<div class="line ${q === j ? 'on' : ''}" style="--c:#9fc4e8">${artHtml('mirror')}<div><b>${ABIL[q.s].n}</b><span>${mirrorText(q)}${fits(q) ? '' : ' You are not wearing this skill.'}</span></div>${btn}</div>`;
+  const busy = !canSwap(), off = busy ? 'disabled' : '';
+  return `<div class="mirs">${cap('Mirror-Cut Jewel', l.length ? `<button class="quiet" data-act="mirlist">${Deep.mirs ? 'Hide' : `${l.length} loose`}</button>` : '')}${j ? line(j, `<button class="alt" data-act="miroff" ${off}>Remove</button>`) : Deep.mirs ? '' : '<p class="dim">None worn. A hero can wear one.</p>'}${Deep.mirs ? l.map((q, i) => [q, i]).sort((a, b) => fits(b[0]) - fits(a[0])).map(([q, i]) => line(q, `<button class="alt" data-act="miron:${i}" ${off}>${j ? 'Swap' : 'Set'}</button>`)).join('') : ''}${busy ? '<p class="dn1">Not in a fight.</p>' : ''}</div>`;
+}
+Object.assign(ACT, { mirlist() { Deep.mirs = !Deep.mirs; redraw(); }, miron(i) { if (!wearMirror(+i)) return no(); Deep.mirs = false; changed(); }, miroff() { if (!wearMirror(null)) return no(); changed(); } });
+{ const gems = PILES.gems; PILES.gems = () => [...mirrors().map(j => ({ n: `Mirror-Cut Jewel, ${ABIL[j.s].n}`, t: mirrorText(j) + ' Set it on the Passives page.', art: 'mirror', col: '#9fc4e8', c: 1, one: 1 })), ...gems()]; }
 /* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
