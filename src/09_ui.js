@@ -16,11 +16,11 @@ const UI = {
     this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
     paintIcons();
-    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
+    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); if (this.open === 'atlas') bindWall(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
   },
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
-    const list = [...uiEl.querySelectorAll('button:not([disabled]),[data-node]')]; if (!list.length) return false; const cur = document.activeElement;
+    const list = [...uiEl.querySelectorAll('button:not([disabled]),[data-node],[data-spot]')]; if (!list.length) return false; const cur = document.activeElement;
     if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (this.open === 'film') ACT.skip(); else if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'files') ACT.unfiles(); else if (this.open === 'talk') ACT.say(); else if (this.open === 'tip') ACT.tipok(); return true; }
     if (i >= 12 && i <= 15) { const r = list.includes(cur) ? cur.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = [[0, -1], [0, 1], [-1, 0], [1, 0]][i - 12]; let b = null, bs = 1e9; for (const q of list) { if (q === cur) continue; const s = q.getBoundingClientRect(), dx = s.left + s.width / 2 - cx, dy = s.top + s.height / 2 - cy, f = dx * d[0] + dy * d[1], o = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (f > 6 && f + o * 2 < bs) { bs = f + o * 2; b = q; } } if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } return true; }
     return i !== 8 && i !== 9;
