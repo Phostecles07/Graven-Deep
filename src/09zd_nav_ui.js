@@ -1,5 +1,5 @@
 /* =====================================================================
-   9zc. GETTING ABOUT IN MENUS: keys and pads, one step back, moving and using things quickly,
+   9zd. GETTING ABOUT IN MENUS: keys and pads, one step back, moving and using things quickly,
    looking at two items side by side, finding things on the charts, and undoing points
    ===================================================================== */
 const PAGE_KEY = { sheet: 'Tab', names: 'N', skills: 'K', bag: 'B', stash: 'T', learn: 'J', gems: 'U', combos: 'C', tree: 'P', oath: 'O', quests: 'L', atlas: 'M' };

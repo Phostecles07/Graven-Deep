@@ -7,14 +7,14 @@ test('a search needs every word, in any order', () => {
   assert.ok(matches('', 'anything')); assert.ok(matches(' crit  HELM ', 'Old Helm +4% Crit chance')); assert.ok(!matches('crit ring', 'Old Helm +4% Crit chance'));
 });
 test('the way to a spot goes through the fewest names', () => {
-  const way = vm.runInNewContext(`const ATLAS = [[1], [0, 2, 4], [1, 3], [2, 4], [1, 3, 5], [4], []].map(to => ({ to })), spotOpen = i => i < 2; ${cut('09zc_nav_ui.js', 'function wallWay', '\n')};wallWay`);
+  const way = vm.runInNewContext(`const ATLAS = [[1], [0, 2, 4], [1, 3], [2, 4], [1, 3, 5], [4], []].map(to => ({ to })), spotOpen = i => i < 2; ${cut('09zd_nav_ui.js', 'function wallWay', '\n')};wallWay`);
   assert.deepEqual([...way(0)], []); assert.equal([...way(2)].join(), '1'); assert.equal([...way(5)].join(), '1,4'); assert.equal([...way(6)].join(), '');
 });
 test('undo puts points, jewels and shards back, and only for the hero they came from', () => {
   const G = vm.runInNewContext(`let H = { tree: ['a', 'b'], inset: {} }, d = { atree: ['x'], shards: 50, facets: [] }, denied = 0; const Save = { get d() { return d; } }, hero = () => H, insets = h => h.inset, facets = () => d.facets, LONE = new Set(['cut']), changed = () => {}, no = () => { denied++; };
     const freeFacets = h => { for (const n in h.inset) if (!h.tree.includes(n)) { d.facets.push(h.inset[n]); delete h.inset[n]; } }, vow = () => false, redraw = changed;
     const ACT = { node() { H.tree.push('c'); }, unnode() { H.tree = H.tree.filter(k => k !== 'b'); freeFacets(H); }, untree() { H.tree = []; freeFacets(H); }, mark() {}, unmark() { d.atree = []; d.shards -= 20; }, unmarks() {}, vow() {} };
-    ${cut('09zc_nav_ui.js', 'const Undo = {', '\nconst undoBtn')} ${cut('09zc_nav_ui.js', 'for (const [k, kind] of', '\nACT.undo')}
+    ${cut('09zd_nav_ui.js', 'const Undo = {', '\nconst undoBtn')} ${cut('09zd_nav_ui.js', 'for (const [k, kind] of', '\nACT.undo')}
     ({ ACT, Undo, get H() { return H; }, set H(v) { H = v; }, d })`);
   const j = { c: 'cut' }; G.H.inset.b = j; G.ACT.untree(); assert.equal(G.d.facets.length, 1); assert.ok(G.Undo.back()); assert.equal(G.H.tree.join(), 'a,b'); assert.equal(G.H.inset.b, j); assert.equal(G.d.facets.length, 0);
   G.ACT.unmark(); assert.equal(G.d.shards, 30); G.Undo.back(); assert.equal(G.d.shards, 50); assert.equal(G.d.atree.join(), 'x');
