@@ -41,5 +41,5 @@ Object.assign(ACT, {
     const c = COMBOS[k], h = hero(), cls = Save.d.cls; if (!comboState(c).ready) { Snd.play('deny'); return; }
     for (const id of c.of) { if (!(h.sk[id] > 0)) learn(id); if (h.eq.includes(id)) continue; const other = c.of.find(q => q !== id); if (wornIds(h).includes(id)) continue; let i = h.eq.indexOf(null); if (i < 0) for (let s = 2; s >= 0; s--) if (h.eq[s] !== other) { i = s; break; } wear(cls, i, id); } changed('mythic');
   },
-  name(k) { Deep.name = k; Snd.play('ui'); UI.refresh(); }, carve(k) { if (carve(k)) changed('scratch'); else Snd.play('deny'); }
+  name(k) { Deep.name = k; Snd.play('ui'); UI.refresh(); }, carve(k) { if (carve(k)) changed(Object.values(hero().carve).includes(k) && Music.sting('name') ? 'ui' : 'scratch'); else Snd.play('deny'); }
 });

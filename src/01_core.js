@@ -134,7 +134,7 @@ const Input = {
   }
 };
 
-/* ---------- Audio: everything is synthesised ---------- */
+/* ---------- Audio: sounds are synthesised here, recorded music is in 01c ---------- */
 const Snd = {
   ac: null, last: {}, next: 0, step: 0, mood: 0,
   init() {
@@ -160,10 +160,10 @@ const Snd = {
       const o = ac.createOscillator(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = hz; o.connect(f); o.start(); return o;
     });
     const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 80; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
-    this.vol();
+    Music.open(ac, comp); this.vol();
   },
   mute: false,
-  vol() { if (!this.ac) return; const o = Save.d.opt, k = this.mute ? 0 : 0.9; this.sfx.gain.value = o.sfx * k; this.mus.gain.value = o.music * k; },
+  vol() { if (!this.ac) return; const o = Save.d.opt, k = this.mute ? 0 : 0.9; this.sfx.gain.value = o.sfx * k; this.mus.gain.value = o.music * k; Music.vol(o, this.mute); },
   /** In a Silence Zone nothing is heard. The echo of what came before dies away by itself. */
   quiet(on) { if (this.mute === !!on) return; this.mute = !!on; this.vol(); },
   tone(f, f2, t, type = 'sine', g = 0.2, delay = 0, bus) {
@@ -194,7 +194,7 @@ const Snd = {
     else if (floor === 'wet') { this.noise(0.17, 650 * p, 1900, 0.2 * v, 'bandpass', 1.4); this.tone(300 * p, 620 * p, 0.08, 'sine', 0.05 * v, 0.03); thud(90, 0.14, 0.1); }
     else { thud(120, 0.2, 0.1); this.tone(900 * p, 700 * p, 0.05, 'triangle', 0.05 * v); this.noise(0.04, 3600 * p, 1500, 0.14 * v, 'bandpass', 1.6); this.noise(0.05, 3000 * p, 1300, 0.04 * v, 'bandpass', 1.6, 0.13); }
   },
-  /** Generative score: sparse bells while exploring, drums and bass in a fight. */
+  /** Generative score, for when the recordings cannot be had: sparse bells while exploring, drums and bass in a fight. */
   music(mood) {
     if (!this.ac || this.ac.state !== 'running') return;
     const now = this.ac.currentTime; this.mood = mood;
