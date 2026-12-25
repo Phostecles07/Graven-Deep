@@ -105,7 +105,7 @@ const Set3 = {
 const Score = {
   bus: null, live: [],
   open() { const ac = Snd.ac; if (!ac) return; this.bus = ac.createGain(); this.bus.gain.value = 1.7; this.bus.connect(Snd.mus); this.live = []; Snd.dronG.gain.setTargetAtTime(0.012, ac.currentTime, 0.4); },
-  close() { const ac = Snd.ac; if (!ac || !this.bus) return; const b = this.bus; Snd.dronG.gain.setTargetAtTime(0.1, ac.currentTime, 0.8); b.gain.setTargetAtTime(0, ac.currentTime, 0.25); setTimeout(() => { for (const n of this.live) try { n.stop(); } catch (e) { /* already over */ } b.disconnect(); }, 1500); this.bus = null; },
+  close() { const ac = Snd.ac; if (!ac || !this.bus) return; const b = this.bus, live = this.live; Snd.dronG.gain.setTargetAtTime(0.1, ac.currentTime, 0.8); b.gain.setTargetAtTime(0, ac.currentTime, 0.25); setTimeout(() => { for (const n of live) try { n.stop(); } catch (e) { /* already over */ } b.disconnect(); }, 1500); this.bus = null; },
   ok() { return this.bus && Snd.ac && Snd.ac.state === 'running'; },
   /** Everything stops dead, then comes back. */
   hush(dur) { if (!this.ok()) return; const p = this.bus.gain, s = Snd.ac.currentTime; p.setTargetAtTime(0, s, 0.02); p.setTargetAtTime(1.7, s + dur, 0.08); },
