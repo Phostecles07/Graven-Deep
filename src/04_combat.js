@@ -15,7 +15,7 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 
 /* ---------- Derived stats from class, Sanctuary, items and boons ---------- */
 function computeStats() {
-  const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0 };
+  const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
   P.uniq = {};
   for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; if (it.uniq) P.uniq[it.uniq] = (P.uniq[it.uniq] || 0) + 1; }
   deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
@@ -52,7 +52,7 @@ function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb }); }
 
 /* ---------- Damaging foes ---------- */
 function hitFoe(e, dmg, o = {}) {
-  if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
+  if (e.calm) rouse(e); if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
   let d = dmg * P.st.dmg; if (!o.proc || o.dot) d *= deepMult(e, o);
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2;
@@ -142,10 +142,9 @@ function hurt(amt, src, o = {}) {
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
   let d = amt * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
   if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1);
-  d *= 1 - P.st.armor; if (bn('lead')) d *= 0.65;
+  d *= 1 - P.st.armor; if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
   if (P.cls === 'warden') {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
-    if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
   if (P.stand > 0) d *= 0.6;
@@ -163,11 +162,15 @@ function hurt(amt, src, o = {}) {
   return true;
 }
 function heal(v, quiet) { if (P.dead) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.min(P.st.maxHp, P.hp + v); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
+/** How much of its resource a hero can hold. */
+const resMax = () => P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 100;
+/** What a skill costs this hero. Borrowed skills are paid for in the hero's own resource, as a share of the whole. */
+function costOf(id) { const A = ABIL[id], k = id === 'lamp' && P.night > 0 ? 0 : A.cost || 0; return !k || A.cls === P.cls ? k : resMax() * (A.cls === 'warden' ? 0.25 : k / 100); }
 /** Grant a fraction of the class resource. */
 function gainRes(f) {
   if (P.cls === 'warden') P.res = Math.min(P.st.maxCharge, P.res + f * P.st.maxCharge * P.st.res);
   else if (P.cls === 'chrono') addEntropy(f * 100);
-  else P.res = Math.min(P.cls === 'bell' ? 8 : 100, P.res + f * (P.cls === 'bell' ? 8 : 100) * P.st.res);
+  else P.res = Math.min(resMax(), P.res + f * resMax() * P.st.res);
 }
 
 /* ---------- Props, chests, shrines ---------- */

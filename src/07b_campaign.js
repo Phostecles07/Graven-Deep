@@ -17,7 +17,7 @@ const mm = id => !!(run && run.mods && run.mods[id]);
 const bounty = () => run.q || 0;
 
 function newRun(mode, o = {}) {
-  const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
+  Tips.q.length = 0; const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
   if (!Save.d.task) newTask(); newPlayer(cls);
 }
 /** Drink the readied tonic. Tonics are saved for the road, never spent in the Sanctuary. */
@@ -31,8 +31,9 @@ function enterLevel(seed, spec) {
     for (const p of L.props.slice()) { const r = p.room; if (r.state === 'clear') { p.sealed = false; if (p.hp < 1e8) L.props.splice(L.props.indexOf(p), 1); } if (p.pid && st.used.includes(p.pid)) spent(p); }
     if (st.rest !== null) at = L.rooms[st.rest]; if (L.boss && L.boss.state === 'clear') wayOut();
   }
-  L.start.state = 'clear'; if (!inHub()) placeNodes(); for (const p of L.props.slice()) if (p.node && st && st.clear.includes(p.room.id)) L.props.splice(L.props.indexOf(p), 1);
+  L.start.state = 'clear';
   P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
+  P.fight = 0; P.stepD = 0; if (!inHub()) { placeNodes(st); populate(); }
   P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
   Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');
 }
@@ -70,18 +71,26 @@ function finishStory(which) {
 const epiCount = (c = camp()) => Object.keys(c.epi).length;
 
 /* ---------- Talking ---------- */
-const Talk = { l: null, i: 0, pick: null, then: null };
-function say(lines, then, choice) { Talk.l = lines; Talk.i = 0; Talk.pick = choice || null; Talk.then = then || null; Snd.play('ui'); UI.show('talk'); }
+const Talk = { l: null, i: 0, pick: null, then: null, face: null };
+function say(lines, then, choice, face = null) { Talk.face = face; Talk.l = lines; Talk.i = 0; Talk.pick = choice || null; Talk.then = then || null; Snd.play('ui'); UI.show('talk'); }
 function sayNext() {
   if (Talk.i < Talk.l.length - 1) { Talk.i++; Snd.play('ui'); UI.show('talk'); return; }
   if (Talk.pick) return; const f = Talk.then; Talk.then = null; UI.hide(); if (f) f();
 }
-function sayPick(i) { const q = Talk.pick && Talk.pick[i], f = Talk.then; if (!q) return; Talk.pick = null; camp().f[q.flag] = 1; Save.write(); say(q.l, f); }
+function sayPick(i) { const q = Talk.pick && Talk.pick[i], f = Talk.then; if (!q) return; Talk.pick = null; if (q.fn) { Talk.then = null; UI.hide(); q.fn(); return; } camp().f[q.flag] = 1; Save.write(); say(q.l, f); }
 function speak(p) {
   const D = TALK[p.talk], f = camp().f, who = p.npc;
   if (f[p.talk]) { const a = typeof D.again === 'string' ? D.again : D.again[f.truth ? 'truth' : 'lie']; return say([[who, a]]); }
   say(D.l, () => { f[p.talk] = 1; Save.write(); }, D.choice);
 }
+/** People of the Sanctuary: a word first, then their work. */
+const CHAT = {
+  hessel: ['Still got your face on. Good. What needs doing?', 'The hip says rain. The hip always says rain.', 'If it is broken, I can mend it. If it is ugly, I can break it.', 'Forty masons, one kettle. You learn to be quick.'],
+  tobin: ['Ah! Come to see a bit of the country?', 'Mind the wet ink on that one. It leads somewhere damp.', 'I dug most of these. You would be surprised what people leave behind.', 'Lovely day for it. I say that every day. One of them is bound to be.'],
+  pim: ['I have written down everything you did today. There was rather a lot.', 'You are getting better at things. I have a column for it.', 'One hundred and six, one hundred and seven... hello.']
+};
+const SERVICE = { forge: 'Work at the Forge', maps: 'Look at the maps', skills: 'See my skill levels' };
+function chat(p) { const ready = questsOpen().some(id => questReady(id)); say([[p.npc, pick(CHAT[p.npc])]], null, [{ t: SERVICE[p.page], fn: () => ACT.page(p.page) }, { t: ready ? 'Collect a reward' : 'What needs doing?', fn: () => ACT.page('quests') }, { t: 'Goodbye', fn: () => {} }]); }
 /** Full-screen prose, then whatever comes next. */
 const Card = { t: '', s: '', p: [], next: null };
 function tell(t, s, p, next) { Object.assign(Card, { t, s, p, next }); if (run) run.state = 'over'; UI.show('story'); }
@@ -98,7 +107,7 @@ function useStory(p) {
 }
 const barred = p => inRoom(p.gate.shut, P.x, P.y, -30);
 const GO = {
-  page(p) { ACT.page(p.page); }, shrine() { ACT.shrine(); }, story() { startStory(); }, way() { enterMap(); }, leave() { leavePlace(); }, down() { nextArea(); },
+  page(p) { if (CHAT[p.npc]) chat(p); else ACT.page(p.page); }, shrine() { ACT.shrine(); }, story() { startStory(); }, way() { enterMap(); }, leave() { leavePlace(); }, down() { nextArea(); },
   bargain(p) { mark(p); L.props.splice(L.props.indexOf(p), 1); run.state = 'boon'; run.offer = rollBoons(); UI.show('boon'); },
   last() { say(TALK.last.l, () => { run.state = 'over'; UI.show('ending'); }); }
 };
@@ -121,10 +130,10 @@ function enterHub() {
   newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
   const c = camp(), r = L.start, put = (kind, x, y, use, go, o) => L.props.push(Object.assign({ kind, x: r.px + x * T, y: r.py + y * T, r: 16, hp: 1e9, room: r, seed: 0, use, go }, o));
   put('rest', 0, -4.2, !c.began ? 'Begin the story' : c.a >= AREAS.length ? 'Walk the story again' : 'Continue the story', 'story', { r: 24 });
-  put('npc_hessel', -5, -2.6, 'Hessel: work at the Forge', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4);
+  put('npc_hessel', -5, -2.6, 'Talk to Hessel', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4);
   put('still', -5.4, 2.8, 'Brew tonics', 'page', { page: 'brew' }); put('basin', 5.4, 2.8, 'Offer Soul Shards', 'shrine', { r: 24 });
-  put('npc_tobin', 5, -2.6, 'Tobin: maps', 'page', { page: 'maps', npc: 'tobin' }); put('maptable', 6.4, -2.2);
-  if (c.a >= 6 || c.done) put('npc_pim', -2.6, 3.6, 'Pim: skills and Slayer task', 'page', { page: 'skills', npc: 'pim' });
+  put('npc_tobin', 5, -2.6, 'Talk to Tobin', 'page', { page: 'maps', npc: 'tobin' }); put('maptable', 6.4, -2.2);
+  if (c.a >= 6 || c.done) put('npc_pim', -2.6, 3.6, 'Talk to Pim', 'page', { page: 'skills', npc: 'pim' });
   if (c.f.truth && (c.a >= 7 || c.done)) put('npc_edrin', 2.6, -4.4, 'Speak with Edrin', null, { npc: 'edrin', talk: 'edrin1' });
   openDoor();
 }
@@ -161,7 +170,7 @@ function enterMap() {
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
-  const w = Save.d.way, m = run.map; if (!w) return; const first = !Save.d.atlas[m.b]; w.done = 1; Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const w = Save.d.way, m = run.map; if (!w) return; const first = !Save.d.atlas[m.b]; w.done = 1; questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
   const up = 0.25 + atlasDone() * 0.02; dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (first) dropMap(e.x, e.y, m.t + 1); if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
   dropShards(e.x, e.y, 20 + m.t * 3);
 }

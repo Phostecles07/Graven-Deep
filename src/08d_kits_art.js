@@ -50,15 +50,15 @@ const ZDRAW = {
 };
 /** Ground marks that belong to a hero rather than a zone. */
 function kitGround() {
-  if (P.cls === 'bell') { const k = P.beat / BEAT, on = onBeat(); circle(P.x, P.y, 25 + (1 - k) * 46, rgba(on ? '#ffffff' : '#ffe07a', 0.25 + k * 0.65), on ? 4 : 2.5); if (on) circle(P.x, P.y, 30, 'rgba(255,246,200,.8)', 3); }
-  if (P.cls === 'lamp') { const w = lampWeb(), n = P.night > 0 ? 1.6 : 1; for (const t of w.tri) { g.beginPath(); for (const q of t) g.lineTo(q.x, q.y); g.closePath(); g.fillStyle = rgba('#5fe8b0', (0.1 + Math.sin(gameT * 5) * 0.02) * n); g.fill(); } for (const [a, b] of w.ln) { line([a.x, a.y, b.x, b.y], rgba('#1f6a50', 0.7), 10); line([a.x, a.y, b.x, b.y], rgba('#5fe8b0', 0.8), 4 * n); for (let i = 0; i < 5; i++) { const q = (gameT * 0.4 + i / 5) % 1; g.fillStyle = '#dcfff0'; g.fillRect(lerp(a.x, b.x, q) - 3, lerp(a.y, b.y, q) - 3, 6, 6); } } }
+  if (P.keeps) { const k = P.beat / BEAT, on = onBeat(); circle(P.x, P.y, 25 + (1 - k) * 46, rgba(on ? '#ffffff' : '#ffe07a', 0.25 + k * 0.65), on ? 4 : 2.5); if (on) circle(P.x, P.y, 30, 'rgba(255,246,200,.8)', 3); }
+  if (mine('lamp').length) { const w = lampWeb(), n = P.night > 0 ? 1.6 : 1; for (const t of w.tri) { g.beginPath(); for (const q of t) g.lineTo(q.x, q.y); g.closePath(); g.fillStyle = rgba('#5fe8b0', (0.1 + Math.sin(gameT * 5) * 0.02) * n); g.fill(); } for (const [a, b] of w.ln) { line([a.x, a.y, b.x, b.y], rgba('#1f6a50', 0.7), 10); line([a.x, a.y, b.x, b.y], rgba('#5fe8b0', 0.8), 4 * n); for (let i = 0; i < 5; i++) { const q = (gameT * 0.4 + i / 5) % 1; g.fillStyle = '#dcfff0'; g.fillRect(lerp(a.x, b.x, q) - 3, lerp(a.y, b.y, q) - 3, 6, 6); } } }
   if (P.spin > 0) { const r = 130 * P.st.area; circle(P.x, P.y, r, 'rgba(255,217,168,.35)', 3); }
   if (P.red > 0) circle(P.x, P.y, 34, `rgba(224,48,74,${0.5 + Math.sin(gameT * 9) * 0.2})`, 3); if (P.stand > 0) circle(P.x, P.y, 34, 'rgba(255,176,107,.8)', 4); if (P.carbon > 0) circle(P.x, P.y, 40, 'rgba(177,140,255,.6)', 2);
 }
 const NAMES6 = ['MARTEN', 'ALDITH', 'OSWINE', 'HESTER', 'ROWENA', 'TOBIAS', 'EDMUND', 'ISOLDE'];
 /** Things drawn above the 3D figures. */
 function kitOver() {
-  if (P.cls === 'scriv') for (const e of foes) if (e.let > 0 && !e.dead && inView(e.x, e.y)) label(NAMES6[Math.floor(e.seed) % NAMES6.length].slice(0, e.let), IX(e.x, e.y), IY(e.x, e.y, e.boss ? 120 : 52 + e.r), 13, e.let >= 5 ? '#ffffff' : '#c9adff', 'center', SERIF);
+  for (const e of foes) if (e.let > 0 && !e.dead && inView(e.x, e.y)) label(NAMES6[Math.floor(e.seed) % NAMES6.length].slice(0, e.let), IX(e.x, e.y), IY(e.x, e.y, e.boss ? 120 : 52 + e.r), 13, e.let >= 5 ? '#ffffff' : '#c9adff', 'center', SERIF);
   if (P.orbit > 0) for (let i = 0; i < P.orbitN; i++) { const q = orbitAt(i), X = IX(q.x, q.y), Y = IY(q.x, q.y, 24); glow(X, Y, 22, '#ffe07a', 0.7); oval(X, Y, 6, 4.6, '#ffe07a', 1.5, INK, -0.4); line([X + 5, Y - 1, X + 5, Y - 17, X + 11, Y - 12], '#fff6c8', 2); }
   if (P.spin > 0) { const r = 126 * P.st.area; for (let k = 0; k < 2; k++) { const a = -gameT * 15 + k * Math.PI; for (let i = 2; i < 9; i++) { const q = i / 9, x = P.x + Math.cos(a) * r * q, y = P.y + Math.sin(a) * r * q; oval(IX(x, y), IY(x, y, 26), 3.6, 2.4, '#aeaca8', 1.2); } const x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; glow(IX(x, y), IY(x, y, 24), 26, '#ff9d4d', 0.6); oval(IX(x, y), IY(x, y, 24), 9, 9, '#95938f', 2); } }
   for (const z of zones) if (z.type === 'note') for (const [a, b] of noteLines()) { const w = Math.min(1, z.t * 3) * (5 + Math.sin(gameT * 30) * 1.5), p = [IX(a.x, a.y), IY(a.x, a.y, 24), IX(b.x, b.y), IY(b.x, b.y, 24)]; line(p, 'rgba(160,122,60,.7)', w * 2.4); line(p, '#ffe07a', w * 1.2); line(p, '#fffbe6', w * 0.5); }

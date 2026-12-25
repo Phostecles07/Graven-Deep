@@ -280,7 +280,7 @@ function snapStrike(r, winding, dt, speed = 5) { if (winding) r.wind = Math.min(
 let lastG = 0;
 function syncActors(dt) {
   for (const e of foes) {
-    if (e.spawn > 0) continue; const r = rigFor(e, e.boss ? 'boss_' + e.boss.art : e.type), a = motion(r, e.x, e.y, e.face, dt * e.tm); snapStrike(r, e.st === 'wind', dt * e.tm); const lunge = e.st === 'lunge' || e.st === 'rush';
+    if ((e.spawn > 0 && !e.shown) || (!e.boss && !inView(e.x, e.y, 240))) continue; const r = rigFor(e, e.boss ? 'boss_' + e.boss.art : e.type), a = motion(r, e.x, e.y, e.face, dt * e.tm); snapStrike(r, e.st === 'wind', dt * e.tm); const lunge = e.st === 'lunge' || e.st === 'rush';
     r.material(e.flash > 0 ? Mat.flash : e.freeze > 0 ? Mat.ice : e.fade !== undefined && e.fade < 0.75 ? Mat.fade : e.elite ? Mat.tint(ELITE[e.elite[0]].col) : Mat.std); r.place(e.x, e.y, 0, a); r.root.scale.setScalar((e.elite ? 1.28 : 1) * (e.born === undefined ? 1 : 1));
     r.pose({ walk: r.walk, move: r.vel, wind: r.wind, strike: lunge ? 0.8 : r.strike, t: gameT * (e.freeze > 0 ? 0 : 1) + e.seed, both: e.boss && e.boss.art === 'cinder' }); r.tilt.rotation.z = lunge ? -0.22 : 0; if (e.pull) r.tilt.rotation.z = 0.3;
   }
@@ -353,18 +353,10 @@ let menuL = null; const menuKeys = { chrono: {}, warden: {}, blight: {}, bell: {
 function drawMenu(t) {
   if (!gl) { mainG.setTransform(DPR, 0, 0, DPR, 0, 0); mainG.clearRect(0, 0, W, H); g = mainG; label(glError, W / 2, H * 0.2, 18, '#ffb0a0', 'center'); return; }
   if (!menuL) { const keep = L; genLevel(1); menuL = L; L = keep; } L = menuL; frameNo++; const r = L.start, zoom = Cam.zoom; Cam.shake = Cam.sx = Cam.sy = 0;
-  const title = UI.open === 'title'; Cam.zoom = zoom * (title ? 1.75 : 1.2); Cam.x = r.px + (title ? 62 : 0); Cam.y = r.py + (title ? 62 : 0);
+  const title = UI.open !== 'hub'; if (!title) { if (builtFor !== L) buildLevel(); drawWake(t, r, zoom); } else { Wake.x = null; Cam.zoom = zoom * (title ? 1.75 : 1.2); Cam.x = r.px + (title ? 62 : 0); Cam.y = r.py + (title ? 62 : 0);
   if (builtFor !== L) buildLevel(); beginLights('#23242c'); const f = 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 27) * 0.02; light(r.px, r.py, 340 * f, '#ffc878', 1); light(r.px, r.py, 190 * f, '#fff0d8', 0.8); torchLights(t);
   const at = (sx, d, a) => [(d + sx) / 2, (d - sx) / 2, a], spots = { bell: at(-176, 26, 1.1), chrono: at(-108, -30, 0.95), warden: at(-38, -58, 0.82), scriv: at(38, -58, 0.74), blight: at(108, -30, 0.6), lamp: at(176, 26, 0.45) }; rigFor(menuKeys.fire, 'brazier').place(r.px + 34, r.py + 34, 0, 0);
-  for (const k in spots) { const s = spots[k], q = rigFor(menuKeys[k], k); q.material(Mat.std); q.place(r.px + s[0], r.py + s[1], 0, s[2]); q.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t + s[0], cast: k === 'blight' ? 0.3 : 0, hold: 0.45 }); }
-  syncProps(); sweep(); clearOverlay(); snapCam(() => { overlayT(); motes(t); g.globalCompositeOperation = 'lighter'; flame(r.px + 34, r.py + 34, 36, t, 1.7); for (const q of L.torches) flame(q.fx, q.fy, q.fh, t + q.seed, 1); g.globalCompositeOperation = 'source-over'; beginGround(); draw3D(t); }); Cam.zoom = zoom;
-}
-/** Class cards: each hero is rendered into a corner of the GL canvas and copied out. */
-const cardRigs = {};
-function drawCards(t) {
-  if (!gl) return; uiEl.querySelectorAll('canvas[data-cls]').forEach(c => {
-    const k = c.dataset.cls, on = Save.d.cls === k, r = cardRigs[k] || (cardRigs[k] = new Rig(k)); for (const q in cardRigs) if (q !== k) pScene.remove(cardRigs[q].root); pScene.add(r.root); r.material(Mat.std); r.place(0, 0, 0, -0.45 + Math.sin(t * 0.5) * (on ? 0.5 : 0.12)); r.pose({ walk: t * 5, move: on ? 0.0 : 0, wind: 0, strike: 0, t, hold: 0.5, cast: k === 'blight' ? 0.4 : 0 });
-    const pz = PIX() ? 2 : 1, w = Math.min(c.width / pz, LW), h = Math.min(c.height / pz, LH), a = w / h * 47; pCam.left = -a; pCam.right = a; pCam.top = 47; pCam.bottom = -47; pCam.updateProjectionMatrix(); U.lmOn.value = 0; gl.setViewport(0, 0, w, h); gl.setClearColor('#000000', 0); if (PIX()) { postRT.viewport.set(0, 0, w, h); gl.setRenderTarget(postRT); gl.clear(); gl.render(pScene, pCam); gl.setRenderTarget(null); gl.clear(); gl.setViewport(0, 0, LW, LH); postMat.uniforms.fxOn.value = 0; gl.render(postScene, postCam); postMat.uniforms.fxOn.value = 1; postRT.viewport.set(0, 0, LW, LH); } else { gl.clear(); gl.render(pScene, pCam); }
-    const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.ellipse(c.width / 2, c.height * 0.88, c.width * 0.17, c.height * 0.06, 0, 0, TAU); x.fill(); x.globalAlpha = on ? 1 : 0.62; x.imageSmoothingEnabled = false; x.drawImage(glCv, 0, glCv.height - h, w, h, 0, 0, c.width, c.height); x.globalAlpha = 1;
-  });
+  for (const k in spots) { const s = spots[k], q = rigFor(menuKeys[k], k); q.material(Mat.std); q.place(r.px + s[0], r.py + s[1], 0, s[2]); q.tilt.rotation.z = 0; q.tilt.position.set(0, 0, 0); q.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t + s[0], cast: k === 'blight' ? 0.3 : 0, hold: 0.45 }); } }
+  const fx = title ? 34 : 0;
+  syncProps(); sweep(); clearOverlay(); snapCam(() => { overlayT(); motes(t); if (!title) for (const p of parts) { g.globalAlpha = Math.min(1, p.t * 2); g.fillStyle = p.col; g.fillRect(IX(p.x, p.y), IY(p.x, p.y, 10 + (p.m - p.t) * 60), 3, 3); } g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; flame(r.px + fx, r.py + fx, 36, t, 1.7); for (const q of L.torches) flame(q.fx, q.fy, q.fh, t + q.seed, 1); g.globalCompositeOperation = 'source-over'; beginGround(); draw3D(t); }); Cam.zoom = zoom;
 }

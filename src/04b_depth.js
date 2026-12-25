@@ -20,9 +20,11 @@ function giveSkills(h, cls) {
 /** Ability id per slot: attack, three worn skills, dash. */
 const kitOf = (cls = Save.d.cls) => [POOL[cls][0], ...hero(cls).eq, POOL[cls][7]];
 const innate = id => { const p = POOL[ABIL[id].cls]; return id === p[0] || id === p[7]; };
-const rankOf = (id, h = hero(ABIL[id].cls)) => (h.sk[id] || 0) + (innate(id) ? 1 : 0);
+/** Skills belong to the hero who learned them, whichever class they come from. */
+const rankOf = (id, h = hero()) => (h.sk[id] || 0) + (innate(id) ? 1 : 0);
 const skillPoints = (h = hero()) => h.lvl - 1 - Object.values(h.sk).reduce((s, n) => s + n, 0);
-const canLearn = (id, h = hero(ABIL[id].cls)) => skillPoints(h) > 0 && rankOf(id, h) < RANK_MAX && h.lvl >= (ABIL[id].l || 1) && id !== POOL[ABIL[id].cls][7];
+const canLearn = (id, h = hero(), cls = Save.d.cls) => skillPoints(h) > 0 && rankOf(id, h) < RANK_MAX && h.lvl >= opensAt(id, cls) && id !== POOL[ABIL[id].cls][7] && (ABIL[id].cls === cls || !innate(id));
+const borrowed = (id, cls = Save.d.cls) => ABIL[id].cls !== cls;
 /** Wear a skill in slot 0 to 2, or clear the slot. Gems that no longer fit go back to the bag. */
 function wear(cls, slot, id) {
   const h = hero(cls), was = h.eq.indexOf(id); if (id && !(h.sk[id] > 0)) return false;
@@ -32,7 +34,7 @@ function wear(cls, slot, id) {
   return true;
 }
 function learn(id) {
-  const cls = ABIL[id].cls, h = hero(cls); if (!canLearn(id, h)) return false; h.sk[id] = (h.sk[id] || 0) + 1;
+  const cls = Save.d.cls, h = hero(cls); if (!canLearn(id, h)) return false; h.sk[id] = (h.sk[id] || 0) + 1;
   if (!innate(id) && h.sk[id] === 1 && h.eq.includes(null)) wear(cls, h.eq.indexOf(null), id); return true;
 }
 function unlearn(cls) { const h = hero(cls); h.sk = {}; for (let i = 0; i < 3; i++) wear(cls, i, null); }
@@ -40,7 +42,8 @@ const skill = id => levelOf(Save.d.sk[id] || 0);
 const totalLevel = () => Object.keys(SKILLS).reduce((s, k) => s + skill(k), 0);
 /** Bonus a skill grants right now. Level 1 grants nothing. */
 const skillVal = (id, l = skill(id)) => Math.round((l - 1) * SKILLS[id].per[1] * 10) / 10;
-const pointsLeft = (h = hero()) => h.lvl - h.tree.length;
+/** One passive point per level, and more from finished quests. */
+const pointsLeft = (h = hero()) => h.lvl + (h.pp || 0) - h.tree.length;
 const mat = k => Save.d.mat[k] || 0;
 const addMat = (k, n = 1) => { Save.d.mat[k] = mat(k) + n; };
 
@@ -165,13 +168,13 @@ function craft(k, it, i) {
 /** Temper with ore: better ore adds more quality. Five scrap per blow. */
 const temperGain = t => 1 + t;
 const canTemper = (it, t) => !it.cor && (it.qual || 0) < 20 && mat('ore' + t) >= 2 && mat('scrap') >= 3 && skill('smithing') >= TIER_REQ[t];
-function temper(it, t) { if (!canTemper(it, t)) return false; addMat('ore' + t, -2); addMat('scrap', -3); it.qual = Math.min(20, (it.qual || 0) + temperGain(t)); recalc(it); gainSk('smithing', 35 * Math.pow(1.9, t)); return true; }
+function temper(it, t) { if (!canTemper(it, t)) return false; addMat('ore' + t, -2); addMat('scrap', -3); it.qual = Math.min(20, (it.qual || 0) + temperGain(t)); recalc(it); gainSk('smithing', 35 * Math.pow(1.9, t)); questEvent('temper'); return true; }
 function setJewel(it, k, q) { it.jew = it.jew || []; if (it.cor || it.jew.length >= (it.sock || 0) || !(jewels()[k] && jewels()[k][q] > 0)) return false; jewels()[k][q]--; it.jew.push([k, q]); recalc(it); gainSk('smithing', 30 * (q + 1)); return true; }
 
 /* ---------- Tonics ---------- */
 const tonicVal = id => Math.round(TONICS[id].s[1] * (1 + skillVal('alchemy') / 100));
 const canBrew = id => skill('alchemy') >= TONICS[id].lv && mat('herb' + TONICS[id].h) >= 3;
-function brew(id) { if (!canBrew(id)) return false; addMat('herb' + TONICS[id].h, -3); Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); return true; }
+function brew(id) { if (!canBrew(id)) return false; addMat('herb' + TONICS[id].h, -3); Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); questEvent('brew'); return true; }
 
 /* ---------- Slayer tasks ---------- */
 function newTask() {
@@ -191,7 +194,11 @@ function deepMult(e, o) {
   const S = P.st; let m = 1;
   if (o.dot) { m *= 1 + S.dot; if (ks('decay')) m *= 2; } else if (ks('decay')) m *= 0.75;
   if (e.elite || e.boss) m *= 1 + S.boss; if (ks('motion')) m *= P.moveT > 0 ? 1.3 : 0.8; if (ks('gambler') && !o.dot) m *= rand(0.4, 2);
-  if (srcAb >= 0) { m *= (1 + S.mast) * (1 + RANK_DMG * ((P.rank[srcAb] || 1) - 1)); const b = gem('brutal'), f = gem('focus'), k = gem('fork'); if (b) m *= 1 + b / 100; if (f) m *= 1 + f / 100; if (k) m *= 1 - k / 100; }
+  if (srcAb >= 0) {
+    const from = ABIL[P.kit[srcAb]].cls, own = from === P.cls; m *= (1 + skillVal(from) / 100) * (1 + (own ? S.own : S.bor)) * (srcAb && P.boost[srcAb] || 1); if (ks('open')) m *= own ? 0.85 : 1.3; if (ks('vows')) m *= own ? 1.25 : 0.6; if (ks('breath') && !srcAb) m *= 0.7;
+    m *= (1 + RANK_DMG * ((P.rank[srcAb] || 1) - 1)); const b = gem('brutal'), f = gem('focus'), k = gem('fork'); if (b) m *= 1 + b / 100; if (f) m *= 1 + f / 100; if (k) m *= 1 - k / 100; }
+  const hp = e.hp / e.max; if (ks('first') && !o.dot) m *= hp > 0.99 ? 2.2 : hp < 0.5 ? 0.85 : 1; if (ks('last')) m *= hp < 0.34 ? 1.6 : 0.9;
+  if (ks('host')) m *= P.close > 1 ? 1 + 0.05 * Math.min(8, P.close) : 0.8; if (ks('lone')) m *= P.close <= 1 ? 1.35 : P.close > 3 ? 0.85 : 1;
   return m;
 }
 /** Everything that happens because a foe was struck by an ability. */
@@ -200,7 +207,7 @@ function deepHit(e, d, crit, o) {
   gainSk('onslaught', worth * 0.055); gainSk('vitality', worth * 0.03); if (crit) gainSk('precision', worth * 0.08);
   if (o.dot || o.proc) return; const raw = d / P.st.dmg;
   if (srcAb >= 0) {
-    gainSk(P.cls, worth * 0.065); let v;
+    gainSk(ABIL[P.kit[srcAb]].cls, worth * 0.065); let v; if (!srcAb && P.sips) gainRes(0.022);
     if ((v = gem('chain'))) { const n = nearFoe(e.x, e.y, 200, [e]); if (n) { bolt(e.x, e.y - 10, n.x, n.y - 10, '#bfe9ff'); hitFoe(n, raw * v / 100, { proc: true, col: '#bfe9ff' }); } }
     if ((v = gem('ignite')) && chance(v / 100)) e.burn = Math.max(e.burn, 3); if ((v = gem('rime')) && chance(v / 100)) e.chill = Math.max(e.chill, 2);
     if ((v = gem('venom'))) { e.poison = Math.min(25, e.poison + v); e.poisonT = 4; } if ((v = gem('shackle')) && !e.boss && chance(v / 100)) e.stun = Math.max(e.stun, 0.8);
@@ -223,15 +230,15 @@ function deepKill(e) {
   if (e.minion) return; const F = e.boss ? null : FOES[e.type], k = (1 + (run.floor - 1) * 0.3) * (1 + run.tier * 0.4);
   gainXp((e.boss ? 90 : F.cost * 3 * (e.elite ? 4 : 1)) * k);
   if (e.boss) { dropMat(e.x, e.y, 4); dropGem(e.x, e.y); if (chance(0.5)) dropGem(e.x, e.y); if (chance(0.3 + run.tier * 0.08)) orbs.push({ kind: 'mat', id: 'sigil', x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); return; }
-  taskKill(e); if (e.elite) { dropMat(e.x, e.y, 1 + (chance(0.5) ? 1 : 0)); if (chance(0.4)) dropGem(e.x, e.y); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y); if (chance(0.012)) dropGem(e.x, e.y); }
+  taskKill(e); if (e.elite) { questEvent('elite'); dropMat(e.x, e.y, 1 + (chance(0.5) ? 1 : 0)); if (chance(0.4)) dropGem(e.x, e.y); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y); if (chance(0.012)) dropGem(e.x, e.y); }
 }
 
-/* ---------- Gathering: ore veins and herbs grow in rooms you have cleared ---------- */
-function placeNodes() {
-  const rooms = L.rooms.filter(r => !calm(r) && r.type !== 'boss'), n = 3 + (chance(0.5) ? 1 : 0);
+/* ---------- Gathering: ore veins and herbs, a few in every place ---------- */
+function placeNodes(st) {
+  const rooms = L.rooms.filter(r => !calm(r) && r.type !== 'boss'), n = 4;
   for (const kind of ['ore', 'herb']) { const lv = skill(kind === 'ore' ? 'mining' : 'herbalism'), usable = TIER_REQ.filter(q => q <= lv).length - 1, deep = Math.min(4, Math.floor((run.floor + 1) / 2) + Math.floor(run.tier / 3));
-    for (let i = 0; i < n; i++) { const r = pick(rooms); if (!r) return; const p = roomPoint(r, 90); if (L.props.some(q => dist(q, p) < 60) || L.traps.some(q => dist(q, p) < 60) || hypot(p.x - r.px, p.y - r.py) < 60) continue; const t = clamp(chance(0.2) ? deep : Math.min(deep, usable), 0, 4) - (chance(0.25) ? 1 : 0), k = Math.max(0, t), D = (kind === 'ore' ? ORES : HERBS)[k];
-      L.props.push({ kind: kind + (k + 1), node: kind, t: k, x: p.x, y: p.y, r: kind === 'ore' ? 17 : 11, hp: 1e9, room: r, seed: Math.random(), sealed: r.state === 'idle', use: (kind === 'ore' ? 'Mine ' : 'Pick ') + D.n + (lv < TIER_REQ[k] ? `: needs ${kind === 'ore' ? 'Mining' : 'Herbalism'} ${TIER_REQ[k]}` : '') }); } }
+    for (let i = 0; i < n; i++) { const pid = 'node_' + kind + i; if (st && st.used.includes(pid)) continue; const r = !i && run.mode === 'story' && !run.area ? L.rooms[1] : pick(rooms); if (!r) return; const p = roomPoint(r, 90); if (L.props.some(q => dist(q, p) < 60) || L.traps.some(q => dist(q, p) < 60) || hypot(p.x - r.px, p.y - r.py) < 60) continue; const t = clamp(chance(0.2) ? deep : Math.min(deep, usable), 0, 4) - (chance(0.25) ? 1 : 0), k = Math.max(0, t), D = (kind === 'ore' ? ORES : HERBS)[k];
+      L.props.push({ kind: kind + (k + 1), node: kind, t: k, x: p.x, y: p.y, r: kind === 'ore' ? 17 : 11, hp: 1e9, room: r, seed: Math.random(), pid, use: (kind === 'ore' ? 'Mine ' : 'Pick ') + D.n + (lv < TIER_REQ[k] ? `: needs ${kind === 'ore' ? 'Mining' : 'Herbalism'} ${TIER_REQ[k]}` : '') }); } }
 }
 const nodeSkill = p => p.node === 'ore' ? 'mining' : 'herbalism';
 function startWork(p) {
@@ -239,9 +246,9 @@ function startWork(p) {
   P.work = { p, t: 0, m: (p.node === 'ore' ? 1.5 : 0.9) * (1 - skill(nodeSkill(p)) * 0.005), k: 0 };
 }
 function tickWork(dt) {
-  const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || L.locked) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
+  const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || P.hitInv > 0) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
   w.t += dt; if ((w.k -= dt) <= 0) { w.k = 0.36; Snd.play(ore ? 'clank' : 'toss', 0.1); burst(w.p.x, w.p.y - 8, D.col, 7, 150, 3, 0.4, 300); }
-  if (w.t < w.m) return; const s = nodeSkill(w.p), n = (1 + (chance(skillVal(s) / 100) ? 1 : 0)) * (uq('wealth') ? 2 : 1); P.work = null; w.p.use = null; L.props.splice(L.props.indexOf(w.p), 1);
+  if (w.t < w.m) return; const s = nodeSkill(w.p), n = (1 + (chance(skillVal(s) / 100) ? 1 : 0)) * (uq('wealth') ? 2 : 1); P.work = null; mark(w.p); w.p.use = null; questEvent(ore ? 'ore' : 'herb'); L.props.splice(L.props.indexOf(w.p), 1);
   addMat((ore ? 'ore' : 'herb') + w.p.t, n * 2); num(w.p.x, w.p.y, `+${n * 2} ${D.n}`, D.col, 16); gainSk(s, 45 * Math.pow(1.85, w.p.t)); Snd.play('clear', 0.1); burst(w.p.x, w.p.y, D.col, 24, 240, 4, 0.6, 300);
   if (ore && chance(0.3 + skill('mining') * 0.003)) { const k = pick(Object.keys(JEWELS)), q = clamp(w.p.t - (chance(0.5) ? 1 : 0), 0, 4); addJewel(k, q); num(w.p.x, w.p.y - 20, `${JEWEL_Q[q]} ${JEWELS[k].n}`, JEWELS[k].col, 16); }
 }
@@ -253,15 +260,16 @@ function deepBag(s) {
   if (P.tonic) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   P.kit = kitOf(P.cls); P.rank = P.kit.map(id => id ? rankOf(id, h) : 0);
+  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell');
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; });
 }
 function deepStats(st, s) {
   let d = (1 + skillVal('onslaught') / 100) * (1 + s.dmgM / 100) * (1 + 0.02 * Math.min(14, hero(P.cls).lvl - 1)); if (uq('sage')) d *= 1 + totalLevel() / 2000;
-  if (ks('colossus')) d *= 1.45; if (ks('blood')) d *= 1.35; if (ks('bastion')) d *= 0.85; if (ks('sprawl')) d *= 0.88; st.dmg *= d;
-  if (ks('colossus')) st.aspd *= 0.75; if (ks('sprawl')) st.area *= 1.35;
-  st.maxHp = Math.round(st.maxHp * (1 + s.hpP / 100) * (1 + skillVal('vitality') / 100) * (ks('conduit') ? 0.85 : 1));
+  if (ks('colossus')) d *= 1.45; if (ks('blood')) d *= 1.35; if (ks('bastion')) d *= 0.85; if (ks('sprawl')) d *= 0.88; if (ks('thin')) d *= 1.4; if (ks('purse')) d *= 0.9; st.dmg *= d;
+  if (ks('colossus')) st.aspd *= 0.75; if (ks('sprawl')) st.area *= 1.35; if (ks('breath')) st.cdr *= 0.75; if (ks('stone')) { st.aspd *= 0.9; st.move *= 0.95; } if (ks('tread')) st.move *= 0.85; if (ks('tide')) st.regen *= 3;
+  st.maxHp = Math.round(st.maxHp * (1 + s.hpP / 100) * (1 + skillVal('vitality') / 100) * (ks('conduit') ? 0.85 : 1) * (ks('thin') ? 0.7 : 1) * (ks('tread') ? 1.3 : 1));
   st.armor = clamp(s.armor / 100, 0, ks('bastion') ? 0.75 : 0.6);
-  st.dot = s.dot / 100; st.thorns = s.thorns; st.leech = s.leech; st.boss = s.boss / 100 + skillVal('slayer') / 100; st.shard = s.shard / 100; st.xp = s.xp / 100; st.mast = skillVal(P.cls) / 100;
+  st.dot = s.dot / 100; st.thorns = s.thorns; st.leech = ks('tide') ? 0 : s.leech; st.own = s.own / 100; st.bor = s.bor / 100; st.boss = s.boss / 100 + skillVal('slayer') / 100; st.shard = s.shard / 100 + (ks('purse') ? 0.6 : 0); if (ks('purse')) st.luck += 0.4; st.xp = s.xp / 100;
 }
 /** Area multiplier for the ability being cast. */
 const AR = () => P.st.area * (srcAb >= 0 ? (1 + gem('wide') / 100) * (gem('focus') ? 0.75 : 1) : 1);

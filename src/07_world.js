@@ -15,55 +15,36 @@ function playerDies(src) {
   Save.write(); run.dieT = 1.9;
 }
 function bossDown(e) {
-  run.boss = null; for (const o of foes.slice()) if (o !== e && !o.dead) { o.minion = true; o.hp = 0; killFoe(o); }
+  run.boss = null; for (const o of foes.slice()) if (o !== e && !o.dead && o.room === e.room) { o.minion = true; o.hp = 0; killFoe(o); }
   shots = shots.filter(s => s.mine); teles = []; beams = beams.filter(b => b.fx); rings = rings.filter(r => r.fx); zones = zones.filter(z => z.type !== 'hot'); sched = sched.filter(s => !s.owner);
   dropShards(e.x, e.y, 26 + run.floor * 9); dropItem(e.x - 30, e.y, 2); dropItem(e.x + 30, e.y, 1); if (chance(0.5)) dropItem(e.x, e.y + 20);
   heal(P.st.maxHp * 0.35); toast(run.mode === 'story' ? 'It is quiet now' : 'The keeper is gone', '#ffd66b', 3); if (run.mode === 'map') mapBossDown(e);
   Save.write();
 }
 
-/* ---------- Rooms: seal, spawn waves, reward ---------- */
+/* ---------- Rooms: only a keeper's hall seals; everywhere else you may come and go ---------- */
 function setDoors(r, v) { for (const d of r.doors) L.bar[d[1] * MW + d[0]] = v; for (const G of L.gates) if (!G.open) for (const d of G.tiles) L.bar[d[1] * MW + d[0]] = 1; }
 function lockRoom(r) {
-  r.state = 'fight'; L.locked = r; setDoors(r, 1); Snd.play('seal'); shake(5); r.wave = 0; r.lockT = gameT;
+  r.state = 'fight'; L.locked = r; setDoors(r, 1); Snd.play('seal'); shake(5); r.lockT = gameT;
   if (P.mark && !inRoom(r, P.mark.x, P.mark.y)) { P.mark.x = P.x; P.mark.y = P.y; }
-  if (r.type === 'boss') {
-    const c = run.mode === 'story' && camp(), first = c && !c.f['met' + run.area]; if (c) { c.f['met' + run.area] = 1; Save.write(); }
-    if (c && run.area === 6 && c.f.truth) { L.ally = { kind: 'npc_edrin', npc: 'edrin', x: r.px - T, y: r.py, r: 12, hp: 1e9, room: r, seed: 0, cd: 0, face: 0 }; L.props.push(L.ally); r.waves = 4; spawnWave(r); if (first) say(EDRIN_STAND); }
-    else { spawnBoss(r); r.wave = r.waves = 1; if (first) say(BOSS_WORDS[AREAS[run.area].boss]); }
-  }
-  else if (r.script) { r.waves = r.script.length; spawnWave(r); }
-  else { r.waves = r.type === 'elite' || run.floor < 2 ? 2 : pick([2, 2, 3]); spawnWave(r); }
+  const c = run.mode === 'story' && camp(), first = c && !c.f['met' + run.area]; if (c) { c.f['met' + run.area] = 1; Save.write(); }
+  if (L.ally) { if (first) say(EDRIN_STAND); return; }
+  const e = foes.find(q => q.wait); if (e) { e.wait = false; e.spawn = 0.9; run.boss = e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
 }
-function spawnWave(r) {
-  r.wave++; const mk = (k, elite) => { const p = roomPoint(r, 190); const e = spawnFoe(k, p.x, p.y, { elite }); e.room = r; e.spawn += rand(0.35); };
-  if (r.script) { for (const [k, el] of parseWave(r.script[r.wave - 1])) mk(k, el); return; }
-  let pts = (5.5 + run.floor * 1.7 + r.wave * 1.2) * (1 + 0.4 * bn('swarm')) * (1 + run.tier * 0.04) * (mm('crowd') ? 1.4 : 1) * (r.waves === 3 ? 0.8 : 1);
-  const pool = []; for (const k in L.biome.foes) for (let i = 0; i < L.biome.foes[k]; i++) pool.push(k);
-  let eP = 0.09 + run.floor * 0.015; if (mm('proud')) eP *= 2; if (bn('elite')) eP = eP * 1.8 + 0.18;
-  if ((r.type === 'elite' && r.wave === r.waves) || chance(eP)) { mk(pick(pool.filter(k => k !== 'mite' && k !== 'pod')), true); pts -= 4; }
-  while (pts > 0) {
-    let k = pick(pool); if ((k === 'necro' || k === 'pod') && foes.filter(e => e.type === k).length > 1) k = 'ghoul';
-    const c = FOES[k].cost; if (k === 'mite') { for (let i = 0; i < 3; i++) mk('mite'); pts -= 3; } else { mk(k); pts -= c; }
-  }
-}
-function updateRooms() {
-  const r = L.locked;
-  if (!r) {
-    for (const q of L.rooms) if (q.state === 'idle' && inRoom(q, P.x, P.y, 26)) {
-      if (calm(q)) { q.state = 'clear'; const st = place(); if (st) st.clear.push(q.id); } else if (!P.zip && !P.dash) lockRoom(q);
-    }
-    return;
-  }
-  if (!inRoom(r, P.x, P.y, -4)) { const p = roomPoint(r); P.x = p.x; P.y = p.y; P.zip = P.dash = null; } // failsafe: never outside a sealed room
-  if (foes.some(e => !e.dead)) return;
-  if (r.wave < r.waves) { spawnWave(r); return; }
-  r.state = 'clear'; L.locked = null; setDoors(r, 0); shots = shots.filter(s => s.mine); zones = zones.filter(z => z.type !== 'hot'); Snd.play('clear'); gainSk('delving', (r.type === 'boss' ? 50 : 13) * (1 + run.floor * 0.2 + run.tier * 0.3));
+function clearRoom(r) {
+  r.state = 'clear'; Snd.play('clear'); gainSk('delving', (r.type === 'boss' ? 50 : 13) * (1 + run.floor * 0.2 + run.tier * 0.3));
+  if (L.locked === r) { L.locked = null; setDoors(r, 0); shots = shots.filter(s => s.mine); zones = zones.filter(z => z.type !== 'hot'); }
   for (const p of L.props) if (p.room === r) p.sealed = false;
   const st = place(); if (st) st.clear.push(r.id);
   if (r.type === 'boss') { if (L.ally) { L.props.splice(L.props.indexOf(L.ally), 1); L.ally = null; dropShards(P.x, P.y, 50); dropItem(r.px, r.py, 2); dropItem(r.px + 30, r.py, 1); say(EDRIN_AFTER); } wayOut(); ringFx(r.px, r.py, 200, '#ffd66b', 0.8, 8); }
-  else { run.cleared = (run.cleared || 0) + 1; dropShards(P.x, P.y, 2 + run.floor * 0.5); if (r.type === 'elite') dropItem(r.px, r.py, 1); else if (chance(0.3 + bounty() * 0.3)) dropItem(r.px, r.py); if (run.mode === 'map' && chance(0.05 * (1 + bounty()))) dropMap(r.px, r.py, run.map.t); toast('Room cleared', '#d9d2c2', 1.2); }
+  else { run.cleared = (run.cleared || 0) + 1; const x = P.x, y = P.y; dropShards(x, y, 2 + run.floor * 0.5); if (r.type === 'elite') dropItem(x, y, 1); else if (chance(0.3 + bounty() * 0.3)) dropItem(x, y); if (run.mode === 'map' && chance(0.05 * (1 + bounty()))) dropMap(x, y, run.map.t); questEvent('room'); }
   Save.write();
+}
+function updateRooms() {
+  const r = L.locked;
+  if (r) { if (!inRoom(r, P.x, P.y, -4)) { const p = roomPoint(r); P.x = p.x; P.y = p.y; P.zip = P.dash = null; } } // failsafe: never outside a sealed room
+  else for (const q of L.rooms) if (q.state === 'idle' && inRoom(q, P.x, P.y, 26)) { if (calm(q)) { q.state = 'clear'; const st = place(); if (st) st.clear.push(q.id); } else if (q.type === 'boss' && !P.zip && !P.dash) lockRoom(q); }
+  if (inHub()) return; for (const q of L.rooms) if (q.state !== 'clear' && !calm(q) && !foes.some(e => !e.dead && e.room === q)) { clearRoom(q); return; }
 }
 
 /* ---------- Projectiles ---------- */
@@ -73,7 +54,7 @@ function updateShots(dt) {
     if (s.kind === 'flask') { s.t += dt / s.dur; s.x = lerp(s.sx, s.tx, Math.min(1, s.t)); s.y = lerp(s.sy, s.ty, Math.min(1, s.t)); s.z = Math.sin(Math.min(1, s.t) * Math.PI) * 60; if (s.t >= 1) flaskLand(s); continue; }
     let k = 1;
     if (!s.mine) { for (const z of zones) if (z.type === 'stasis' && hypot(s.x - z.x, s.y - z.y) < z.r) k = 0.18; if (P.over > 0) k *= 0.5; }
-    if (s.mine && (s.seek || s.wick)) steer(s, dt);
+    if (s.mine && (s.seek || s.wick)) guide(s, dt);
     if (s.home && k === 1) { const a = Math.atan2(s.vy, s.vx), na = a + clamp(angDiff(a, angTo(s, P)), -s.home * dt, s.home * dt), v = hypot(s.vx, s.vy); s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; s.a = na; }
     s.x += s.vx * dt * k; s.y += s.vy * dt * k; s.life -= dt * k;
     const wall = solidAt(s.x, s.y + 6);
@@ -166,7 +147,7 @@ function step(dt) {
     if ((n && d < n.r + 16) || p.t <= 0) { p.dead = true; srcAb = p.ab === undefined ? -1 : p.ab; Snd.play('boom', 0.07); shake(4); burst(p.x, p.y, '#c4ff5e', 22, 320, 4); ringFx(p.x, p.y, 78 * AR(), '#c4ff5e'); blast(p.x, p.y, 78 * AR(), 18, { col: '#c4ff5e', kb: 150, fn: e => poison(e, 3) }); puddle('acid', p.x, p.y, 52 * AR()); srcAb = -1; }
   } pets = pets.filter(p => !p.dead);
   for (const o of orbs) {
-    o.t -= dt; const d = dist(o, P), pull = o.kind === 'hp' ? 130 : L.locked ? 210 : 900;
+    o.t -= dt; const d = dist(o, P), pull = o.kind === 'hp' ? 130 : inFight() ? 210 : 640;
     if (o.kind === 'hp' && P.hp >= P.st.maxHp) { o.vx *= 0.92; o.vy *= 0.92; }
     else if (d < pull && o.t < (o.kind === 'hp' ? 19.6 : o.kind === 'shard' ? 59.5 : 119.5)) { const a = angTo(o, P), v = 520; o.vx = lerp(o.vx, Math.cos(a) * v, dt * 9); o.vy = lerp(o.vy, Math.sin(a) * v, dt * 9); if (d < 26) { o.t = 0; if (o.kind === 'hp') { heal(P.st.maxHp * o.v); Snd.play('heal', 0.1); } else if (o.kind !== 'shard') takeOrb(o); else { bank(o.v); Snd.play('shard', 0.03); } } }
     else { const f = Math.exp(-dt * 5); o.vx *= f; o.vy *= f; }
@@ -193,4 +174,4 @@ function focus() {
   if (!b) for (const p of L.props) if (p.use && !p.sealed) { const d = dist(p, P); if (d < bd + 4) { bd = d; b = { prop: p }; if (p.gate) p.use = barred(p) ? 'Barred from the other side' : 'Unbar the gate'; } }
   return b;
 }
-function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) equip(f.item); else if (L.locked) Snd.play('deny', 0.3); else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }
+function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) equip(f.item); else if (L.locked || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }

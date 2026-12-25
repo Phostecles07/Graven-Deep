@@ -15,12 +15,12 @@ const UI = {
     uiEl.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { Snd.init(); const [a, v] = b.dataset.act.split(':'); ACT[a](v); }));
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
     paintIcons();
-    if (this.open === 'tree') bindTree(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
+    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
   },
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
     const list = [...uiEl.querySelectorAll('button:not([disabled]),[data-node]')]; if (!list.length) return false; const cur = document.activeElement;
-    if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'talk') ACT.say(); return true; }
+    if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'talk') ACT.say(); else if (this.open === 'tip') ACT.tipok(); return true; }
     if (i >= 12 && i <= 15) { const r = list.includes(cur) ? cur.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = [[0, -1], [0, 1], [-1, 0], [1, 0]][i - 12]; let b = null, bs = 1e9; for (const q of list) { if (q === cur) continue; const s = q.getBoundingClientRect(), dx = s.left + s.width / 2 - cx, dy = s.top + s.height / 2 - cy, f = dx * d[0] + dy * d[1], o = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (f > 6 && f + o * 2 < bs) { bs = f + o * 2; b = q; } } if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } return true; }
     return i !== 8 && i !== 9;
   }
@@ -38,14 +38,18 @@ const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padSt
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 
 const storyNote = () => { const c = camp(), e = epiCount(c); return `${!c.began ? 'The story has not begun.' : c.a >= AREAS.length ? 'The story is told.' : `${CHAPTERS[AREAS[c.a].ch].n}: ${AREAS[c.a].n}.`}${e ? ` ${e} of ${EPITAPHS.length} epitaphs read.` : ''}${Save.d.mapsOpen ? ' Maps are open.' : ''}`; };
+/** Toughness, speed, reach and difficulty out of five, for the hero screen. */
+const HEROFACTS = { chrono: [2, 4, 5, 3], warden: [5, 2, 2, 1], blight: [3, 3, 4, 3], bell: [4, 3, 3, 5], lamp: [3, 4, 4, 4], scriv: [3, 5, 2, 4] };
 const SCREENS = {
   title: () => `<div class="titlebox"><h1>Graven Deep</h1><p>Every name in Varrow was cut into the Deep. Then someone began to scrape them out.</p><button class="go" data-act="hub" data-main ${Cloud.state === 'wait' ? 'disabled' : ''}>${Cloud.state === 'wait' ? 'Loading progress…' : 'Begin'}</button>${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}${Updates.link()}<claude-share></claude-share></div>`,
   hub() {
     const s = Save.d, C = CLASSES[s.cls];
-    return `<div class="wrap pick"><header><h2>Who gets up?</h2>${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}</header>
-    <div class="classes">${Object.keys(CLASSES).map(k => { const c = CLASSES[k]; return `<button class="cls ${s.cls === k ? 'sel' : ''}" style="--c:${c.col}" data-act="cls:${k}" aria-pressed="${s.cls === k}"><canvas data-cls="${k}" width="360" height="300"></canvas><strong>${c.name}</strong><span>Level ${hero(k).lvl}</span></button>`; }).join('')}</div>
-    <div class="detail" style="--c:${C.col}">${Deep.more ? `<div class="abil">${POOL[s.cls].map(id => `<div><canvas data-ab="${id}" width="68" height="68"></canvas><p><b>${ABIL[id].n}</b> ${ABIL[id].t}</p></div>`).join('')}</div>` : `<p class="pitch">${C.pitch}</p><p class="dim">${C.resText}</p>`}<button class="quiet" data-act="more">${Deep.more ? 'Hide skills' : 'See every skill'}</button></div>
-    <footer><p class="where dim">${storyNote()}</p><button class="quiet" data-act="page:learn">Skills and gear</button><button class="alt" data-act="sanctuary">Sanctuary</button><button class="go" data-act="story" data-main>${!camp().began ? 'Begin' : camp().a >= AREAS.length ? 'Walk it again' : 'Continue'}</button></footer></div>`;
+    const M = HEROFACTS[s.cls], c0 = camp(), pips = (t, n) => `<div><dt>${t}</dt><dd aria-label="${n} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</dd></div>`;
+    return `<div class="wake" style="--c:${C.col}"><header><h2>Who gets up?</h2>${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}</header>
+    <button class="nx l" data-act="turn:-1" aria-label="Previous hero"></button><button class="nx" data-act="turn:1" aria-label="Next hero"></button>
+    <div class="plate"><div class="roster" role="group" aria-label="Heroes">${Object.keys(CLASSES).map(k => `<button class="${s.cls === k ? 'on' : ''}" style="--c:${CLASSES[k].col}" data-act="cls:${k}" aria-pressed="${s.cls === k}" aria-label="${CLASSES[k].name}, level ${hero(k).lvl}">${face(k)}<span>${hero(k).lvl}</span></button>`).join('')}</div>
+    <div class="about"><div><h1>${C.name}</h1><p class="sub">${C.title}, level ${hero().lvl}</p><p class="pitch">${C.pitch}</p></div><div class="side">${Deep.more ? `<div class="abil">${POOL[s.cls].map(id => `<div><canvas data-ab="${id}" width="68" height="68"></canvas><p><b>${ABIL[id].n}</b> ${ABIL[id].t}</p></div>`).join('')}</div>` : `<dl>${pips('Toughness', M[0])}${pips('Speed', M[1])}${pips('Reach', M[2])}${pips('Difficulty', M[3])}</dl><p class="dim"><b>${C.res}.</b> ${C.resText}</p>`}<button class="quiet" data-act="more">${Deep.more ? 'Hide skills' : 'See every skill'}</button></div></div>
+    <footer><p class="where dim">${storyNote()}</p><button class="quiet" data-act="page:learn">Skills and gear</button><button class="alt" data-act="sanctuary">Sanctuary</button><button class="go" data-act="story" data-main>${!c0.began ? 'Get up' : c0.a >= AREAS.length ? 'Walk it again' : 'Continue'}</button></footer></div></div>`;
   },
   shrine() {
     const groups = [...new Set(UPGRADES.map(u => u.g))], heroes = Object.values(CLASSES).map(c => c.name), tabs = [...groups.filter(q => !heroes.includes(q)), 'Heroes'], on = tabs.includes(Deep.basin) ? Deep.basin : tabs[0], show = on === 'Heroes' ? groups.filter(q => heroes.includes(q)).sort((a, b) => (b === CLASSES[Save.d.cls].name) - (a === CLASSES[Save.d.cls].name)) : [on];
@@ -56,6 +60,7 @@ const SCREENS = {
 const ACT = {
   hub() { run = null; Snd.play('ui'); UI.show('hub'); },
   cls(k) { Save.d.cls = k; Save.write(); Snd.play('ui'); UI.refresh(); },
+  turn(d) { const k = Object.keys(CLASSES); ACT.cls(k[(k.indexOf(Save.d.cls) + +d + k.length) % k.length]); },
   shrine() { Snd.play('ui'); UI.show('shrine'); },
   unshrine() { Snd.play('ui'); if (run) { computeStats(); P.hp = P.st.maxHp; P.maxPotions = P.potions = 3 + Save.up('flask'); UI.hide(); } else UI.show('hub'); },
   buy(id) { const u = UPGRADES.find(q => q.id === id), c = upCost(u); if (Save.up(id) >= u.max || Save.d.shards < c) return; Save.d.shards -= c; Save.d.up[id] = Save.up(id) + 1; Save.write(); Snd.play('buy'); UI.refresh(); },

@@ -1,7 +1,7 @@
 /* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
-const CW = 28, CH = 23, GW = 4, GH = 4, MW = CW * GW, MH = CH * GH;
+const CW = 34, CH = 28, GW = 4, GH = 4, MW = CW * GW, MH = CH * GH;
 let L = null;           // current level
 
 /** Build a place. spec.area is an authored area, spec.hub the Sanctuary, otherwise rooms are grown at random. */
@@ -10,7 +10,7 @@ function genLevel(floor, spec = {}) {
   const bi = spec.b !== undefined ? spec.b : (floor - 1) % 5, biome = spec.hub ? Object.assign({}, BIOMES[0], { name: 'The Sanctuary', amb: '#6e7684' }) : BIOMES[bi], A = spec.area;
   const lv = {
     floor, biome, bi, spec, name: A ? A.n : spec.map ? spec.map.n : biome.name, gates: [], ally: null, tile: new Uint8Array(MW * MH), bar: new Uint8Array(MW * MH), seen: new Uint8Array(MW * MH),
-    rooms: [], props: [], traps: [], torches: [], chunks: {}, locked: null, flow: new Int16Array(MW * MH), flowT: 0, stairs: null
+    rooms: [], halls: [], props: [], traps: [], torches: [], chunks: {}, locked: null, flow: new Int16Array(MW * MH), flowT: 0, stairs: null
   };
   const at = (x, y) => y * MW + x;
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < MW - 1 && y < MH - 1) lv.tile[at(x, y)] = v; };
@@ -46,7 +46,7 @@ function genLevel(floor, spec = {}) {
   // --- 3. Carve rooms ---
   for (const r of order) {
     const big = r.type === 'boss' || r.type === 'hub', small = calm(r);
-    r.w = r.type === 'hub' ? 19 : big ? 22 : small ? randi(10, 12) : randi(15, 21); r.h = r.type === 'hub' ? 15 : big ? 17 : small ? randi(9, 11) : randi(12, 16);
+    r.w = r.type === 'hub' ? 19 : big ? 25 : small ? randi(12, 14) : randi(20, 26); r.h = r.type === 'hub' ? 15 : big ? 20 : small ? randi(10, 12) : randi(16, 21);
     r.x0 = r.gx * CW + randi(2, CW - 3 - r.w); r.y0 = r.gy * CH + randi(3, CH - 2 - r.h);
     r.x1 = r.x0 + r.w - 1; r.y1 = r.y0 + r.h - 1;
     r.cx = (r.x0 + r.x1) >> 1; r.cy = (r.y0 + r.y1) >> 1;
@@ -56,8 +56,8 @@ function genLevel(floor, spec = {}) {
   // --- 4. Corridors, three tiles wide ---
   const carve = (x0, y0, x1, y1) => { for (let y = Math.min(y0, y1) - 1; y <= Math.max(y0, y1) + 1; y++) for (let x = Math.min(x0, x1) - 1; x <= Math.max(x0, x1) + 1; x++) set(x, y, 1); };
   for (const a of order) for (const b of a.links) if (a.id < b.id) {
-    if (a.gy === b.gy) { const m = Math.max(a.gx, b.gx) * CW; carve(a.cx, a.cy, m, a.cy); carve(m, a.cy, m, b.cy); carve(m, b.cy, b.cx, b.cy); }
-    else { const m = Math.max(a.gy, b.gy) * CH; carve(a.cx, a.cy, a.cx, m); carve(a.cx, m, b.cx, m); carve(b.cx, m, b.cx, b.cy); }
+    if (a.gy === b.gy) { const m = Math.max(a.gx, b.gx) * CW; carve(a.cx, a.cy, m, a.cy); carve(m, a.cy, m, b.cy); carve(m, b.cy, b.cx, b.cy); lv.halls.push({ a, b, x: (m + .5) * T, y: ((a.cy + b.cy) / 2 + .5) * T }); }
+    else { const m = Math.max(a.gy, b.gy) * CH; carve(a.cx, a.cy, a.cx, m); carve(a.cx, m, b.cx, m); carve(b.cx, m, b.cx, b.cy); lv.halls.push({ a, b, x: ((a.cx + b.cx) / 2 + .5) * T, y: (m + .5) * T }); }
   }
   // --- 5. Room interiors. The centre cross is always kept open, so every door stays reachable ---
   const lane = (r, x, y, m = 2) => Math.abs(x - r.cx) <= m || Math.abs(y - r.cy) <= m;
@@ -76,7 +76,7 @@ function genLevel(floor, spec = {}) {
         if (shape === 'pillars' && dx % 4 === 2 && dy === 2) set(x, y, 0);
         if (shape === 'blocks' && dx >= 2 && dx <= 3 && dy === 2) set(x, y, 0);
       }
-      if (shape === 'pools' || (r.type !== 'boss' && chance(0.3))) for (let k = 0; k < 2; k++) {
+      if (shape === 'pools' || (r.type !== 'boss' && chance(0.3))) for (let k = 0; k < 3; k++) {
         const px = randi(r.x0 + 2, r.x1 - 2), py = randi(r.y0 + 2, r.y1 - 2);
         for (let y = py - 1; y <= py + 1; y++) for (let x = px - 2; x <= px + 2; x++)
           if (hypot((x - px) / 1.6, y - py) < 1.25 && !lane(r, x, y) && x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1 && lv.tile[at(x, y)] === 1) set(x, y, 2);
@@ -96,13 +96,13 @@ function genLevel(floor, spec = {}) {
       const near = lv.tile[at(x - 1, y)] === 0 || lv.tile[at(x + 1, y)] === 0 || lv.tile[at(x, y - 1)] === 0 || lv.tile[at(x, y + 1)] === 0;
       if (near && !lv.traps.some(t => hypot(t.x / T - x - .5, t.y / T - y - .5) < 1)) spots.push([x, y]);
     }
-    shuffle(spots).slice(0, r.type === 'boss' ? 5 : randi(5, 11)).forEach(s => {
+    shuffle(spots).slice(0, r.type === 'boss' ? 6 : calm(r) ? randi(5, 9) : randi(8, 15)).forEach(s => {
       const kind = chance(0.18) ? 'barrel' : chance(0.55) ? 'urn' : 'crate';
       lv.props.push({ kind, x: (s[0] + rand(.35, .65)) * T, y: (s[1] + rand(.35, .65)) * T, r: kind === 'urn' ? 13 : 16, hp: kind === 'crate' ? 12 : 1, room: r, seed: Math.random() });
     });
     // Wall torches on north walls, away from the doorway
     const walls = []; for (let x = r.x0 + 1; x < r.x1; x++) if (lv.tile[at(x, r.y0)] === 1 && lv.tile[at(x, r.y0 - 1)] === 0) walls.push(x);
-    const nT = r.type === 'boss' || r.type === 'hub' ? 4 : 2;
+    const nT = r.type === 'boss' || r.type === 'hub' ? 4 : calm(r) ? 2 : 3;
     for (let i = 0; i < nT && walls.length; i++) { const x = walls[Math.floor((i + 0.5) / nT * walls.length)]; lv.torches.push({ x: (x + .5) * T, y: r.y0 * T - 14, lx: (x + .5) * T, ly: r.y0 * T + 20, seed: rand(9) }); }
   }
   const put = (r, kind, x, y, use, o) => { const p = Object.assign({ kind, x: r.px + x * T, y: r.py + y * T, r: 16, hp: 1e9, room: r, use, pid: kind + r.id, seed: 0, sealed: !calm(r) }, o); lv.props.push(p); return p; };
@@ -188,7 +188,7 @@ function mapPixel(x, y) {
 function updateFlow() {
   const f = L.flow; f.fill(-1);
   const q = [Math.floor(P.y / T) * MW + Math.floor(P.x / T)]; f[q[0]] = 0;
-  for (let i = 0; i < q.length && i < 1500; i++) {
+  for (let i = 0; i < q.length && i < 3600; i++) {
     const c = q[i], d = f[c];
     for (const s of [1, -1, MW, -MW]) { const n = c + s; if (n >= 0 && n < f.length && f[n] < 0 && L.tile[n] === 1 && !L.bar[n]) { f[n] = d + 1; q.push(n); } }
   }

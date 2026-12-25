@@ -72,6 +72,9 @@ const POOL = {
 };
 for (const c in POOL) for (const id of POOL[c]) { const a = ABIL[id]; a.id = id; a.cls = c; a.tg = a.tg || ''; }
 const skillsOf = cls => POOL[cls].slice(1, 7);
+/** Any hero can learn from any class. Skills of another class open four levels later, and never before level 5. */
+const BORROW_AT = 5;
+const opensAt = (id, cls) => ABIL[id].cls === cls ? ABIL[id].l || 1 : Math.max(BORROW_AT, (ABIL[id].l || 1) + 4);
 
 Object.assign(CLASSES, {
   bell: {

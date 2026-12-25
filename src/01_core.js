@@ -138,6 +138,16 @@ const Snd = {
     const now = this.ac.currentTime; if (now - (this.last[name] || -1) < gap) return;
     this.last[name] = now; const f = SOUNDS[name]; if (f) f(this, rand(0.92, 1.08));
   },
+  /** A footstep. Heavier heroes land lower and louder; left and right differ a little. */
+  step2(floor, left, weight) {
+    if (!this.ac || this.ac.state !== 'running') return; const p = (left ? 0.93 : 1.07) * rand(0.94, 1.06) / Math.sqrt(weight), v = 0.55 * Math.sqrt(weight) * rand(0.8, 1.1), thud = (f, g, t) => this.tone(f * p, f * p * 0.5, t, 'sine', g * v);
+    if (floor === 'stone') { thud(135, 0.2, 0.09); this.noise(0.05, 2300 * p, 700, 0.17 * v, 'bandpass', 1.1); this.noise(0.09, 5200 * p, 2600, 0.035 * v, 'bandpass', 1.5, 0.02); }
+    else if (floor === 'earth') { thud(95, 0.22, 0.11); this.noise(0.1, 900 * p, 260, 0.2 * v, 'lowpass', 0.8); this.noise(0.07, 3400 * p, 1900, 0.05 * v, 'bandpass', 2, 0.03); }
+    else if (floor === 'wood') { thud(165, 0.28, 0.12); this.tone(330 * p, 250 * p, 0.07, 'triangle', 0.09 * v); this.noise(0.04, 1500 * p, 500, 0.12 * v); }
+    else if (floor === 'grit') { thud(115, 0.17, 0.08); this.noise(0.12, 3100 * p, 1300, 0.13 * v, 'bandpass', 0.8); this.noise(0.05, 1700 * p, 800, 0.1 * v, 'bandpass', 1, 0.045); }
+    else if (floor === 'wet') { this.noise(0.17, 650 * p, 1900, 0.2 * v, 'bandpass', 1.4); this.tone(300 * p, 620 * p, 0.08, 'sine', 0.05 * v, 0.03); thud(90, 0.14, 0.1); }
+    else { thud(120, 0.2, 0.1); this.tone(900 * p, 700 * p, 0.05, 'triangle', 0.05 * v); this.noise(0.04, 3600 * p, 1500, 0.14 * v, 'bandpass', 1.6); this.noise(0.05, 3000 * p, 1300, 0.04 * v, 'bandpass', 1.6, 0.13); }
+  },
   /** Generative score: sparse bells while exploring, drums and bass in a fight. */
   music(mood) {
     if (!this.ac || this.ac.state !== 'running') return;
@@ -185,6 +195,7 @@ const SOUNDS = {
   dash: (s, p) => { s.noise(0.17, 600 * p, 3400, 0.2, 'bandpass', 1.4); },
   hurt: s => { s.tone(230, 65, 0.24, 'sawtooth', 0.2); s.noise(0.15, 1300, 200, 0.26); },
   ward: s => { s.tone(900, 1400, 0.2, 'triangle', 0.14); },
+  rouse: (s, p) => { s.tone(150 * p, 95, 0.28, 'sawtooth', 0.06); s.noise(0.22, 700, 260, 0.08, 'bandpass', 2); },
   warn: s => s.tone(330, 300, 0.12, 'square', 0.035),
   eshot: (s, p) => s.tone(400 * p, 170, 0.13, 'square', 0.045),
   spike: s => { s.noise(0.09, 5000, 2000, 0.12, 'highpass'); s.tone(1200, 700, 0.07, 'square', 0.03); },

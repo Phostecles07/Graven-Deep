@@ -43,7 +43,7 @@ Object.assign(CAST, {
     const got = near(P.ax, P.ay, 210).sort((a, b) => hypot(a.x - P.ax, a.y - P.ay) - hypot(b.x - P.ax, b.y - P.ay)).slice(0, 4); if (!got.length) { num(P.x, P.y, 'nothing to root', '#c4ff5e', 13); return false; } Snd.play('raise');
     got.forEach(e => { if (!e.boss) e.stun = Math.max(e.stun, 1.6); for (let i = 0; i < 5; i++) after(i * 0.32, () => { if (e.dead || P.dead) return; hitFoe(e, 11, { col: '#a8f04a' }); poison(e, 1); heal(P.st.maxHp * 0.009, true); bolt(P.x, P.y - 12, e.x, e.y - 6, '#a8f04a'); burst(e.x, e.y, '#7fbf3a', 5, 120, 3); }); }); setCd(srcAb, A.cd);
   },
-  bitter(A) { heal(P.st.maxHp * 0.15); P.res = Math.min(100, P.res + 30); P.bitter = 6; Snd.play('heal'); burst(P.x, P.y, '#c4ff5e', 30, 200, 3, 0.9); ringFx(P.x, P.y, 80, '#c4ff5e'); setCd(srcAb, A.cd); }
+  bitter(A) { heal(P.st.maxHp * 0.15); gainRes(0.3 / P.st.res); P.bitter = 6; Snd.play('heal'); burst(P.x, P.y, '#c4ff5e', 30, 200, 3, 0.9); ringFx(P.x, P.y, 80, '#c4ff5e'); setCd(srcAb, A.cd); }
 });
 
 /* ---------- Bellwright: P.beat is the time since the last beat ---------- */
@@ -69,7 +69,7 @@ Object.assign(CAST, {
   },
   round(A) { P.orbit = 6; P.orbitN = P.k > 1 ? 5 : 3; P.orbitAb = srcAb; P.orbitK = P.k; Snd.play('gong'); setCd(srcAb, A.cd); },
   cresc(A) {
-    const n = Math.floor(P.res); if (n < 1) { num(P.x, P.y, 'no tempo', '#ffe07a', 13); return false; } const k = P.k; P.res = 0; P.spent = 1;
+    const n = Math.floor(8 * P.res / resMax() + 0.01); if (n < 1) { num(P.x, P.y, 'not enough ' + CLASSES[P.cls].res.toLowerCase(), '#ffe07a', 13); return false; } const k = P.k; if (!(P.over > 0)) P.res = 0; P.spent = 1;
     for (let i = 0; i < n; i++) after(i * 0.09, () => { if (P.dead) return; const r = (95 + i * 24) * AR(); ringFx(P.x, P.y, r, '#ffe07a', 0.4, 8); Snd.play('gong', 0.02); shake(3 + i); blast(P.x, P.y, r, 19 * k, { col: '#ffe07a', kb: 90 }); if (i === n - 1 && n > 5) { flash(P.x, P.y, 420, '#fff6c8', 0.4); Snd.play('boom'); stop(0.08); } }); setCd(srcAb, A.cd);
   },
   halfstep(A) { dashAt(dashDir(), 0.16, 1080, 0.27); setCd(srcAb, A.cd * (P.k > 1 ? 0.5 : 1)); },
@@ -78,7 +78,7 @@ Object.assign(CAST, {
   lamp(A) { const s = spot(340); plantZone({ type: 'lamp', x: s.x, y: s.y, r: 15, t: 18 }, 4 + Save.up('lamp1')); Snd.play('toss'); Snd.play('light'); flash(s.x, s.y, 120, '#5fe8b0', 0.3); blast(s.x, s.y, 62 * AR(), 12, { col: '#5fe8b0' }); setCd(srcAb, A.cd); },
   snuff(A) {
     const q = mine('lamp'); if (!q.length) { num(P.x, P.y, 'no lamps', '#5fe8b0', 13); return false; } const k = P.k * (1 + 0.18 * (q.length - 1));
-    q.forEach((z, i) => { z.t = 0.12 + i * 0.09; after(i * 0.09, () => { z.t = 0; const r = 128 * AR(); ringFx(z.x, z.y, r, '#c8ffe6', 0.4, 9); flash(z.x, z.y, r * 1.8, '#5fe8b0', 0.3); burst(z.x, z.y, '#5fe8b0', 26, 420, 4); Snd.play('boom', 0.05); shake(5); blast(z.x, z.y, r, 30 * k, { col: '#5fe8b0', kb: 200, fn: e => { e.burn = Math.max(e.burn, 3); } }); }); P.res = Math.min(100, P.res + 9 * P.st.res); }); setCd(srcAb, A.cd);
+    q.forEach((z, i) => { z.t = 0.12 + i * 0.09; after(i * 0.09, () => { z.t = 0; const r = 128 * AR(); ringFx(z.x, z.y, r, '#c8ffe6', 0.4, 9); flash(z.x, z.y, r * 1.8, '#5fe8b0', 0.3); burst(z.x, z.y, '#5fe8b0', 26, 420, 4); Snd.play('boom', 0.05); shake(5); blast(z.x, z.y, r, 30 * k, { col: '#5fe8b0', kb: 200, fn: e => { e.burn = Math.max(e.burn, 3); } }); }); gainRes(P.cls === 'lamp' ? 0.09 : 0.03); }); setCd(srcAb, A.cd);
   },
   drawn(A) {
     const k = P.k; Snd.play('lance', 0.05); for (const o of [{ x: P.x, y: P.y }, ...mine('lamp')]) { const a = Math.atan2(P.ay - o.y, P.ax - o.x); volley(o.x, o.y - 6, a, b => ({ vx: Math.cos(b) * 820, vy: Math.sin(b) * 820, dmg: 30 * k, col: '#a6ffd8', kind: 'shard', pierce: 6, r: 11, life: 0.75, kb: 90, on: lit(2.5) })); } setCd(srcAb, A.cd);
@@ -121,7 +121,7 @@ Object.assign(CAST, {
 /* ---------- Shared hooks ---------- */
 /** Decide what this cast is worth before it happens. Returns what to do if it goes through. */
 function readyCast(i) {
-  if (P.cls === 'bell' && onBeat()) { P.k = 1.6; P.spent = 0; return () => { if (!P.spent && !(P.tempoT > gameT)) { P.res = Math.min(8, P.res + P.st.res); P.tempoT = gameT + 0.3; } ringFx(P.x, P.y, 44, '#fff6c8', 0.25, 4); }; }
+  if ((P.cls === 'bell' || ABIL[P.kit[i]].cls === 'bell') && onBeat()) { P.k = 1.6; P.spent = 0; return () => { if (P.cls === 'bell' && !P.spent && !(P.tempoT > gameT)) { P.res = Math.min(8, P.res + P.st.res); P.tempoT = gameT + 0.3; } ringFx(P.x, P.y, 44, '#fff6c8', 0.25, 4); }; }
   if (P.cls === 'scriv' && i > 0 && i < 4 && P.res >= 100) { P.k = 2; return () => { P.res = Math.max(0, P.res - 100); P.cd[i] *= 0.5; toast('SIGNED', '#c9adff', 1.4); flash(P.x, P.y, 300, '#b18cff', 0.35); Snd.play('mythic', 0.2); }; }
   return null;
 }
@@ -134,14 +134,14 @@ function write(e, n) {
   if (e.let >= 5 && was < 5) { num(e.x, e.y - 16, 'named', '#c9adff', 14); Snd.play('ding', 0.1); }
 }
 /** Strike a name out. Returns how many letters it had. */
-function cash(e) { const n = e.let || 0; e.let = 0; if (n) P.res = Math.min(100, P.res + n * 5 * P.st.res * (Save.up('scriv3') ? 1.4 : 1)); return n; }
+function cash(e) { const n = e.let || 0; e.let = 0; if (n) gainRes(P.cls === 'scriv' ? n * 0.05 * (Save.up('scriv3') ? 1.4 : 1) : n * 0.012); return n; }
 /** After any real hit by the hero. */
 function kitHit(e, d) {
   if (P.red > 0) heal(Math.min(d * 0.045, P.st.maxHp * 0.02), true);
   if (P.carbon > 0 && e.let > 0) { const raw = d / P.st.dmg * 0.5; let n = 0; for (const q of foes.slice()) if (q !== e && awake(q) && q.let > 0 && dist(q, e) < 460 && n++ < 8) { hitFoe(q, raw, { proc: true, col: '#b18cff' }); if (chance(0.4)) bolt(e.x, e.y - 14, q.x, q.y - 14, '#b18cff'); } }
 }
 /** Homing for moths, and tapers splitting as they pass a lamp. */
-function steer(s, dt) {
+function guide(s, dt) {
   if (s.seek) { const n = nearFoe(s.x, s.y, 480, [...s.hit]); if (n) { const a = Math.atan2(s.vy, s.vx), na = a + clamp(angDiff(a, angTo(s, n)), -s.seek * dt, s.seek * dt), v = Math.min(480, hypot(s.vx, s.vy) + 260 * dt); s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; s.a = na; } return; }
   for (const z of zones) if (z.type === 'lamp' && hypot(z.x - s.x, z.y - 8 - s.y) < 30) {
     s.wick = 0; s.on = lit(3); s.col = '#c8ffe6'; s.dmg *= 1.15; s.life = Math.max(s.life, 0.6); z.rung = 0.2; Snd.play('light', 0.06);
@@ -180,11 +180,12 @@ function tickKit(dt) {
   for (const k of ['split', 'stand', 'bitter', 'night', 'carbon', 'red', 'orbit', 'spin']) if (P[k] > 0) P[k] = Math.max(0, P[k] - dt);
   if (P.spin > 0 && (P.spinT -= dt) <= 0) { P.spinT = 0.22; srcAb = P.spinAb; const r = 138 * AR(); Snd.play('swing', 0.1); if (blast(P.x, P.y, r, 11.5, { col: '#ffb06b', kb: 60 }) >= 3) refund(0.1); srcAb = -1; }
   if (P.orbit > 0) { srcAb = P.orbitAb; for (let i = 0; i < P.orbitN; i++) { const q = orbitAt(i); for (const e of near(q.x, q.y, 17)) if (!(e.orbT > gameT)) { e.orbT = gameT + 0.3; hitFoe(e, 17 * P.orbitK, { col: '#ffe07a', kb: 70, ang: angTo(P, e) }); Snd.play('ding', 0.06); } } srcAb = -1; }
+  // Anyone who wears a Bellwright skill hears the beat
+  if (P.keeps && (P.beat += dt) >= BEAT) { P.beat -= BEAT; P.beatN++; if (inFight()) Snd.play('tick'); for (const z of bells()) ringBell(z, 11 * (z.k > 1 ? 1.2 : 1), 108); }
+  for (const e of foes) if (e.let && (e.letT -= dt) <= 0) e.let = 0;
   if (P.cls === 'bell') {
-    if ((P.beat += dt) >= BEAT) { P.beat -= BEAT; P.beatN++; if (L.locked) Snd.play('tick'); for (const z of bells()) ringBell(z, 11 * (z.k > 1 ? 1.2 : 1), 108); }
     if (P.idleT > (Save.up('bell3') ? 5 : 2.5)) P.res = Math.max(0, P.res - 2 * dt);
   } else if (P.cls === 'lamp') { let n = 0; for (const e of foes) if (!e.dead && e.burn > 0 && n < 8) n++; P.res = Math.min(100, P.res + (9 + 1.3 * n) * P.st.res * (Save.up('lamp3') ? 1.3 : 1) * dt); }
-  else if (P.cls === 'scriv') for (const e of foes) if (e.let && (e.letT -= dt) <= 0) e.let = 0;
 }
 const orbitAt = i => { const a = gameT * 3.4 + i / P.orbitN * TAU, r = 92 * P.st.area; return { x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r }; };
 Object.assign(SOUNDS, {

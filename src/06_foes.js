@@ -19,6 +19,53 @@ function spawnFoe(type, x, y, o = {}) {
   }
   foes.push(e); return e;
 }
+/* ---------- Packs: everyone in a place is already standing there, unaware until you come close ---------- */
+/** Find open floor within reach of a point. */
+function besideOf(c, r0, r1) { for (let i = 0; i < 24; i++) { const a = rand(TAU), r = rand(r0, r1), x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (tileAt(x, y) === 1 && !solidAt(x - 20, y) && !solidAt(x + 20, y) && !solidAt(x, y - 20) && !solidAt(x, y + 20) && rayDist(c.x, c.y, a, r) >= r - 2) return { x, y }; } return { x: c.x, y: c.y }; }
+/** Set down one pack. kinds is a list of [type, elite]; the first stands in the middle. */
+function setPack(kinds, c, room) {
+  const pack = {}; kinds.slice().sort((a, b) => (b[1] || 0) - (a[1] || 0) || FOES[b[0]].cost - FOES[a[0]].cost).forEach(([k, elite], i) => { const p = i ? besideOf(c, 34, 60 + kinds.length * 11) : c, e = spawnFoe(k, p.x, p.y, { elite }); Object.assign(e, { room, pack, calm: true, spawn: 0, home: { x: p.x, y: p.y }, face: rand(TAU), idle: rand(4) }); });
+}
+/** One pack's worth of foes for this depth. */
+function rollPack(r, n, last) {
+  const out = [], add = (k, elite) => out.push([k, elite]); let pts = (5.5 + run.floor * 1.7 + n * 1.2) * (1 + 0.4 * bn('swarm')) * (1 + run.tier * 0.04) * (mm('crowd') ? 1.4 : 1);
+  const pool = []; for (const k in L.biome.foes) for (let i = 0; i < L.biome.foes[k]; i++) pool.push(k);
+  let eP = 0.09 + run.floor * 0.015; if (mm('proud')) eP *= 2; if (bn('elite')) eP = eP * 1.8 + 0.18;
+  if ((r.type === 'elite' && last) || chance(eP)) { add(pick(pool.filter(k => k !== 'mite' && k !== 'pod')), true); pts -= 4; }
+  while (pts > 0) { let k = pick(pool); if ((k === 'necro' || k === 'pod') && out.filter(q => q[0] === k).length > 1) k = 'ghoul'; if (k === 'mite') { for (let i = 0; i < 3; i++) add('mite'); pts -= 3; } else { add(k); pts -= FOES[k].cost; } }
+  return out;
+}
+/** Fill a place once, as the hero walks in. Rooms already cleared stay empty. */
+function populate() {
+  for (const r of L.rooms) {
+    if (r.state !== 'idle' || calm(r)) continue;
+    const c = run.mode === 'story' && camp(), stand = r.type === 'boss' && c && run.area === 6 && c.f.truth;
+    if (r.type === 'boss' && !stand) { spawnBoss(r); continue; }
+    if (stand) { L.ally = { kind: 'npc_edrin', npc: 'edrin', x: r.px, y: r.py, r: 12, hp: 1e9, room: r, seed: 0, cd: 0, face: 0 }; L.props.push(L.ally); }
+    const packs = r.script ? r.script.map(parseWave) : Array.from({ length: stand ? 4 : r.type === 'elite' ? 3 : pick([2, 2, 3]) }, (_, i, a) => rollPack(r, i + 1, i === 2)), at = [];
+    for (const k of packs) { let best = null, bd = -1; for (let i = 0; i < 14; i++) { const p = roomPoint(r), d = Math.min(...at.map(q => dist(p, q)), stand ? hypot(p.x - r.px, p.y - r.py) : 420); if (d > bd) { bd = d; best = p; } } at.push(best); setPack(k, best, r); }
+  }
+  // a few stragglers in the passages between
+  const light = Object.keys(L.biome.foes).filter(k => FOES[k].cost <= 3 && k !== 'pod');
+  for (const h of L.halls) if (!calm(h.a) + !calm(h.b) > 0 && h.a.type !== 'start' && h.b.type !== 'start' && h.a.type !== 'boss' && h.b.type !== 'boss' && h.a.state !== 'clear' && h.b.state !== 'clear' && tileAt(h.x, h.y) === 1 && chance(0.55)) setPack(Array.from({ length: randi(2, 3) }, () => [pick(light)]), { x: h.x, y: h.y }, null);
+}
+/** Rouse a foe and everyone standing with it. */
+function rouse(e) {
+  if (!e.calm) return; const all = e.pack ? foes.filter(o => o.pack === e.pack && o.calm && !o.dead) : [e];
+  for (const o of all) { o.calm = false; o.t = rand(0.25, 0.8); o.lost = 0; o.alert = 0.8; } if (run.state === 'play') { Snd.play('rouse', 0.4); teach('fight'); }
+}
+/** Unaware foes shuffle about their spot. Returns true while they stay that way. */
+function dozing(e, dt) {
+  const d = dist(e, P); if (d > 900) return true;
+  if (!P.dead && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
+  if ((e.idle -= dt) <= 0) { e.idle = rand(1.5, 5); e.go = e.spd && chance(0.6) ? besideOf(e.home, 4, 56) : null; if (!e.go) e.face += rand(-1.2, 1.2); }
+  if (e.go) { const a = Math.atan2(e.go.y - e.y, e.go.x - e.x); e.face += angDiff(e.face, a) * Math.min(1, dt * 5); steer(e, a, e.spd * 0.32, dt); if (hypot(e.go.x - e.x, e.go.y - e.y) < 8) e.go = null; } return true;
+}
+/** A foe that has lost you goes back to where it stood, whole again. */
+function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0 }); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
+/** Is anyone awake and close enough to matter? */
+const inFight = () => !!L.locked || (P.fight || 0) > gameT;
+
 /* ---------- Telegraphs: every dangerous attack is drawn before it lands ---------- */
 function tele(type, o, dur, cb, owner) { const t = Object.assign({ type, t: 0, dur, cb, owner }, o); t.follow = owner && !owner.boss && owner.x === t.x && owner.y === t.y; teles.push(t); return t; }
 function inTele(t, x, y, r) {
@@ -58,7 +105,7 @@ function steer(e, a, spd, dt) {
   e.wob += dt * e.tm * spd * 0.06;
 }
 function updateFoe(e, dt) {
-  acting = e;
+  acting = e; if (e.wait || (e.calm && dozing(e, dt))) return; if (e.alert > 0) e.alert -= dt;
   if (e.spawn > 0) { e.spawn -= dt; if (e.spawn <= 0) burst(e.x, e.y, '#ff4a5e', 8, 160); return; }
   foeStatus(e, dt); if (e.dead) return;
   if (e.pull) { const p = e.pull, k = Math.min(1, dt / Math.max(p.t, 0.001)); moveBody(e, (p.x - e.x) * k, (p.y - e.y) * k, Math.min(e.r, 22)); if ((p.t -= dt) <= 0) e.pull = null; }
@@ -67,13 +114,14 @@ function updateFoe(e, dt) {
   if (e.elite) eliteTick(e, dt);
   const edt = dt * e.tm * foeSpeed(); e.t -= edt;
   if (e.st === 'wind' && e.t <= 0) rest(e, 0.5); // failsafe: no foe can stay stuck in a wind-up
-  const d = dist(e, P), see = d < 640 && canSee(e, P);
+  const d = dist(e, P), see = d < 640 && canSee(e, P); if (d < 560) P.fight = gameT + 1.1;
+  if (e.home && !L.locked && (e.lost = d > 860 ? (e.lost || 0) + dt : 0) > 3) { forget(e); return; }
   if (e.boss) bossAI(e, dt, edt, d); else AI[e.type](e, dt, d, see, angTo(e, P));
   // separation keeps packs readable
   for (const o of foes) if (o !== e && !o.dead && !(o.spawn > 0)) { const dx = e.x - o.x, dy = e.y - o.y, m = (e.r + o.r) * 0.92, q = dx * dx + dy * dy; if (q < m * m && q > 0.01) { const l = Math.sqrt(q), s = (m - l) * 0.35 * (e.boss || e.type === 'pod' ? 0 : 1); e.x += dx / l * s; e.y += dy / l * s; } }
   if (!e.boss) for (const p of L.props) { const pd = dist(p, e), r = p.r + e.r - 4; if (pd < r && pd > 0.01) { if (e.heavy && !p.use) { hitProp(p, 99); break; } e.x += (e.x - p.x) / pd * (r - pd); e.y += (e.y - p.y) / pd * (r - pd); } }
   collideTiles(e, Math.min(e.r, 22));
-  if (L.locked && !inRoom(L.locked, e.x, e.y, -8)) { const p = roomPoint(L.locked); e.x = p.x; e.y = p.y; e.pull = null; }
+  if (L.locked && e.room === L.locked && !inRoom(L.locked, e.x, e.y, -8)) { const p = roomPoint(L.locked); e.x = p.x; e.y = p.y; e.pull = null; }
 }
 function eliteTick(e, dt) {
   e.et = (e.et || rand(1, 3)) - dt * e.tm; const has = k => e.elite.includes(k);
@@ -143,7 +191,7 @@ const AI = {
   necro(e, dt, d, see, a) {
     e.face = a; if (e.st === 'wind') return;
     for (const o of foes) o.linked = o.linked && o.linked !== e ? o.linked : (o !== e && !o.boss && dist(o, e) < 210 ? e : null);
-    if (e.t <= 0 && foes.length < 22) { windup(e); Snd.play('warn'); tele('circle', { x: e.x, y: e.y, r: 46, soft: true }, 0.9, () => { Snd.play('raise'); for (let i = 0; i < 3; i++) { const m = spawnFoe('mite', e.x + rand(-60, 60), e.y + rand(-60, 60), { quick: true }); collideTiles(m, m.r); m.minion = true; m.room = e.room; } rest(e, 5); }, e); return; }
+    if (e.t <= 0 && foes.filter(o => !o.calm && !o.wait).length < 22) { windup(e); Snd.play('warn'); tele('circle', { x: e.x, y: e.y, r: 46, soft: true }, 0.9, () => { Snd.play('raise'); for (let i = 0; i < 3; i++) { const m = spawnFoe('mite', e.x + rand(-60, 60), e.y + rand(-60, 60), { quick: true }); collideTiles(m, m.r); m.minion = true; m.room = e.room; } rest(e, 5); }, e); return; }
     if (d < 260) steer(e, a + Math.PI + e.strafe * 0.7, e.spd, dt); else if (d > 420 || !see) approach(e, a, see, dt);
   }
 };
@@ -151,7 +199,7 @@ const AI = {
 /* ---------- Bosses ---------- */
 function spawnBoss(room) {
   const B = BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
-  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1); e.spawn = 1.6; e.t = 1.4; foes.push(e); run.boss = e; Snd.play('roar'); shake(14); 
+  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; foes.push(e);
   return e;
 }
 function bossAI(e, dt, edt, d) {
@@ -167,7 +215,7 @@ function bossAI(e, dt, edt, d) {
   if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); if (dist(e, P) < e.r + P.st.r + 8) hurt(e.dmg * 1.2, e); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
   if (e.st === 'wind') return;
   e.face = angTo(e, P); if (d > 120) steer(e, canSee(e, P) ? e.face : flowDir(e), e.spd * (1 + e.phase * 0.18), dt);
-  if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.length > 9)); const a = e.lastAtk = pick(list); e.st = 'wind'; e.t = 14; ATK[a](e); }
+  if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.filter(o => o.room === e.room).length > 9)); const a = e.lastAtk = pick(list); e.st = 'wind'; e.t = 14; ATK[a](e); }
 }
 /** Recovery between boss attacks shrinks with phase and map modifiers. */
 const done = (e, t) => rest(e, t * (1 - e.phase * 0.16) * (mm('warder') ? 0.75 : 1));
