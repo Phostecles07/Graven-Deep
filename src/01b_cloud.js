@@ -41,7 +41,7 @@ const Cloud = {
       if (!ahead) { const d = Save.file(i); await this.docs[i].set({ json: JSON.stringify(d), at: d.at || 0 }); } this.seen[i] = performance.now(); this.state = 'on';
     } catch (e) { this.dirty.add(i); this.next = performance.now() + 30000; this.state = 'local'; } this.busy = false;
   },
-  note() { return { on: 'Progress is saved to your Claude account.', wait: 'Loading your progress…', late: 'Still loading your saved progress…', local: 'Progress is saved on this device only.' }[this.state] || ''; }
+  note() { return Save.full && this.state !== 'on' ? 'This device has no room to save. Your progress will be lost when you close the game.' : { on: 'Progress is saved to your Claude account.', wait: 'Loading your progress…', late: 'Still loading your saved progress…', local: 'Progress is saved on this device only.' }[this.state] || ''; }
 };
 /** The same game open in another window saved a file. */
 addEventListener('storage', e => {

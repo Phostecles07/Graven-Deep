@@ -38,13 +38,18 @@ const frenzy = () => bn('frenzy') && P.frenzyT > 0 ? P.frenzy * 0.04 : 0;
 /* ---------- Feedback ---------- */
 function shake(v) { Cam.shake = Math.min(26, Cam.shake + v * Save.d.opt.shake); }
 function stop(t) { if (hitstopCd > 0) return; hitstop = Math.max(hitstop, t); hitstopCd = 0.12; }
+/** One particle. There are thousands a minute, so spent ones are used again instead of being thrown away. */
+const oldMotes = [];
+function mote(x, y, vx, vy, col, size, t, m, grav) { const p = oldMotes.pop() || {}; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.col = col; p.size = size; p.t = t; p.m = m; p.grav = grav; parts.push(p); }
+/** Drop what is over from a list without making a new one. Only for the end of a step, when nobody is still walking through it. */
+function weed(l, keep) { let n = 0; for (let i = 0; i < l.length; i++) if (keep(l[i])) l[n++] = l[i]; l.length = n; return l; }
 function burst(x, y, col, n, spd = 200, size = 3, life = 0.5, grav = 0) {
   if (parts.length > 900) n = Math.ceil(n / 4);
-  for (let i = 0; i < n; i++) { const a = rand(TAU), v = spd * rand(0.25, 1); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, col, size: size * rand(0.5, 1.3), t: life * rand(0.5, 1), m: life, grav }); }
+  for (let i = 0; i < n; i++) { const a = rand(TAU), v = spd * rand(0.25, 1); mote(x, y, Math.cos(a) * v, Math.sin(a) * v, col, size * rand(0.5, 1.3), life * rand(0.5, 1), life, grav); }
 }
 function spray(x, y, ang, spread, col, n, spd = 300, size = 3, life = 0.4) {
   if (parts.length > 900) n = Math.ceil(n / 4);
-  for (let i = 0; i < n; i++) { const a = ang + rand(-spread, spread), v = spd * rand(0.3, 1); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, col, size: size * rand(0.5, 1.3), t: life * rand(0.5, 1), m: life, grav: 0 }); }
+  for (let i = 0; i < n; i++) { const a = ang + rand(-spread, spread), v = spd * rand(0.3, 1); mote(x, y, Math.cos(a) * v, Math.sin(a) * v, col, size * rand(0.5, 1.3), life * rand(0.5, 1), life, 0); }
 }
 function flash(x, y, r, col, t = 0.18) { flashes.push({ x, y, r, col, t, m: t }); }
 /** A word or a number that floats off. The same word is not said twice in one place. Damage to foes goes through tally() instead. */
@@ -56,6 +61,7 @@ function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb, part: castS
 
 /* ---------- Damaging foes ---------- */
 function hitFoe(e, dmg, o = {}) {
+  if (L.duel && !e.duel) return 0;   // whoever waits outside the circle is left out of it
   if (e.glass && !glassHit(e, o)) return 0;
   const sly = slyHit(e, o); if (e.calm) rouse(e); e.spite = gameT + 4; if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
   let d = dmg * P.st.dmg * sly; if (P.lesser && srcAb === 2) d *= WAY_SHARE; if (!o.proc || o.dot) d *= deepMult(e, o);
