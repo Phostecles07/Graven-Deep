@@ -29,7 +29,7 @@ function rainWall(e) {
   const a = e.from, len = hypot(e.x - a.x, e.y - a.y); if (len < 170) return; const k = rand(0.3, 0.7), all = zones.filter(z => z.type === 'rain' && z.by === e && z.t > 0.4), t = e.phase > 1 ? 3.6 : RIDE.last; if (all.length >= (e.phase > 1 ? 2 : RIDE.walls)) all[0].t = 0.4;
   zones.push({ type: 'rain', by: e, x1: a.x, y1: a.y, x2: e.x, y2: e.y, x: (a.x + e.x) / 2, y: (a.y + e.y) / 2, gx: lerp(a.x, e.x, k), gy: lerp(a.y, e.y, k), r: len / 2, t, m: t, age: 0, seed: rand(99), dmg: e.dmg * 0.55 }); Snd.play('steam', 0.2);
 }
-ZONE.rain = z => { if (z.age > 0.45 && z.t > 0.2 && !P.dead && !P.dash && !P.zip && segDist(P.x, P.y, z.x1, z.y1, z.x2, z.y2) < P.st.r + 6 && hypot(P.x - z.gx, P.y - z.gy) > RIDE.gap) hurt(z.dmg, null, { by: z.by }); };
+ZONE.rain = z => { if (z.age > 0.45 && z.t > 0.2 && !P.dead && !cleanDash() && !P.zip && segDist(P.x, P.y, z.x1, z.y1, z.x2, z.y2) < P.st.r + 6 && hypot(P.x - z.gx, P.y - z.gy) > RIDE.gap) hurt(z.dmg, null, { by: z.by }); };
 /** The company that is still riding, from two sides at once. Every other lane comes from the other wall, and there is room to stand between lanes. */
 function castRiders(e, times) {
   const s = hallSpan(e); for (let k = 0; k < times; k++) after(k * 1.5, () => {
@@ -124,11 +124,11 @@ const LORD_TICK = {
     if (e.phase === 1) { e.hour = (e.hour || 0) + t; e.hand += TAU / CLOCK.hour * t; if (!e.rung && e.hour > CLOCK.hour - CLOCK.warn) { e.rung = true; if (!(e.stagger > 0)) hourWarn(e); } if (e.hour >= CLOCK.hour) { e.hour = 0; e.rung = false; Snd.play('gong'); shake(8); payOwed(e); } return; }
     e.hand += CLOCK.first * t; e.hand2 += CLOCK.second * t; if (e.stagger > 0) return; const m = handsMeet(e);
     if (m.t > 1.5) e.stepped = false; else if (m.t < 0.9 && !e.stepped) { e.stepped = true; burst(e.x, e.y, '#ff9ab0', 30, 300); e.x = e.room.px + Math.cos(m.a) * CLOCK.ring; e.y = e.room.py + Math.sin(m.a) * CLOCK.ring; collideTiles(e, 30); burst(e.x, e.y, '#ff9ab0', 30, 300); Snd.play('dash'); }
-    for (const a of [e.hand, e.hand2]) if (!P.dash && segDist(P.x, P.y, e.room.px, e.room.py, e.room.px + Math.cos(a) * CLOCK.len, e.room.py + Math.sin(a) * CLOCK.len) < P.st.r + 3) hurt(e.dmg * 0.4, null, { by: e });
+    for (const a of [e.hand, e.hand2]) if (!cleanDash() && segDist(P.x, P.y, e.room.px, e.room.py, e.room.px + Math.cos(a) * CLOCK.len, e.room.py + Math.sin(a) * CLOCK.len) < P.st.r + 3) hurt(e.dmg * 0.4, null, { by: e });
   },
   isham(e, t, dt) {
     if (!e.cells) e.cells = {}; for (const i in e.cells) { const c = e.cells[i]; if (c.warn > 0) { if ((c.warn -= t) <= 0) { Snd.play('spike', 0.1); shake(3); } } else if (e.phase < 2 && (c.left -= dt) <= 0) delete e.cells[i]; }
-    if (cellGone(e, cellAt(e, P.x, P.y)) && !P.dash && !P.zip && !P.dead && (e.dotT = (e.dotT || 0) - dt) <= 0) { e.dotT = 0.35; hurt(e.dmg * DRAW.dot, e, { dot: true }); }
+    if (cellGone(e, cellAt(e, P.x, P.y)) && !cleanDash() && !P.zip && !P.dead && (e.dotT = (e.dotT || 0) - dt) <= 0) { e.dotT = 0.35; hurt(e.dmg * DRAW.dot, e, { dot: true }); }
     if (e.phase === 2 && e.lit9 >= 0 && !P.dead) { if (cellAt(e, P.x, P.y) === e.lit9) { if ((e.litT += dt) > 0.45) { const l = Object.keys(e.cells).sort((a, b) => e.cells[a].at - e.cells[b].at); if (l.length) { delete e.cells[l[0]]; Snd.play('clear', 0.2); const b = cellBox(e, +l[0]); ringFx(b.x + b.w / 2, b.y + b.h / 2, 160, '#8fe0a0', 0.5, 6); } newLit(e); } } else e.litT = 0; }
     if (e.walls && !e.walls.up && (e.walls.wait -= t) <= 0) wallsUp(e);
     if (e.stagger > 0) return; const every = [DRAW.every, DRAW.walls, DRAW.ninth][e.phase]; if ((e.wet = (e.wet || 0) + t) < every) return; e.wet = 0;

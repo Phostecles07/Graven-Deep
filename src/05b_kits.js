@@ -144,9 +144,9 @@ Object.assign(CAST, {
 /* ---------- Shared hooks ---------- */
 /** Decide what this cast is worth before it happens. Returns what to do if it goes through. */
 function readyCast(i) {
-  P.onB[i] = 0;
-  if ((P.cls === 'bell' || ABIL[P.kit[i]].cls === 'bell') && onBeat()) { P.k = beatWorth(); P.onB[i] = 1; P.spent = 0; return () => { if (P.cls === 'bell' && !P.spent && (P.tempoT > gameT ? oa('chime.grace') && !P.graced && (P.graced = 1) : !(P.graced = 0))) { P.res = Math.min(8, P.res + P.st.res); P.tempoT = gameT + 0.3; } ringFx(P.x, P.y, 44, '#fff6c8', 0.25, 4); }; }
-  if (P.cls === 'scriv' && isWorn(i) && P.res >= 100) { P.k = 2; return () => { P.res = Math.max(0, P.res - 100); P.cd[i] *= 0.5; toast('SIGNED', '#c9adff', 1.4); flash(P.x, P.y, 300, '#b18cff', 0.35); Snd.play('mythic', 0.2); }; }
+  P.onB[i] = 0; if (P.ct === 'bell' && onBeat()) P.k = TWISTED.beat;
+  if ((P.cls === 'bell' || ABIL[P.kit[i]].cls === 'bell') && onBeat()) { P.k *= beatWorth(); P.onB[i] = 1; P.spent = 0; return () => { if (P.cls === 'bell' && !P.spent && (P.tempoT > gameT ? oa('chime.grace') && !P.graced && (P.graced = 1) : !(P.graced = 0))) { P.res = Math.min(8, P.res + P.st.res); P.tempoT = gameT + 0.3; } ringFx(P.x, P.y, 44, '#fff6c8', 0.25, 4); }; }
+  if (P.cls === 'scriv' && isWorn(i) && P.res >= 100) { P.k *= 2; return () => { P.res = Math.max(0, P.res - 100); P.cd[i] *= 0.5; toast('SIGNED', '#c9adff', 1.4); flash(P.x, P.y, 300, '#b18cff', 0.35); Snd.play('mythic', 0.2); }; }
   return null;
 }
 /** Setting foes alight from a shot. */

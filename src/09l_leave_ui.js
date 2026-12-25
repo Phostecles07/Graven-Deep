@@ -9,7 +9,7 @@ async function saveNow() {
 }
 /** What becomes of the place the hero is standing in. */
 function leaveNote() {
-  const at = run && !inHub() ? esc(whereAmI()[0]) : '', w = Save.d.way; if (!at) return 'You will start again from the hero screen.'; if (run.mode !== 'map') return `Your story picks up again in ${at}.`;
+  const at = run && !inHub() ? esc(whereAmI()[0]) : '', w = Save.d.way; if (!at) return 'You will start again from the hero screen.'; if (away()) return `Leaving now ends this for good.${inPit() ? ' What you have won so far will be in your stash.' : ''}`; if (run.mode !== 'map') return `Your story picks up again in ${at}.`;
   return !w || w.done ? `${at} is already finished.` : w.left > 0 ? `Going back into ${at} uses one of the ${w.left} ${w.left === 1 ? 'entry' : 'entries'} it has left.` : `${at} has no entries left, so quitting now gives it up.`;
 }
 /** The hero goes: what they carry is banked, and a map with nothing left to do closes. Returns the shards that brought home. */

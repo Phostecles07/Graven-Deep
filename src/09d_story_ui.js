@@ -4,6 +4,7 @@
 /** Where the hero is, in words: [place, detail]. */
 function whereAmI() {
   if (inHub()) return [L.biome.name, Save.d.mapsOpen ? `Atlas ${carvedCount()} of ${ATLAS.length}` : ''];
+  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}` : `You are a ${CLASSES[P.cls].name}`];
   return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
 }
 SCREENS.talk = () => {
@@ -37,7 +38,7 @@ Object.assign(ACT, {
   say() { sayNext(); }, pick(i) { sayPick(+i); }, next() { const f = Card.next; Card.next = null; Snd.play('ui'); if (f) f(); },
   end(k) { if (k === 'all' && epiCount() < EPITAPHS.length) return; finishStory(k); },
   story() { startStory(); }, sanctuary() { Snd.play('ui'); if (run && run.mode === 'map') leavePlace(); else { Save.write(); enterHub(); } },
-  again() { if (run.mode === 'map') enterMap(); else enterArea(true); },
+  again() { if (away()) backToMap(); else if (run.mode === 'map') enterMap(); else enterArea(true); },
   map(i) { Deep.map = +i; Deep.msg = ''; Snd.play('ui'); UI.refresh(); },
   mcraft(k) { const m = Save.d.maps[Deep.map], r = m && craftMap(k, m); if (!r) return; Deep.msg = r === true ? '' : r; sortMaps(); Deep.map = Save.d.maps.indexOf(m); changed(k === 'sigil' ? 'boom' : 'clank'); },
   mtrade() { const m = Save.d.maps[Deep.map], n = m && tradeUp(m.t); if (!n) return; sortMaps(); Deep.map = Save.d.maps.indexOf(n); Deep.msg = `Tobin hands you ${mapName(n)}, tier ${n.t}`; changed('buy'); },

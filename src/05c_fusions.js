@@ -7,7 +7,7 @@ const wornCombos = eq => Object.values(COMBOS).filter(c => c.of.every(id => eq.i
 /** Run something as if a given worn skill had caused it, so its rank, gems and mastery count. */
 function asSkill(id, fn) { const keep = srcAb; srcAb = slotOf(id); fn(); srcAb = keep; }
 /** Name a combo over the hero's head as it goes off, but not every time. */
-function shout(id) { const T = P.shoutT || (P.shoutT = {}); if (T[id] > gameT) return; T[id] = gameT + 6; num(P.x, P.y - 26, COMBOS[id].n, '#ffe9a8', 16); }
+function shout(id) { riftCombo(id); const T = P.shoutT || (P.shoutT = {}); if (T[id] > gameT) return; T[id] = gameT + 6; num(P.x, P.y - 26, COMBOS[id].n, '#ffe9a8', 16); }
 const offCd = (key, t) => { const C = P.icd || (P.icd = {}); if (C[key] > gameT) return false; C[key] = gameT + t; return true; };
 /** A patch of burning ground that does not mix with flasks. */
 const embers = (x, y, r, t) => { if (!solidAt(x, y)) zones.push({ type: 'puddle', el: 'fire', ab: srcAb, x, y, r, t, age: 0, seed: rand(99), tick: 0.1 }); };

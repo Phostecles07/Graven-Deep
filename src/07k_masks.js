@@ -112,8 +112,9 @@ const MCAST = {
 };
 /** The basic attack or the dash, done with a borrowed face. Items and Oaths that change the hero's own have to wait. */
 function maskCast(i, m) {
+  const was = P.inv;
   P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = i ? null : readyCast(0), k = P.k; P.boost[i] = 1; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i;
-  const t = MCAST[m][i ? 'd' : 'a'](k); if (!i) maskFeed(k); if (sure) sure(); setCd(i, i ? MASKS[m].cd : t || MASKS[m].rate); if (i) { gainSk('agility', 7); markDash(); } srcAb = -1; return true;
+  const t = MCAST[m][i ? 'd' : 'a'](k); if (!i) maskFeed(k); if (sure) sure(); setCd(i, i ? MASKS[m].cd : t || MASKS[m].rate); if (i) { gainSk('agility', 7); markDash(); gateLeft(was); } srcAb = -1; return true;
 }
 /** Ink left behind by the Scrivener's blink. */
 ZONE.spill = (z, dt) => { if ((z.tick -= dt) > 0) return; z.tick = 0.4; for (const e of near(z.x, z.y, z.r)) { e.chill = Math.max(e.chill, 0.6); hitFoe(e, 7, { dot: true, proc: true, col: '#d58bff' }); } };

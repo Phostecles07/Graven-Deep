@@ -9,7 +9,7 @@ const calm = r => ['treasure', 'shrine', 'start', 'quiet', 'hub'].includes(r.typ
 function genLevel(floor, spec = {}) {
   const bi = spec.b !== undefined ? spec.b : (floor - 1) % 5, biome = spec.hub ? Object.assign({}, BIOMES[0], { name: 'The Sanctuary', amb: '#6e7684' }) : BIOMES[bi], A = spec.area;
   const lv = {
-    floor, biome, bi, spec, name: A ? A.n : spec.map ? spec.map.n : biome.name, gates: [], ally: null, tile: new Uint8Array(MW * MH), bar: new Uint8Array(MW * MH), seen: new Uint8Array(MW * MH),
+    floor, biome, bi, spec, name: spec.title ? spec.title : A ? A.n : spec.map ? spec.map.n : biome.name, gates: [], ally: null, tile: new Uint8Array(MW * MH), bar: new Uint8Array(MW * MH), seen: new Uint8Array(MW * MH),
     rooms: [], halls: [], props: [], traps: [], torches: [], chunks: {}, locked: null, flow: new Int16Array(MW * MH), flowT: 0, stairs: null
   };
   const at = (x, y) => y * MW + x;
@@ -24,8 +24,10 @@ function genLevel(floor, spec = {}) {
   else if (A) {
     for (const k in A.rooms) { const [xy, type, ...opt] = A.rooms[k].split(' '), [x, y] = xy.split(',').map(Number), q = add(x, y); byKey[k] = q; q.key = k; q.type = type === 'fight' ? 'combat' : type; q.opt = opt; const w = opt.find(o => o.startsWith('w:')); if (w) q.script = w.slice(2).split('|'); if (type === 'boss') boss = q; }
     const join = p => { const a = byKey[p[0]], b = byKey[p[1]]; a.links.push(b); b.links.push(a); }; A.links.split(' ').forEach(join); if (A.gate) join(A.gate);
-  } else if (spec.hall) { boss = add(2, 1, add(1, 1)); order[0].type = 'start'; boss.type = 'boss'; }
-  else {
+  } else if (spec.hall) { boss = add(2, 1, add(1, 1)); order[0].type = 'start'; boss.type = spec.open ? 'quiet' : 'boss'; }
+  else if (spec.rooms) {
+    add(randi(1, 2), randi(1, 2)).type = 'start'; while (order.length < spec.rooms) { const src = pick(order.length > 1 ? order.slice(1) : order), o = shuffle([[1, 0], [-1, 0], [0, 1], [0, -1]]).map(d => [src.gx + d[0], src.gy + d[1]]).find(p => p[0] >= 0 && p[1] >= 0 && p[0] < GW && p[1] < GH && !grid[key(p[0], p[1])]); if (o) add(o[0], o[1], src).type = order.length === 4 ? 'elite' : 'combat'; }
+  } else {
     add(randi(0, GW - 1), pick([0, GH - 1]));
     while (order.length < want) {
       const src = chance(0.6) ? order[order.length - 1] : pick(order);
@@ -37,7 +39,7 @@ function genLevel(floor, spec = {}) {
     boss = order.reduce((a, b) => b.dep > a.dep ? b : a); boss.type = 'boss'; order[0].type = 'start';
     const free = shuffle(order.filter(r => !r.type)).sort((a, b) => a.links.length - b.links.length);
     free[0].type = 'treasure'; free[1].type = 'shrine';
-    const rest = free.slice(2); rest.forEach(r => r.type = 'combat'); pick(rest).type = 'elite';
+    const rest = free.slice(2); rest.forEach(r => r.type = 'combat'); pick(rest).type = 'elite'; if (spec.open) boss.type = 'quiet';
     // One extra link makes a loop, so floors are not pure trees
     for (const r of shuffle(rest.slice())) {
       const n = grid[key(r.gx + 1, r.gy)] || grid[key(r.gx, r.gy + 1)];

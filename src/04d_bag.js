@@ -14,7 +14,7 @@ function itemAt(key) {
 const keyOf = it => { for (const k in SHELF) { const i = SHELF[k]().indexOf(it); if (i >= 0) return k + i; } return null; };
 const atStash = () => !run || inHub();
 /** Gear stays as it is while anything is fighting back. */
-const canSwap = () => atStash() || !inFight();
+const canSwap = () => atStash() || (!inFight() && !run.lent);
 const wrongClass = it => !!it.cls && it.cls !== Save.d.cls;
 
 function toBag(it, fresh = true) { const l = hero().pack; if (l.length >= BAG_MAX) return false; if (fresh) it.nw = 1; l.push(it); return true; }
