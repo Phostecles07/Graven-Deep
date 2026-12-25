@@ -106,7 +106,7 @@ const TWIST_CAST = {
     if (tw('hush.edge')) for (const e of near(P.x, P.y, q.r)) if (!e.boss && !e.heavy) { const a = angTo(P, e), d = rayDist(P.x, P.y, a, q.r); e.pull = { t: 0.22, x: P.x + Math.cos(a) * (d - 20), y: P.y + Math.sin(a) * (d - 20) }; }
     if (tw('hush.rest')) P.always = gameT + 3;
   },
-  round({ i }) { P.orbitAdd = 0; if (tw('round.swing')) P.orbitK *= 0.84; if (tw('round.fourth')) { P.orbitN++; P.orbitK *= 0.9; } },
+  round({ i }) { P.orbitAdd = 0; if (tw('round.swing')) P.orbitK *= 0.76; if (tw('round.fourth')) { P.orbitN++; P.orbitK *= 0.9; } },
   lamp({ z: [z] }) {
     if (tw('lamp.giant')) { for (const q of mine('lamp')) if (q !== z) q.t = Math.min(q.t, 0.01); z.giant = 1; z.burnT = 0; }
   },
