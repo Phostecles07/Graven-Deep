@@ -41,7 +41,7 @@ Object.assign(CAST, {
   spore(A) { zones.push({ type: 'spore', ab: srcAb, x: P.x + Math.cos(P.aim) * 50, y: P.y + Math.sin(P.aim) * 50, vx: Math.cos(P.aim) * 74, vy: Math.sin(P.aim) * 74, r: 92 * AR(), t: 6, age: 0, tick: 0, drip: 0.6, seed: rand(99) }); Snd.play('toss'); Snd.play('steam'); setCd(srcAb, A.cd); },
   vine(A) {
     const got = near(P.ax, P.ay, 210).sort((a, b) => hypot(a.x - P.ax, a.y - P.ay) - hypot(b.x - P.ax, b.y - P.ay)).slice(0, 4); if (!got.length) { num(P.x, P.y, 'nothing to root', '#c4ff5e', 13); return false; } Snd.play('raise');
-    got.forEach(e => { if (!e.boss) e.stun = Math.max(e.stun, 1.6); for (let i = 0; i < 5; i++) after(i * 0.32, () => { if (e.dead || P.dead) return; hitFoe(e, 11, { col: '#a8f04a' }); poison(e, 1); heal(P.st.maxHp * 0.009, true); bolt(P.x, P.y - 12, e.x, e.y - 6, '#a8f04a'); burst(e.x, e.y, '#7fbf3a', 5, 120, 3); }); }); setCd(srcAb, A.cd);
+    got.forEach(e => { if (!e.boss) e.stun = Math.max(e.stun, 1.6); e.root = gameT + 4; for (let i = 0; i < 5; i++) after(i * 0.32, () => { if (e.dead || P.dead) return; hitFoe(e, 11, { col: '#a8f04a' }); poison(e, 1); heal(P.st.maxHp * 0.009, true); bolt(P.x, P.y - 12, e.x, e.y - 6, '#a8f04a'); burst(e.x, e.y, '#7fbf3a', 5, 120, 3); }); }); setCd(srcAb, A.cd);
   },
   bitter(A) { heal(P.st.maxHp * 0.15); gainRes(0.3 / P.st.res); P.bitter = 6; Snd.play('heal'); burst(P.x, P.y, '#c4ff5e', 30, 200, 3, 0.9); ringFx(P.x, P.y, 80, '#c4ff5e'); setCd(srcAb, A.cd); }
 });
@@ -69,7 +69,7 @@ Object.assign(CAST, {
   },
   round(A) { P.orbit = 6; P.orbitN = P.k > 1 ? 5 : 3; P.orbitAb = srcAb; P.orbitK = P.k; Snd.play('gong'); setCd(srcAb, A.cd); },
   cresc(A) {
-    const n = Math.floor(8 * P.res / resMax() + 0.01); if (n < 1) { num(P.x, P.y, 'not enough ' + CLASSES[P.cls].res.toLowerCase(), '#ffe07a', 13); return false; } const k = P.k; if (!(P.over > 0)) P.res = 0; P.spent = 1;
+    const free = P.pause > gameT && cb('pause'), n = free ? 8 : Math.floor(8 * P.res / resMax() + 0.01); if (n < 1) { num(P.x, P.y, 'not enough ' + CLASSES[P.cls].res.toLowerCase(), '#ffe07a', 13); return false; } const k = P.k; if (free) P.pause = 0; else if (!(P.over > 0)) P.res = 0; P.spent = 1;
     for (let i = 0; i < n; i++) after(i * 0.09, () => { if (P.dead) return; const r = (95 + i * 24) * AR(); ringFx(P.x, P.y, r, '#ffe07a', 0.4, 8); Snd.play('gong', 0.02); shake(3 + i); blast(P.x, P.y, r, 19 * k, { col: '#ffe07a', kb: 90 }); if (i === n - 1 && n > 5) { flash(P.x, P.y, 420, '#fff6c8', 0.4); Snd.play('boom'); stop(0.08); } }); setCd(srcAb, A.cd);
   },
   halfstep(A) { dashAt(dashDir(), 0.16, 1080, 0.27); setCd(srcAb, A.cd * (P.k > 1 ? 0.5 : 1)); },
@@ -77,11 +77,11 @@ Object.assign(CAST, {
   taper(A) { const k = P.k; volley(P.x, P.y - 8, P.aim, a => ({ vx: Math.cos(a) * 720, vy: Math.sin(a) * 720, dmg: 14 * k, col: '#5fe8b0', kind: 'shard', pierce: 0, r: 7, kb: 50, wick: 1, on: lit(0) })); Snd.play('bolt', 0.05); setCd(srcAb, A.cd); },
   lamp(A) { const s = spot(340); plantZone({ type: 'lamp', x: s.x, y: s.y, r: 15, t: 18 }, 4 + Save.up('lamp1')); Snd.play('toss'); Snd.play('light'); flash(s.x, s.y, 120, '#5fe8b0', 0.3); blast(s.x, s.y, 62 * AR(), 12, { col: '#5fe8b0' }); setCd(srcAb, A.cd); },
   snuff(A) {
-    const q = mine('lamp'); if (!q.length) { num(P.x, P.y, 'no lamps', '#5fe8b0', 13); return false; } const k = P.k * (1 + 0.18 * (q.length - 1));
+    const q = mine('lamp'); if (!q.length && cb('burnt')) q.push(Object.assign(spot(300), { t: 1 })); if (!q.length) { num(P.x, P.y, 'no lamps', '#5fe8b0', 13); return false; } const k = P.k * (1 + 0.18 * (q.length - 1));
     q.forEach((z, i) => { z.t = 0.12 + i * 0.09; after(i * 0.09, () => { z.t = 0; const r = 128 * AR(); ringFx(z.x, z.y, r, '#c8ffe6', 0.4, 9); flash(z.x, z.y, r * 1.8, '#5fe8b0', 0.3); burst(z.x, z.y, '#5fe8b0', 26, 420, 4); Snd.play('boom', 0.05); shake(5); blast(z.x, z.y, r, 30 * k, { col: '#5fe8b0', kb: 200, fn: e => { e.burn = Math.max(e.burn, 3); } }); }); gainRes(P.cls === 'lamp' ? 0.09 : 0.03); }); setCd(srcAb, A.cd);
   },
   drawn(A) {
-    const k = P.k; Snd.play('lance', 0.05); for (const o of [{ x: P.x, y: P.y }, ...mine('lamp')]) { const a = Math.atan2(P.ay - o.y, P.ax - o.x); volley(o.x, o.y - 6, a, b => ({ vx: Math.cos(b) * 820, vy: Math.sin(b) * 820, dmg: 30 * k, col: '#a6ffd8', kind: 'shard', pierce: 6, r: 11, life: 0.75, kb: 90, on: lit(2.5) })); } setCd(srcAb, A.cd);
+    const k = P.k; Snd.play('lance', 0.05); for (const o of [{ x: P.x, y: P.y }, ...mine('lamp')]) { const a = Math.atan2(P.ay - o.y, P.ax - o.x); volley(o.x, o.y - 6, a, b => ({ vx: Math.cos(b) * 820, vy: Math.sin(b) * 820, dmg: 30 * k, col: '#a6ffd8', kind: 'shard', pierce: 6, r: 11, life: 0.75, kb: 90, drawn: 1, on: lit(2.5) })); } setCd(srcAb, A.cd);
   },
   moths(A) {
     const k = P.k, src = [{ x: P.x, y: P.y, n: 5 }, ...mine('lamp').map(z => ({ x: z.x, y: z.y, n: 2 }))], more = gem('fork') ? 2 : 0; Snd.play('raise');
@@ -89,7 +89,7 @@ Object.assign(CAST, {
   },
   wick(A) {
     const q = mine('lamp').sort((a, b) => hypot(a.x - P.ax, a.y - P.ay) - hypot(b.x - P.ax, b.y - P.ay))[0], from = { x: P.x, y: P.y }, r = 105 * AR(), flare = o => { ringFx(o.x, o.y, r, '#c8ffe6', 0.4, 8); flash(o.x, o.y, 230, '#5fe8b0', 0.3); burst(o.x, o.y, '#5fe8b0', 24, 330, 4); blast(o.x, o.y, r, 27 * P.k, { col: '#5fe8b0', kb: 240, fn: e => { e.burn = Math.max(e.burn, 3); } }); };
-    Snd.play('rewind'); P.inv = Math.max(P.inv, 0.45); if (q) { P.x = q.x; P.y = q.y + 20; collideTiles(P, P.st.r); flare(from); flare(P); q.t = Math.max(q.t, 10); } else { plantZone({ type: 'lamp', x: P.x, y: P.y, r: 15, t: 18 }, 4 + Save.up('lamp1')); flare(from); dashAt(dashDir(), 0.12, 1500, 0.4); } setCd(srcAb, A.cd);
+    Snd.play('rewind'); P.inv = Math.max(P.inv, 0.45); P.snap = { x: from.x, y: from.y, t: gameT }; if (q) { P.x = q.x; P.y = q.y + 20; collideTiles(P, P.st.r); flare(from); flare(P); q.t = Math.max(q.t, 10); } else { plantZone({ type: 'lamp', x: P.x, y: P.y, r: 15, t: 18 }, 4 + Save.up('lamp1')); flare(from); dashAt(dashDir(), 0.12, 1500, 0.4); } setCd(srcAb, A.cd);
   },
   night(A) { P.night = 7; Snd.play('stasis'); Snd.play('light'); ringFx(P.x, P.y, 420, '#5fe8b0', 0.8, 10); toast('Long Night', '#5fe8b0'); setCd(srcAb, A.cd); },
   smoke(A) { dashAt(dashDir(), 0.17, 1020, 0.28, { drip: 0 }); setCd(srcAb, A.cd); },
@@ -134,11 +134,12 @@ function write(e, n) {
   if (e.let >= 5 && was < 5) { num(e.x, e.y - 16, 'named', '#c9adff', 14); Snd.play('ding', 0.1); }
 }
 /** Strike a name out. Returns how many letters it had. */
-function cash(e) { const n = e.let || 0; e.let = 0; if (n) gainRes(P.cls === 'scriv' ? n * 0.05 * (Save.up('scriv3') ? 1.4 : 1) : n * 0.012); return n; }
+function cash(e) { const n = e.let || 0; e.let = 0; if (n) { gainRes(P.cls === 'scriv' ? n * 0.05 * (Save.up('scriv3') ? 1.4 : 1) : n * 0.012); fuseCash(e, n); } return n; }
 /** After any real hit by the hero. */
 function kitHit(e, d) {
+  fuseHit(e, d);
   if (P.red > 0) heal(Math.min(d * 0.045, P.st.maxHp * 0.02), true);
-  if (P.carbon > 0 && e.let > 0) { const raw = d / P.st.dmg * 0.5; let n = 0; for (const q of foes.slice()) if (q !== e && awake(q) && q.let > 0 && dist(q, e) < 460 && n++ < 8) { hitFoe(q, raw, { proc: true, col: '#b18cff' }); if (chance(0.4)) bolt(e.x, e.y - 14, q.x, q.y - 14, '#b18cff'); } }
+  if (P.carbon > 0 && e.let > 0) { const raw = d / P.st.dmg * (cb('pressed') && srcAb === slotOf('lance') ? 1 : 0.5); let n = 0; for (const q of foes.slice()) if (q !== e && awake(q) && q.let > 0 && dist(q, e) < 460 && n++ < 8) { hitFoe(q, raw, { proc: true, col: '#b18cff' }); if (chance(0.4)) bolt(e.x, e.y - 14, q.x, q.y - 14, '#b18cff'); } }
 }
 /** Homing for moths, and tapers splitting as they pass a lamp. */
 function guide(s, dt) {
@@ -150,30 +151,34 @@ function guide(s, dt) {
 }
 /** Which lamps are joined, and which triangles they close. Shared by the rules and the drawing. */
 function lampWeb() {
-  const q = mine('lamp'), reach = 330 * P.st.area * (Save.up('lamp2') ? 1.3 : 1) * (P.night > 0 ? 1.5 : 1), ln = [], tri = [], ok = (a, b) => dist(a, b) < reach;
+  const q = cb('vespers') && P.night > 0 ? [...mine('lamp'), ...bells()] : mine('lamp'), reach = 330 * P.st.area * (Save.up('lamp2') ? 1.3 : 1) * (P.night > 0 ? 1.5 : 1), ln = [], tri = [], ok = (a, b) => dist(a, b) < reach;
   for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) if (ok(q[i], q[j])) { ln.push([q[i], q[j]]); for (let k = j + 1; k < q.length; k++) if (ok(q[i], q[k]) && ok(q[j], q[k])) tri.push([q[i], q[j], q[k]]); } return { ln, tri };
 }
 const inTri = (e, [a, b, c]) => { const s = (p, q) => (q.x - p.x) * (e.y - p.y) - (q.y - p.y) * (e.x - p.x), x = s(a, b), y = s(b, c), z = s(c, a); return !((x < 0 || y < 0 || z < 0) && (x > 0 || y > 0 || z > 0)); };
 /** Bells the Long Note runs through, as line segments. */
-function noteLines() { const q = bells(), o = []; if (!q.length) { const d = rayDist(P.x, P.y, P.aim, 340); return [[P, { x: P.x + Math.cos(P.aim) * d, y: P.y + Math.sin(P.aim) * d }]]; } q.forEach((z, i) => { o.push([P, z]); if (i) o.push([q[i - 1], z]); }); return o; }
+function noteLines() { const q = bells(), o = cb('harp') ? foes.filter(e => !e.dead && e.root > gameT && dist(e, P) < 560).map(e => [P, e]) : []; if (!q.length && !o.length) { const d = rayDist(P.x, P.y, P.aim, 340); return [[P, { x: P.x + Math.cos(P.aim) * d, y: P.y + Math.sin(P.aim) * d }]]; } q.forEach((z, i) => { o.push([P, z]); if (i) o.push([q[i - 1], z]); }); return o; }
 
+/** Burn everyone on a thread or inside a triangle of lamps. */
+function weave(dt) {
+  if ((P.webT = (P.webT || 0) - dt) > 0) return; P.webT = 0.3; const w = lampWeb(), n = P.night > 0 ? 2 : 1;
+    for (const e of foes.slice()) { if (!awake(e)) continue; const on = w.ln.some(([a, b]) => segDist(e.x, e.y, a.x, a.y, b.x, b.y) < 11 + e.r), inn = w.tri.some(t => inTri(e, t)); if (on || inn) { e.burn = Math.max(e.burn, 1); hitFoe(e, ((on ? 9 : 0) + (inn ? 8 : 0)) * n, { dot: true, proc: true, col: '#5fe8b0' }); } }
+}
 /** Zones that tick for the heroes. srcAb is already the slot that made them. */
 const ZONE = {
   sand(z, dt) {
     if ((z.tick -= dt) <= 0) { z.tick = 0.3; for (const e of near(z.x, z.y, z.r)) hitFoe(e, 11, { dot: true, proc: true, col: '#e8d39a' }); }
-    if (z.t <= 0) { Snd.play('slam'); shake(8); ringFx(z.x, z.y, z.r, '#e8d39a', 0.4, 9); burst(z.x, z.y, '#e8d39a', 40, 340, 3.5); for (const e of near(z.x, z.y, z.r)) hitFoe(e, 48 * (e.slowed ? 2 : 1), { col: '#e8d39a', ang: angTo(z, e), kb: 120 }); }
+    if (z.t <= 0) { Snd.play('slam'); shake(8); ringFx(z.x, z.y, z.r, '#e8d39a', 0.4, 9); burst(z.x, z.y, '#e8d39a', 40, 340, 3.5); for (const e of near(z.x, z.y, z.r)) hitFoe(e, 48 * (z.hour || 1) * (e.slowed ? 2 : 1), { col: '#e8d39a', ang: angTo(z, e), kb: 120 }); if (cb('gravesand')) { shout('gravesand'); for (let i = 0; i < 3; i++) { const a = z.seed + i * 2.1; clayBorn(z.x + Math.cos(a) * 30, z.y + Math.sin(a) * 30); } } }
   },
   spore(z, dt) {
     const x = z.x + z.vx * dt, y = z.y + z.vy * dt; if (solidAt(x, y)) z.vx = z.vy = 0; else { z.x = x; z.y = y; }
     if ((z.tick -= dt) <= 0) { z.tick = 0.5; for (const e of near(z.x, z.y, z.r)) { poison(e, 2); hitFoe(e, 9, { dot: true, proc: true, col: '#a8f04a' }); } } if ((z.drip -= dt) <= 0) { z.drip = 1.3; puddle('acid', z.x, z.y, 50 * AR()); }
   },
   bell(z, dt) { z.rung = Math.max(0, (z.rung || 0) - dt); },
-  note(z, dt) { z.x = P.x; z.y = P.y; if ((z.tick -= dt) > 0) return; z.tick = 0.2; const done = new Set(); for (const [a, b] of noteLines()) for (const e of foes.slice()) if (awake(e) && !done.has(e) && segDist(e.x, e.y, a.x, a.y, b.x, b.y) < 15 + e.r) { done.add(e); hitFoe(e, 9 * z.k, { dot: true, proc: true, col: '#ffe07a' }); } },
+  note(z, dt) { z.x = P.x; z.y = P.y; if ((z.tick -= dt) > 0) return; z.tick = 0.2; z.n = (z.n || 0) + 1; const done = new Set(); for (const [a, b] of noteLines()) for (const e of foes.slice()) if (awake(e) && !done.has(e) && segDist(e.x, e.y, a.x, a.y, b.x, b.y) < 15 + e.r) { done.add(e); hitFoe(e, 9 * z.k, { dot: true, proc: true, col: '#ffe07a' }); if (cb('litany') && z.n % 3 === 0) { shout('litany'); write(e, 1); } } if (cb('harp') && done.size) { shout('harp'); heal(P.st.maxHp * 0.0022 * Math.min(8, done.size), true); } },
   lamp(z, dt) {
-    z.rung = Math.max(0, (z.rung || 0) - dt); if (z !== zones.find(q => q.type === 'lamp' && q.t > 0) || (P.webT = (P.webT || 0) - dt) > 0) return; P.webT = 0.3; const w = lampWeb(), n = P.night > 0 ? 2 : 1;
-    for (const e of foes.slice()) { if (!awake(e)) continue; const on = w.ln.some(([a, b]) => segDist(e.x, e.y, a.x, a.y, b.x, b.y) < 11 + e.r), inn = w.tri.some(t => inTri(e, t)); if (on || inn) { e.burn = Math.max(e.burn, 1); hitFoe(e, ((on ? 9 : 0) + (inn ? 8 : 0)) * n, { dot: true, proc: true, col: '#5fe8b0' }); } }
+    z.rung = Math.max(0, (z.rung || 0) - dt); if (z !== zones.find(q => q.type === 'lamp' && q.t > 0) ) return; weave(dt);
   },
-  page(z, dt) { if ((z.tick -= dt) > 0) return; z.tick = 0.5; for (const e of near(z.x, z.y, z.r)) { write(e, 1); hitFoe(e, 11 * z.k, { dot: true, proc: true, col: '#c9adff' }); } }
+  page(z, dt) { if ((z.tick -= dt) > 0) return; z.tick = 0.5; const on = near(z.x, z.y, z.r); if (z.bind && on.length) heal(P.st.maxHp * 0.005 * Math.min(8, on.length), true); for (const e of on) { write(e, 1); hitFoe(e, 11 * z.k, { dot: true, proc: true, col: '#c9adff' }); } }
 };
 /** Timers and steady effects of every kit, once per step. */
 function tickKit(dt) {

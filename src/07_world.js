@@ -71,7 +71,7 @@ function updateShots(dt) {
       }
     } else {
       const d = hypot(P.x - s.x, P.y - 6 - s.y);
-      if (P.bulwark > 0 && d < 46) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + s.dmg; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
+      if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + s.dmg; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
       if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } hurt(s.dmg, null, { by: s.by }); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
     }
   }
@@ -92,7 +92,7 @@ function updateZones(dt) {
     if (z.type === 'well') {
       for (const e of foes) if (!e.dead && !e.boss && !(e.spawn > 0)) { const d = hypot(e.x - z.x, e.y - z.y); if (d < z.r && d > 14) { const f = (e.heavy ? 70 : 330) * dt * (1.2 - d / z.r * 0.5); moveBody(e, (z.x - e.x) / d * Math.min(f, d), (z.y - e.y) / d * Math.min(f, d), Math.min(e.r, 22)); } }
       if (chance(dt * 50)) { const a = rand(TAU); parts.push({ x: z.x + Math.cos(a) * z.r, y: z.y + Math.sin(a) * z.r, vx: -Math.cos(a) * 260 - Math.sin(a) * 160, vy: -Math.sin(a) * 260 + Math.cos(a) * 160, col: '#ff9d4d', size: 3, t: 0.55, m: 0.55, grav: 0 }); }
-      if (z.t <= 0) { const n = foes.filter(e => !e.dead && hypot(e.x - z.x, e.y - z.y) < z.r * 0.62).length; Snd.play('boom'); shake(12); stop(n > 2 ? 0.09 : 0.04); flash(z.x, z.y, 280, '#ff9d4d', 0.3); ringFx(z.x, z.y, z.r * 0.7, '#ffd0a0', 0.4, 10); blast(z.x, z.y, z.r * 0.62, (24 + 7 * Math.min(8, n)) * z.k, { kb: 120, col: '#ffb06b' }); if (n >= 3) refund(1); }
+      if (z.t <= 0) { const n = foes.filter(e => !e.dead && hypot(e.x - z.x, e.y - z.y) < z.r * 0.62).length; Snd.play('boom'); shake(12); stop(n > 2 ? 0.09 : 0.04); flash(z.x, z.y, 280, '#ff9d4d', 0.3); ringFx(z.x, z.y, z.r * 0.7, '#ffd0a0', 0.4, 10); blast(z.x, z.y, z.r * 0.62, (24 + 7 * Math.min(8, n)) * z.k, { kb: 120, col: '#ffb06b' }); fuseWell(z); if (n >= 3) refund(1); }
     }
     if (ZONE[z.type]) ZONE[z.type](z, dt);
     if (z.type === 'hot' && z.age > 0.25 && hypot(P.x - z.x, P.y - z.y) < z.r + 4 && !P.dash) { if ((P.hotT = (P.hotT || 0) - dt) <= 0) { P.hotT = 0.35; hurt(z.dmg, null, { dot: true }); } }
