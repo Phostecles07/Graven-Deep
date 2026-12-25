@@ -4,8 +4,8 @@
 const uiEl = document.getElementById('ui');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const UI = {
-  open: null,
-  show(name) { this.open = name; Input.clear(); uiEl.innerHTML = SCREENS[name](); uiEl.scrollTop = 0; uiEl.className = 'on scr-' + name; document.body.classList.remove('playing'); this.bind(); },
+  open: null, solid: false,
+  show(name) { this.open = name; Input.clear(); uiEl.innerHTML = SCREENS[name](); uiEl.scrollTop = 0; uiEl.className = 'on scr-' + name; document.body.classList.remove('playing'); this.solid = getComputedStyle(uiEl).backgroundColor.startsWith('rgb('); this.bind(); }, // solid: nothing behind this menu can be seen
   hide() { this.open = null; uiEl.className = ''; uiEl.innerHTML = ''; document.body.classList.add('playing'); Input.clear(); },
   refresh() {
     const keep = [uiEl, ...uiEl.querySelectorAll('.list,.pane,.one')].map(e => [e === uiEl ? null : '.' + e.classList[0], e.scrollTop, e.dataset.k]), f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null; this.show(this.open);

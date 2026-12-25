@@ -50,7 +50,8 @@ function frame(now) {
   requestAnimationFrame(frame); const raw = (now - lastT) / 1000; lastT = now;
   Input.pollPad(); Perf.frame(raw); Cloud.tick(now); if (run && now > saveT) { saveT = now + 15000; Save.write(); }
   if (UI.open) drawFaces(now / 1000);
-  if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
+  if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
+  else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
   Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }

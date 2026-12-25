@@ -8322,8 +8322,8 @@ function wakeClick(e) { if (e.target.closest('button,.plate')) return; const [x,
 const uiEl = document.getElementById('ui');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const UI = {
-  open: null,
-  show(name) { this.open = name; Input.clear(); uiEl.innerHTML = SCREENS[name](); uiEl.scrollTop = 0; uiEl.className = 'on scr-' + name; document.body.classList.remove('playing'); this.bind(); },
+  open: null, solid: false,
+  show(name) { this.open = name; Input.clear(); uiEl.innerHTML = SCREENS[name](); uiEl.scrollTop = 0; uiEl.className = 'on scr-' + name; document.body.classList.remove('playing'); this.solid = getComputedStyle(uiEl).backgroundColor.startsWith('rgb('); this.bind(); }, // solid: nothing behind this menu can be seen
   hide() { this.open = null; uiEl.className = ''; uiEl.innerHTML = ''; document.body.classList.add('playing'); Input.clear(); },
   refresh() {
     const keep = [uiEl, ...uiEl.querySelectorAll('.list,.pane,.one')].map(e => [e === uiEl ? null : '.' + e.classList[0], e.scrollTop, e.dataset.k]), f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null; this.show(this.open);
@@ -8836,7 +8836,8 @@ function frame(now) {
   requestAnimationFrame(frame); const raw = (now - lastT) / 1000; lastT = now;
   Input.pollPad(); Perf.frame(raw); Cloud.tick(now); if (run && now > saveT) { saveT = now + 15000; Save.write(); }
   if (UI.open) drawFaces(now / 1000);
-  if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
+  if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
+  else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
   Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
