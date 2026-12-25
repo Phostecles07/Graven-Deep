@@ -60,7 +60,7 @@ function waterWave(w) {
 }
 function closeWater(ev, w) {
   const r = w.room, clean = !w.touched; w.on = false; mirrorEnd(w.M); ev.done = 1; if (clean) ev.won = 1; L.locked = null; setDoors(r, 0); shots = shots.filter(s => s.mine);
-  Snd.play('clear'); flash(r.px, r.py, 420, '#9fc4e8', 0.5); ringFx(w.M.x, w.M.y, 200, '#9fc4e8', 0.8, 8); burst(w.M.x, w.M.y, '#d9f3ff', 60, 320, 4, 1); dropMat(P.x, P.y - 40, 6);
+  Snd.play('clear'); flash(r.px, r.py, 420, '#9fc4e8', 0.5); ringFx(w.M.x, w.M.y, 200, '#9fc4e8', 0.8, 8); burst(w.M.x, w.M.y, '#d9f3ff', 60, 320, 4, 1); dropMat(P.x, P.y - 40, 6); eventPays();
   if (clean) { const j = cutMirror(); Snd.play('mythic'); toast(`Mirror-Cut Jewel for ${ABIL[j.s].n}`, '#d9f3ff', 4); teach('mirror'); } else toast('The water is still', '#9fc4e8', 3); Save.write();
 }
 

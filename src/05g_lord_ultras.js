@@ -67,8 +67,8 @@ function shadeUp(x, y) { run.shade = { x, y, face: 0, t: 1, n: 0, cd: [], hit: 0
 function shadeDown(e) { run.shadeT = gameT + SHADE.gone; mirrorHush(e); burst(e.x, e.y, '#9fe8ff', 40, 300, 4, 0.8); }
 
 /* ---------- The four names ---------- */
-/** hale: after a dash. */
-function rainTrail(s) { const at = { x: s.x, y: s.y }, k = nameK('hale'), D = P.dash; after(D ? D.t + 0.02 : 0.05, () => { const d = hypot(P.x - at.x, P.y - at.y); if (d > 40) zones.push({ type: 'drizzle', x: (P.x + at.x) / 2, y: (P.y + at.y) / 2, x1: at.x, y1: at.y, x2: P.x, y2: P.y, r: d / 2, t: 3, m: 3, age: 0, tick: 0, k, seed: rand(99) }); }); }
+/** hale: after a dash. With an angle, a line of it is laid that way at once. */
+function rainTrail(s, to = null) { const at = { x: s.x, y: s.y }, k = nameK('hale'), D = P.dash; if (to !== null) { const d = Math.max(20, rayDist(s.x, s.y, to, 220) - 10), x2 = s.x + Math.cos(to) * d, y2 = s.y + Math.sin(to) * d; zones.push({ type: 'drizzle', x: (x2 + s.x) / 2, y: (y2 + s.y) / 2, x1: s.x, y1: s.y, x2, y2, r: d / 2, t: 3, m: 3, age: 0, tick: 0, k, seed: rand(99) }); return; } after(D ? D.t + 0.02 : 0.05, () => { const d = hypot(P.x - at.x, P.y - at.y); if (d > 40) zones.push({ type: 'drizzle', x: (P.x + at.x) / 2, y: (P.y + at.y) / 2, x1: at.x, y1: at.y, x2: P.x, y2: P.y, r: d / 2, t: 3, m: 3, age: 0, tick: 0, k, seed: rand(99) }); }); }
 ZONE.drizzle = (z, dt) => { if ((z.tick -= dt) > 0) return; z.tick = 0.4; for (const e of foes.slice()) if (awake(e) && segDist(e.x, e.y, z.x1, z.y1, z.x2, z.y2) < 22 + e.r) hitFoe(e, 12 * z.k, { proc: true, col: '#8fc4ee', ang: 0 }); };
 function lordNames(fight) {
   if (has('corvane')) { if (!fight) { P.tollT = 0; P.tollD = 0; } else if (!P.tollT) { P.tollT = gameT + 10; P.tollD = 0; } else if (P.tollT <= gameT) { const e = foes.filter(q => awake(q) && !q.calm && dist(q, P) < 520).sort((a, b) => b.hp - a.hp)[0], d = P.tollD * nameToll(nameD('corvane')) * nameShare('corvane'); P.tollT = gameT + 10; P.tollD = 0; if (e && d > 0) { Snd.play('gong', 0.1); ringFx(e.x, e.y, 120, '#ff9ab0', 0.5, 8); hitFoe(e, d / P.st.dmg, { proc: true, col: '#ff9ab0' }); P.tollD = 0; } } }
