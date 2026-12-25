@@ -64,6 +64,8 @@ function firstIcon(cls, i, c) {
 
 function wrap(txt, w) { const out = []; let l = ''; for (const s of txt.split(' ')) { if (g.measureText(l + s).width > w && l) { out.push(l.trim()); l = ''; } l += s + ' '; } out.push(l.trim()); return out; }
 
+/** How to take what lies there, in the player's own keys. */
+const lootKeys = () => { const f = Binds.say('KeyF'), x = Binds.say('KeyX'); return [f && `${f} bag`, f && `Hold ${f} wear`, x && `${x} salvage`].filter(Boolean).join('  '); };
 /** Loot at your feet: only what would change if you put it on. */
 function comparePanel(it, vw, vh) {
   const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = hue(it), tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
@@ -72,7 +74,7 @@ function comparePanel(it, vw, vh) {
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); artAt(artOf(it), x + 38, y + 34, 48); if (it.uniq) artAt('power.' + it.uniq, x + 25, y + 21, 22); let yy = y + 26; for (const l of name) { label(l, x + 70, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, against yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 70, yy, 12, '#a79f8f'); yy += name.length > 1 ? 24 : 43;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
   if (Grab && Grab.g.it === it) { g.fillStyle = c; g.fillRect(x, y + h - 3, w * grabbed(), 3); }
-  if (!Input.touch) label(Input.usingPad ? '(Y) Bag   Hold (Y) wear' : 'F bag  Hold F wear  X salvage', x + 16, y + h - 14, 13, '#a79f8f');
+  if (!Input.touch) label(lootKeys(), x + 16, y + h - 14, 13, '#a79f8f');
 }
 function glow(x, y, r, col, a = 1) { g.globalAlpha = a; g.drawImage(glowOf(col), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }
 /** Lantern and candle light, never quite steady. */
@@ -184,7 +186,7 @@ function paintOver() {
   if (!UI.open && !L.duel) lootLabels(F);
   tallyOver();
   for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 1.6), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
-  if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label((Input.usingPad ? '(Y) ' : '[F] ') + o.use, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
+  if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label(`${Binds.say('KeyF') ? `[${Binds.say('KeyF')}] ` : ''}${o.use}`, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
   if (P.work) { const w = P.work, X = IX(w.p.x, w.p.y), Y = IY(w.p.x, w.p.y, 44), D = (w.p.node === 'ore' ? ORES : HERBS)[w.p.t]; g.fillStyle = INK; g.fillRect(X - 32, Y - 4, 64, 9); g.fillStyle = D.col; g.fillRect(X - 30, Y - 2, 60 * clamp(w.t / w.m, 0, 1), 5); }
   if (!UI.open) (Input.touch ? hudTouch : hud)(F);
 }
@@ -260,14 +262,14 @@ function hud(F) {
   label(Math.ceil(P.hp), cx - WIN_X, by - 6, 14, '#fff', 'center', SERIF); label(P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res), cx + WIN_X, by - 6, 14, '#fff', 'center', SERIF);
   const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= critAt() ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
   const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.slice(0, 5).forEach((id, i) => {
-    const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
+    const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(barKey(i), x, vh - 4, 12, '#8d887f', 'center'); return; }
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
     g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; if (!maskIcon(i)) abilityIcon(id, col); g.globalAlpha = 1; g.restore();
     if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); if (cutOff(i)) cutMark(x, yy, S, i);
-    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center'); if (i === 4) dashMarks(x, yy - h2 - 5);
+    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(barKey(i), x, vh - 4, 12, '#cdc8c1', 'center'); if (i === 4) dashMarks(x, yy - h2 - 5);
   });
   comboLinks(cx, vh - 64); extraSlots(cx, vh);
-  { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = draughts() ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(draughts(), x + 18, yy + 18, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
+  { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = draughts() ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(draughts(), x + 18, yy + 18, 14, '#fff', 'right', SERIF); label(Binds.say('KeyR', undefined, true) || '-', x, vh - 4, 12, '#cdc8c1', 'center'); }
   // automap, turned to match the view
   const ms = PIX() ? 1.18 : 1.26, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 14, my = 12; drawMap(mx, my, ms);
   const at = whereAmI(), bk = Object.keys(run.boons); bk.forEach((k, i) => { label(BOONS[k].ic, 28 + i * 26, 34, 17, '#ff9ab0', 'center', '"Segoe UI Symbol",' + SANS, 400); if (run.boons[k] > 1) label(run.boons[k], 38 + i * 26, 42, 10, '#fff', 'center'); });
@@ -276,7 +278,7 @@ function hud(F) {
   if (Save.d.task) { const t = Save.d.task, a = glance('task', t.k + t.n); if (a > 0) { g.globalAlpha = a; label(`${FOES[t.k].n} ${t.n} of ${t.need}`, 18, y0, 13, '#cdc8c1'); } } g.globalAlpha = 1;
   if (bn('frenzy') && P.frenzy) label('Running Tally ' + P.frenzy, cx, vh - 112, 13, '#ff9ab0', 'center'); if (P.cls === 'warden' && P.crowd > 1) label('Surrounded: ' + Math.round(Math.min(0.5, P.crowd * 0.08) * 100) + '% less damage', cx, vh - 98, 13, '#c7b9a3', 'center');
   const he = hero(P.cls), pn = pointsNote(he); g.fillStyle = '#0a0908'; g.fillRect(cx - 141, vh - 78, 282, 5); g.fillStyle = '#a79273'; g.fillRect(cx - 140, vh - 77, 280 * clamp(he.lvl >= CHAR_MAX ? 1 : he.xp / charNeed(he.lvl), 0, 1), 3);
-  if (pn) label(`${pn} [${skillPoints(he) > 0 ? 'J' : 'P'}]`, cx, vh - 84, 13, '#ffd66b', 'center', SERIF);
+  if (pn) { const k = Input.touch ? '' : Binds.say(skillPoints(he) > 0 ? 'KeyJ' : 'KeyP'); label(k ? `${pn} [${k}]` : pn, cx, vh - 84, 13, '#ffd66b', 'center', SERIF); }
   // the quest being followed, under the map, while nothing is trying to kill you
   if (!inFight()) { const q = followed(); label(q[0], vw - 16, my + mh + 20, 13, '#ffd89a', 'right'); label(q[1], vw - 16, my + mh + 37, 13, '#cdc8c1', 'right'); }
   if (Save.d.opt.xp) run.feed.slice(-4).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 16, my + mh + 60 + i * 18, 13, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;

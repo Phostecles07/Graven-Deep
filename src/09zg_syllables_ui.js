@@ -1,5 +1,5 @@
 /* =====================================================================
-   9zf. SYLLABLES AND TRUE WORDS UI: their shelf, their page in Craft, their rows at the Forge, their words on an item
+   9zg. SYLLABLES AND TRUE WORDS UI: their shelf, their page in Craft, their rows at the Forge, their words on an item
    ===================================================================== */
 const sylArt = (k, c = '') => artHtml('mat.syl_' + k, c), sylText = k => SYLS[k].up ? SYLS[k].up : MATS['syl_' + k].t.slice(0, -1);
 PILES.syl = () => [...SYL_KEYS.map(k => { const M = MATS['syl_' + k]; return { n: `${M.n}, tier ${SYL_TIER[SYLS[k].t]}`, t: M.t, art: 'mat.syl_' + k, col: M.col, c: sylMat(k) }; }), ...heldRows(k => !!MATS[k] && !!MATS[k].syl)];
