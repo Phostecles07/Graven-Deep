@@ -148,7 +148,7 @@ const USES = {
   epi: k => ({ n: `Rubbing of ${EPIS[k].n}`, t: `${EPIS[k].t}. Pick what to cut it into.`, left: () => mat('rub_' + k), gear: it => !epiBar(it, k, (it.stats.find(isAff) || [])[0]), pick: 'epi' }),
   jewel: (k, z) => ({ n: `${JEWEL_Q[z]} ${JEWELS[k].n}`, t: 'Fills an empty socket.', left: () => (jewels()[k] || [])[z] || 0, snd: 'drop', gear: it => !locked(it) && (it.jew || []).length < (it.sock || 0), run: it => setJewel(it, k, +z) }),
   draught: k => ({ n: DRAUGHTS[k].n, t: `${DRAUGHTS[k].t}. It cannot be poured back.`, left: () => pours()[k] || 0, snd: k === 'black' ? 'boom' : 'glass', map: m => canPour(k, m), run: m => pour(k, m) }),
-  herb: () => ({ go: 'brew' }), gem: () => ({ go: 'gems' }), map: () => ({ go: 'atlas' }), scrap: () => ({ go: 'atlas' }), frag: () => ({ go: 'atlas' }), lastkey: () => ({ go: 'atlas' })
+  herb: () => ({ go: 'brew' }), wax: () => ({ go: 'maps' }), gem: () => ({ go: 'gems' }), map: () => ({ go: 'atlas' }), scrap: () => ({ go: 'atlas' }), frag: () => ({ go: 'atlas' }), lastkey: () => ({ go: 'atlas' })
 };
 const useOf = key => { const [k, ...a] = key.split('.'); return USES[k] ? USES[k](...a) : null; };
 const canUse = q => { const U = useOf(q.use || q.art); return !!U && (!U.go || tabsNow().some(t => t[3].some(s => s[0] === U.go))); };
