@@ -20,7 +20,7 @@ const SAY = {
 class Updater {
   /** opts: dir (writable folder), bundled (folder of the shipped game), shell (this app's major version), repo, branch, fetch, crypt {ok, seal, open} */
   constructor(opts) {
-    Object.assign(this, opts); this.file = path.join(this.dir, 'state.json'); this.status = 'idle'; this.onChange = () => {}; this.job = null;
+    Object.assign(this, opts); this.file = path.join(this.dir, 'state.json'); this.status = 'idle'; this.onChange = () => {}; this.job = null; this.log = this.log || (() => {});
     this.base = JSON.parse(fs.readFileSync(path.join(this.bundled, 'version.json'), 'utf8'));
     let s = null; try { s = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch (e) { /* first start, or an unreadable file */ }
     this.state = { key: null, have: [], bad: [] }; if (s && typeof s === 'object') { if (typeof s.key === 'string') this.state.key = s.key; for (const k of ['have', 'bad']) if (Array.isArray(s[k])) this.state[k] = s[k]; }
@@ -47,7 +47,8 @@ class Updater {
     try {
       r = await this.fetch(`${API}/repos/${this.repo}/contents/game/${name}?ref=${encodeURIComponent(this.branch)}`, { signal: stop, cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json', Authorization: 'Bearer ' + key, 'X-GitHub-Api-Version': '2022-11-28' } });
       if (r.ok) return Buffer.from(await r.arrayBuffer());
-    } catch (e) { throw new Error('offline'); }
+    } catch (e) { this.log(`${name}: ${e.name} ${e.message}`); throw new Error('offline'); }
+    this.log(`${name}: GitHub answered ${r.status}`);
     throw new Error(r.status === 401 ? 'denied' : r.status === 404 || (r.status === 403 && r.headers.get('x-ratelimit-remaining') !== '0') ? 'hidden' : 'offline');
   }
   /** Look for a newer build and download it. Never throws; returns the resulting status. */

@@ -40,22 +40,29 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.need.outputs.run == 'yes'
         with: { node-version: 22 }
-      - name: Package
+      - name: Package an outdated copy
         if: steps.need.outputs.run == 'yes'
         shell: bash
         working-directory: build
-        run: |
-          npm ci
-          node stage.js --old && npx electron-builder --win --dir --x64 --publish never --config eb.json --config.directories.output=dist/old
-          npm run exe
-          ls -la dist
-      - name: Start it and update it for real
+        run: npm ci && node stage.js --old && npx electron-builder --win --dir --x64 --publish never --config eb.json --config.directories.output=dist/old
+      - name: Update it for real
         if: steps.need.outputs.run == 'yes'
         shell: bash
         env:
           GH_KEY: ${{ github.token }}
           GH_BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: node test/windows.js "build/dist/old/win-unpacked/Graven Deep.exe" build/dist/Graven-Deep.exe
+        run: node test/windows.js update "build/dist/old/win-unpacked/Graven Deep.exe"
+      - name: Package the exe
+        if: steps.need.outputs.run == 'yes'
+        shell: bash
+        working-directory: build
+        run: npm run exe
+      - name: Start the exe and play
+        if: steps.need.outputs.run == 'yes'
+        shell: bash
+        env:
+          GH_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: node test/windows.js play build/dist/Graven-Deep.exe
       - uses: actions/upload-artifact@v4
         if: always() && steps.need.outputs.run == 'yes'
         with: { name: screenshots, path: test/out, retention-days: 5, if-no-files-found: ignore }

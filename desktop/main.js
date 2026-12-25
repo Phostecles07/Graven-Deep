@@ -40,7 +40,7 @@ else {
     const packed = path.join(__dirname, 'game');
     up = new Updater({
       dir: path.join(app.getPath('userData'), 'updates'), bundled: fs.existsSync(packed) ? packed : path.join(__dirname, '..', 'game'), shell: parseInt(PKG.version, 10),
-      repo: PKG.updates.repo, branch: app.commandLine.getSwitchValue('updates-branch') || PKG.updates.branch, fetch: (u, o) => net.fetch(u, o),
+      repo: PKG.updates.repo, branch: app.commandLine.getSwitchValue('updates-branch') || PKG.updates.branch, fetch: (u, o) => net.fetch(u, o), log: t => console.error('[updates]', t),
       crypt: { ok: () => safeStorage.isEncryptionAvailable(), seal: t => safeStorage.encryptString(t).toString('base64'), open: t => safeStorage.decryptString(Buffer.from(t, 'base64')) }
     });
     win = new BrowserWindow({
