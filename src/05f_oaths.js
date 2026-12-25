@@ -30,7 +30,7 @@ function swear(k) { const h = hero(); if (!canSwear(k, h)) return false; if (oat
 const canVow = (n, h = hero()) => { const k = oathOf(h); if (!k || !OATHS[k].nt[n]) return false; const l = vowsOf(k, h); return l.includes(n) ? oathHome() : l.length < oathPlaces(); };
 function vow(n) { const h = hero(); if (!canVow(n, h)) return false; const l = vowsOf(h.oath, h), v = h.vows || (h.vows = {}); v[h.oath] = l.includes(n) ? l.filter(q => q !== n) : [...l, n]; oathReset(); return true; }
 function oathReset() { if (run && P && P.cls === Save.d.cls) { P.rot = P.tense = P.anvil = 0; P.stacks = []; computeStats(); } }
-function oathBag(h) { const k = oathOf(h); if (!k) return null; const o = { [k]: 1 }; const two = oathTwo(h, P.cls); for (const n of two ? Object.keys(OATHS[k].nt) : vowsOf(k, h)) o[k + '.' + n] = 1; if (two) { o[two] = 1; for (const n in OATHS[two].nt) o[two + '.' + n] = 1; } return o; }
+function oathBag(h) { const k = oathOf(h); if (!k) return null; const o = { [k]: 1 }; const two = oathTwo(h, OATHS[k].cls); for (const n of two ? Object.keys(OATHS[k].nt) : vowsOf(k, h)) o[k + '.' + n] = 1; if (two) { o[two] = 1; for (const n in OATHS[two].nt) o[two + '.' + n] = 1; } return o; }
 
 /* ---------- Casting something again from another place ---------- */
 /** Run fn as if the hero stood somewhere else. What it throws, plants or schedules keeps the strength of the cast it belongs to. */

@@ -3,9 +3,9 @@
    It is a keeper like the Lords (e.lord is 'unwritten'), but it stands outside LORDS and LORD_KEYS, so nothing that counts to four finds it.
    ===================================================================== */
 const PAGE_COL = '#eee9dc';
-/** Forms of the same thing. LAST opens with four Fragments. LAST_FULL opens when all four names are cut into the key: twice the health, a fifth faster, two borrowed attacks at once. */
-const LAST = { n: 'The Unwritten', full: 'The Unwritten', lord: 'unwritten', test: 'all of it', room: 'The Unused Page', place: 8, x: 0, y: 0, art: 'unwritten', hp: 420, r: 42, spd: 66, bite: 0.24, ult: 'page', atk: [['taken', 'cone', 'taken', 'radial'], ['borrow', 'borrow2'], ['borrow', 'blink', 'lines', 'borrow2', 'radial']], words: ['It has read the others', 'It has reached the edge of the page'] };
-const LAST_FULL = Object.assign({}, LAST, { n: 'The Unwritten, Read Aloud', full: 'The Unwritten, Read Aloud', art: 'unwritten2', hp: LAST.hp * 2, uber: 1, ult: 'own' });
+/** Forms of the same thing. LAST opens with four Fragments. LAST_FULL opens when all four names are cut into the key: twice the health, a third harder, a fifth faster, two borrowed attacks at once. */
+const LAST = { n: 'The Unwritten', full: 'The Unwritten', lord: 'unwritten', test: 'all of it', room: 'The Unused Page', place: 8, x: 0, y: 0, art: 'unwritten', hp: 420, r: 42, spd: 66, bite: 0.3, ult: 'page', atk: [['taken', 'cone', 'taken', 'radial'], ['borrow', 'borrow2'], ['borrow', 'blink', 'lines', 'borrow2', 'radial']], words: ['It has read the others', 'It has reached the edge of the page'] };
+const LAST_FULL = Object.assign({}, LAST, { n: 'The Unwritten, Read Aloud', full: 'The Unwritten, Read Aloud', art: 'unwritten2', hp: LAST.hp * 2, bite: 0.4, uber: 1, ult: 'own' });
 for (const [o, v] of [[LORDS, LAST], [LORD_BITS, { scrap: '', frag: '', col: PAGE_COL }]]) Object.defineProperty(o, 'unwritten', { value: v, enumerable: false });
 /** depth: how deep a name must be cut before the key will take it. cost: Name Chisels a cut. pay: Soul Shards when it falls, plain and in full. */
 const LAST_KEY = { depth: 3, cost: 1, entries: 3, pay: [300, 800] };
