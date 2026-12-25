@@ -47,7 +47,7 @@ function remnantFoe(f) {
     spd: 125 * (1 + Math.min(0.25, l.move / 200)) * (pastNamed(l, 'hasted') ? 1.12 : 1), step(a, d, t) { t = Math.max(0.05, t); e.slide = { a: e.turn === undefined ? a : e.turn, v: d / t, t }; }, mend(k) { e.sip = Math.min(e.sips, e.sip + k); }, struck: dot => pastStruck(e, dot) });
   e.max = e.hp = PAST.hp * keeperHp(BOSSES[MAPS[run.map.b].boss]); givePoise(e, PAST.poise); if (pastNamed(l, 'shielding')) e.wardHp = e.wardMax = e.max * 0.15; return e;
 }
-const remnantHere = () => foes.find(e => e.past && !e.dead);
+const remnantHere = () => foes.find(e => e.past && !e.shade && !e.dead);
 
 /* ---------- How it fights ---------- */
 /** How near it has to be for a skill to matter. Anything not here reaches across a room. */
@@ -59,7 +59,7 @@ const PAST_STAY = { chrono: 270, warden: 80, blight: 240, bell: 200, lamp: 260, 
 const PAST_WHEN = { snuff: e => mOwn(e, 'mlamp').length > 1, final: e => mLetters(e) > 1, lamp: e => mOwn(e, 'mlamp').length < 4 };
 const pastDue = (e, k, t) => { if (e.at[k] > gameT) return false; e.at[k] = gameT + t; return true; };
 function pastThink(e, dt, d, see, a) {
-  if (L.locked || L.ring || L.duel) { if (dist(e, e.home) > 4 || e.hp < e.max) forget(e); e.calm = true; return; }   // it does not follow through a door that shuts
+  if (!e.shade && (L.locked || L.ring || L.duel)) { if (dist(e, e.home) > 4 || e.hp < e.max) forget(e); e.calm = true; return; }   // it does not follow through a door that shuts
   const m = dt * e.tm, l = e.look; for (let i = 0; i < 5; i++) e.cd[i] -= m; if (e.castT > 0) e.castT -= m;
   if (e.sip > 0 && !(e.vuln > 0)) { const h = Math.min(e.sip, PAST.mend * dt); e.sip -= h; e.sips -= h; e.hp = Math.min(e.max, e.hp + h * e.max); }
   if (e.slide) { const s = e.slide; moveBody(e, Math.cos(s.a) * s.v * m, Math.sin(s.a) * s.v * m, 14); if ((s.t -= m) <= 0) e.slide = null; return; }
@@ -104,6 +104,10 @@ const PAST_NAME = {
   halloran: { takes: e => e.arm || e.castT > 0 ? 0.7 : 1 },
   molten: { dash(e, x, y) { mFloor(e, 'fire', x, y, 40, 3, 0.022); } },
   vampiric: { struck(e) { e.mend(0.015); } },
+  hale: { dash(e, x, y) { mLine(e, x, y, Math.atan2(e.y - y, e.x - x), 200, 12, 0.6, 0.12, { col: '#8fc4ee' }); } },
+  corvane: { tick(e) { if (pastDue(e, 'late', 9)) mAround(e, 160, 1.2, 0.18, { col: '#ff9ab0', snd: 'gong' }); } },
+  isham: { tick(e) { pastForce(e, dist(e, P) > 250 ? 0.2 : 0); } },
+  merrow: { tick(e) { if (pastDue(e, 'cold', 7) && dist(e, P) < 260) { P.slow = Math.max(P.slow, 1.2); ringFx(e.x, e.y, 250, '#d3f0fa', 0.5, 6); } } },
   hasted: {}, shielding: {},   // set when it is made
   splitting: { tick(e) { if (e.split || e.hp > e.max / 2) return; e.split = 1; Snd.play('shatter'); for (let i = 0; i < 6; i++) mShot(e, e.x, e.y, i * TAU / 6, 250, 0.12, { r: 8, home: 1.6, life: 3, col: '#8dff9a' }); } },
   mortar: { tick(e) { if (pastDue(e, 'mortar', 6)) for (let i = 0; i < 3; i++) after(i * 0.3, () => mSpot(e, P.x + rand(-80, 80), P.y + rand(-80, 80), 55, 1, 0.13, { col: '#d58bff' }), e); } }
@@ -143,7 +147,7 @@ function pastClimbs(e) {
 
 /* ---------- What it gives back ---------- */
 function pastDown(e) {
-  const w = onWay(), f = w && w.fell; mirrorHush(e); if (!f) return; w.fell = null; if (w.done) Save.d.shards += f.v; else w.carry = (w.carry || 0) + f.v;
+  if (e.shade) return shadeDown(e); const w = onWay(), f = w && w.fell; mirrorHush(e); if (!f) return; w.fell = null; if (w.done) Save.d.shards += f.v; else w.carry = (w.carry || 0) + f.v;
   const more = Math.round(f.v * PAST.bonus * (atl('reckon') ? 1.5 : 1) * f.k), n = Math.min(10, more); for (let i = 0; i < n; i++) { const a = rand(TAU), s = rand(60, 190); orbs.push({ kind: 'shard', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 60, v: Math.floor(more / n) + (i < more % n ? 1 : 0) }); }
   if (!Save.d.fed) { Save.d.fed = 1; if (chance(PAST.echo * f.k)) dropEcho(e, f.l); if (chance(PAST.mat * f.k)) dropPastMat(e, f.l); }
   Save.write(); Snd.play('mythic', 0.2); flash(e.x, e.y, 340, '#9fe8ff', 0.5); ringFx(e.x, e.y, 150, '#9fe8ff', 0.7, 8); burst(e.x, e.y, '#f0ead8', 50, 320, 4, 0.9, 300); toast(f.v ? `Your ${fmt(f.v)} Soul ${f.v === 1 ? 'Shard is' : 'Shards are'} yours again` : 'You have laid yourself to rest', '#9fe8ff', 3.4);

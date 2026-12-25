@@ -149,7 +149,7 @@ function takeName(k, x, y) {
   teach('name'); if (P && P.nm) computeStats();
 }
 function dropNames(e) {
-  if (e.minion || e.bare) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k) takeName(k, e.x, e.y); return; }
+  if (e.minion || e.bare) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = e.lord || Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k) takeName(k, e.x, e.y); return; }
   if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.born || e.elite); if (NAMES[k] && (first || chance(epiOn('corin') ? 0.36 : 0.18))) takeName(k, e.x, e.y);
 }
 /** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
@@ -170,7 +170,7 @@ const doorUp = () => has('halloran') && P.moveT < -0.35 && !P.dash && !P.zip;
 /** A shot the door turns back: only from the front. */
 const doorTurns = s => doorUp() && Math.abs(angDiff(P.aim, Math.atan2(s.y - P.y, s.x - P.x))) < 1;
 const nameSpeed = () => P.quick > 0 && has('hasted') ? 1 + nameHaste(nameD('hasted')) * nameShare('hasted') : 1;
-const nameMult = e => P.listed === e && has('quill') ? 1 + nameList(nameD('quill')) * nameShare('quill') : 1;
+const nameMult = e => nameReach(e) * (P.listed === e && has('quill') ? 1 + nameList(nameD('quill')) * nameShare('quill') : 1);
 const nameTough = () => doorUp() ? 1 - nameDoor(nameD('halloran')) * nameShare('halloran') : 1;
 /** What the ward takes from a blow. Returns what is left. */
 function wardTakes(d) { if (!(P.nward > 0)) return d; const a = Math.min(P.nward, d); P.nward -= a; if (P.nward <= 0) { ringFx(P.x, P.y, 60, '#7fc6ff'); Snd.play('shatter'); } return d - a; }
@@ -186,13 +186,14 @@ function nameCast(i, aim) {
     if (has('marrec') && (P.gateN = (P.gateN || 0) + 1) >= 6) { P.gateN = 0; const d = Math.max(0, Math.min(95, rayDist(P.x, P.y, aim, 110) - 14)), x = P.x + Math.cos(aim) * d, y = P.y + Math.sin(aim) * d; zones.push({ type: 'gate', x, y, r: 60, a: aim, t: 0.7, m: 0.7, age: 0 }); after(0.14, () => { Snd.play('slam'); Snd.play('clank'); shake(8); burst(x, y, '#d9cdb8', 26, 340, 4, 0.5, 300); ringFx(x, y, 125, '#d9cdb8', 0.3, 8); blast(x, y, 122, 34 * nameK('marrec'), { proc: true, kb: 180, col: '#d9cdb8', fn: e => { stunFoe(e, 0.6); } }); }); }
     if (has('edrin') && P.edge > gameT) { P.edge = 0; const d = rayDist(P.x, P.y, aim, 330), x2 = P.x + Math.cos(aim) * d, y2 = P.y + Math.sin(aim) * d; Snd.play('swing'); Snd.play('lance', 0.05); beams.push({ fx: true, x: P.x, y: P.y, x2, y2, w: 24, col: '#ffe0a8', t: 0.3, m: 0.3 }); for (let j = 1; j < 7; j++) ghosts.push({ x: lerp(P.x, x2, j / 6), y: lerp(P.y, y2, j / 6), t: 0.12 + j * 0.04, m: 0.4, face: aim, col: '#ffe0a8' }); lineHit(P.x, P.y, x2, y2, 34, 48 * nameK('edrin'), { proc: true, kb: 200, col: '#ffe0a8' }); shake(5); }
   } else if (i === 4) {
-    if (has('edrin')) P.edge = gameT + 2.5;
+    if (has('edrin')) P.edge = gameT + 2.5; if (has('hale')) rainTrail(P.castAt || P);
     if (has('clerks')) { const s = P.castAt || P, cut = new Set(), a0 = aim + 0.52; Snd.play('scratch'); Snd.play('lance', 0.05); for (let j = 0; j < 6; j++) { const a = a0 + j * TAU / 6, d = rayDist(s.x, s.y, a, 250), x2 = s.x + Math.cos(a) * d, y2 = s.y + Math.sin(a) * d; beams.push({ fx: true, x: s.x, y: s.y, x2, y2, w: 9, col: '#b18cff', t: 0.3, m: 0.3 }); for (const e of foes) if (awake(e) && segDist(e.x, e.y, s.x, s.y, x2, y2) < 17 + e.r) cut.add(e); } for (const e of cut) hitFoe(e, 27 * nameK('clerks'), { proc: true, col: '#c9adff', ang: angTo(s, e) }); }
   } else if (has('ysolde') && P.wisps > 0 && foes.some(e => awake(e) && !e.calm && dist(e, P) < 520)) { for (let j = 0; j < P.wisps; j++) { const q = wispAt(j); seeker(q.x, q.y, 24 * nameK('ysolde'), { on: lit(2), col: '#ffcf8a' }); } P.wisps = 0; Snd.play('light'); }
 }
 const wispAt = j => { const a = gameT * 2.2 + j * TAU / Math.max(1, P.wisps); return { x: P.x + Math.cos(a) * 46, y: P.y + Math.sin(a) * 46 }; };
 /** After any real hit by the hero. */
 function nameHit(e, d, crit) {
+  if (P.tollT) P.tollD += d;
   if (has('vampiric')) heal(Math.min(d * nameSip(nameD('vampiric')) * nameShare('vampiric'), P.st.maxHp * 0.015), true);
   if (crit && has('brannoc') && offCd('slag', 1.4)) { const x = e.x, y = e.y, k = nameK('brannoc'), keep = srcAb; srcAb = -1; zones.push({ type: 'slag', x, y, r: 84, t: 0.45, m: 0.45, age: 0 }); after(0.45, () => { pop(x, y, 88, 40 * k, '#ff8a4a', { kb: 120, fn: lit(2) }); embers(x, y, 46, 2.5); }); srcAb = keep; }
 }
@@ -211,6 +212,7 @@ function tickNames(dt) {
   if (has('quill')) { if (offCd('list', 0.6)) { const c = foes.filter(e => awake(e) && !e.calm && dist(e, P) < 520).sort((a, b) => b.hp - a.hp)[0] || null; if (!P.listed || P.listed.dead || dist(P.listed, P) > 700) P.listed = c; } } else P.listed = null;
   if (has('molten') && P.dash && offCd('molten', 0.04)) embers(P.x, P.y, 34, 2 + 0.4 * nameD('molten') * nameShare('molten'));
   if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(nameD('shielding')) * nameShare('shielding'); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT)) P.nward = 0;
+  lordNames(fight);
   if (has('mortar') && fight && offCd('mortar', 4)) { const got = shuffle(foes.filter(e => awake(e) && !e.calm && dist(e, P) < 430)).slice(0, 3); for (let i = 0; got.length && i < 3; i++) { const e = got[i % got.length], x = e.x + (i < got.length ? 0 : rand(-40, 40)), y = e.y + (i < got.length ? 0 : rand(-40, 40)); after(i * 0.16, () => { zones.push({ type: 'slag', x, y, r: 58, t: 0.4, m: 0.4, age: 0, col: '#d58bff' }); after(0.4, () => pop(x, y, 66, 27 * nameK('mortar'), '#d58bff')); }); } }
 }
 /** Ends of the king's two beams. */

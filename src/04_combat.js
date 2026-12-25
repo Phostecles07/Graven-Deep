@@ -69,7 +69,7 @@ function hitFoe(e, dmg, o = {}) {
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
-  if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
+  if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.lord) d = lordTakes(e, d); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
   d *= rand(0.93, 1.07); d = faceGuard(e, o, d); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); hushHit(e, real); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, d, crit, o);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
@@ -77,7 +77,7 @@ function hitFoe(e, dmg, o = {}) {
     const a = o.ang === undefined ? angTo(P, e) : o.ang;
     if (o.kb && !e.heavy && !e.boss) { e.kx += Math.cos(a) * o.kb; e.ky += Math.sin(a) * o.kb; }
     spray(e.x, e.y - 8, a, 0.7, crit ? '#fff3c0' : (o.col || '#ffffff'), crit ? 9 : 4, crit ? 420 : 260, crit ? 3.4 : 2.4, 0.32);
-    if (!e.duel) num(e.x, e.y, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd84a' : '#f4f1e8', crit ? 25 : 15);
+    if (!e.duel && !(e.lord && !d)) num(e.x, e.y, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd84a' : '#f4f1e8', crit ? 25 : 15);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
     if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); if (e.borne) borneStruck(e); }
@@ -127,7 +127,7 @@ function killFoe(e, o = {}) {
   if (bn('volatile') && !e.boss) { const x = e.x, y = e.y; flash(x, y, 90, '#ff9b52', 0.3); after(0.22, () => { ringFx(x, y, 95, '#ffb35c'); burst(x, y, '#ff9b52', 14, 300); Snd.play('boom', 0.09); shake(3); blast(x, y, 90, 14 * bn('volatile') * (1 + run.floor * 0.12), { proc: true, col: '#ffb35c' }); }); }
   if (e.elite && e.elite.includes('splitting') && !e.mini) for (let i = 0; i < 3; i++) { const c = spawnFoe('mite', e.x + rand(-20, 20), e.y + rand(-20, 20), { quick: true }); c.room = e.room; }
   if (e.boss) return bossDown(e); if (e.past) return pastDown(e);
-  if (e.minion) return; eventKill(e); if (e.bare) return;
+  if (e.chilly) thaw(e); if (e.minion) return; eventKill(e); if (e.bare) return;
   if (mm('burst')) zones.push({ type: 'hot', x: e.x, y: e.y, r: 46, t: 2.6, age: -0.25, seed: rand(99), dmg: 6 * dmgScale() });
   if (e.elite && run.mode === 'map' && chance(0.12 * (1 + bounty()))) dropMap(e.x, e.y, run.map.t + (chance(0.2) ? 1 : 0));
   dropShards(e.x, e.y, F.sh * (e.elite ? 4 : 1), foeShards());
@@ -149,6 +149,7 @@ function hurt(amt, src, o = {}) {
   if (P.dead || P.inv > 0 || run.state !== 'play') return false;
   if (!o.dot && P.hitInv > 0) return false;
   if (L.duel) return duelHurt(src || o.by, o.dot || o.env);
+  if (lateHurt(amt, src, o)) return true;
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
   if (P.oath && oathWards(src || o.by, o, amt)) return false;
   // flat: the harm is already worked out, so only what the hero does about it can change it
@@ -174,7 +175,7 @@ function hurt(amt, src, o = {}) {
   return true;
 }
 /** drink: from a draught, the only healing that Heart of the Vein lets through. */
-function heal(v, quiet, drink) { if (P.dead || (ul('vein') && !drink)) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.max(b, Math.min(healCap(), P.hp + v)); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
+function heal(v, quiet, drink) { if (P.dead || frozen() || (ul('vein') && !drink)) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.max(b, Math.min(healCap(), P.hp + v)); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
 /** How much of its resource a hero can hold. */
 const resMax = () => P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 100;
 /** What a skill costs this hero. Borrowed skills are paid for in the hero's own resource, as a share of the whole. */

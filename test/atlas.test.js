@@ -44,8 +44,8 @@ test('four branches of 45: 36 small marks, 7 notables, 2 keystones', () => {
 });
 test('ids never change, because saves use them', () => { const h = require('crypto').createHash('sha1').update(Object.keys(load(1).ATREE).sort().join()).digest('hex'); assert.equal(h, '76ca8514cbac429c142bbfa974e0de5ad3274b3d'); });
 test('marks for parts not built yet are hidden, and every mark shown can be reached', () => {
-  const G = load(1); carveAll(G); const shown = Object.keys(G.ATREE).filter(k => k !== 'seat' && G.markShown(k)); assert.equal(shown.length, 123);
-  for (const k of shown) assert.ok(G.markPath(k).length, k); for (const k of ['r1.1', 'h2.1', 'trophy']) { assert.ok(!G.markShown(k)); assert.equal(G.buyMark(k), false); }
+  const G = load(1); carveAll(G); const shown = Object.keys(G.ATREE).filter(k => k !== 'seat' && G.markShown(k)); assert.equal(shown.length, 138);
+  for (const k of shown) assert.ok(G.markPath(k).length, k); for (const k of ['h2.1', 'trophy']) { assert.ok(!G.markShown(k)); assert.equal(G.buyMark(k), false); }
 });
 test('each limb can be opened later without leaving anything out of reach', () => { const G = load(1); carveAll(G); G.ATLAS_SOON.clear(); for (const k in G.ATREE) if (k !== 'seat') assert.ok(G.markPath(k).length, k); });
 test('points pay for marks, two keystones at most, and refunds cost shards', () => {

@@ -17,13 +17,13 @@ function setCd(i, base) {
 /** Try to fire the ability in slot i. Every class routes through here. P.k is what this one cast is worth. */
 function tryAbility(i) {
   const deny = t => { if (!(P.denyT > gameT)) { P.denyT = gameT + 0.8; Snd.play('deny', 0.3); num(P.x, P.y, t, '#ffb06b', 13); } return false; };
-  if (P.cd[i] > 0 || P.zip || dazed() || (P.dash && (i !== 4 || ul('sword')))) return false; if (cutOff(i)) return deny('locked');
+  if (P.cd[i] > 0 || P.zip || dazed() || (P.dash && (i !== 4 || ul('sword')))) return false; if (cutOff(i)) return deny('locked'); if (mustRun(i)) return deny('run first');
   const face = i === 0 || i === 4 ? maskOn() : null; if (face) return maskCast(i, face);
   const id = P.kit[i]; if (!id) return deny(skillPoints(hero(P.cls)) > 0 ? 'learn a skill' : 'no skill here');
   const A = ABIL[id], cost = costOf(id);
   if (cost && P.res < cost) return deny(P.cls === 'warden' ? 'no charge' : 'not enough ' + CLASSES[P.cls].res.toLowerCase());
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
-  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; if (i === 2) P.lesser = false; const ok = CAST[id](A) !== false;
+  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; if (i === 2) P.lesser = false; if (i && i < 4 && ul('late') && LATES(id)) { lateCast(id, i, A); if (sure) sure(); srcAb = -1; return true; } const ok = CAST[id](A) !== false;
   if (ok) {
     fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (P.oath) { oathCast(id, i, aim); srcAb = i; } if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); }
     const t = gem('twin', i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
@@ -242,7 +242,7 @@ function updatePlayer(dt) {
     if (D.cut) D.cut();
     if (D.t <= 0) { P.dash = null; if (D.end) D.end(); quake(); wayCast(); }
   } else {
-    let sp = P.st.move * nameSpeed() * oathStride() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
+    let sp = P.st.move * nameSpeed() * gallop() * oathStride() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
     const ox = P.x, oy = P.y; moveBody(P, P.vx * dt, P.vy * dt, P.st.r); P.walk += hypot(P.vx, P.vy) * dt * 0.05; footfall(ox, oy);
     if (tileAt(P.x, P.y) === 2) { P.hazT = (P.hazT || 0) - dt; if (P.hazT <= 0) { P.hazT = 0.35; hurt(4 + run.floor, null, { env: true, dot: true }); burst(P.x, P.y, L.biome.haz, 6, 120); } }

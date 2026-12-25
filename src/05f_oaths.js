@@ -8,8 +8,13 @@ const oa = k => !!P && !!P.oath && !!P.oath[k];
 
 /* ---------- Swearing ---------- */
 const oathOpen = (h = hero()) => !!Save.d.mapsOpen && h.lvl >= OATH_LEVEL;
-/** Notables the Atlas has opened so far. A name once carved stays carved, so this never goes down. */
-const oathPlaces = () => OATH_AT.filter(n => carvedCount() >= n).length;
+/** What opens a notable. They are counted together, and each stays done once it is, so none that was open ever shuts. vowed: see 07m. */
+const oathSteps = () => [
+  { on: carvedCount() >= OATH_AT[0], t: `${OATH_AT[0]} names carved into the Atlas` },
+  { on: !!(Save.d.felled || []).length || !!Save.d.vowed, t: 'One of the four Erased Lords beaten' },
+  { on: carvedCount() >= OATH_AT[1], t: `${OATH_AT[1]} names carved into the Atlas` }
+];
+const oathPlaces = () => oathSteps().filter(s => s.on).length;
 const vowsOf = (k, h = hero()) => ((h.vows && h.vows[k]) || []).filter(n => OATHS[k].nt[n]).slice(0, oathPlaces());
 const oathOf = h => h.oath && OATHS[h.oath] && oathOpen(h) ? h.oath : null;
 /** Something to swear or to pick. */
@@ -17,8 +22,10 @@ const oathWaiting = (h = hero()) => oathOpen(h) && (!oathOf(h) || vowsOf(h.oath,
 const oathHome = () => !run || inHub();
 /** The first Oath is free, and so is the first change of mind. */
 const oathPrice = (h = hero()) => (h.sworn || 0) < 2 ? 0 : OATH_COST;
-const canSwear = (k, h = hero(), cls = Save.d.cls) => oathOpen(h) && OATHS[k].cls === cls && h.oath !== k && (oathHome() || !h.oath) && Save.d.shards >= oathPrice(h);
-function swear(k) { const h = hero(); if (!canSwear(k, h)) return false; Save.d.shards -= oathPrice(h); h.oath = k; h.sworn = (h.sworn || 0) + 1; oathReset(); return true; }
+/** The kind of Fragment a paid change uses up: whichever there is most of, or null. */
+const spareFrag = () => { const f = Save.d.fragm || {}; return Object.keys(f).reduce((a, k) => f[k] > (a ? f[a] : 0) ? k : a, null); };
+const canSwear = (k, h = hero(), cls = Save.d.cls) => oathOpen(h) && OATHS[k].cls === cls && h.oath !== k && (oathHome() || !h.oath) && Save.d.shards >= oathPrice(h) && (!oathPrice(h) || !!spareFrag());
+function swear(k) { const h = hero(); if (!canSwear(k, h)) return false; if (oathPrice(h)) Save.d.fragm[spareFrag()]--; Save.d.shards -= oathPrice(h); h.oath = k; h.sworn = (h.sworn || 0) + 1; oathReset(); return true; }
 /** Picks can be changed for free in the Sanctuary. Out in the field only an empty place can be filled. */
 const canVow = (n, h = hero()) => { const k = oathOf(h); if (!k || !OATHS[k].nt[n]) return false; const l = vowsOf(k, h); return l.includes(n) ? oathHome() : l.length < oathPlaces(); };
 function vow(n) { const h = hero(); if (!canVow(n, h)) return false; const l = vowsOf(h.oath, h), v = h.vows || (h.vows = {}); v[h.oath] = l.includes(n) ? l.filter(q => q !== n) : [...l, n]; oathReset(); return true; }
