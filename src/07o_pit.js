@@ -63,6 +63,7 @@ function pitPays(n) {
   const q = Save.d.pot, k = n % PIT.every === 0, mats = Object.keys(MATS).filter(m => MATS[m].w), add = (m, c = 1) => { q.mat[m] = (q.mat[m] || 0) + c; }; q.sh += Math.round((8 + run.map.t * 1.5) * shardRate() * (1 + n * 0.08) * (k ? 2.5 : 1) * (1 + foeShards()));
   for (let i = share((k ? 5 : 2) * (1 + atl('mat')) * foeMats()); i > 0; i--) add(pick(mats)); for (let i = share((k ? 1.5 : 0.35) * (1 + atl('gem'))); i > 0; i--) q.gems.push([pick(Object.keys(GEMS)), 1 + (chance(0.2 + n * 0.02) ? 1 : 0) + (k ? 1 : 0)]);
   if (chaseHit(CHASE.pit * (1 + n * 0.1) * (k ? 3 : 1))) { const id = pickChase(); add(id); Snd.play('c_' + id); toast(`${MATS[id].n}, for the way out`, MATS[id].col, 5); }
+  if (chaseHit(CHASE.pit * SYL_RATE * 2 * (1 + n * 0.1) * (k ? 3 : 1))) { const id = pickSyl(); add(id); Snd.play('c_' + id); toast(`${MATS[id].n}, for the way out`, MATS[id].col, 3); }
   if (k) { q.jew.push([pick(Object.keys(JEWELS)), clamp(Math.floor(run.map.t / 4) + Math.floor(n / 10), 0, 4)]); if (chance(0.2 + n * 0.02)) add('chisel'); }
   for (let i = k ? 2 : chance(0.5) ? 1 : 0; i > 0; i--) { const it = makeItem(rollRarity(k && i === 2 ? 2 : n > 10 ? 1 : 0)); if (ul('load')) { add('chip', LOAD.chips[it.rar]); q.sh += salvageValue(it); } else if (!atl('uncarved') || it.rar === 3) q.it.push(it); }
 }

@@ -19,7 +19,9 @@ const onWay = () => run && run.mode === 'map' && Save.d.way || null;
 /** Names a hero goes into this way with. The first look decides. */
 function takeHand(w, cls = Save.d.cls) { w.hands = w.hands || {}; return w.hands[cls] || (w.hands[cls] = carved(cls)); }
 /** What the names on this hero weigh in the map they stand in. */
-const weightHere = () => run && run.hand ? handWeight(run.hand) : 0;
+const weightHere = () => run && run.hand ? word('osmer') ? WEIGHT.max : handWeight(run.hand) : 0;
+/** What this hero's names would weigh in the next map. Osmer always weighs all there is. */
+const heroWeight = (h = hero()) => wordOn(h, 'osmer') ? WEIGHT.max : handWeight(carved());
 /** The same, and what a Remnant adds until it is put down. */
 const loadHere = () => { const w = onWay(); return w ? Math.min(WEIGHT.max, weightHere() + (w.fell ? WEIGHT.fallen : 0)) : 0; };
 /** How much faster the dead are for it, and what the names pay. Only names pay. */
@@ -30,7 +32,7 @@ const restsLeft = () => Math.max(0, stoneRests(weightHere()) - (onWay().rests ||
 /** What a Weight does, in words. */
 const weightWords = (w, more) => `The dead are ${Math.round((weightHaste(w) - 1) * 100)}% faster, and you earn ${Math.round(weightPay(w, more) * 100)}% more Soul Shards.${w >= 25 ? ` The Namestone has ${stoneRests(w)} rests instead of ${STONE_RESTS}.` : ''}`;
 /** For the pages where a map is opened. */
-const weightNote = () => { const w = handWeight(carved()); return pastNote() + (w ? `<p class="dim">Your names weigh ${w}. ${weightWords(w, atlNow('heavy'))}</p>` : ''); };
+const weightNote = () => { const w = heroWeight(); return pastNote() + (w ? `<p class="dim">Your names weigh ${w}. ${weightWords(w, atlNow('heavy'))}</p>` : ''); };
 
 /* ---------- Carried shards ---------- */
 const carrying = () => { const w = onWay(); return w ? w.carry || 0 : 0; };

@@ -16,7 +16,7 @@ function dropChase(x, y, id = pickChase()) {
   const M = MATS[id], a = rand(TAU); orbs.push({ kind: 'mat', id, sure: 1, x, y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, t: 120, v: 1 }); Snd.play('c_' + id); shake(12); slowmo = Math.max(slowmo, 0.5);
   flash(x, y, 560, M.col, 0.9); ringFx(x, y, 260, M.col, 1.1, 11); burst(x, y, M.col, 60, 340, 4, 1.3, -60); toast(M.n, M.col, 5);
 }
-function chaseRoll(x, y, p) { if (onWay() && chaseHit(p)) dropChase(x, y); }
+function chaseRoll(x, y, p) { if (!onWay()) return; if (chaseHit(p)) dropChase(x, y); sylRoll(x, y, p); }
 /** Every foe that was not summoned. One of two guardians counts like any other. */
 function chaseKill(e) { if (e.minion || e.bare || e.past || e.duel || (e.boss && atl('flood'))) return; chaseRoll(e.x, e.y, e.boss ? CHASE.boss * (e.lord ? 2 : 1) : e.elite ? CHASE.elite : CHASE.foe); }
 /** An event of a map has been seen through. */
@@ -30,7 +30,7 @@ const holdText = h => { const l = heldList(h).map(([k, n]) => n > 1 ? `${n} × $
 /** Put what is in one hold into another. */
 function pourHold(from, to) { for (const k in from || {}) if (from[k] > 0) to[k] = (to[k] || 0) + from[k]; return to; }
 /** Into the hand of a hero in an unfinished map, or straight to the stash. */
-function gainChase(id, n = 1) { const w = onWay(); if (w && !w.done) { pourHold({ [id]: n }, w.hold || (w.hold = {})); teach('chase'); } else addMat(id, n); Save.write(); }
+function gainChase(id, n = 1) { const w = onWay(); if (w && !w.done) { pourHold({ [id]: n }, w.hold || (w.hold = {})); teach(MATS[id] && MATS[id].syl ? 'syl' : 'chase'); } else addMat(id, n); Save.write(); }
 function takeChase(id) { const M = matOf(id), w = onWay(); gainChase(id); num(P.x, P.y - 16, M.n, M.col, 18); burst(P.x, P.y - 10, M.col, 30, 200, 3, 1, -120); Snd.play('drop'); if (w && !w.done) toast('Not safe until you bank it', M.col, 3); }
 /** Make what a way holds safe. Returns its words, empty when there was nothing. */
 function bankHold(w) { const t = holdText(w && w.hold); if (!w || !w.hold) return ''; for (const k in w.hold) addMat(k, w.hold[k]); delete w.hold; if (t) toast(`${t}: safe in the stash`, '#ffe2a0', 4); return t; }

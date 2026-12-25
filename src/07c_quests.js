@@ -41,7 +41,7 @@ function teach(id) { const s = Save.d.tut || (Save.d.tut = {}); if (s[id] || s.o
 function tickTips(dt) {
   if ((Tips.t -= dt) > 0 || !P || P.dead || run.state !== 'play') return; Tips.t = 0.25; const s = Save.d.tut || (Save.d.tut = {}), h = hero(run.cls); questWatch();
   if (!s.off) {
-    if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && handWeight(carved())) teach('weight'); if (mat('chisel')) teach('bench'); if (skill('smithing') >= BIND.lv && Save.d.mapsOpen) teach('bind'); }
+    if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && heroWeight()) teach('weight'); if (mat('chisel')) teach('bench'); if (skill('smithing') >= BIND.lv && Save.d.mapsOpen) teach('bind'); }
     else {
       if (run.intro < 1.4) teach('move'); if (P.hp < P.st.maxHp * 0.5 && P.potions > 0) teach('hurt');
       if (!inFight()) { if (items.some(i => dist(i, P) < 150)) teach('loot'); if (L.props.some(p => p.node && dist(p, P) < 230)) teach('levels'); if (L.props.some(p => p.kind === 'npc_crowther' && !p.sealed && dist(p, P) < 300)) teach('duel'); if (run.mode === 'map' && L.props.some(p => p.kind === 'rest' && !p.sealed && dist(p, P) < 260)) teach('stone'); }

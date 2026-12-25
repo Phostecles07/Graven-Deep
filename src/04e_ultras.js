@@ -19,7 +19,9 @@ function rollUltra(e) {
 /** It is marked as a favourite from the start, so nobody breaks one by mistake. */
 function makeUltra(id) { const U = ULTRAS[id], it = makeItem(3, U.slot); delete it.uniq; delete it.uniq2; delete it.cls; it.ult = id; it.name = U.n; it.fav = 1; return recalc(it); }
 /** Another one is already worn somewhere else. */
-const ultraClash = it => !!it.ult && SLOTS.some(s => s !== it.slot && hero().gear[s] && hero().gear[s].ult);
+const ultraClash = it => (!!it.ult && SLOTS.some(s => s !== it.slot && hero().gear[s] && hero().gear[s].ult)) || wordClash(it);
+/** Which rule that breaks. */
+const clashSay = it => it.word ? 'one True Word at a time' : 'one Ultra at a time';
 
 /* ---------- The Drunk Cup ---------- */
 function cupFill(e) {
@@ -62,7 +64,7 @@ function slyHit(e, o) { if (!ul('record') || o.dot || e.sly || firm(e) || !(e.ca
 const draughts = () => ul('record') || frozen() ? 0 : P.potions;
 
 function tickUltra(dt) {
-  tickLordUltras(dt); tickStoryUltras(dt);
+  tickLordUltras(dt); tickStoryUltras(dt); tickWords(dt);
   if (P.daze > 0) P.daze -= dt; if (P.clap > 0) P.clap -= dt;
   if (ul('vein')) { const m = P.st.maxHp; if (P.shell === undefined) P.shell = m; if (P.shell > m) P.shell = m; if (P.shell < m && !(P.shellT > gameT)) { P.shell = m; Snd.play('ward', 0.3); ringFx(P.x, P.y, 60, '#ffb45a'); } } else P.shell = undefined;
 }

@@ -27,7 +27,7 @@ test('a save cut off half way leaves the other copy whole', () => {
 });
 test('with no room to save it says so and keeps what was there', () => { S.keep(0); const was = store.f0; room = 3; assert.equal(S.keep(0), false); assert.ok(S.full); assert.equal(store.f0, was); room = 1e9; assert.equal(S.keep(0), true); });
 
-const M = vm.runInNewContext(`const SLOTS = ['weapon', 'helm'], SLOT_NAMES = { weapon: ['Club'], helm: ['Hat'] }, RARITY = [1, 1, 1, 1], STATS = { a: 1, b: 1 }, IMPLICIT = { weapon: ['a'], helm: ['b'] }, UNIQUES = { u: 1 }, ULTRAS = {}, EPIS = {}, NAMES = {}, BINDS = {}, LORDS = {}, MAP_MODS = {}, recalc = () => {}, Save = {};
+const M = vm.runInNewContext(`const SLOTS = ['weapon', 'helm'], SLOT_NAMES = { weapon: ['Club'], helm: ['Hat'] }, RARITY = [1, 1, 1, 1], STATS = { a: 1, b: 1 }, IMPLICIT = { weapon: ['a'], helm: ['b'] }, UNIQUES = { u: 1 }, ULTRAS = {}, EPIS = {}, NAMES = {}, BINDS = {}, SYLS = {}, WORDS = {}, LORDS = {}, MAP_MODS = {}, recalc = () => {}, Save = {};
   ${src('04m_mend.js')}
   ;({ mendGear, learn: k => { ULTRAS[k] = 1; STATS.z = 1; } })`, { console });
 test('what is not known waits, and comes back when it is', () => {
