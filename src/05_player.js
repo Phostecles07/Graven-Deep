@@ -11,7 +11,7 @@ const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.
 const slotOf = id => P.kit.indexOf(id);
 function setCd(i, base) {
   if (i > 0 && i < 4 && ul('clapper')) return clapCd(i);
-  const c = i === 0 ? base / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (isWorn(i) ? 1 - RANK_CD * (P.rank[i] - 1) : 1);
+  const c = (i === 0 ? base * (holds('hammer') ? BASE.hammer.slow : 1) / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (isWorn(i) ? 1 - RANK_CD * (P.rank[i] - 1) : 1)) / (i < 4 ? strideRate() : 1);
   const h = gem('haste', i); P.cd[i] = P.cdm[i] = i && uq('mirror') && chance(0.12) ? 0.15 : c / (1 + h / 100); if (i === 4) spareDash();
 }
 /** Try to fire the ability in slot i. Every class routes through here. P.k is what this one cast is worth. */
@@ -24,9 +24,9 @@ function tryAbility(i) {
   const A = ABIL[id], cost = costOf(id);
   if (cost && P.res < cost) return deny(P.cls === 'warden' ? 'no charge' : 'not enough ' + CLASSES[P.cls].res.toLowerCase());
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
-  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; if (i === 2) P.lesser = false; if (i && i < 4 && ul('late') && LATES(id)) { lateCast(id, i, A); if (sure) sure(); srcAb = -1; return true; } const was = P.inv, ok = (lampAims(i, id) ? lampCast(id, A) : CAST[id](A)) !== false;
+  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; if (i === 2) P.lesser = false; if (i && i < 4 && ul('late') && LATES(id)) { lateCast(id, i, A); if (sure) sure(); srcAb = -1; return true; } const was = P.inv, ok = staffCast(i, () => lampAims(i, id) ? lampCast(id, A) : CAST[id](A)) !== false;
   if (ok) {
-    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (isWorn(i) && word('marrow')) P.hp = Math.max(1, P.hp - P.st.maxHp * WORD.blood); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (P.oath) { oathCast(id, i, aim); srcAb = i; } if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); gateLeft(was); varrowDash(); } if (!i) orderCount(); jewelCast(id, i, aim); srcAb = i;
+    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (isWorn(i) && word('marrow')) P.hp = Math.max(1, P.hp - P.st.maxHp * WORD.blood); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (P.oath) { oathCast(id, i, aim); srcAb = i; } if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); gateLeft(was); shroudDash(); varrowDash(); } if (!i) orderCount(); jewelCast(id, i, aim); srcAb = i;
     const t = gem('twin', i) + sylTwin(i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
   }
   srcAb = -1; return ok;
@@ -112,7 +112,7 @@ const FLASK = {
 };
 function throwFlask(el) {
   Snd.play('toss');
-  const max = 460, d = Math.min(max, hypot(P.ax - P.x, P.ay - P.y)), offs = fan(0.3);
+  const max = 460 * castReach, d = Math.min(max, hypot(P.ax - P.x, P.ay - P.y)), offs = fan(0.3);
   for (const o of offs) {
     const a = P.aim + o, dd = Math.min(d, Math.max(10, rayDist(P.x, P.y, a, d + 14) - 14)), t = 0.18 + dd / 1500;
     shots.push({ mine: true, ab: srcAb, kind: 'flask', el, x: P.x, y: P.y, sx: P.x, sy: P.y, tx: P.x + Math.cos(a) * dd, ty: P.y + Math.sin(a) * dd, t: 0, dur: t, life: 9, col: FLASK[el].col, a, r: 0, hit: new Set() });
@@ -165,7 +165,7 @@ function raise() {
 /* ---------- What each ability does. srcAb is the slot it was cast from. ---------- */
 const CAST = {
   shard: A => { chronoAttack('bolt'); addEntropy(4.5); setCd(srcAb, A.cd); },
-  stasis: A => { const d = Math.min(420, hypot(P.ax - P.x, P.ay - P.y)); zones.push({ type: 'stasis', ab: srcAb, x: P.x + Math.cos(P.aim) * d, y: P.y + Math.sin(P.aim) * d, r: 128 * AR(), t: 5, m: 5, age: 0 }); Snd.play('stasis'); addEntropy(12); setCd(srcAb, A.cd); },
+  stasis: A => { const d = Math.min(420 * castReach, hypot(P.ax - P.x, P.ay - P.y)); zones.push({ type: 'stasis', ab: srcAb, x: P.x + Math.cos(P.aim) * d, y: P.y + Math.sin(P.aim) * d, r: 128 * AR(), t: 5, m: 5, age: 0 }); Snd.play('stasis'); addEntropy(12); setCd(srcAb, A.cd); },
   lance: A => { chronoAttack('lance'); addEntropy(14); setCd(srcAb, A.cd); },
   rewind: A => {
       if (!P.mark) { P.mark = { x: P.x, y: P.y, t: 8 }; Snd.play('stasis'); ringFx(P.x, P.y, 50, '#e8d39a'); P.cd[srcAb] = P.cdm[srcAb] = 0.35; return; }
@@ -180,7 +180,7 @@ const CAST = {
   flail: A => { wardenSwing(); setCd(srcAb, P.combo === 2 ? A.cd * 1.35 : A.cd); },
   anchor: A => { throwAnchor(); setCd(srcAb, A.cd); },
   well: A => {
-      const d = Math.min(260, hypot(P.ax - P.x, P.ay - P.y)), k = Save.up('warden2') ? 1.35 : 1;
+      const d = Math.min(260 * castReach, hypot(P.ax - P.x, P.ay - P.y)), k = Save.up('warden2') ? 1.35 : 1;
       zones.push({ type: 'well', ab: srcAb, x: P.x + Math.cos(P.aim) * d, y: P.y + Math.sin(P.aim) * d, r: 185 * AR() * k, t: 1.7, m: 1.7, age: 0, k }); Snd.play('slam'); Snd.play('well'); shake(8); setCd(srcAb, A.cd);
     },
   bulwark: A => { P.bulwark = 3; P.bulAb = srcAb; P.absorbed = 0; Snd.play('ward'); Snd.play('clank'); ringFx(P.x, P.y, 90, '#ffd9a8'); setCd(srcAb, A.cd); },
@@ -223,7 +223,7 @@ function updatePlayer(dt) {
   }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
   if (ks('host') || ks('lone') || epiOn('masons')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
-  tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt);
+  tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt); tickBases(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }
   else if (Input.usingPad) {

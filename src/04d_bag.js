@@ -27,6 +27,7 @@ function toStash(it) { const d = Save.d, l = it.rar === 3 && d.golds.length < GO
 /** Put on an item from the bag or stash. What was worn takes its place, so nothing can be lost. */
 function wearFrom(key) {
   const q = itemAt(key); if (!q || q.w || wrongClass(q.it) || ultraClash(q.it) || !canSwap()) return false; const G = hero().gear, old = G[q.it.slot]; q.list.splice(q.i, 1);
+  if (twoHanded(q.it) && ((old && G.offhand && key[0] === 'b' && !atStash() && hero().pack.length + 2 > BAG_MAX) || !clearHand())) { q.list.splice(q.i, 0, q.it); return false; }
   if (old) { if (key[0] === 'b') q.list.splice(q.i, 0, old); else if (!toStash(old) && !toBag(old, false)) { q.list.splice(q.i, 0, q.it); return false; } }
   delete q.it.nw; G[q.it.slot] = q.it; return true;
 }
@@ -52,10 +53,10 @@ function grabTick() { if (grabbed() < 1) return; const g = Grab.g; Grab = null; 
 /** With no room the item stays where it is, and the map remembers where. */
 function noRoom(g) { g.left = true; Snd.play('deny', 0.3); num(P.x, P.y, 'bag full, marked on the map', '#ff9aa6', 14); return false; }
 function bagItem(g) {
-  if (!toBag(g.it)) return noRoom(g); lift(g); Snd.play('equip'); num(g.x, g.y, `in the bag, ${hero().pack.length} of ${BAG_MAX}`, hue(g.it), 14); teach('bag'); return true;
+  if (!toBag(g.it)) return noRoom(g); lift(g); Snd.play('equip'); num(g.x, g.y, `in the bag, ${hero().pack.length} of ${BAG_MAX}`, hue(g.it), 14); teach('bag'); if (g.it.base) teach('base'); return true;
 }
 function wearGround(g) {
-  const old = P.gear[g.it.slot];
-  if (wrongClass(g.it) || ultraClash(g.it) || (old && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : ultraClash(g.it) ? clashSay(g.it) : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
-  if (old && !toBag(old, false)) return noRoom(g); equip(g);
+  const old = P.gear[g.it.slot], both = twoHanded(g.it) && !!P.gear.offhand;
+  if (wrongClass(g.it) || ultraClash(g.it) || ((old || both) && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : ultraClash(g.it) ? clashSay(g.it) : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
+  if (hero().pack.length + (old ? 1 : 0) + (both ? 1 : 0) > BAG_MAX) return noRoom(g); if (both) { toBag(P.gear.offhand, false); delete P.gear.offhand; } if (old) toBag(old, false); equip(g);
 }

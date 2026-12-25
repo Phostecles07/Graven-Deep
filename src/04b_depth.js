@@ -51,7 +51,7 @@ const addMat = (k, n = 1) => { Save.d.mat[k] = mat(k) + n; };
 
 /* ---------- Experience ---------- */
 /** What experience in a skill is multiplied by here. */
-const skillRate = id => (atl('learn') && /Gath|Craft/.test(SKILLS[id].g) ? 2 : 1) * (1 + (run && P && P.st ? (P.st.xp || 0) + (epiOn('mother') && /Gath|Craft/.test(SKILLS[id].g) ? EPI.xp : 0) : 0));
+const skillRate = id => (atl('learn') && /Gath|Craft/.test(SKILLS[id].g) ? 2 : 1) * (1 + (run && P && P.st ? (P.st.xp || 0) + (epiOn('mother') && /Gath|Craft/.test(SKILLS[id].g) ? epiNum('mother', 'xp') : 0) : 0));
 function gainSk(id, xp) {
   if (!(xp > 0)) return; xp *= skillRate(id);
   const a = skill(id); Save.d.sk[id] = (Save.d.sk[id] || 0) + xp; const b = skill(id);
@@ -139,8 +139,8 @@ const loose = it => it.stats.filter(a => isAff(a) && !isGilt(it, a));
 /** Take away every affix that is not gold. */
 const strip = it => { it.stats = it.stats.filter(a => !isAff(a) || isGilt(it, a)); };
 function recalc(it) {
-  const R = RARITY[it.rar], [is, ib, ig] = IMPLICIT[it.slot];
-  for (const a of it.stats) if (!isAff(a)) a[1] = Math.round((ib + ig * it.pl) * R.mul * (it.blk ? OVER.base : 1)); else { const S = STATS[a[0]]; a[1] = Math.max(1, Math.round((lerp(S[1] * 0.75, S[2] * 1.2, a[2]) + S[3] * it.pl * (0.75 + a[2] * 0.4)) * R.mul)); }
+  const R = RARITY[it.rar], part = slotShare(it);
+  for (const a of it.stats) if (!isAff(a)) { const [, ib, ig] = implicitOf(it, a[0]); a[1] = Math.max(1, Math.round((ib + ig * it.pl) * R.mul * part * (it.blk ? OVER.base : 1))); } else { const S = STATS[a[0]]; a[1] = Math.max(1, Math.round((lerp(S[1] * 0.75, S[2] * 1.2, a[2]) + S[3] * it.pl * (0.75 + a[2] * 0.4)) * R.mul * part)); }
   it.score = itemScore(it); return it;
 }
 /** Crafted rolls lean upward with Smithing. */
@@ -152,7 +152,7 @@ function addAffix(it, craft = 0) {
 const affTier = a => 'T' + (5 - Math.min(4, Math.floor(a[2] * 5)));
 /** Final item stats with quality and jewels included. */
 function itemStats(it) {
-  const o = it.stats.map(a => [a[0], Math.round(a[1] * (1 + (it.qual || 0) / 100) * (isGilt(it, a) ? Math.max(1, it.boost || 1) : it.boost || 1) * (it.epa === a[0] && isAff(a) ? EPI.hand : 1))]);
+  const o = it.stats.map(a => [a[0], Math.round(a[1] * (1 + (it.qual || 0) / 100) * (isGilt(it, a) ? Math.max(1, it.boost || 1) : it.boost || 1) * (it.epa === a[0] && isAff(a) ? isBase(it, 'wire') ? EPI2.hand : EPI.hand : 1))]);
   for (const j of it.jew || []) { const J = JEWELS[j[0]]; o.push([J.s, Math.round(J.v * (j[1] + 1))]); } if (it.syl) o.push(...sylStats(it)); return o;
 }
 const jewels = () => Save.d.mat.jew || (Save.d.mat.jew = {});
@@ -201,7 +201,7 @@ function temper(it, t) { if (!canTemper(it, t)) return false; addMat('ore' + t, 
 function setJewel(it, k, q) { it.jew = it.jew || []; if (locked(it) || it.jew.length + (it.syl || []).length >= (it.sock || 0) || !(jewels()[k] && jewels()[k][q] > 0)) return false; jewels()[k][q]--; it.jew.push([k, q]); recalc(it); gainSk('smithing', 30 * (q + 1)); return true; }
 
 /* ---------- Tonics ---------- */
-const tonicVal = id => Math.round(TONICS[id].s[1] * (1 + skillVal('alchemy') / 100));
+const tonicVal = id => Math.round(TONICS[id].s[1] * (1 + skillVal('alchemy') / 100) * (1 + famN('linen') * BASE.linen.tonic));
 const canBrew = id => skill('alchemy') >= TONICS[id].lv && (freeBrew() || mat('herb' + TONICS[id].h) >= 3);
 function brew(id) { if (!canBrew(id)) return false; if (freeBrew()) camp().f.still = 2; else { addMat('herb' + TONICS[id].h, -3); spareMats([['herb' + TONICS[id].h, 3]]); } Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); questEvent('brew'); return true; }
 
@@ -290,7 +290,7 @@ function deepBag(s) {
   for (const j of Object.values(h.inset || {})) if (j.c === 'frac') for (const [k, v] of fracLines(j)) s[k] += v;
   if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
-  if (epiOn('queen') && !P.nm.l && !Object.keys(P.nm.x || {}).some(k => NAMES[k].el)) s.luck += EPI.luck;
+  if (epiOn('queen') && !P.nm.l && !Object.keys(P.nm.x || {}).some(k => NAMES[k].el)) s.luck += epiNum('queen', 'luck');
   P.kit = kitOf(P.cls); P.rank = P.kit.map((id, i) => id ? rankOf(id, h) + bindRank(h, i, id) + sylRank(h, i, id) : 0);
   P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(wornIds(h))) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = (wornCut(h) || {}).s || null; P.oath = oathBag(h);
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell'); P.ct = (wornTwist(h) || {}).k || null; if (P.ct === 'bell') P.keeps = true;

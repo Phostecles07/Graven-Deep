@@ -164,9 +164,10 @@ function moveBody(o, dx, dy, r) {
   for (let i = 0; i < n; i++) { o.x += dx / n; o.y += dy / n; if (collideTiles(o, r)) hit = true; }
   return hit;
 }
+let castReach = 1;                   // how much further skills reach while one is being cast with a Surveyor's Staff
 /** Tile ray-march. Returns the distance travelled before hitting something solid. */
 function rayDist(x, y, a, max, mark) {
-  const dx = Math.cos(a), dy = Math.sin(a);
+  if (!mark) max *= castReach; const dx = Math.cos(a), dy = Math.sin(a);
   let tx = Math.floor(x / T), ty = Math.floor(y / T);
   const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
   const ddx = Math.abs(T / (dx || 1e-9)), ddy = Math.abs(T / (dy || 1e-9));

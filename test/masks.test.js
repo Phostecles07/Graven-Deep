@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
 const G = vm.runInNewContext(`const SLOTS = ['weapon', 'helm', 'armor', 'ring', 'relic'], LESSONS = {}, EVENTS = {}, GO = {}, ZONE = {}, ON = { dodge: [], stagger: [] }, T = 48, TAU = Math.PI * 2, L = null, run = null, P = null; let lv = 99, sched = [];
-  const Save = { d: { shards: 5000, tonics: { wrath: 2 }, sip: 'wrath', opt: {} } }, me = { gear: {} }, hero = () => me, skill = () => lv, gainSk = () => {}, atl = () => 0, eventHere = () => null;
+  const kin = s => s, famN = () => 0; const Save = { d: { shards: 5000, tonics: { wrath: 2 }, sip: 'wrath', opt: {} } }, me = { gear: {} }, hero = () => me, skill = () => lv, gainSk = () => {}, atl = () => 0, eventHere = () => null;
   ${src('02l_carve.js')}\n${src('02m_masks.js')}\n${src('04g_carve.js').split('/* ---------- Epitaphs')[0]}\n${src('04i_bind.js')}\n${src('07k_masks.js')}\n${src('07l_silence.js')}
   ;({ BINDS, BIND_KEYS, MASKS, MASK, MCAST, HUSH, EVENTS, Save, me, bindOffer, bindBar, bindCost, soulBind, pourTonic, locked, lockWord, doorways, wayTo, SLOTS, set lv(v) { lv = v; } })`, { Math, console, Set, Map });
 const item = o => ({ name: 'Rusted Bell', slot: 'ring', rar: 2, lvl: 4, stats: [], ...o });

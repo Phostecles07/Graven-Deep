@@ -31,7 +31,7 @@ const warnShown = t => !L.hush || (t.owner && t.owner.boss) || !hushed() ? 1 : S
 /** Damage dealt in the silence. Each foe gives its share once, however it is worn down. */
 function hushHit(e, real) {
   if (!L.hush || e.minion || e.bare || !hushed()) return; const ev = eventHere('hush'); if (!ev) return; const add = Math.min(1 - (e.rung || 0), real / e.max); if (add <= 0) return;
-  e.rung = (e.rung || 0) + add; ev.n = Math.min(HUSH.full, (ev.n || 0) + add * (e.elite ? HUSH.elite : HUSH.each) * (Save.d.opt.faint ? HUSH.faint : 1));
+  e.rung = (e.rung || 0) + add; ev.n = Math.min(HUSH.full, (ev.n || 0) + add * (e.elite ? HUSH.elite : HUSH.each) * (Save.d.opt.faint ? HUSH.faint : 1) * (1 + famN('linen') * BASE.linen.hush));
 }
 function hushStruck() { if (!hushed()) return; const ev = eventHere('hush'); if (ev && ev.n) ev.n = Math.max(0, ev.n - HUSH.struck); }
 /** All that was held breaks out at once. */
