@@ -1,5 +1,5 @@
 /* =====================================================================
-   5e. MIRRORED SKILLS: every skill of the six heroes, turned on the hero
+   5e. MIRRORED SKILLS: every skill of the seven heroes, turned on the hero
    mirror(M, id, o) makes M cast skill id at the hero. M is whoever casts:
      x, y, r, tm     where it stands and how fast its time runs. A foe has all four already
      dead            set it, and everything it has cast stops: warnings, shots, floors, bells
@@ -92,12 +92,15 @@ function mWrite(M, n = 1) { const m = mSelf(M); if (!(m.letT > gameT)) m.let = 0
 const mLetters = M => { const m = mSelf(M); return m.letT > gameT ? m.let : 0; };
 /** Strike the name out. Returns how long it was. */
 const mCash = M => { const n = mLetters(M); mSelf(M).let = 0; return n; };
+/** Pin the hero, up to four times. */
+const mPins = M => { const m = mSelf(M); return m.pinT > gameT ? m.pins || 0 : 0; };
+const sewn = (M, n) => () => { const m = mSelf(M); m.pins = Math.min(4, mPins(M) + n); m.pinT = gameT + 8; num(P.x, P.y - 16, m.pins + (m.pins > 1 ? ' pins' : ' pin'), '#ffb3cb', 13); };
 const inked = (M, n) => () => mWrite(M, n);
 /** Where the caster stands, and beside it the second self while Split Second lasts. */
 const mSelves = M => { if (!mOn(M, 'split')) return [M]; const a = angTo(M, P) + 1.57; return [M, { x: M.x + Math.cos(a) * 58, y: M.y + Math.sin(a) * 58 }]; };
-const MCOL = { acid: '#a8f04a', frost: '#8fe6ff', fire: '#ffb03a', sand: '#e8d39a', hold: '#6fe0ff', well: '#ff9d4d', page: '#b18cff', ink: '#7a5ac8', spore: '#a8f04a' };
+const MCOL = { acid: '#a8f04a', frost: '#8fe6ff', fire: '#ffb03a', sand: '#e8d39a', hold: '#6fe0ff', well: '#ff9d4d', page: '#b18cff', ink: '#7a5ac8', spore: '#a8f04a', hem: '#ff7fa8' };
 
-/* ---------- All forty-eight. M casts, k is what the cast was worth ---------- */
+/* ---------- All fifty-six. M casts, k is what the cast was worth ---------- */
 const MIRROR = {
   /* Chronomancer */
   shard(M) { for (const s of mSelves(M)) { const a = angTo(s, P), x = s.x, y = s.y; mShot(M, x, y, a, 560, 0.12, { r: 7, col: '#6fe0ff' }); after(1, () => { ghosts.push({ x, y, t: 0.4, m: 0.4, face: a, col: '#b9a5ff' }); mShot(M, x, y, a, 560, 0.12, { r: 6, col: '#b9a5ff' }); }, M); } Snd.play('bolt', 0.05); },
@@ -158,7 +161,16 @@ const MIRROR = {
   carbon(M) { mSet(M, 'carbon', 6); Snd.play('ward'); ringFx(M.x, M.y, 200, '#b18cff', 0.6, 6); },
   redink(M) { mSet(M, 'red', 6); Snd.play('hurt'); burst(M.x, M.y, '#e0304a', 26, 240, 3.5); },
   final(M) { const n = mCash(M); Snd.play('scratch'); mSpot(M, P.x, P.y, 70 + n * 10, 0.75, 0.13 + n * 0.024, { col: '#c9adff', snd: n >= LETTERS_MAX ? 'boom' : 'shatter' }); },
-  margin(M) { if (dist(M, P) < 105) mWrite(M); mStep(M, angTo(M, P) + 1.57 * (chance(0.5) ? 1 : -1), 170, 0.14); Snd.play('dash'); }
+  margin(M) { if (dist(M, P) < 105) mWrite(M); mStep(M, angTo(M, P) + 1.57 * (chance(0.5) ? 1 : -1), 170, 0.14); Snd.play('dash'); },
+  /* Thread-Cutter: every Pin on the hero makes Unravel worse */
+  snips(M) { mSwing(M, 125, 0.85, 0.32, 0.12, { col: '#ff7fa8', snd: 'snip', on: sewn(M, 1) }); },
+  stitch(M) { const a = angTo(M, P); mLine(M, M.x, M.y, a, M.far ? 900 : 360, 24, 0.5, 0.14, { col: '#ff7fa8', on: sewn(M, 2), then: () => mStep(M, a, M.far ? 200 : 360, 0.18) }); },
+  baste(M) { const a = angTo(M, P); Snd.play('snip'); for (let i = -3; i <= 3; i++) mShot(M, M.x, M.y, a + i * 0.16, 470, 0.12, { kind: 'arrow', r: 7, col: '#ffd3e0', on: both(lag(1.6), sewn(M, 1)) }); after(0.9, () => { if (mPins(M)) { bolt(M.x, M.y - 12, P.x, P.y - 12, '#ff7fa8'); mDrag(M, M.x, M.y, 90); } }, M); },
+  unravel(M) { const n = mPins(M); mSelf(M).pins = 0; Snd.play('thread'); mSpot(M, P.x, P.y, 78 + n * 10, 0.75, 0.13 + n * 0.03, { col: '#ffd3e0', snd: n > 2 ? 'boom' : 'snip', on: lag(1) }); },
+  hem(M) { mFloor(M, 'hem', P.x, P.y, 118, 5, 0.018, { slow: 0.55 }); Snd.play('thread'); sewn(M, 1)(); },
+  mend(M) { const n = mPins(M); Snd.play('heal'); ringFx(M.x, M.y, 60, '#ffd3e0', 0.4, 6); if (M.mend) M.mend(0.05 + 0.015 * n); if (n) { bolt(P.x, P.y - 12, M.x, M.y - 12, '#ff7fa8'); linger(M, 0.015, n); } },
+  bobbin(M) { const x = P.x, y = P.y; Snd.play('clank'); mFloor(M, 'hem', x, y, 130, 4, 0.012, { pull: 40, end: () => mSpot(M, x, y, 130, 0.6, 0.17, { col: '#ff7fa8', snd: 'boom' }) }); },
+  slipstitch(M) { if (dist(M, P) < 110) sewn(M, 1)(); mStep(M, angTo(M, P) + 1.3 * (chance(0.5) ? 1 : -1), 180, 0.15); Snd.play('dash'); }
 };
 /** M casts skill id at the hero. */
 function mirrorCast(M, id, o = {}) { if (M.dead || P.dead || !MIRROR[id]) return false; const ab = srcAb; srcAb = -1; M.face = angTo(M, P); M.castT = 0.35; MIRROR[id](M, o.k || 1); srcAb = ab; return true; }

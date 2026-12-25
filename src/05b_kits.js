@@ -161,7 +161,7 @@ function write(e, n) {
 function cash(e) { const n = e.let || 0; e.let = 0; if (n) { gainRes(P.cls === 'scriv' ? n * 0.05 * (Save.up('scriv3') ? 1.4 : 1) : n * 0.012); fuseCash(e, n); if (P.oath) oathCash(e, n); } return n; }
 /** After any real hit by the hero. */
 function kitHit(e, d) {
-  fuseHit(e, d); twistHit(e);
+  fuseHit(e, d); twistHit(e); cutHit(e);
   if (P.red > 0) heal(Math.min(d * 0.045, P.st.maxHp * 0.02), true);
   if (P.carbon > 0 && e.let > 0) { const three = tw('carbon.three'), one = tw('carbon.one'), raw = d / P.st.dmg * (cb('pressed') && srcAb === slotOf('lance') ? 1 : 0.5) * (three ? 0.7 : one ? 2.4 : 1); let n = 0, l = foes.filter(q => q !== e && awake(q) && q.let > 0 && dist(q, e) < 460); if (one) l = l.sort((a, b) => b.hp - a.hp).slice(0, 1); const pen = three && offCd('three', 0.6);
     for (const q of l) if (n++ < 8) { hitFoe(q, raw, { proc: true, col: '#b18cff' }); if (q.dead) continue; if (pen) write(q, 1); if (one) bolt(e.x, e.y - 14, q.x, q.y - 14, '#ffffff'); if (tw('carbon.likeness')) { for (const s of ['chill', 'burn']) q[s] = Math.max(q[s], Math.min(2, e[s])); if (e.poison > q.poison) { q.poison = Math.min(e.poison, q.poison + 3); q.poisonT = 4; } } if (chance(0.4)) bolt(e.x, e.y - 14, q.x, q.y - 14, '#b18cff'); } }

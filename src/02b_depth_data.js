@@ -16,6 +16,7 @@ const SKILLS = {
   bell: { n: 'Bellcraft', g: 'Mastery', col: '#ffe07a', per: ['mast', 0.3], how: 'Hit foes with Bellwright abilities', gives: v => `${v}% more Bellwright ability damage` },
   lamp: { n: 'Lamplore', g: 'Mastery', col: '#5fe8b0', per: ['mast', 0.3], how: 'Hit foes with Lamplighter abilities', gives: v => `${v}% more Lamplighter ability damage` },
   scriv: { n: 'Penmanship', g: 'Mastery', col: '#b18cff', per: ['mast', 0.3], how: 'Hit foes with Scrivener abilities', gives: v => `${v}% more Scrivener ability damage` },
+  cutter: { n: 'Needlework', g: 'Mastery', col: '#ff7fa8', per: ['mast', 0.3], how: 'Hit foes with Thread-Cutter abilities', gives: v => `${v}% more Thread-Cutter ability damage` },
   delving: { n: 'Delving', g: 'Gathering', col: '#e0c68a', per: ['luck', 0.8], how: 'Clear rooms, open chests, break urns', gives: v => `+${v}% loot rarity` },
   mining: { n: 'Mining', g: 'Gathering', col: '#c9b8a4', per: ['ore', 1], how: 'Work ore veins in the deep', gives: v => `${v}% chance of double ore` },
   herbalism: { n: 'Herbalism', g: 'Gathering', col: '#8fe07a', per: ['herb', 1], how: 'Pick herbs in the deep', gives: v => `${v}% chance of double herbs` },
@@ -121,12 +122,12 @@ const FARKEY = [
 ];
 /** Bridges across the middle, from a theme to the one opposite: [theme, name, first node, second node]. */
 const BRIDGES = [[1, 'The Slow Knife', { crit: 3 }, { dot: 10 }], [2, 'The Running Tap', { move: 2.5 }, { area: 5 }], [3, "The Reaper's Arm", { dmg: 9 }, { leech: 2 }], [4, 'The Paid Guard', { armor: 2.5 }, { luck: 10 }]];
-const TREE_START = { chrono: 0, bell: 2, warden: 4, lamp: 6, blight: 8, scriv: 10 };
+const TREE_START = { chrono: 0, bell: 2, warden: 4, lamp: 6, blight: 8, scriv: 10, cutter: 11 };
 /** Build nodes and links once. Coordinates are in tree units with the centre at 0,0. */
 const TREE = (() => {
   const N = {}, add = (id, r, deg, o) => { const a = (deg - 90) * Math.PI / 180; N[id] = Object.assign({ id, x: Math.cos(a) * r, y: Math.sin(a) * r, to: [], st: {} }, o); return id; };
   const link = (a, b) => { N[a].to.push(b); N[b].to.push(a); }, S = (k, m = 1) => ({ [k[0]]: Math.round(k[1] * m * 10) / 10 });
-  for (const c in TREE_START) add('s_' + c, 92, TREE_START[c] * 30, { kind: 'start', cls: c, n: c });
+  for (const c in TREE_START) add('s_' + c, TREE_START[c] % 2 ? 130 : 92, TREE_START[c] * 30, { kind: 'start', cls: c, n: c });
   THEMES.forEach((t, i) => {
     const d = i * 30, base = { col: t.col, th: i }, sm = (id, r, deg, k) => add(id, r, deg, Object.assign({ kind: 'small', n: t.n, st: S(k) }, base));
     sm(i + 'i', 165, d, t.a); sm(i + 'j', 165, d + 15, i % 2 ? t.b : ['hpP', 2]);                       // inner ring

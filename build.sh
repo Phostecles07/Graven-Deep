@@ -9,7 +9,7 @@ export LC_ALL=C
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Graven Deep</title>
-<meta name="claude:search" content="Graven Deep is an action role-playing game in retro pixel art, set in a ruined kingdom where the names of the dead have been scraped from the walls. The player picks one of six heroes, learns skills from any class, joins them into combos, carves the names of fallen bosses into a weapon, follows a ten-area story campaign with three endings, then runs randomized maps from a hub, collecting loot, skills and passive tree points. It plays with touch, mouse and keyboard or a gamepad. Similar to isometric dungeon crawlers and hack and slash games.">
+<meta name="claude:search" content="Graven Deep is an action role-playing game in retro pixel art, set in a ruined kingdom where the names of the dead have been scraped from the walls. The player picks one of seven heroes, learns skills from any class, joins them into combos, carves the names of fallen bosses into a weapon, follows a ten-area story campaign with three endings, then runs randomized maps from a hub, collecting loot, skills and passive tree points. It plays with touch, mouse and keyboard or a gamepad. Similar to isometric dungeon crawlers and hack and slash games.">
 <meta name="theme-color" content="#0b0a09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="format-detection" content="telephone=no">
 <!--
   GRAVEN DEEP: a single-file action RPG. Only the recorded music (music/*.mp3) lives outside this file, and the game plays without it.
@@ -24,6 +24,7 @@ export LC_ALL=C
   Chronomancer  Stasis Field, volley so echoes overlap, Lance slowed foes, then Rewind to heal or ride into Overdrive
   Riftwarden    Anchor the pack in, collapse a Graviton Well, finish flail combos for charges, Bulwark while swarmed
   Blightcaller  Paint Acid, add Frost to shatter or Fire to detonate, hold for Critical Mass, raise the corpses
+  Thread-Cutter Pin foes, tie the weak ones to the strong one, kill the weak ones, Unravel at the most Threads
 -->
 <style>
 H

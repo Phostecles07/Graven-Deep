@@ -32,7 +32,7 @@ function enterLevel(seed, spec) {
     if (st.rest !== null) at = L.rooms[st.rest]; if (L.boss && L.boss.state === 'clear' && !spec.open) wayOut();
   }
   L.start.state = 'clear';
-  P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
+  P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = P.loose = 0; setTies([]); P.lastPin = null; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
   P.fight = 0; P.stepD = 0; if (!inHub()) { placeRemnant(); if (!away()) placeNodes(st); populate(); enterEvents(); if (ul('blank') && run.mode === 'map') drawAll(); }
   P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
   Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');

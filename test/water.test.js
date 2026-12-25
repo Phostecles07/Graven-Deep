@@ -10,4 +10,4 @@ const G = vm.runInNewContext(`const TAU = Math.PI * 2, T = 48, clamp = (v, a, b)
   ;({ POOL, MIRROR, roll(n, t) { x = n; return rollEvents({ m: { t } }); } })`, { console });
 const share = (t, k) => { let n = 0; for (let i = 0; i < 1000; i++) { const l = G.roll((i + .5) / 1000, t); assert.ok(l.length <= 1); if (l.some(e => e.k === k)) n++; } return n / 1000; };
 test('5% of maps from tier 9, and nothing taken from the other events', () => { assert.equal(share(8, 'water'), 0); assert.equal(share(9, 'water'), 0.05); assert.equal(share(9, 'walk'), 0.1); assert.equal(share(9, 'shrine'), 0.15); });
-test('all forty-eight skills can be mirrored, and nothing else is listed', () => { const all = Object.keys(G.POOL).flatMap(c => [...G.POOL[c]]); assert.equal(all.length, 48); assert.deepEqual(Object.keys(G.MIRROR).sort(), all.sort()); });
+test('all fifty-six skills can be mirrored, and nothing else is listed', () => { const all = Object.keys(G.POOL).flatMap(c => [...G.POOL[c]]); assert.equal(all.length, 56); assert.deepEqual(Object.keys(G.MIRROR).sort(), all.sort()); });
