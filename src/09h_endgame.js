@@ -15,10 +15,13 @@ function growTree(h, cls) {
   }
   while (pointsLeft(h) > 0) { const id = Object.keys(TREE).filter(q => TREE[q].kind !== 'key' && canTake(q, h)).sort((a, b) => nodeWorth(TREE[b], cls) - nodeWorth(TREE[a], cls))[0]; if (!id) break; h.tree.push(id); }
 }
-/** One good piece of gear with chosen affixes. */
-function fitItem(set, slot, rar, affixes, uniq, jew) {
-  const it = makeItem(rar, slot); it.uniq = uniq; if (it.rar === 3) it.name = UNIQUES[uniq][0] + ', ' + pick(slot === 'weapon' ? SLOT_NAMES.weapon[P.cls] : SLOT_NAMES[slot]);
-  it.stats = [[IMPLICIT[slot][0], 1], ...affixes.map(k => [k, 1, 0.7])]; it.qual = 10; it.sock = 2; it.jew = [[jew, set.jewel], [jew, set.jewel]]; return recalc(it);
+/** What each hero's gear is made of: weapon, armour material, and an offhand where the weapon leaves a hand free. */
+const MADE_OF = { chrono: ['staff', 'linen'], warden: ['hammer', 'slate'], blight: ['chisel', 'linen', 'lantern'], bell: ['hammer', 'slate'], lamp: ['staff', 'shroud'], scriv: ['quill', 'wire', 'buckler'] };
+/** One good piece of gear with chosen affixes. base: what it is made of, if its slot has that. */
+function fitItem(set, slot, rar, affixes, uniq, jew, base) {
+  const it = makeItem(rar, slot); if (uniq) it.uniq = uniq; else delete it.uniq; if (base) it.base = base; const word = base ? baseWord(base, slot) : pick(SLOT_NAMES[slot]);
+  it.name = it.rar === 3 && uniq ? UNIQUES[uniq][0] + ', ' + word : pick(ITEM_PRE) + ' ' + word + ' ' + pick(ITEM_SUF);
+  it.stats = [[base ? BASES[base].im[0] : IMPLICIT[slot][0], 1], ...affixes.map(k => [k, 1, 0.7])]; it.qual = 10; it.sock = 2; it.jew = [[jew, set.jewel], [jew, set.jewel]]; return recalc(it);
 }
 function endgameHero(cls, set) {
   Save.d.cls = cls; const h = hero(cls); P = { cls, gear: h.gear }; h.lvl = set.lvl; h.xp = 0;
@@ -26,7 +29,8 @@ function endgameHero(cls, set) {
   const p = POOL[cls]; h.eq = [p[1], p[2], p[3]]; for (const id of h.eq) h.sk[id] = RANK_MAX; for (const id of p.slice(4, 7)) h.sk[id] = 1; h.sk[p[0]] = Math.min(RANK_MAX - 1, skillPoints(h)); for (const id of p.slice(4, 7)) h.sk[id] += Math.min(RANK_MAX - 1, skillPoints(h));
   growTree(h, cls);
   h.gems = [['brutal', 'chain', 'siphon', 'keen'], ...[1, 2, 3].map(() => ['brutal', 'haste', 'expose', 'cull', 'reap', 'wide'])].map((want, a) => want.filter(g => gemFits(cls, a, g)).slice(0, 4).map(g => [g, set.gem]));
-  h.gear.weapon = fitItem(set, 'weapon', 3, ['dmg', 'aspd', 'crit', 'critDmg'], 'lance', 'opal'); h.gear.helm = fitItem(set, 'helm', set.rar, ['hp', 'cdr', 'armor'], 'leech', 'ruby'); h.gear.armor = fitItem(set, 'armor', set.rar, ['hp', 'armor', 'regen'], 'ward', 'jade');
+  const [wb, fam, off] = MADE_OF[cls]; h.gear.gloves = fitItem(set, 'gloves', set.rar, ['aspd', 'crit', 'dmg'], null, 'topaz', fam); h.gear.boots = fitItem(set, 'boots', set.rar, ['move', 'hp', 'cdr'], null, 'jade', fam); if (off) h.gear.offhand = fitItem(set, 'offhand', set.rar, ['area', 'hp', 'crit'], null, 'ruby', off);
+  h.gear.weapon = fitItem(set, 'weapon', 3, ['dmg', 'aspd', 'crit', 'critDmg'], 'lance', 'opal', wb); h.gear.helm = fitItem(set, 'helm', set.rar, ['hp', 'cdr', 'armor'], 'leech', 'ruby', fam); h.gear.armor = fitItem(set, 'armor', set.rar, ['hp', 'armor', 'regen'], 'ward', 'jade', fam);
   h.gear.ring = fitItem(set, 'ring', set.rar, ['dmg', 'crit', 'aspd'], 'giant', 'topaz'); h.gear.relic = fitItem(set, 'relic', set.rar, ['hp', 'dmg', 'cdr'], 'critRes', 'ruby');
   const c = camp(h); c.a = AREAS.length; c.began = 1; c.done = 1; c.f.truth = 1; c.end = { wren: 1 }; EPITAPHS.forEach((e, i) => { c.epi[i] = 1; });
 }

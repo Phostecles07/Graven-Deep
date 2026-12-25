@@ -144,13 +144,13 @@ const namesHeld = () => Object.keys(NAMES).filter(k => nameBook()[k] > 0);
 const nameDepth = k => DEPTH_AT.filter(n => (nameBook()[k] || 0) >= n).length;
 /** Take a name from someone who has just fallen. */
 function takeName(k, x, y) {
-  const b = nameBook(), was = nameDepth(k), N = NAMES[k]; b[k] = (b[k] || 0) + 1; const now = nameDepth(k); if (now === was) return;
+  const b = nameBook(), was = nameDepth(k), N = NAMES[k]; b[k] = (b[k] || 0) + 1 + nameTwice(); const now = nameDepth(k); if (now === was) return;
   after(0.3, () => { Snd.play('scratch'); Snd.play('mythic', 0.2); flash(x, y, 240, N.col, 0.4); burst(x, y, N.col, 34, 240, 3.5, 1, -120); toast(was ? `${N.n} cuts deeper: depth ${now}` : `You take a name: ${N.n}`, N.col, 3.4); });
   teach('name'); if (P && P.nm) computeStats();
 }
 function dropNames(e) {
   if (e.minion || e.bare) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = e.lord || Object.keys(NAMES).find(q => NAMES[q].boss === i); if (NAMES[k]) takeName(k, e.x, e.y); return; }
-  if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.born || e.elite); if (NAMES[k] && (first || chance(epiOn('corin') ? 0.36 : 0.18))) takeName(k, e.x, e.y);
+  if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.born || e.elite); if (NAMES[k] && (first || chance(epiOn('corin') ? epiNum('corin', 'corin') : 0.18))) takeName(k, e.x, e.y);
 }
 /** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
 function carved(cls = Save.d.cls) {
@@ -161,7 +161,7 @@ function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesF
 
 const has = k => nameShare(k) > 0;
 /** How much of its strength a name has on this hero: all of it on the weapon or from the Drunk Cup, less when Over-Carved, none if it is not there. */
-const nameShare = k => P.nm.g === k || P.nm.l === k || cupHas(k) ? 1 : P.nm.x && P.nm.x[k] ? word('osmer') ? 1 : OVER.share : 0;
+const nameShare = k => carveUp(k) * nameOn(k), nameOn = k => P.nm.g === k || P.nm.l === k || cupHas(k) ? 1 : P.nm.x && P.nm.x[k] ? word('osmer') ? 1 : OVER.share : 0;
 /** How deep a name is cut. One from the Drunk Cup is as deep as they go. */
 const nameD = k => cupHas(k) ? CUP_DEPTH : P.nm.g === k ? P.nm.gd : P.nm.l === k ? P.nm.ld : P.nm.x && P.nm.x[k] || 1;
 /** Force of a name on this hero. */

@@ -1,7 +1,7 @@
 /* =====================================================================
    2l. CHISEL BENCH AND MAP DRAUGHTS: their words and numbers
    ===================================================================== */
-/** One for each story stone, in the order of EPITAPHS. Cut into a helm, armour, a ring or a relic. on: where it goes, or anywhere but a weapon. Saves hold these keys, so never rename one. */
+/** One for each story stone, in the order of EPITAPHS. on: where it goes (see KIN for gloves, boots and offhands), or anywhere but a weapon. Saves hold these keys, so never rename one. */
 const EPIS = {
   joan: { n: 'Joan Tarrow, midwife', col: '#f0e0c8', t: 'The first hit you take in each room is halved' },
   masons: { n: 'Thirty-nine masons', on: ['armor'], col: '#a9b2c4', t: '1% armour for each foe close to you, up to 12%' },
@@ -31,5 +31,5 @@ const DRAUGHTS = {
   black: { n: 'Black Draught', lv: 80, use: [4, 6], seal: 1, col: '#d43b6a', t: 'Corrupts the map, which keeps every line it already had' }
 };
 Object.assign(LESSONS, {
-  bench: { t: 'A Name Chisel', art: 'npc_hessel', p: () => ['This one is for cuts that last. Hessel can put an Epitaph on a helm, armour, a ring or a relic. You need a rubbing of its stone, and to have read it in the story.', 'Three chisels buy a try at Over-Carving: one more name on an item that already carries one. It can also crack the item or wipe it bare.'], go: ['To the bench', 'bench'] }
+  bench: { t: 'A Name Chisel', art: 'npc_hessel', p: () => ['This one is for cuts that last. Hessel can put an Epitaph on anything you wear but a weapon. You need a rubbing of its stone, and to have read it in the story.', 'Three chisels buy a try at Over-Carving: one more name on an item that already carries one. It can also crack the item or wipe it bare.'], go: ['To the bench', 'bench'] }
 });

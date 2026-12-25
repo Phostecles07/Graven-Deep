@@ -25,9 +25,9 @@ const holes = it => (it.sock || 0) - (it.jew || []).length - (it.syl || []).leng
 /** Never held by anything: Common, and nothing cut into it. */
 const cleanBase = it => it.rar === 0 && !it.ult && !it.epi && !it.over && !it.blk && !locked(it);
 /** The Word that these Syllables, as all there is in the item's sockets, would spell in it. */
-const wordOf = (it, l = it.syl || []) => l.length && l.length === (it.sock || 0) && !(it.jew || []).length && cleanBase(it) ? Object.keys(WORDS).find(k => WORDS[k].of.join() === l.join() && WORDS[k].on.includes(it.slot)) || null : null;
+const wordOf = (it, l = it.syl || []) => l.length && l.length === (it.sock || 0) && !(it.jew || []).length && cleanBase(it) ? Object.keys(WORDS).find(k => WORDS[k].of.join() === l.join() && WORDS[k].on.includes(it.slot) && baseFits(it, k)) || null : null;
 /** Words this item could still become, when one more is set. */
-const wordsLeft = (it, l) => cleanBase(it) && !(it.jew || []).length ? Object.keys(WORDS).filter(k => WORDS[k].of.length === it.sock && WORDS[k].on.includes(it.slot) && l.every((s, i) => WORDS[k].of[i] === s)) : [];
+const wordsLeft = (it, l) => cleanBase(it) && !(it.jew || []).length ? Object.keys(WORDS).filter(k => WORDS[k].of.length === it.sock && WORDS[k].on.includes(it.slot) && baseFits(it, k) && l.every((s, i) => WORDS[k].of[i] === s)) : [];
 /** One True Word at a time, wherever it is. */
 const wordClash = (it, k = it.word) => !!k && SLOTS.some(s => { const o = hero().gear[s]; return o && o !== it && s !== it.slot && o.word; });
 /** Why this one cannot go in there. Empty when it can. */

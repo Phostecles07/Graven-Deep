@@ -20,7 +20,7 @@ const epiOn = k => !!P && !!P.epi && !!P.epi[k];
 const stoneRead = k => Object.values(Save.d.ch).some(h => h && h.camp && h.camp.epi && h.camp.epi[EPIS[k].i]);
 /** The first reading of a stone leaves a rubbing in your hand. Saves from before the bench get theirs on loading. */
 function rubStones() { const r = Save.d.rubbed || (Save.d.rubbed = {}), got = EPI_KEYS.filter(k => !r[k] && stoneRead(k)); for (const k of got) { r[k] = 1; addMat('rub_' + k); } return got; }
-const epiFits = (k, slot) => slot !== 'weapon' && (!EPIS[k].on || EPIS[k].on.includes(slot));
+const epiFits = (k, slot) => slot !== 'weapon' && (!EPIS[k].on || EPIS[k].on.includes(kin(slot)));
 /** Why this Epitaph cannot be cut here now. Empty when it can. */
 function epiBar(it, k, stat) {
   if (!it || !EPIS[k]) return 'Pick an item.'; if (locked(it)) return lockWord(it); if (!epiFits(k, it.slot)) return 'It does not go on this.'; if (!stoneRead(k)) return 'You have not read this stone.';
@@ -51,22 +51,23 @@ const overEnd = r => { const o = overOdds(); return r < o.hold ? 'hold' : r < o.
 function overCarve(it, k, ink) {
   if (overBar(it) || !overPicks().includes(k) || mat('chisel') < OVER.cost || (ink && mat('firstink') < 1)) return null; const end = ink ? 'hold' : overEnd(it.slate ? slateRun(it, 'over', () => Math.random()) : byFate(() => Math.random()));
   if (ink) addMat('firstink', -1); addMat('chisel', -OVER.cost); spareMats([['chisel', OVER.cost]]); if (end === 'hold') it.over = k; else if (end === 'crack') it.crk = 1; else { it.blk = 1; strip(it); delete it.epi; delete it.epa; }
+  if (isBase(it, 'wire') && chance(BASE.wire.spare)) { addMat('chisel', OVER.cost); toast('The wire held. No chisels used', BASES.wire.col, 2.6); }
   delete it.slate; recalc(it); gainSk('smithing', 300); return end;
 }
 
 /* ---------- What Epitaphs do ---------- */
 /** How far the hero's light reaches, before anything makes it flicker. */
-const lightReach = () => (bn('dark') ? 380 : 620) * (mm('dim') ? 0.65 : 1) * (epiOn('little') ? EPI.light : 1) * lampLight();
+const lightReach = () => (bn('dark') ? 380 : 620) * (mm('dim') ? 0.65 : 1) * (epiOn('little') ? epiNum('little', 'light') : 1) * lampLight();
 /** Slow at the edge of the light. It is not counted as a slow by skills that look for one. */
 function edgeSlow(e) { if (!epiOn('little') || e.calm) return 1; const r = lightReach(), d = dist(e, P); return d < r && d > r * EPI.edge && canSee(e, P) ? EPI.slow : 1; }
-const epiArmor = () => epiOn('masons') ? Math.min(EPI.foes, P.close || 0) / 100 : 0;
+const epiArmor = () => epiOn('masons') ? Math.min(epiNum('masons', 'foes'), P.close || 0) / 100 : 0;
 /** What is left of the first hit in each room. */
-function epiTakes(d, dot) { if (dot || !epiOn('joan')) return d; const i = L.rooms.findIndex(r => inRoom(r, P.x, P.y, 0)), s = run.joan || (run.joan = {}); if (i < 0 || s[i]) return d; s[i] = 1; num(P.x, P.y - 18, 'halved', EPIS.joan.col, 14); return d * EPI.ward; }
-ON.dodge.push(() => { if (epiOn('ansa')) heal(P.st.maxHp * EPI.sip); });
+function epiTakes(d, dot) { if (dot || !epiOn('joan')) return d; const i = L.rooms.findIndex(r => inRoom(r, P.x, P.y, 0)), s = run.joan || (run.joan = {}); if (i < 0 || s[i]) return d; s[i] = 1; num(P.x, P.y - 18, 'halved', EPIS.joan.col, 14); return d * epiNum('joan', 'ward'); }
+ON.dodge.push(() => { if (epiOn('ansa')) heal(P.st.maxHp * epiNum('ansa', 'sip')); });
 /** Healing draughts the hero sets out with. */
-const flasks = () => 3 + Save.up('flask') + (epiOn('bess') ? 1 : 0) + wordFlasks();
+const flasks = () => 3 + Save.up('flask') + (epiOn('bess') ? epiNum('bess', 'bess') : 0) + wordFlasks();
 /** Taking off Bess Holloway or Isham takes their draughts along. Putting them on makes room but does not fill it. */
-function countFlasks() { const b = (epiOn('bess') ? 1 : 0) + wordFlasks(); if (P.maxPotions && b !== P.bess) { P.maxPotions += b - P.bess; P.potions = Math.min(P.potions, P.maxPotions); } P.bess = b; }
+function countFlasks() { const b = (epiOn('bess') ? epiNum('bess', 'bess') : 0) + wordFlasks(); if (P.maxPotions && b !== P.bess) { P.maxPotions += b - P.bess; P.potions = Math.min(P.potions, P.maxPotions); } P.bess = b; }
 
 /* ---------- Finding chisels and rubbings, in maps only ---------- */
 const dropCarve = (e, id) => orbs.push({ kind: 'mat', id, x: e.x, y: e.y, vx: rand(-130, 130), vy: rand(-130, 130), t: 120, v: 1 });
