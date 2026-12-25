@@ -292,8 +292,8 @@ function snapStrike(r, winding, dt, speed = 5) { if (winding) r.wind = Math.min(
 let lastG = 0;
 function syncActors(dt) {
   for (const e of foes) {
-    if ((e.spawn > 0 && !e.shown) || (!e.boss && !inView(e.x, e.y, 240))) continue; const r = rigFor(e, e.boss ? 'boss_' + e.boss.art : e.type), a = motion(r, e.x, e.y, e.face, dt * e.tm); snapStrike(r, e.st === 'wind', dt * e.tm); const lunge = e.st === 'lunge' || e.st === 'rush';
-    r.material(e.flash > 0 ? Mat.flash : e.freeze > 0 ? Mat.ice : e.fade !== undefined && e.fade < 0.75 ? Mat.fade : e.elite ? Mat.tint(ELITE[e.elite[0]].col) : Mat.std); r.place(e.x, e.y, 0, a); r.root.scale.setScalar((e.elite ? 1.28 : 1) * (e.born === undefined ? 1 : 1));
+    if ((e.spawn > 0 && !e.shown) || (!e.boss && !inView(e.x, e.y, 240))) continue; const r = rigFor(e, e.boss ? 'boss_' + e.boss.art : e.type), a = motion(r, e.x, e.y, e.face, dt * e.tm); snapStrike(r, e.st === 'wind' || !!e.arm, dt * e.tm); const lunge = e.st === 'lunge' || e.st === 'rush';
+    r.material(e.flash > 0 ? Mat.flash : e.freeze > 0 ? Mat.ice : e.fade !== undefined && e.fade < 0.75 ? Mat.fade : e.elite ? Mat.tint(ELITE[e.elite[0]].col) : e.past ? Mat.tint('#d8cdb8') : Mat.std); r.place(e.x, e.y, 0, a); r.root.scale.setScalar((e.elite ? 1.28 : 1) * (e.born === undefined ? 1 : 1));
     r.pose({ walk: r.walk, move: r.vel, wind: r.wind, strike: lunge ? 0.8 : r.strike, t: gameT * (e.freeze > 0 ? 0 : 1) + e.seed, both: e.boss && e.boss.art === 'cinder' }); r.tilt.rotation.z = lunge ? -0.22 : 0; if (e.pull) r.tilt.rotation.z = 0.3; if (e.stagger > 0) r.tilt.rotation.z = 0.3 + Math.sin(gameT * 5) * 0.09;
   }
   // corpses keep their model, topple over, then darken

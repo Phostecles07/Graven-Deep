@@ -5729,9 +5729,9 @@ const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
 /**
  * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
  * over: Over-Carving. chisel: Name Chisels. epitaph: Epitaph rubbings.
- * rift: Echoing Rifts. pit: the Bottomless Pit. remnant: your Remnant. wax: Atlas currency. scrap: Lords' Scraps and Fragments. ultra: Ultra Uniques.
+ * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments. ultra: Ultra Uniques.
  */
-const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'remnant', 'wax', 'scrap', 'ultra']);
+const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'wax', 'scrap', 'ultra']);
 /**
  * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
  * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.
@@ -5761,7 +5761,7 @@ const ATLAS_BRANCHES = {
     { n: 'Small Print', k: 'boon', add: 2, t: v => `+${v}% loot while you hold a bargain`, notes: [['bad', 'Bad Bargain', 'Start every map with a random bargain, drawback included'], ['stain', 'Deep Stain', 'A Nameless Seal can also give an item a second special power, or every affix at its maximum. Ruin is 5 points more likely'],
       ['toss', 'Double or Nothing', 'Once per map, toss a coin for what is in a coffer: double or empty'], ['heavy', 'Heavy Hand on the Stone', 'Weight of Names gives 25% more reward', 'weight']], keys: [['dark', 'The Dark Road', 'All loot is increased by 60%', 'Maps have no Namestones', 'stone']] },
     { n: 'Loose Boards', k: 'pit', add: 1, need: 'pit', t: v => `+${v}% chance of a hidden Pit entrance`, notes: [['floor', 'Loose Floor', '+4% chance of a hidden Pit entrance']], keys: [['open', 'The Open Floor', 'Every map has a Pit entrance', 'Maps have no guardian, so no Scraps, maps or Atlas Points']] },
-    { n: 'Thin Walls', k: 'rift', add: 1, need: 'rift', t: v => `+${v}% chance of an Echoing Rift`, notes: [['thin', 'Thin Places', '+4% chance of an Echoing Rift'], ['reckon', 'Dead Reckoning', 'Your Remnant gives 50% more bonus shards', 'remnant']] }] }
+    { n: 'Thin Walls', k: 'rift', add: 1, need: 'rift', t: v => `+${v}% chance of an Echoing Rift`, notes: [['thin', 'Thin Places', '+4% chance of an Echoing Rift'], ['reckon', 'Dead Reckoning', 'Your Remnant gives 50% more bonus shards']] }] }
 };
 /** Every mark by id: small ones are branch, limb and number, the others their own word. Saves hold these ids, so never rename one. */
 const ATREE = (() => {
@@ -6058,7 +6058,7 @@ function hitFoe(e, dmg, o = {}) {
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2; if (e.stagger > 0) d *= STAGGER_DMG; const keen = keenHit(o); if (keen) d *= KEEN_DMG;
   d *= nameMult(e); if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
-  if (uq('giant') && (e.elite || e.boss)) d *= 1.35;
+  if (uq('giant') && (e.elite || firm(e))) d *= 1.35;
   if (o.proj && bn('split')) d *= 0.8;
   const crit = !o.dot && (o.crit || chance(P.st.crit + gem('keen') / 100));
   if (ks('doom') && !o.dot) d *= crit ? 1.4 : 0.7;
@@ -6066,7 +6066,7 @@ function hitFoe(e, dmg, o = {}) {
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
-  if (e.linked) d *= 0.6; if (e.borne && e.borne.takes) d *= e.borne.takes;
+  if (e.linked) d *= 0.6; if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes;
   d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
@@ -6079,7 +6079,7 @@ function hitFoe(e, dmg, o = {}) {
     if (crit) { stop(0.035); shake(2); }
     if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); if (e.borne) borneStruck(e); }
   } else if (d >= 1) { e.dotN = (e.dotN || 0) + d; if (!(e.dotT > gameT)) { num(e.x, e.y + 8, Math.round(e.dotN), o.col || '#b5ef5c', 12); e.dotN = 0; e.dotT = gameT + 0.45; } }
-  if (uq('execute') && !e.boss && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
+  if (uq('execute') && !firm(e) && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
   return d;
 }
@@ -6107,7 +6107,7 @@ function blast(x, y, r, dmg, o = {}) {
   return n;
 }
 function killFoe(e, o = {}) {
-  if (e.dead) return; e.dead = true; run.kills++; Save.d.kills++; P.killT = 0;
+  if (e.dead || (e.past && pastClimbs(e))) return; e.dead = true; run.kills++; Save.d.kills++; P.killT = 0;
   const F = e.boss ? null : FOES[e.type];
   burst(e.x, e.y - 6, e.boss ? '#ffcf7a' : e.elite ? ELITE[e.elite[0]].col : L.biome.torch, e.boss ? 120 : e.elite ? 40 : 14, e.boss ? 620 : 300, 4, 0.7);
   burst(e.x, e.y - 6, '#b3203a', e.boss ? 60 : 12, 240, 4, 0.6, 500);
@@ -6123,7 +6123,7 @@ function killFoe(e, o = {}) {
   if (bn('frenzy')) { P.frenzy = Math.min(10, P.frenzy + 1); P.frenzyT = 5; }
   if (bn('volatile') && !e.boss) { const x = e.x, y = e.y; flash(x, y, 90, '#ff9b52', 0.3); after(0.22, () => { ringFx(x, y, 95, '#ffb35c'); burst(x, y, '#ff9b52', 14, 300); Snd.play('boom', 0.09); shake(3); blast(x, y, 90, 14 * bn('volatile') * (1 + run.floor * 0.12), { proc: true, col: '#ffb35c' }); }); }
   if (e.elite && e.elite.includes('splitting') && !e.mini) for (let i = 0; i < 3; i++) { const c = spawnFoe('mite', e.x + rand(-20, 20), e.y + rand(-20, 20), { quick: true }); c.room = e.room; }
-  if (e.boss) return bossDown(e);
+  if (e.boss) return bossDown(e); if (e.past) return pastDown(e);
   if (e.minion) return; eventKill(e); if (e.bare) return;
   if (mm('burst')) zones.push({ type: 'hot', x: e.x, y: e.y, r: 46, t: 2.6, age: -0.25, seed: rand(99), dmg: 6 * dmgScale() });
   if (e.elite && run.mode === 'map' && chance(0.12 * (1 + bounty()))) dropMap(e.x, e.y, run.map.t + (chance(0.2) ? 1 : 0));
@@ -6443,7 +6443,7 @@ const ks = id => P.ks[id] || 0;
 function deepMult(e, o) {
   const S = P.st; let m = 1;
   if (o.dot) { m *= 1 + S.dot; if (ks('decay')) m *= 2; } else if (ks('decay')) m *= 0.75;
-  if (e.elite || e.boss) m *= 1 + S.boss; if (ks('motion')) m *= P.moveT > 0 ? 1.3 : 0.8; if (ks('gambler') && !o.dot) m *= rand(0.4, 2);
+  if (e.elite || firm(e)) m *= 1 + S.boss; if (ks('motion')) m *= P.moveT > 0 ? 1.3 : 0.8; if (ks('gambler') && !o.dot) m *= rand(0.4, 2);
   if (srcAb >= 0) {
     const from = ABIL[P.kit[srcAb]].cls, own = from === P.cls; m *= (1 + skillVal(from) / 100) * (1 + (own ? S.own : S.bor)) * (srcAb && P.boost[srcAb] || 1); if (ks('open')) m *= own ? 0.85 : 1.3; if (ks('vows')) m *= own ? 1.25 : 0.6; if (ks('breath') && !srcAb) m *= 0.7;
     m *= (1 + RANK_DMG * ((P.rank[srcAb] || 1) - 1)); if (P.mir && P.mir === P.kit[srcAb]) m *= 1 + MIRROR_CUT; const b = gem('brutal'), f = gem('focus'), k = gem('fork'); if (b) m *= 1 + b / 100; if (f) m *= 1 + f / 100; if (k) m *= 1 - k / 100; }
@@ -6462,7 +6462,7 @@ function deepHit(e, d, crit, o) {
     if ((v = gem('ignite')) && chance(v / 100)) e.burn = Math.max(e.burn, 3); if ((v = gem('rime')) && chance(v / 100)) e.chill = Math.max(e.chill, 2);
     if ((v = gem('venom'))) { e.poison = Math.min(25, e.poison + v); e.poisonT = 4; } if ((v = gem('shackle')) && chance(v / 100)) stunFoe(e, 0.8);
     if ((v = gem('siphon'))) heal(Math.min(d * v / 100, P.st.maxHp * 0.04), true); if ((v = gem('expose')) && chance(v / 100)) e.vuln = Math.max(e.vuln, 3);
-    if ((v = gem('cull')) && !e.boss && e.hp > 0 && e.hp < e.max * v / 100) { e.hp = 0; num(e.x, e.y - 14, 'culled', '#ff9d6b', 13); }
+    if ((v = gem('cull')) && !firm(e) && e.hp > 0 && e.hp < e.max * v / 100) { e.hp = 0; num(e.x, e.y - 14, 'culled', '#ff9d6b', 13); }
   }
   if (ks('paradox') && chance(0.25)) after(0.3, () => { if (!e.dead) hitFoe(e, raw * 0.5, { proc: true, col: '#6fe0ff' }); });
   P.deepN = (P.deepN || 0) + 1;
@@ -6591,8 +6591,10 @@ function tickPoise(e, dt) {
   if (e.poise < e.poiseMax && (e.poiseT -= dt) <= 0) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * dt);
 }
 /** Hold a foe still. Anyone with poise loses some for each second, then shrugs off more holds for two seconds after. A keeper cannot be held, so poise is all it loses. */
+/** Keepers and Remnants shrug off what would stop or finish anyone else. */
+const firm = e => e.boss || e.past;
 function holdFoe(e, t, how) {
-  if (!e.boss) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
+  if (!firm(e)) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
   if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun);
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');
@@ -7730,6 +7732,7 @@ function twistBasic(aim) { if (!tw('plant.throw')) return; for (const z of bells
      step(a, d, t)   how it moves when a skill moves it: angle, distance, seconds. Leave out to stand still
      mend(k)         how it heals: a share of its health. Leave out if it cannot
      struck(dot)     told each time it hurts the hero
+     g, force        the Support Gems of the skill in use, as { id: rank }, and how much harder it hits. A hit never passes a quarter
    o: k, what the cast was worth (more than 1 for a Bellwright on the beat or a signed skill).
    Harm is a share of a normal hero's health and never the hero's own damage: 12% to 25% a hit, less for ground that burns.
    What a caster has going (bells, lamps, letters, red ink) is kept on M.m, so two casters never share it.
@@ -7738,7 +7741,11 @@ const BITE_MAX = 0.25, BITE_MIN = 0.12, LETTERS_MAX = 5;
 /** The health of an ordinary hero at this depth, measured with a scripted hero of each class in epic gear. */
 const normalHp = () => run.mode === 'map' && run.map ? 300 + 55 * run.map.t : 130 + 35 * run.floor;
 /** Hurt the hero for a share of a normal hero's health. Armour and map lines do not change it. */
-function bite(M, share, on, dot) { const ok = hurt(Math.min(share, BITE_MAX) * normalHp(), M, { flat: true, dot }); if (ok && on) on(); return ok; }
+function bite(M, share, on, dot) { const ok = hurt(Math.min(dot ? share : share * mForce(M), BITE_MAX) * normalHp(), M, { flat: true, dot }); if (ok && on) on(); return ok; }
+/** Strength of a Support Gem on the skill M is using, or 0. */
+const mGem = (M, id) => M.g && M.g[id] ? GEMS[id].v(M.g[id]) : 0;
+const mForce = M => (M.force || 1) * (mGem(M, 'brutal') || mGem(M, 'focus') || mGem(M, 'keen') ? 1.12 : 1);
+const mWide = M => 1 + mGem(M, 'wide') / 200 - (mGem(M, 'focus') ? 0.12 : 0);
 /** The hero has been hurt by something of M's. */
 function mStruck(M, dot) { if (M.struck) M.struck(dot); if (!dot && M.m && mOn(M, 'carbon')) linger(M, 0.02, 2); }
 /** A warning that stays where it was drawn, whatever its owner does next. */
@@ -7750,9 +7757,10 @@ const both = (...f) => () => { for (const q of f) q(); };
 
 /* ---------- The ways a mirrored skill can reach the hero ---------- */
 /** A shot. on: what else it does to whoever it hits. */
-function mShot(M, x, y, a, v, share, o = {}) { shots.push(Object.assign({ x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, dmg: share * normalHp(), flat: true, r: 8, life: 1100 / v, kind: 'orb', by: M }, o)); }
+function mShot(M, x, y, a, v, share, o = {}) { shots.push(Object.assign({ x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, dmg: Math.min(share * mForce(M), BITE_MAX) * normalHp(), flat: true, r: 8, life: 1100 / v, kind: 'orb', by: M }, o)); if (!o.forked && o.kind !== 'mhook' && mGem(M, 'fork')) for (const s of [-0.24, 0.24]) mShot(M, x, y, a + s, v, share, Object.assign({}, o, { forked: 1 })); }
 /** A warned circle on the floor. then: runs when it lands, hit or miss. */
 function mSpot(M, x, y, r, wait, share, o = {}) {
+  r *= mWide(M);
   return still(tele('circle', { x, y, r }, wait, t => {
     if (o.off && o.off()) return; ringFx(x, y, r, o.col || '#ff8a9a', 0.35, 7); burst(x, y, o.col || '#ff8a9a', 18, 300, 3.5); Snd.play(o.snd || 'slam', 0.08); shake(4);
     const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (share && on(P)) bite(M, share, o.on); if (o.then) o.then();
@@ -7877,8 +7885,9 @@ const MIRROR = {
 };
 /** M casts skill id at the hero. */
 function mirrorCast(M, id, o = {}) { if (M.dead || P.dead || !MIRROR[id]) return false; const ab = srcAb; srcAb = -1; M.face = angTo(M, P); M.castT = 0.35; MIRROR[id](M, o.k || 1); srcAb = ab; return true; }
-/** Take back everything M has in the world. */
-function mirrorEnd(M) { M.dead = true; for (const t of teles) if (t.owner === M) t.dead = true; sched = sched.filter(s => s.owner !== M); shots = shots.filter(s => s.by !== M); rings = rings.filter(r => r.src !== M); beams = beams.filter(b => b.owner !== M); zones = zones.filter(z => z.by !== M); }
+/** M is done. mirrorHush only takes back everything it has in the world. */
+function mirrorEnd(M) { M.dead = true; mirrorHush(M); }
+function mirrorHush(M) { M.m = null; for (const t of teles) if (t.owner === M) t.dead = true; sched = sched.filter(s => s.owner !== M); shots = shots.filter(s => s.by !== M); rings = rings.filter(r => r.src !== M); beams = beams.filter(b => b.owner !== M); zones = zones.filter(z => z.by !== M); }
 
 /* ---------- Ground, bells and lamps of a mirrored caster ---------- */
 Object.assign(ZONE, {
@@ -7940,7 +7949,7 @@ function populate() {
     const c = run.mode === 'story' && camp(), stand = r.type === 'boss' && c && run.area === 6 && c.f.truth;
     if (r.type === 'boss' && !stand) { const two = run.mode === 'map' && secondKeeper(), a = spawnBoss(r); if (two) { const b = spawnBoss(r, two); a.x -= 100; b.x += 100; for (const e of [a, b]) e.max = e.hp *= 0.7; } continue; }
     if (stand) { L.ally = { kind: 'npc_edrin', npc: 'edrin', x: r.px, y: r.py, r: 12, hp: 1e9, room: r, seed: 0, cd: 0, face: 0 }; L.props.push(L.ally); }
-    const n = r.script ? 0 : stand ? 4 : packsIn(r.type === 'elite' ? 3 : pick([2, 2, 3])), packs = r.script ? r.script.map(parseWave) : Array.from({ length: n }, (_, i) => rollPack(r, i % 3 + 1, i === n - 1, atl('rank'))), at = [];
+    const n = r.script ? 0 : stand ? 4 : packsIn(r.type === 'elite' ? 3 : pick([2, 2, 3])), packs = r.script ? r.script.map(parseWave) : Array.from({ length: n }, (_, i) => rollPack(r, i % 3 + 1, i === n - 1, atl('rank'))), at = foes.filter(e => e.past && inRoom(r, e.x, e.y));   // the others keep clear of a Remnant
     for (const k of packs) { let best = null, bd = -1; for (let i = 0; i < 14; i++) { const p = roomPoint(r), d = Math.min(...at.map(q => dist(p, q)), stand ? hypot(p.x - r.px, p.y - r.py) : 420); if (d > bd) { bd = d; best = p; } } at.push(best); setPack(k, best, r); }
   }
   // a few stragglers in the passages between
@@ -7955,12 +7964,12 @@ function rouse(e) {
 /** Unaware foes shuffle about their spot. Returns true while they stay that way. */
 function dozing(e, dt) {
   const d = dist(e, P); if (d > 900) return true;
-  if (!P.dead && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
+  if (!P.dead && !(e.past && (L.locked || L.ring)) && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
   if ((e.idle -= dt) <= 0) { e.idle = rand(1.5, 5); e.go = e.spd && chance(0.6) ? besideOf(e.home, 4, 56) : null; if (!e.go) e.face += rand(-1.2, 1.2); }
   if (e.go) { const a = Math.atan2(e.go.y - e.y, e.go.x - e.x); e.face += angDiff(e.face, a) * Math.min(1, dt * 5); steer(e, a, e.spd * 0.32, dt); if (hypot(e.go.x - e.x, e.go.y - e.y) < 8) e.go = null; } return true;
 }
 /** A foe that has lost you goes back to where it stood, whole again. */
-function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0, stagger: 0 }); if (e.poiseMax) givePoise(e, e.poiseBase); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
+function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0, stagger: 0 }); if (e.past) { mirrorHush(e); e.arm = e.slide = null; e.sip = 0; e.sips = PAST.sips; } if (e.poiseMax) givePoise(e, e.poiseBase); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
 /** Is anyone awake and close enough to matter? */
 const inFight = () => !!L.locked || (P.fight || 0) > gameT;
 
@@ -7979,9 +7988,9 @@ function foeStatus(e, dt) {
   // time multiplier: slows stretch a foe's attacks as well as its feet
   let tm = 1; e.inStasis = false; e.slowed = false;
   for (const z of zones) if (z.type === 'stasis' && hypot(e.x - z.x, e.y - z.y) < z.r + e.r * 0.5) e.inStasis = true;
-  if (e.inStasis) tm *= e.boss ? 0.7 : 0.35;
-  if (P.over > 0) tm *= e.boss ? 0.75 : 0.5;
-  if (e.chill > 0) { e.chill -= dt; tm *= e.boss ? 0.8 : 0.5; }
+  if (e.inStasis) tm *= firm(e) ? 0.7 : 0.35;
+  if (P.over > 0) tm *= firm(e) ? 0.75 : 0.5;
+  if (e.chill > 0) { e.chill -= dt; tm *= firm(e) ? 0.8 : 0.5; }
   e.slowed = tm < 0.95;
   if (e.freeze > 0) { e.freeze -= dt; tm *= 0.02; e.slowed = true; }
   if (e.stun > 0) { e.stun -= dt; if (!e.boss) { tm *= 0.02; if (e.st === 'wind') { e.st = 'chase'; e.t = 0.6; teles.forEach(t => { if (t.owner === e) t.dead = true; }); } } }
@@ -8098,9 +8107,11 @@ const AI = {
 };
 
 /* ---------- Bosses ---------- */
+/** Health of a keeper at this depth. */
+const keeperHp = B => B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1) * (atl('deep') ? 1.5 : 1);
 function spawnBoss(room, other) {
   const B = other || BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
-  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1) * (atl('deep') ? 1.5 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
+  e.max = e.hp = keeperHp(B); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
   return e;
 }
 function bossAI(e, dt, edt, d) {
@@ -8137,6 +8148,159 @@ const ATK = {
 };
 /** Expanding hostile ring. With gap set there is a safe slice; otherwise dash through it. */
 function shockRing(e, gap) { Snd.play('slam', 0.1); rings.push({ x: e.x, y: e.y, r: 30, max: 620, spd: gap ? 235 : 300, w: 9, dmg: e.dmg * 0.9, src: e, gap: gap ? 0.75 : 0, ga: angTo(e, P) + rand(-1.3, 1.3), hit: false, reach: gap ? 620 : 330 }); }
+/* =====================================================================
+   6b. THE REMNANT OF YOUR PAST: whoever falls in a map leaves themself behind
+   Kept in the save:
+     way.look   the strongest each hero has been in this map, by class. See lookNow
+     way.fell   { x, y, v, t, k, l }: the Remnant standing in the open map. v: Soul Shards it holds. t: tier it fell at.
+                k: how much of its reward it is worth, 0 to 1. l: the look it wears
+     past       the same, for one whose map has closed. It waits in the next map of its tier or above
+     fed        1 once a Remnant has had its chance to drop something, until a guardian falls
+     frags      loose Echoing Fragments: { slot, a: an affix }
+     hero.top   how strong this hero was in the last ten maps
+   Its skills are the mirrored ones of 05e_mirror.js. Here is only what wears them, and what decides when.
+   ===================================================================== */
+/** mend: the most it can heal in a second. sips: the most in one fight. room: how far from the hero's first step it stands. */
+const PAST = { hp: 0.6, poise: 60, bonus: 0.25, echo: 0.1, mat: 0.1, mend: 0.02, sips: 0.2, room: 300, erase: t => 50 + 15 * t };
+
+/* ---------- What it wears ---------- */
+/** The hero as they stand now. s: how strong that is, skills and gems counted, so nothing taken off goes unnoticed. */
+function lookNow() {
+  const h = hero(P.cls), gear = {}, gems = P.gemx.map(q => Object.assign({}, q)); let s = 0;
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; s += itemScore(it); gear[k] = it.stats.filter(isAff).map(a => a.slice()); }
+  for (let i = 0; i < 5; i++) if (P.kit[i]) s += (i && i < 4 ? 40 : 0) + 4 * (P.rank[i] || 0); for (const q of gems) for (const k in q) s += 6 * q[k];
+  const sum = k => SLOTS.reduce((n, q) => n + (P.gear[q] ? itemStats(P.gear[q]).reduce((m, a) => m + (a[0] === k ? a[1] : 0), 0) : 0), 0);
+  return { c: P.cls, kit: P.kit.slice(), gems, n: { g: P.nm.g, l: P.nm.l }, o: h.oath || null, gear, aspd: sum('aspd'), cdr: sum('cdr'), move: sum('move'), s: Math.round(s) };
+}
+/** Remember the strongest look of this map. Changing into rags before a fall changes nothing. */
+function seeLook() { const w = onWay(); if (!w || w.done || !P.st) return; const l = w.look || (w.look = {}), q = lookNow(); if (!l[P.cls] || q.s > l[P.cls].s) l[P.cls] = q; }
+/** How much of its reward a look is worth, beside the best of this hero's last ten maps. Rags are worth nothing. */
+const lookWorth = l => clamp((l.s / Math.max(1, l.s, ...(hero(l.c).top || [])) - 0.4) / 0.5, 0, 1);
+
+/* ---------- Leaving one behind ---------- */
+/** The hero has fallen in a map. The older Remnant is gone, and whatever it held. */
+function fallInMap() {
+  const w = onWay(); run.dropped = run.lost = 0; if (!w || w.done) return; seeLook(); const old = w.fell || Save.d.past, l = w.look[P.cls];
+  run.lost = old ? old.v : 0; run.dropped = w.carry || 0; w.carry = 0; Save.d.past = null; w.fell = Object.assign(fallSpot(P.x, P.y), { v: run.dropped, t: w.m.t, k: lookWorth(l), l });
+}
+/** Stand it in the map the hero has just walked into. One from a closed map waits in the first hall. */
+function placeRemnant() {
+  const w = onWay(); if (!w) return; seeLook(); const p = Save.d.past;
+  if (!w.fell && p && !w.done && w.m.t >= p.t) { const r = L.start.links[0] || L.start; w.fell = Object.assign(p, { x: r.px, y: r.py }); Save.d.past = null; }
+  const f = w.fell; if (!f) return; if (!f.l) Object.assign(f, { l: w.look[P.cls] || lookNow(), k: 1, t: w.m.t });   // from before Remnants, when only the shards lay there
+  Object.assign(f, fallSpot(f.x, f.y, PAST.room)); foes.push(remnantFoe(f)); teach('remnant');
+}
+function remnantFoe(f) {
+  const l = f.l, e = Object.assign(baseFoe(f.x, f.y, 15), { type: 'remnant_' + l.c, past: 1, look: l, heavy: true, calm: true, home: { x: f.x, y: f.y }, room: null, face: rand(TAU), idle: 2, who: 'your own Remnant', title: 'Your Remnant', cd: [0, 1.5, 3, 4.5, 1], at: {}, basics: 0, sip: 0, sips: PAST.sips, breath: 0,
+    spd: 125 * (1 + Math.min(0.25, l.move / 200)) * (l.n.l === 'hasted' ? 1.12 : 1), step(a, d, t) { t = Math.max(0.05, t); e.slide = { a: e.turn === undefined ? a : e.turn, v: d / t, t }; }, mend(k) { e.sip = Math.min(e.sips, e.sip + k); }, struck: dot => pastStruck(e, dot) });
+  e.max = e.hp = PAST.hp * keeperHp(BOSSES[MAPS[run.map.b].boss]); givePoise(e, PAST.poise); if (l.n.l === 'shielding') e.wardHp = e.wardMax = e.max * 0.15; return e;
+}
+const remnantHere = () => foes.find(e => e.past && !e.dead);
+
+/* ---------- How it fights ---------- */
+/** How near it has to be for a skill to matter. Anything not here reaches across a room. */
+const PAST_REACH = { flail: 100, spin: 130, stand: 150, cresc: 180, nib: 180, clock: 195, crash: 205, bulwark: 200, hush: 225, peal: 240, rewind: 260, wick: 300, toll: 360, strike: 390 };
+const pastReach = id => PAST_REACH[id] || 460;
+/** How far off each hero likes to stand. */
+const PAST_STAY = { chrono: 270, warden: 80, blight: 240, bell: 200, lamp: 260, scriv: 145 };
+/** Some skills are worth nothing until something else has been done. */
+const PAST_WHEN = { snuff: e => mOwn(e, 'mlamp').length > 1, final: e => mLetters(e) > 1, lamp: e => mOwn(e, 'mlamp').length < 4 };
+const pastDue = (e, k, t) => { if (e.at[k] > gameT) return false; e.at[k] = gameT + t; return true; };
+function pastThink(e, dt, d, see, a) {
+  if (L.locked || L.ring) { if (dist(e, e.home) > 4 || e.hp < e.max) forget(e); e.calm = true; return; }   // it does not follow through a door that shuts
+  const m = dt * e.tm, l = e.look; for (let i = 0; i < 5; i++) e.cd[i] -= m; if (e.castT > 0) e.castT -= m;
+  if (e.sip > 0 && !(e.vuln > 0)) { const h = Math.min(e.sip, PAST.mend * dt); e.sip -= h; e.sips -= h; e.hp = Math.min(e.max, e.hp + h * e.max); }
+  if (e.slide) { const s = e.slide; moveBody(e, Math.cos(s.a) * s.v * m, Math.sin(s.a) * s.v * m, 14); if ((s.t -= m) <= 0) e.slide = null; return; }
+  pastHook(e, 'tick', m); e.face = a;
+  if (e.arm) { if ((e.arm.t -= m) <= 0) { const i = e.arm.i; e.arm = null; pastCast(e, i); } return; }
+  const stay = PAST_STAY[l.c], ready = [1, 2, 3].filter(i => l.kit[i] && e.cd[i] <= 0 && (!PAST_WHEN[l.kit[i]] || PAST_WHEN[l.kit[i]](e)));
+  if (e.cd[4] <= 0 && see) { // a step: out of the way of a shot, in towards a hero who runs, or away from one too close
+    const s = shots.find(q => q.mine && hypot(q.x - e.x, q.y - e.y) < 120 && q.vx * (e.x - q.x) + q.vy * (e.y - q.y) > 0), turn = s && chance(dt * 1.5) ? s.a + e.strafe * 1.57 : d > stay + 190 && d < 640 ? a : stay > 140 && d < 75 ? a + Math.PI + e.strafe * 0.6 : null;
+    if (turn !== null) { e.turn = turn; pastCast(e, 4); return; }
+  }
+  if (e.t <= 0 && see) {
+    const l1 = ready.filter(i => pastReach(l.kit[i]) >= d), i = l1.length && (e.basics > 1 || chance(0.6)) ? pick(l1) : pastReach(l.kit[0]) >= d ? 0 : l1.length ? pick(l1) : -1;
+    if (i >= 0) { e.arm = { i, t: i ? 0.25 : 0.12 }; return; }
+  }
+  if ((e.breath -= m) > 0) return;   // it stands still a moment after a skill: the time to hit it
+  const want = Math.min(stay, ...ready.map(i => pastReach(l.kit[i]) * 0.8)); if (chance(dt * 0.5)) e.strafe *= -1;
+  if (!see || d > want + 25) steer(e, see ? a : flowDir(e), e.spd * foeSpeed(), dt); else if (d < want - 60) steer(e, a + Math.PI + e.strafe * 0.5, e.spd * 0.8, dt); else if (Math.sin(gameT * 1.4 + e.seed) > 0) steer(e, a + e.strafe * 1.57, e.spd * 0.4, dt);
+}
+/** Use whatever is in slot i, with the gems that sit in it. */
+function pastCast(e, i) {
+  const l = e.look, id = l.kit[i], x = e.x, y = e.y; e.g = l.gems[i] || null; const haste = 1 + mGem(e, 'haste') / 100;
+  if (!i) { e.basics++; e.t = rand(1.15, 1.5) / (1 + Math.min(0.4, l.aspd / 250)) / haste; } else if (i < 4) { e.basics = 0; e.t = rand(1.4, 1.9); e.breath = 0.9; }
+  mirrorCast(e, id, { k: l.c === 'bell' && e.basics % 3 === 2 ? 1.5 : 1 }); if (i && i < 4 && ABIL[id].cd >= 2) num(e.x, e.y - 20, ABIL[id].n, '#ff9aa6', 13);
+  e.cd[i] = i === 4 ? rand(4.5, 6.5) : !i ? 0 : id === 'rewind' && e.m && e.m.mark ? 2.5 : Math.max(3.5, ABIL[id].cd * 1.15) * (1 - Math.min(0.3, l.cdr / 200)) / haste;
+  if (i < 4 && chance(mGem(e, 'twin') / 100)) after(0.45, () => mirrorCast(e, id), e); pastHook(e, i === 4 ? 'dash' : i ? 'skill' : 'basic', x, y); e.turn = undefined;
+}
+/** It has hurt the hero. Support Gems and names do their part. */
+function pastStruck(e, dot) {
+  if (dot || e.dead) return; if (mGem(e, 'ignite') || mGem(e, 'venom')) linger(e, 0.012, 2); if (mGem(e, 'rime')) P.slow = Math.max(P.slow, 0.8); if (mGem(e, 'shackle') && chance(mGem(e, 'shackle') / 100)) P.slow = Math.max(P.slow, 1.6); if (mGem(e, 'siphon')) e.mend(0.01); pastHook(e, 'struck');
+}
+/** What its names do for it. basic, skill and dash get where it stood; tick gets the time passed; takes is a share of the harm done to it. */
+const PAST_NAME = {
+  marrec: { basic(e) { if ((e.gates = (e.gates || 0) + 1) % 6) return; mSpot(e, P.x, P.y, 72, 0.75, 0.18, { col: '#d9cdb8', on: lag(1) }); } },
+  graft: { tick(e) { if (!pastDue(e, 'root', 9)) return; const x = lerp(e.x, P.x, 0.5), y = lerp(e.y, P.y, 0.5); if (solidAt(x, y)) return; Snd.play('raise', 0.2); burst(x, y, '#c8d06a', 20, 160); for (let i = 0; i < 4; i++) after(0.7 + i * 0.6, () => mShot(e, x, y, Math.atan2(P.y - y, P.x - x), 260, 0.12), e); } },
+  clerks: { dash(e, x, y) { const a = rand(TAU); for (let i = 0; i < 6; i++) mLine(e, x, y, a + i * TAU / 6, 230, 9, 0.6, 0.13, { col: '#b18cff', snd: 'scratch' }); } },
+  brannoc: { struck(e) { if (pastDue(e, 'slag', 4)) mSpot(e, P.x, P.y, 76, 0.85, 0.14, { col: '#ff8a4a', snd: 'boom' }); } },
+  osmer: { tick(e) { if (!pastDue(e, 'light', 12) || !e.at.lit) { e.at.lit = 1; return; } const a = angTo(e, P) + 1.57; for (const s of [0, Math.PI]) beams.push({ owner: e, x: e.x, y: e.y, len: 0, a: a + s, spin: 0.7, w: 8, dmg: 0.13 * normalHp(), flat: true, t: 4, warm: 0.8 }); } },
+  buried: {},
+  ysolde: { skill(e) { if (pastDue(e, 'wisps', 8)) for (const o of [-1.2, -0.4, 0.4, 1.2]) mShot(e, e.x, e.y, angTo(e, P) + o, 240, 0.12, { r: 8, home: 2, life: 3.2, kind: 'mmoth' }); } },
+  quill: { tick(e) { e.force = 1.12; } },
+  edrin: { dash(e) { e.edge = 1; }, basic(e) { if (!e.edge) return; e.edge = 0; mLine(e, e.x, e.y, angTo(e, P), 330, 22, 0.45, 0.18, { col: '#ffe0a8' }); } },
+  halloran: { takes: e => e.arm || e.castT > 0 ? 0.7 : 1 },
+  molten: { dash(e, x, y) { mFloor(e, 'fire', x, y, 40, 3, 0.022); } },
+  vampiric: { struck(e) { e.mend(0.015); } },
+  hasted: {}, shielding: {},   // set when it is made
+  splitting: { tick(e) { if (e.split || e.hp > e.max / 2) return; e.split = 1; Snd.play('shatter'); for (let i = 0; i < 6; i++) mShot(e, e.x, e.y, i * TAU / 6, 250, 0.12, { r: 8, home: 1.6, life: 3, col: '#8dff9a' }); } },
+  mortar: { tick(e) { if (pastDue(e, 'mortar', 6)) for (let i = 0; i < 3; i++) after(i * 0.3, () => mSpot(e, P.x + rand(-80, 80), P.y + rand(-80, 80), 55, 1, 0.13, { col: '#d58bff' }), e); } }
+};
+/** Oaths go here when there are some, in the shape of PAST_NAME. The key is whatever hero().oath holds. */
+const PAST_OATH = {};
+const pastParts = l => [PAST_NAME[l.n.g], PAST_NAME[l.n.l], PAST_OATH[l.o]].filter(Boolean);
+function pastHook(e, on, ...o) { for (const q of pastParts(e.look)) if (q[on]) q[on](e, ...o); }
+/** Share of the harm that gets through: its own guards and names. */
+const pastTakes = e => pastParts(e.look).reduce((k, q) => k * (q.takes ? q.takes(e) : 1), mOn(e, 'guard') ? 0.5 : mOn(e, 'stand') ? 0.6 : 1);
+/** The Twice-Buried's name: it gets up once. */
+function pastClimbs(e) {
+  if (e.look.n.g !== 'buried' || e.climbed) return false; e.climbed = 1; e.hp = e.max * 0.25; e.inv = 1.2; num(e.x, e.y - 30, 'Buried, again', NAMES.buried.col, 18); Snd.play('seal'); burst(e.x, e.y, '#6a5a44', 50, 280, 5, 1, 300); mSpot(e, e.x, e.y, 170, 0.9, 0.2, { col: '#a9b6a0' }); return true;
+}
+
+/* ---------- What it gives back ---------- */
+function pastDown(e) {
+  const w = onWay(), f = w && w.fell; mirrorHush(e); if (!f) return; w.fell = null; if (w.done) Save.d.shards += f.v; else w.carry = (w.carry || 0) + f.v;
+  const more = Math.round(f.v * PAST.bonus * (atl('reckon') ? 1.5 : 1) * f.k), n = Math.min(10, more); for (let i = 0; i < n; i++) { const a = rand(TAU), s = rand(60, 190); orbs.push({ kind: 'shard', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 60, v: Math.floor(more / n) + (i < more % n ? 1 : 0) }); }
+  if (!Save.d.fed) { Save.d.fed = 1; if (chance(PAST.echo * f.k)) dropEcho(e, f.l); if (chance(PAST.mat * f.k)) dropPastMat(e, f.l); }
+  Save.write(); Snd.play('mythic', 0.2); flash(e.x, e.y, 340, '#9fe8ff', 0.5); ringFx(e.x, e.y, 150, '#9fe8ff', 0.7, 8); burst(e.x, e.y, '#f0ead8', 50, 320, 4, 0.9, 300); toast(f.v ? `Your ${fmt(f.v)} Soul ${f.v === 1 ? 'Shard is' : 'Shards are'} yours again` : 'You have laid yourself to rest', '#9fe8ff', 3.4);
+}
+const frags = () => Save.d.frags || (Save.d.frags = []);
+function dropEcho(e, l) { const all = Object.keys(l.gear).flatMap(slot => l.gear[slot].map(a => ({ slot, a: a.slice() }))); if (!all.length) return; const q = pick(all); frags().push(q); num(e.x, e.y - 30, `Echoing Fragment, ${STATS[q.a[0]][0]}`, '#9fe8ff', 17); teach('echo'); }
+/** Something of what it wore: for the Forge from its weapon or relic, ore from its helm or armour, a jewel from its ring. */
+function dropPastMat(e, l) {
+  const slot = pick(Object.keys(l.gear)), t = clamp(Math.floor(run.map.t / 4), 0, 4); if (!slot) return;
+  if (slot === 'ring') orbs.push({ kind: 'jewel', id: pick(Object.keys(JEWELS)), q: t, x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); else if (slot === 'helm' || slot === 'armor') { addMat('ore' + t, 3); num(e.x, e.y - 16, `+3 ${ORES[t].n}`, ORES[t].col, 16); } else dropMat(e.x, e.y, 3);
+}
+const fragText = q => `${STATS[q.a[0]][0]}, ${affTier(q.a)}`;
+/** Where a fragment would go on an item: over the same affix if it is weaker, into free room, or over the weakest. -1 when it would do no good. */
+function fragPlace(q, it) {
+  if (!it || it.cor || it.slot !== q.slot) return -1; const same = it.stats.findIndex(a => a[0] === q.a[0] && isAff(a)); if (same > 0) return it.stats[same][2] < q.a[2] ? same : -1; if (it.stats.length - 1 < affixMax(it)) return it.stats.length;
+  let b = -1; it.stats.forEach((a, i) => { if (isAff(a) && (b < 0 || a[2] < it.stats[b][2])) b = i; }); return b;
+}
+function setFrag(i, it) { const q = frags()[i], at = q ? fragPlace(q, it) : -1; if (at < 0) return false; it.stats[at] = q.a.slice(); frags().splice(i, 1); recalc(it); gainSk('smithing', 120); return true; }
+
+/* ---------- Having it erased ---------- */
+function eraseRemnant() {
+  const w = onWay(), c = PAST.erase(w.m.t); if (!w.fell) return; if (Save.d.shards < c) { Snd.play('deny', 0.3); toast(`You need ${fmt(c)} Soul Shards in the bank`, '#ffb06b', 2.6); return; }
+  Save.d.shards -= c; w.fell = null; const e = remnantHere(); if (e) { mirrorEnd(e); foes = foes.filter(q => q !== e); } Save.write(); Snd.play('scratch'); Snd.play('seal'); toast('It is only you now', '#d9d2c2', 3);
+}
+/** For the pages where a map is opened. */
+const pastNote = () => { const p = Save.d.past; return p ? `<p class="dim">Your Remnant waits in the first hall of the next map you open at tier ${p.t} or above.${p.v ? ` It holds ${fmt(p.v)} Soul ${p.v === 1 ? 'Shard' : 'Shards'}.` : ''}</p>` : ''; };
+for (const c in CLASSES) { FOES['remnant_' + c] = { n: 'Remnant', r: 15, cost: 12, sh: 0, heavy: true }; AI['remnant_' + c] = pastThink; }
+Object.assign(LESSONS, {
+  remnant: { t: 'Your Remnant', art: 'remnant_warden', p: () => ['When you fall in a map, someone gets up in your place. It holds the Soul Shards you were carrying, and it fights with the best gear, gems, names and skills you had in there.', 'Put it down to take them back, and a few more. While it stands the dead are a little faster. If you fall again it is replaced, and what it held is lost. The Namestone will erase it for a price.'] },
+  echo: { t: 'An Echoing Fragment', art: 'npc_hessel', p: () => ['It remembers one affix from what your Remnant wore. Hessel can set it into another item of the same kind.', 'Open the Forge, pick an item, then Craft.'], go: ['To the Forge', 'forge'] }
+});
 /* =====================================================================
    7. WORLD: runs, rooms, projectiles, zones and the simulation step
    ===================================================================== */
@@ -8266,6 +8430,7 @@ function step(dt) {
   if (run.intro > 0) run.intro -= dt;
   if (run.state === 'dying') { if ((run.dieT -= dt) <= 0) { run.state = 'over'; UI.show('fallen'); } }
   if ((L.flowT -= dt) <= 0) { L.flowT = 0.25; updateFlow(); }
+  if ((run.lookT = (run.lookT || 0) - dt) <= 0) { run.lookT = 1; if (!P.dead) seeLook(); }
   updatePlayer(dt); updateRooms(); tickAlly(dt); tickDrops(dt);
   for (const e of foes.slice()) if (!e.dead) updateFoe(e, dt);
   tickEvents(dt); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
@@ -8356,7 +8521,7 @@ function enterLevel(seed, spec) {
   }
   L.start.state = 'clear';
   P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
-  P.fight = 0; P.stepD = 0; if (!inHub()) { placeFallen(); placeNodes(st); populate(); enterEvents(); }
+  P.fight = 0; P.stepD = 0; if (!inHub()) { placeRemnant(); placeNodes(st); populate(); enterEvents(); }
   P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
   Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');
 }
@@ -8502,7 +8667,7 @@ function enterMap() {
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
-  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
   const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
   if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
 }
@@ -8682,7 +8847,7 @@ function atlasKill(e) {
    7f. NAMESTONES IN MAPS, CARRIED SHARDS AND THE WEIGHT OF NAMES
    All of it is kept on the open way, Save.d.way:
      carry  Soul Shards picked up since the last Namestone. Banked by a stone, by finishing the map, or by leaving it.
-     fell   { x, y, v }: the shards a fallen hero left behind, and where. They are never lost, only left there.
+     fell   the Remnant of a hero who fell here, and the shards it holds. See 06b_remnant.js
      hands  the names each hero took in, by class. They are fixed from then on, and the Weight with them.
      rests  how many rests the stone has given.
    ===================================================================== */
@@ -8697,7 +8862,7 @@ const onWay = () => run && run.mode === 'map' && Save.d.way || null;
 function takeHand(w, cls = Save.d.cls) { w.hands = w.hands || {}; return w.hands[cls] || (w.hands[cls] = carved(cls)); }
 /** What the names on this hero weigh in the map they stand in. */
 const weightHere = () => run && run.hand ? handWeight(run.hand) : 0;
-/** The same, and what the fallen shards add until they are picked up. */
+/** The same, and what a Remnant adds until it is put down. */
 const loadHere = () => { const w = onWay(); return w ? Math.min(WEIGHT.max, weightHere() + (w.fell ? WEIGHT.fallen : 0)) : 0; };
 /** How much faster the dead are for it, and what the names pay. Only names pay. */
 const weightHaste = (w = loadHere()) => 1 + WEIGHT_HASTE * w / WEIGHT.max;
@@ -8707,36 +8872,28 @@ const restsLeft = () => Math.max(0, stoneRests(weightHere()) - (onWay().rests ||
 /** What a Weight does, in words. */
 const weightWords = (w, more) => `The dead are ${Math.round((weightHaste(w) - 1) * 100)}% faster, and you earn ${Math.round(weightPay(w, more) * 100)}% more Soul Shards.${w >= 25 ? ` The Namestone has ${stoneRests(w)} rests instead of ${STONE_RESTS}.` : ''}`;
 /** For the pages where a map is opened. */
-const weightNote = () => { const w = handWeight(carved()); return w ? `<p class="dim">Your names weigh ${w}. ${weightWords(w, atlNow('heavy'))}</p>` : ''; };
+const weightNote = () => { const w = handWeight(carved()); return pastNote() + (w ? `<p class="dim">Your names weigh ${w}. ${weightWords(w, atlNow('heavy'))}</p>` : ''); };
 
 /* ---------- Carried shards ---------- */
 const carrying = () => { const w = onWay(); return w ? w.carry || 0 : 0; };
 /** Put what is carried somewhere safe. Returns how much that was. */
 function bankCarried(w = Save.d.way) { const v = w && w.carry || 0; if (v) { w.carry = 0; Save.d.shards += v; } return v; }
-/** The way closes. Anything still lying in there comes home too. */
-function closeWay() { const w = Save.d.way; if (!w) return 0; let v = bankCarried(w); if (w.fell) { v += w.fell.v; Save.d.shards += w.fell.v; } Save.d.way = null; return v; }
-const tellSafe = v => { if (v > 0) toast(`${fmt(v)} Soul ${v === 1 ? 'Shard is' : 'Shards are'} safe`, '#9fe8ff', 3); };
-/** The hero has fallen in a map: what they carried stays where they lay, on top of anything already there. With no way back in, it is brought home. */
-function fallInMap() {
-  const w = onWay(), v = w ? w.carry || 0 : 0; run.dropped = v + (w && w.fell ? w.fell.v : 0); if (!w || w.done) return; if (w.left <= 0) { bankCarried(w); return; } if (!run.dropped) return;
-  w.carry = 0; w.fell = Object.assign(fallSpot(P.x, P.y), { v: run.dropped });
+/** The way closes. A Remnant still in there goes looking for the next one. */
+function closeWay() {
+  const w = Save.d.way; if (!w) return 0; const v = bankCarried(w); if (w.fell) Save.d.past = Object.assign({ t: w.m.t }, w.fell);
+  for (const c in w.look || {}) { const h = hero(c); h.top = [...(h.top || []), w.look[c].s].slice(-10); } Save.d.way = null; return v;
 }
-/** The nearest floor to a point that a hero can safely stand on: not water or lime, not by a trap, and not behind a guardian's door. */
-function fallSpot(x, y) {
+const tellSafe = v => { if (v > 0) toast(`${fmt(v)} Soul ${v === 1 ? 'Shard is' : 'Shards are'} safe`, '#9fe8ff', 3); };
+/** The nearest floor to a point that a hero can safely stand on: not water or lime, not by a trap, and not behind a guardian's door. away: how far from where the hero is now. */
+function fallSpot(x, y, away = 0) {
   const x0 = Math.floor(x / T), y0 = Math.floor(y / T), B = L.boss, shut = B && B.state !== 'clear' ? B : null, seen = new Set([y0 * MW + x0]), q = [[x0, y0]];
-  const open = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.tile[(ty + j) * MW + tx + i] !== 1) return false; const px = (tx + .5) * T, py = (ty + .5) * T; return !(shut && inRoom(shut, px, py, -2 * T)) && !(L.water && inRoom(L.water.room, px, py, -T)) && !L.traps.some(t => hypot(t.x - px, t.y - py) < (t.kind === 'vent' ? 165 : 60)) && !L.props.some(p => p.use && hypot(p.x - px, p.y - py) < 70); };
+  const open = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.tile[(ty + j) * MW + tx + i] !== 1) return false; const px = (tx + .5) * T, py = (ty + .5) * T; return !(hypot(px - P.x, py - P.y) < away) && !(shut && inRoom(shut, px, py, -2 * T)) && !(L.water && inRoom(L.water.room, px, py, -T)) && !L.traps.some(t => hypot(t.x - px, t.y - py) < (t.kind === 'vent' ? 165 : 60)) && !L.props.some(p => p.use && hypot(p.x - px, p.y - py) < 70); };
   for (let i = 0; i < q.length; i++) {
     const [tx, ty] = q[i]; if (open(tx, ty)) return { x: (tx + .5) * T, y: (ty + .5) * T };
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = tx + dx, ny = ty + dy, k = ny * MW + nx; if (nx < 1 || ny < 1 || nx >= MW - 1 || ny >= MH - 1 || seen.has(k) || !L.tile[k]) continue; seen.add(k); q.push([nx, ny]); }
   }
   return { x: L.start.px, y: L.start.py + T };
 }
-/** Put the fallen shards back on the floor. */
-function placeFallen() { const w = onWay(), f = w && w.fell; if (f) L.props.push({ kind: 'fallen', x: f.x, y: f.y, r: 14, hp: 1e9, room: L.rooms.find(r => inRoom(r, f.x, f.y)) || L.start, seed: 0, use: `Take back ${fmt(f.v)} Soul ${f.v === 1 ? 'Shard' : 'Shards'}`, go: 'fallen' }); }
-GO.fallen = p => {
-  const w = onWay(), f = w && w.fell; if (!f) return; w.fell = null; if (w.done) Save.d.shards += f.v; else w.carry = (w.carry || 0) + f.v; L.props.splice(L.props.indexOf(p), 1);
-  Save.write(); Snd.play('shard'); Snd.play('mythic', 0.2); burst(p.x, p.y, '#9fe8ff', 40, 240, 3, 1, -120); ringFx(p.x, p.y, 120, '#9fe8ff', 0.6); toast('You have them back', '#9fe8ff', 2.4);
-};
 
 /* ---------- The stone ---------- */
 /** The room about halfway between the way in and the guardian. */
@@ -8746,13 +8903,14 @@ function stoneRoom(start, boss) {
 }
 /** Touching the stone banks what is carried. A rest is offered only when it would do something. */
 function useStone(p) {
-  const w = onWay(), v = bankCarried(w), n = restsLeft(), here = w.st.rest === p.room.id, whole = P.hp >= P.st.maxHp && P.potions >= P.maxPotions && !run.winded; Save.write();
+  const w = onWay(), v = bankCarried(w), n = restsLeft(), f = w.fell, here = w.st.rest === p.room.id, rest = n && !(here && P.hp >= P.st.maxHp && P.potions >= P.maxPotions && !run.winded); Save.write();
   if (v) { Snd.play('buy'); burst(p.x, p.y, '#9fe8ff', 26, 200, 3, 0.9, -120); tellSafe(v); }
-  if (!n) { if (!v) { Snd.play('deny', 0.3); toast('The stone has no rest left in it', '#d9d2c2', 2.4); } return; } if (here && whole) { if (!v) toast('You are rested, and will wake here', '#ffd89a', 2.4); return; }
-  say([['', `${v ? `Your ${fmt(v)} Soul ${v === 1 ? 'Shard is' : 'Shards are'} safe now. ` : ''}The stone has ${n === 1 ? 'one rest' : `${n} rests`} left in it. A rest heals you, fills your draughts, and if you fall you will wake here.`]], null, [{ t: 'Rest', fn: () => { w.rests = (w.rests || 0) + 1; restAt(p); } }, { t: 'Not now', fn: () => {} }]);
+  if (!rest && !f) { if (!v && !n) { Snd.play('deny', 0.3); toast('The stone has no rest left in it', '#d9d2c2', 2.4); } else if (!v) toast('You are rested, and will wake here', '#ffd89a', 2.4); return; }
+  const words = [v ? `Your ${fmt(v)} Soul ${v === 1 ? 'Shard is' : 'Shards are'} safe now.` : '', rest ? `The stone has ${n === 1 ? 'one rest' : `${n} rests`} left in it. A rest heals you, fills your draughts, and if you fall you will wake here.` : '', f ? `For ${fmt(PAST.erase(w.m.t))} Soul Shards it will erase your Remnant${f.v ? `, and the ${fmt(f.v)} it holds` : ''}.` : ''], picks = [];
+  if (rest) picks.push({ t: 'Rest', fn: () => { w.rests = (w.rests || 0) + 1; restAt(p); } }); if (f) picks.push({ t: 'Erase my Remnant', fn: eraseRemnant }); say([['', words.filter(Boolean).join(' ')]], null, [...picks, { t: 'Not now', fn: () => {} }]);
 }
 Object.assign(LESSONS, {
-  stone: { t: 'A stone halfway', art: 'rest', p: () => ['Each map has one Namestone, about halfway in. It has two rests in it, so choose when to use them.', 'Soul Shards you pick up in a map are only carried. Touch the stone to bank them, which is free, or finish the map. If you fall, they stay on the floor where you fell until you go back for them.'] },
+  stone: { t: 'A stone halfway', art: 'rest', p: () => ['Each map has one Namestone, about halfway in. It has two rests in it, so choose when to use them.', 'Soul Shards you pick up in a map are only carried. Touch the stone to bank them, which is free, or finish the map. If you fall, your Remnant keeps them until you put it down.'] },
   weight: { t: 'The Weight of Names', art: 'npc_hessel', p: () => ['The dead notice the names on your weapon. The deeper they are cut, the more they weigh.', 'Weight makes everyone in a map faster, and pays you more Soul Shards. Your names are fixed when you open a map, so choose them first.'], go: ['See my names', 'names'] }
 });
 /* =====================================================================
@@ -9310,8 +9468,6 @@ const MODEL = {
   shrinewater: () => prop(limb([0, 31, 0], [0, 32.4, 0], 16, 16, '#8affb8', 2, 20)),
   // The namestone: a standing slab with one lit line, waiting
   rest: () => prop(limb([0, 0, 0], [0, 5, 0], 26, 24, '#5a5e66', 0, 7), limb([0, 5, 0], [0, 9, 0], 19, 18, '#666b73', 0, 7), slab([0, 36, 0], [9, 56, 26], '#6a6f78', 0.1), limb([-4.5, 64, 0], [4.5, 64, 0], 13, 13, '#6a6f78', 0.1, 14), Array.from({ length: 6 }, (_, i) => slab([4.8, 58 - i * 5, 0], [0.7, 1.4, 17 - (i * 5) % 8], '#3f434b')), slab([4.9, 26, 0], [1, 2, 16], LAMP, 2), mirror(s => [limb([12, 9, s * 13], [12, 14, s * 13], 2.4, 2.2, BONE, 0, 7), ball([12, 15.8, s * 13], [1, 2, 1], LAMP, 2)]), [0, 1, 2, 3].map(i => limb([14 + (i % 2) * 3, 9, (i - 1.5) * 4], [15 + (i % 2) * 3, 11, (i - 1.5) * 4], 1.6, 1.5, BONE, 0, 6))),
-  // What a fallen hero was carrying: an open cloth and a heap of shards
-  fallen: () => prop(slab([0, 1, 0], [30, 1.4, 26], '#4a4038', 0, Q(0, 0.5, 0)), slab([9, 2.4, -7], [15, 2, 9], '#5a4e42', 0, Q(0, -0.3, 0.12)), Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, d = 2 + i * 1.05; return limb([Math.cos(a) * d, 1, Math.sin(a) * d], [Math.cos(a) * d * 1.5, 14 - i * 0.9, Math.sin(a) * d * 1.5], 2.6, 0.2, '#9fe8ff', 1.7, 5); })),
   // An epitaph worth reading
   epi: () => prop(slate([0, 15, 0], [6, 30, 21], '#6a6f78', Q(0, 0, 0.09)), limb([-4, 30, 0], [2, 30, 0], 10.4, 10.4, '#6a6f78', 0.1, 12), rock([5, 2, 9], [6, 3.4, 5], MOSS), slab([3.4, 24, 0], [1, 1.4, 12], LAMP, 1.9, Q(0, 0, 0.09))),
   epiread: () => prop(slate([0, 15, 0], [6, 30, 21], '#6a6f78', Q(0, 0, 0.09)), limb([-4, 30, 0], [2, 30, 0], 10.4, 10.4, '#6a6f78', 0.1, 12), rock([5, 2, 9], [6, 3.4, 5], MOSS)),
@@ -9673,8 +9829,8 @@ function snapStrike(r, winding, dt, speed = 5) { if (winding) r.wind = Math.min(
 let lastG = 0;
 function syncActors(dt) {
   for (const e of foes) {
-    if ((e.spawn > 0 && !e.shown) || (!e.boss && !inView(e.x, e.y, 240))) continue; const r = rigFor(e, e.boss ? 'boss_' + e.boss.art : e.type), a = motion(r, e.x, e.y, e.face, dt * e.tm); snapStrike(r, e.st === 'wind', dt * e.tm); const lunge = e.st === 'lunge' || e.st === 'rush';
-    r.material(e.flash > 0 ? Mat.flash : e.freeze > 0 ? Mat.ice : e.fade !== undefined && e.fade < 0.75 ? Mat.fade : e.elite ? Mat.tint(ELITE[e.elite[0]].col) : Mat.std); r.place(e.x, e.y, 0, a); r.root.scale.setScalar((e.elite ? 1.28 : 1) * (e.born === undefined ? 1 : 1));
+    if ((e.spawn > 0 && !e.shown) || (!e.boss && !inView(e.x, e.y, 240))) continue; const r = rigFor(e, e.boss ? 'boss_' + e.boss.art : e.type), a = motion(r, e.x, e.y, e.face, dt * e.tm); snapStrike(r, e.st === 'wind' || !!e.arm, dt * e.tm); const lunge = e.st === 'lunge' || e.st === 'rush';
+    r.material(e.flash > 0 ? Mat.flash : e.freeze > 0 ? Mat.ice : e.fade !== undefined && e.fade < 0.75 ? Mat.fade : e.elite ? Mat.tint(ELITE[e.elite[0]].col) : e.past ? Mat.tint('#d8cdb8') : Mat.std); r.place(e.x, e.y, 0, a); r.root.scale.setScalar((e.elite ? 1.28 : 1) * (e.born === undefined ? 1 : 1));
     r.pose({ walk: r.walk, move: r.vel, wind: r.wind, strike: lunge ? 0.8 : r.strike, t: gameT * (e.freeze > 0 ? 0 : 1) + e.seed, both: e.boss && e.boss.art === 'cinder' }); r.tilt.rotation.z = lunge ? -0.22 : 0; if (e.pull) r.tilt.rotation.z = 0.3; if (e.stagger > 0) r.tilt.rotation.z = 0.3 + Math.sin(gameT * 5) * 0.09;
   }
   // corpses keep their model, topple over, then darken
@@ -9852,7 +10008,7 @@ function paintGround() {
   for (const p of L.props) if (p.kind === 'stairs' && see(p)) { for (let i = 0; i < 8; i++) { const q = 60 - i * 7; g.fillStyle = `rgb(${92 - i * 12},${86 - i * 11},${78 - i * 10})`; g.fillRect(p.x - q, p.y - q, q * 2, q * 2); } g.strokeStyle = rgba('#ffd89a', 0.6 + Math.sin(gameT * 2.4) * 0.25); g.lineWidth = 3; g.strokeRect(p.x - 61, p.y - 61, 122, 122); }
   for (const p of L.props) if (p.kind === 'door' && see(p)) { for (let k = 0; k < 4; k++) { g.strokeStyle = rgba(k % 2 ? '#e8e2d2' : '#ffd89a', 0.7 - k * 0.13); g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 26; i++) { const a = k * TAU / 4 + i * 0.17 + gameT * 1.3, r = 54 * (1 - i / 27); g[i ? 'lineTo' : 'moveTo'](p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); } g.stroke(); } }
   for (const q of zones) if (see(q) && q.type !== 'steam') drawZone(q);
-  for (const e of foes) if (e.wait) continue; else if (e.spawn > 0) { const k = clamp(e.spawn / 0.85, 0, 1), r = e.r + 14; g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath(); g.arc(e.x, e.y, r, 0, TAU * (1 - k) + 0.3); g.stroke(); g.fillStyle = 'rgba(255,40,40,.16)'; g.fill(); } else if (e.elite) { g.strokeStyle = ELITE[e.elite[0]].col; g.lineWidth = 3; g.setLineDash([10, 7]); g.lineDashOffset = -gameT * 26; g.beginPath(); g.arc(e.x, e.y, e.r * 1.6, 0, TAU); g.stroke(); g.setLineDash([]); }
+  for (const e of foes) if (e.wait) continue; else if (e.spawn > 0) { const k = clamp(e.spawn / 0.85, 0, 1), r = e.r + 14; g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath(); g.arc(e.x, e.y, r, 0, TAU * (1 - k) + 0.3); g.stroke(); g.fillStyle = 'rgba(255,40,40,.16)'; g.fill(); } else if (e.elite || e.past) { g.strokeStyle = e.past ? '#ff5a6e' : ELITE[e.elite[0]].col; g.lineWidth = 3; g.setLineDash([10, 7]); g.lineDashOffset = -gameT * 26; g.beginPath(); g.arc(e.x, e.y, e.r * 1.6, 0, TAU); g.stroke(); g.setLineDash([]); }
   paintRing(); paintWater(); if (!P.dead) kitGround();
   if (P.mark) { const m = P.mark; g.strokeStyle = '#e8d39a'; g.lineWidth = 3; g.beginPath(); g.arc(m.x, m.y, 20, 0, TAU); g.stroke(); g.beginPath(); g.arc(m.x, m.y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * m.t / 8); g.stroke(); }
   for (const t of teles) drawTele(t);
@@ -9878,11 +10034,11 @@ function drawShot(s) {
 }
 function foeOverlay(e) {
   if (e.spawn > 0 || e.boss) return; const X = IX(e.x, e.y), tall = { mite: 24, brute: 92, bloat: 62, pod: 66, ghoul: 56, necro: 88 }[e.type] || 72, Y = IY(e.x, e.y, tall * (e.elite ? 1.28 : 1)) - 6;
-  if (e.elite) label(e.title || e.elite.map(k => ELITE[k].n).join(' ') + ' ' + FOES[e.type].n, X, Y - 9, 13, ELITE[e.elite[0]].col, 'center', SERIF);
-  if (e.alert > 0) label('!', X, Y - (e.elite ? 24 : 8) - (0.8 - e.alert) * 8, 22, '#ff8a6a', 'center', SERIF);
+  if (e.past) label(e.title, X, Y - 9, 15, '#ff9aa6', 'center', SERIF); if (e.elite) label(e.title || e.elite.map(k => ELITE[k].n).join(' ') + ' ' + FOES[e.type].n, X, Y - 9, 13, ELITE[e.elite[0]].col, 'center', SERIF);
+  if (e.alert > 0) label('!', X, Y - (e.elite || e.past ? 24 : 8) - (0.8 - e.alert) * 8, 22, '#ff8a6a', 'center', SERIF);
   if (e.linked) { g.strokeStyle = 'rgba(110,255,166,.5)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X, Y + 24); g.lineTo(IX(e.linked.x, e.linked.y), IY(e.linked.x, e.linked.y, 60)); g.stroke(); }
-  if (e.hp < e.max || e.elite) { const w = Math.max(28, e.r * 2) * (e.elite ? 1.3 : 1); g.fillStyle = '#080506'; g.fillRect(X - w / 2 - 1.5, Y - 1.5, w + 3, 6.5); g.fillStyle = e.vuln > 0 ? '#8fe6ff' : '#b81f1c'; g.fillRect(X - w / 2, Y, w * clamp(e.hp / e.max, 0, 1), 3.5); if (e.wardHp > 0) { g.fillStyle = '#7fc6ff'; g.fillRect(X - w / 2, Y - 4, w * clamp(e.wardHp / e.wardMax, 0, 1), 2.5); } }
-  if (e.poiseMax) { const w = Math.max(28, e.r * 2) * 1.3, d = e.stagger > 0; g.fillStyle = '#080506'; g.fillRect(X - w / 2 - 1.5, Y + 5, w + 3, 4); g.fillStyle = d ? '#fff2c4' : '#c9a35a'; g.fillRect(X - w / 2, Y + 5.5, w * clamp(d ? e.stagger / e.staggerMax : e.poise / e.poiseMax, 0, 1), 2.5); }
+  if (e.hp < e.max || e.elite || e.past) { const w = Math.max(28, e.r * 2) * (e.past ? 2.6 : e.elite ? 1.3 : 1); g.fillStyle = '#080506'; g.fillRect(X - w / 2 - 1.5, Y - 1.5, w + 3, 6.5); g.fillStyle = e.vuln > 0 ? '#8fe6ff' : '#b81f1c'; g.fillRect(X - w / 2, Y, w * clamp(e.hp / e.max, 0, 1), 3.5); if (e.wardHp > 0) { g.fillStyle = '#7fc6ff'; g.fillRect(X - w / 2, Y - 4, w * clamp(e.wardHp / e.wardMax, 0, 1), 2.5); } }
+  if (e.poiseMax) { const w = Math.max(28, e.r * 2) * (e.past ? 2.6 : 1.3), d = e.stagger > 0; g.fillStyle = '#080506'; g.fillRect(X - w / 2 - 1.5, Y + 5, w + 3, 4); g.fillStyle = d ? '#fff2c4' : '#c9a35a'; g.fillRect(X - w / 2, Y + 5.5, w * clamp(d ? e.stagger / e.staggerMax : e.poise / e.poiseMax, 0, 1), 2.5); }
   let k = 0; const dy = e.poiseMax ? 11 : 7, dot = c => { g.fillStyle = INK; g.fillRect(X - 14 + k * 8, Y + dy, 7, 7); g.fillStyle = c; g.fillRect(X - 13 + k * 8, Y + dy + 1, 5, 5); k++; };
   if (e.poison > 0) { dot('#a8f04a'); if (e.poison >= 5) { label(Math.floor(e.poison), X - 7 + k * 8, Y + dy + 8, 10, '#c4ff5e', 'center'); k += 2; } } if (e.burn > 0) dot('#ffb03a'); if (e.chill > 0) dot('#8fe6ff'); if (e.stun > 0) dot('#fff2a8');
 }
@@ -9979,7 +10135,7 @@ function drawMap(mx, my, ms) {
   for (const r of L.rooms) if (L.seen[r.cy * MW + r.cx]) { const [x, y] = mp(r.cx + .5, r.cy + .5), has = k => L.props.some(p => p.room === r && p.kind === k && p.use); if (r.type === 'boss' && r.state !== 'clear') oval(x, y, 5, 5, '#ff3b2e', 1.5); else if (has('chest')) poly([x - 4, y - 3, x + 4, y - 3, x + 4, y + 3, x - 4, y + 3], '#c7b9a3', 1); else if (has('door')) oval(x, y, 4, 4, '#ffd89a', 1); else if (has('rest')) poly([x - 3, y + 5, x - 3, y - 4, x + 3, y - 4, x + 3, y + 5], '#ffd89a', 1); else if (has('epi')) poly([x - 2, y + 3, x - 2, y - 3, x + 2, y - 3, x + 2, y + 3], '#ffffff', 1); else if (has('shrine')) oval(x, y, 3.6, 3.6, '#7dff9a', 1); else if (has('stairs')) poly([x, y + 5, x + 5, y - 3, x - 5, y - 3], '#c7b9a3', 1); else if (r.type === 'elite' && r.state !== 'clear') poly([x, y - 5, x + 4.5, y, x, y + 5, x - 4.5, y], '#d58bff', 1); }
   for (const p of L.props) if (p.node && !p.sealed && L.seen[p.room.cy * MW + p.room.cx]) { const [x, y] = mp(p.x / T, p.y / T); g.fillStyle = (p.node === 'ore' ? ORES : HERBS)[p.t].col; g.fillRect(x - 1.8, y - 1.8, 3.6, 3.6); }
   for (const i of items) if (i.left && lootShown(i)) { const [x, y] = mp(i.x / T, i.y / T); poly([x, y - 5, x + 4, y, x, y + 5, x - 4, y], RARITY[i.it.rar].col, 1.5, '#ffffff'); }
-  eventMap(mp); for (const p of L.props) if (p.kind === 'fallen') { const [x, y] = mp(p.x / T, p.y / T); poly([x, y - 6, x + 4, y, x, y + 6, x - 4, y], '#9fe8ff', 1.5, '#ffffff'); }
+  eventMap(mp); { const p = remnantHere(); if (p) { const [x, y] = mp(p.x / T, p.y / T); poly([x, y - 6, x + 4, y, x, y + 6, x - 4, y], '#9fe8ff', 1.5, '#ffffff'); } }
   for (const e of foes) if (!(e.spawn > 0) && !e.calm) { const [x, y] = mp(e.x / T, e.y / T); g.fillStyle = '#ff5a4a'; g.fillRect(x - 1.3, y - 1.3, 2.6, 2.6); } { const [x, y] = mp(P.x / T, P.y / T); line([x - 4, y, x + 4, y], '#ffffff', 2); line([x, y - 4, x, y + 4], '#ffffff', 2); }
 }
 /** How full the class resource is, 0 to 1. */
@@ -10374,6 +10530,7 @@ const ITEM_ART = {
   'twist.carbon': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgkei5e4kdbkjha2hlbgfkeie3ie4kefbjha.ahbfekeiei5e2kedbha.2ahbfekeieie3ie2kedbha.2ahbfekei3ei4ekedbha.2ahbfeke3ieie2iekedbha.ahlbfeke3i3e2iekd2bkha2hljbfke5i4ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'twist.redink': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke4i2e4kdbkjha2hlbgfke4i2e4kefbjha.ahbfeke3i4e3kedbha.2ahbfeke2i6e2kedbha.2ahbfeke2i6e2kedbha.2ahbfeke2i6e2kedbha.ahlbfeke3i4e3kd2bkha2hljbfke4i2e4kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'twist.final': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke7i2ekdbkjha2hlbgfke6ieiekefbjha.ahbfeke5ieie2kedbha.2ahbfeke4ieie3kedbha.2ahbfeke3ieie4kedbha.2ahbfeke2i3e5kedbha.ahlbfeke2i2e6kd2bkha2hljbfkeie2i5ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'echo': '0 19 21 22 23 24 25 105 106 127 128 129|.10a6.13a5b6a.11ab5f6ba.9abg3f2e6fba.8abgf3e8fba.6abgf3l3k4e2dba.6abgf2el2k6e2fba.5abf2el2k8e2fba.4abfe2li5h2k2e3fba.3abfe2k10e3dba.2abfe3k9e3dba.3abfe3k2i5ke3dba.5abfe3k6e3dba.7abfe4k4e2dba.9abfe4k3e2dba.10abfe3k4edba.11abfe2k2ije3ba.10abfe2k2j2e2dba.11abfekje3d2ba.11abfe5d2ceba.10abfe2d4cb2a.12abfdb5a2.14ab2a5.17a2.12',
   'mirror': '0 19 20 21 22 23 105 106 117 118 119 125 126 127 128|.10ab2a.19abf2ba.16a2bfe2fba.14ab2fehgefba2.11abf2eohgoefb2a.9abfe2o2hgo2ef2ba.7abfe2ohohgo3e2fba.5abfeo2ho2hgo5efba.3abfeo6hgo4n2efba.2abfe3o4hgo3ne3dba.3abfk2e2o2hgo2e2m2dba.4abfk2j2e2hge2m3ldba.4abfej5hgm4ledba.4abfej5hgm3l2edba.4abfej5hgm2l3dba.6abfj5hgml4dba.6abfj5hgl5dba.6abfej3ihgl4dcba.6abfej2i2hgl4dcba.7abfe4hged3cba.8abfd8c3ba.9ab12a.11a12.30',
   'letter': '0 3 9 19 21 22 23 24 25 58|.35a6.13a5d6a.11ad5h6da.9adi2h3g5bhda.8adih2g6bcbda.7adih2g6bcbghda.6adh2g3j2gbcbg2fda.6adhg4j2bcbg4hda.5adhg3jg2jbg5fda.5adhg3jg2jg6fda.4adhg4j4g5fda.5adhg3jg4jg4fda.5adhg3jg4jg4fda.6adhg12fda.7adhg11fda.7adhg10fda.9adhg8f2da.9adhg7f2eda.10adhg2f5d2a.12adhfd5a2.14ad2a5.17a2.37',
   'power.bounce': '0 4 5 6 7 8 9|.3e5.5fa5d.3fa4g2ad.ea5g2a2ceaga7cea2ga3ga2cea3gaga3cea4ga4c.da7b.3da5b.5c5.3',
@@ -10405,7 +10562,7 @@ const artOf = it => `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cl
 /** Every picture the game can ask for, from its own tables, so a new item without one shows up here. */
 function artNeeded() {
   const k = Object.keys, of = (kind, l) => l.map(q => `${kind}.${q}`), W = SLOT_NAMES.weapon;
-  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), 'letter', 'mirror'];
+  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), 'letter', 'mirror', 'echo'];
 }
 const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 
@@ -10507,7 +10664,7 @@ FACE_OF.pilgrim = 'npc_pilgrim'; PEOPLE.pilgrim = 'The pilgrims';
 function syncWalkers(dt) {
   for (const p of (L.walk || []).concat(L.home || [])) { const b = bodyOf(p); if (!b || !inView(b.x, b.y)) continue; const r = rigFor(b, p.face ? 'npc_named' : 'npc_pilgrim'); r.material(b.hurt > 0.4 ? Mat.flash : Mat.std); r.place(b.x, b.y, 0, motion(r, b.x, b.y, b.face, dt)); r.pose({ walk: gameT * (p.face ? 9 : 5), move: b.vel, wind: 0, strike: 0, t: gameT + p.n, hold: 0.3 }); }
 }
-function lightEvents() { for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
+function lightEvents() { { const e = remnantHere(); if (e) light(e.x, e.y, 150, '#ff7a86', 0.75); } for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
 /** The ring on the floor, burning down as the time runs out. */
 function paintRing() {
   const R = L.ring; if (!R) return; g.lineCap = 'butt'; for (const [c, w] of [['rgba(10,8,7,.8)', 13], ['rgba(255,90,50,.45)', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(R.x, R.y, R.r, 0, TAU); g.stroke(); }
@@ -10572,6 +10729,10 @@ function paintWater() {
   const w = L.water; if (!w || !inView(w.room.px, w.room.py, 900)) return; const l = [P, ...(w.on ? [w.M] : []), ...waterFoes()].filter(o => inRoom(w.room, o.x, o.y));
   g.lineWidth = 2; for (const o of l) for (let i = 0; i < 2; i++) { const k = (gameT * 0.7 + i / 2 + (o.x + o.y) * 0.0007) % 1; g.strokeStyle = rgba('#9fc4e8', (1 - k) * 0.5); g.beginPath(); g.arc(o.x, o.y, 14 + k * 38, 0, TAU); g.stroke(); }
 }
+/* =====================================================================
+   8l. REMNANT ART: the hero who fell, in the same clothes, with plaster where the face was
+   ===================================================================== */
+for (const k in CLASSES) MODEL['remnant_' + k] = () => { const m = MODEL[k](), part = n => m.joints.find(j => j.name === n).parts; part('head').push(mask(4.2, 4.2, 5, '#ff4a5e', 0.5)); part('body').push(tatter(10, 2, 22, '#24212e', 10)); return m; };
 /* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
    ===================================================================== */
@@ -10804,7 +10965,7 @@ SCREENS.forge = () => {
   if (it) {
     if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
     else if (it.cor) act = '<p class="dn1">Corrupted items cannot be changed.</p>';
-    else if (mode === 'craft') act = Object.keys(CRAFT).map(k => { const M = MATS[k], c = craftCost(k, it), ok = mat(k) >= c && CRAFT[k].can(it); return craftRow('mat.' + k, 'craft:' + k, M.col, M.n, k === 'ash' ? 'Scrapes away the affix picked below.' : M.t, c > 1 ? `${mat(k)} of ${c}` : mat(k), ok) + (k === 'ash' && it.stats.length > 1 ? `<div class="affs">${it.stats.slice(1).map((a, i) => `<button class="${Deep.aff === i + 1 ? 'on' : ''}" data-act="aff:${i + 1}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''); }).join('');
+    else if (mode === 'craft') act = fragRows(it) + Object.keys(CRAFT).map(k => { const M = MATS[k], c = craftCost(k, it), ok = mat(k) >= c && CRAFT[k].can(it); return craftRow('mat.' + k, 'craft:' + k, M.col, M.n, k === 'ash' ? 'Scrapes away the affix picked below.' : M.t, c > 1 ? `${mat(k)} of ${c}` : mat(k), ok) + (k === 'ash' && it.stats.length > 1 ? `<div class="affs">${it.stats.slice(1).map((a, i) => `<button class="${Deep.aff === i + 1 ? 'on' : ''}" data-act="aff:${i + 1}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''); }).join('');
     else if (mode === 'temper') act = `<p class="dim">Tempering raises an item up to +20%. Each blow uses 2 ore and 3 scrap. You have ${mat('scrap')} scrap.</p>` + ORES.map((o, t) => craftRow('ore.' + t, 'temper:' + t, o.col, o.n, skill('smithing') < TIER_REQ[t] ? `Needs Smithing ${TIER_REQ[t]}` : `+${temperGain(t)}%`, mat('ore' + t), canTemper(it, t))).join('');
     else act = Object.keys(JEWELS).flatMap(k => (jw[k] || []).map((n, z) => n ? craftRow('jewel.' + k, `jewel:${k}_${z}`, JEWELS[k].col, `${JEWEL_Q[z]} ${JEWELS[k].n}`, `+${Math.round(JEWELS[k].v * (z + 1))}${STATS[JEWELS[k].s][5] ? '%' : ''} ${STATS[JEWELS[k].s][0]}`, n, true) : '')).join('') || '<p class="dim">No jewels. Ore veins sometimes hold them.</p>';
   }
@@ -10945,7 +11106,9 @@ SCREENS.ending = () => { const n = epiCount(), all = n >= EPITAPHS.length; retur
   <button class="boon" data-act="end:wren" data-main><strong>Cut her name</strong><p>Finish what the king would not. The dead will be able to rest, and so will you.</p></button>
   <button class="boon" data-act="end:self"><strong>Cut your own</strong><p>Your hands remember it. You would live. The others would go on walking.</p></button>
   <button class="boon" data-act="end:all" ${all ? '' : 'disabled'}><strong>${all ? 'Put down the chisel' : 'Something else'}</strong><p>${all ? 'You have read every epitaph in the Deep. Say them.' : `There may be another way, for someone who had read every epitaph on the way down. You read ${n} of ${EPITAPHS.length}.`}</p></button></div></div>`; };
-SCREENS.fallen = () => { const w = Save.d.way, map = run.mode === 'map', left = w ? w.left : 0; return `<div class="wrap narrow end"><h2 class="bad">You lie down a while</h2><p class="lead">Struck down by ${esc(run.killer)} in ${esc(whereAmI()[0])}.<br>${map ? left ? `You can go back in ${left === 1 ? 'once' : 'twice'} more.${w.fell ? ` ${fmt(w.fell.v)} Soul Shards lie where you fell. The dead there are a little faster until you take them back.` : ''}` : `The rubbing has smudged, and the way is closed.${run.dropped ? ' Someone has brought your Soul Shards home.' : ''}` : (camp().st.fell || 0) ? 'The dead here are a little weaker now.' : 'You keep everything you were carrying.'}</p>${summary()}<footer><button class="alt" data-act="sanctuary">Sanctuary</button>${map && !left ? '' : `<button class="go" data-act="again" data-main>${map ? 'Go back in' : 'Get up'}</button>`}</footer></div>`; };
+/** After a fall in a map: who stands there now, what the older one took with it, and what is left. */
+const pastFell = w => `Your Remnant ${w.left ? 'stands where you fell' : `will wait in the first hall of the next map you open at tier ${w.m.t} or above`}${run.dropped ? `, with the ${fmt(run.dropped)} Soul ${run.dropped === 1 ? 'Shard' : 'Shards'} you were carrying` : ''}.${run.lost ? ` The older one is gone, and the ${fmt(run.lost)} it held.` : ''} ${w.left ? `You can go back in ${w.left === 1 ? 'once' : 'twice'} more.` : 'This way is closed.'}`;
+SCREENS.fallen = () => { const w = Save.d.way, map = run.mode === 'map', left = w ? w.left : 0; return `<div class="wrap narrow end"><h2 class="bad">You lie down a while</h2><p class="lead">Struck down by ${esc(run.killer)} in ${esc(whereAmI()[0])}.<br>${map ? w && w.fell ? pastFell(w) : left ? `You can go back in ${left === 1 ? 'once' : 'twice'} more.` : 'The rubbing has smudged, and the way is closed.' : (camp().st.fell || 0) ? 'The dead here are a little weaker now.' : 'You keep everything you were carrying.'}</p>${summary()}<footer><button class="alt" data-act="sanctuary">Sanctuary</button>${map && !left ? '' : `<button class="go" data-act="again" data-main>${map ? 'Go back in' : 'Get up'}</button>`}</footer></div>`; };
 
 /* ---------- The map table ---------- */
 const notYet = () => page(`<div class="one"><p>"Not yet," says Tobin, cheerfully. "You want to see the bottom first."</p><p class="dim">Finish the story with any hero to begin running maps.</p></div>`);
@@ -12131,6 +12294,13 @@ function mirrorNote() {
 }
 Object.assign(ACT, { mirlist() { Deep.mirs = !Deep.mirs; redraw(); }, miron(i) { if (!wearMirror(+i)) return no(); Deep.mirs = false; changed(); }, miroff() { if (!wearMirror(null)) return no(); changed(); } });
 { const gems = PILES.gems; PILES.gems = () => [...mirrors().map(j => ({ n: `Mirror-Cut Jewel, ${ABIL[j.s].n}`, t: mirrorText(j) + ' Set it on the Passives page.', art: 'mirror', col: '#9fc4e8', c: 1, one: 1 })), ...gems()]; }
+/* =====================================================================
+   9t. ECHOING FRAGMENTS UI: on the Forge's Craft page, and among the gems in the stash
+   ===================================================================== */
+/** Fragments that could go into this item, at the top of the Craft page. */
+const fragRows = it => frags().map((q, i) => { if (q.slot !== it.slot) return ''; const at = fragPlace(q, it), was = it.stats[at]; return craftRow('echo', 'frag:' + i, '#9fe8ff', 'Echoing Fragment', `${fragText(q)}. ${at < 0 ? 'This item already has it as strong.' : was ? `Takes the place of ${STATS[was[0]][0]}, ${affTier(was)}.` : 'Added as a new affix.'}`, '', at >= 0); }).join('');
+ACT.frag = i => { const q = selItem(); if (!q || !setFrag(+i, q.it)) return Snd.play('deny'); Deep.msg = 'The fragment has taken'; changed('mythic'); };
+{ const gems = PILES.gems; PILES.gems = () => [...frags().map(q => ({ n: `Echoing Fragment, ${q.slot}`, t: `${fragText(q)}. Set it into any ${q.slot} at the Forge.`, art: 'echo', col: '#9fe8ff', c: 1, one: 1 })), ...gems()]; }
 /* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */

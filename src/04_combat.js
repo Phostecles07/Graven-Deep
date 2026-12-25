@@ -58,7 +58,7 @@ function hitFoe(e, dmg, o = {}) {
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2; if (e.stagger > 0) d *= STAGGER_DMG; const keen = keenHit(o); if (keen) d *= KEEN_DMG;
   d *= nameMult(e); if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
-  if (uq('giant') && (e.elite || e.boss)) d *= 1.35;
+  if (uq('giant') && (e.elite || firm(e))) d *= 1.35;
   if (o.proj && bn('split')) d *= 0.8;
   const crit = !o.dot && (o.crit || chance(P.st.crit + gem('keen') / 100));
   if (ks('doom') && !o.dot) d *= crit ? 1.4 : 0.7;
@@ -66,7 +66,7 @@ function hitFoe(e, dmg, o = {}) {
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
-  if (e.linked) d *= 0.6; if (e.borne && e.borne.takes) d *= e.borne.takes;
+  if (e.linked) d *= 0.6; if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes;
   d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
@@ -79,7 +79,7 @@ function hitFoe(e, dmg, o = {}) {
     if (crit) { stop(0.035); shake(2); }
     if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); if (e.borne) borneStruck(e); }
   } else if (d >= 1) { e.dotN = (e.dotN || 0) + d; if (!(e.dotT > gameT)) { num(e.x, e.y + 8, Math.round(e.dotN), o.col || '#b5ef5c', 12); e.dotN = 0; e.dotT = gameT + 0.45; } }
-  if (uq('execute') && !e.boss && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
+  if (uq('execute') && !firm(e) && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
   return d;
 }
@@ -107,7 +107,7 @@ function blast(x, y, r, dmg, o = {}) {
   return n;
 }
 function killFoe(e, o = {}) {
-  if (e.dead) return; e.dead = true; run.kills++; Save.d.kills++; P.killT = 0;
+  if (e.dead || (e.past && pastClimbs(e))) return; e.dead = true; run.kills++; Save.d.kills++; P.killT = 0;
   const F = e.boss ? null : FOES[e.type];
   burst(e.x, e.y - 6, e.boss ? '#ffcf7a' : e.elite ? ELITE[e.elite[0]].col : L.biome.torch, e.boss ? 120 : e.elite ? 40 : 14, e.boss ? 620 : 300, 4, 0.7);
   burst(e.x, e.y - 6, '#b3203a', e.boss ? 60 : 12, 240, 4, 0.6, 500);
@@ -123,7 +123,7 @@ function killFoe(e, o = {}) {
   if (bn('frenzy')) { P.frenzy = Math.min(10, P.frenzy + 1); P.frenzyT = 5; }
   if (bn('volatile') && !e.boss) { const x = e.x, y = e.y; flash(x, y, 90, '#ff9b52', 0.3); after(0.22, () => { ringFx(x, y, 95, '#ffb35c'); burst(x, y, '#ff9b52', 14, 300); Snd.play('boom', 0.09); shake(3); blast(x, y, 90, 14 * bn('volatile') * (1 + run.floor * 0.12), { proc: true, col: '#ffb35c' }); }); }
   if (e.elite && e.elite.includes('splitting') && !e.mini) for (let i = 0; i < 3; i++) { const c = spawnFoe('mite', e.x + rand(-20, 20), e.y + rand(-20, 20), { quick: true }); c.room = e.room; }
-  if (e.boss) return bossDown(e);
+  if (e.boss) return bossDown(e); if (e.past) return pastDown(e);
   if (e.minion) return; eventKill(e); if (e.bare) return;
   if (mm('burst')) zones.push({ type: 'hot', x: e.x, y: e.y, r: 46, t: 2.6, age: -0.25, seed: rand(99), dmg: 6 * dmgScale() });
   if (e.elite && run.mode === 'map' && chance(0.12 * (1 + bounty()))) dropMap(e.x, e.y, run.map.t + (chance(0.2) ? 1 : 0));

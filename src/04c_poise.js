@@ -62,8 +62,10 @@ function tickPoise(e, dt) {
   if (e.poise < e.poiseMax && (e.poiseT -= dt) <= 0) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * dt);
 }
 /** Hold a foe still. Anyone with poise loses some for each second, then shrugs off more holds for two seconds after. A keeper cannot be held, so poise is all it loses. */
+/** Keepers and Remnants shrug off what would stop or finish anyone else. */
+const firm = e => e.boss || e.past;
 function holdFoe(e, t, how) {
-  if (!e.boss) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
+  if (!firm(e)) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
   if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun);
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');

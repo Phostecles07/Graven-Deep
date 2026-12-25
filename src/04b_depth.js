@@ -210,7 +210,7 @@ const ks = id => P.ks[id] || 0;
 function deepMult(e, o) {
   const S = P.st; let m = 1;
   if (o.dot) { m *= 1 + S.dot; if (ks('decay')) m *= 2; } else if (ks('decay')) m *= 0.75;
-  if (e.elite || e.boss) m *= 1 + S.boss; if (ks('motion')) m *= P.moveT > 0 ? 1.3 : 0.8; if (ks('gambler') && !o.dot) m *= rand(0.4, 2);
+  if (e.elite || firm(e)) m *= 1 + S.boss; if (ks('motion')) m *= P.moveT > 0 ? 1.3 : 0.8; if (ks('gambler') && !o.dot) m *= rand(0.4, 2);
   if (srcAb >= 0) {
     const from = ABIL[P.kit[srcAb]].cls, own = from === P.cls; m *= (1 + skillVal(from) / 100) * (1 + (own ? S.own : S.bor)) * (srcAb && P.boost[srcAb] || 1); if (ks('open')) m *= own ? 0.85 : 1.3; if (ks('vows')) m *= own ? 1.25 : 0.6; if (ks('breath') && !srcAb) m *= 0.7;
     m *= (1 + RANK_DMG * ((P.rank[srcAb] || 1) - 1)); if (P.mir && P.mir === P.kit[srcAb]) m *= 1 + MIRROR_CUT; const b = gem('brutal'), f = gem('focus'), k = gem('fork'); if (b) m *= 1 + b / 100; if (f) m *= 1 + f / 100; if (k) m *= 1 - k / 100; }
@@ -229,7 +229,7 @@ function deepHit(e, d, crit, o) {
     if ((v = gem('ignite')) && chance(v / 100)) e.burn = Math.max(e.burn, 3); if ((v = gem('rime')) && chance(v / 100)) e.chill = Math.max(e.chill, 2);
     if ((v = gem('venom'))) { e.poison = Math.min(25, e.poison + v); e.poisonT = 4; } if ((v = gem('shackle')) && chance(v / 100)) stunFoe(e, 0.8);
     if ((v = gem('siphon'))) heal(Math.min(d * v / 100, P.st.maxHp * 0.04), true); if ((v = gem('expose')) && chance(v / 100)) e.vuln = Math.max(e.vuln, 3);
-    if ((v = gem('cull')) && !e.boss && e.hp > 0 && e.hp < e.max * v / 100) { e.hp = 0; num(e.x, e.y - 14, 'culled', '#ff9d6b', 13); }
+    if ((v = gem('cull')) && !firm(e) && e.hp > 0 && e.hp < e.max * v / 100) { e.hp = 0; num(e.x, e.y - 14, 'culled', '#ff9d6b', 13); }
   }
   if (ks('paradox') && chance(0.25)) after(0.3, () => { if (!e.dead) hitFoe(e, raw * 0.5, { proc: true, col: '#6fe0ff' }); });
   P.deepN = (P.deepN || 0) + 1;
