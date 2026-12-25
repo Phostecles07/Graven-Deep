@@ -4686,7 +4686,7 @@ const newGame = opt => ({
 });
 const Save = {
   /** d: the game being played. i: its file. live: false until a file is open. files: every stored file, or null. */
-  d: newGame(), i: 0, live: false, files: Array(FILES).fill(null),
+  d: newGame(), i: 0, live: false, files: Array(FILES).fill(null), healed: new Set(), full: false,
   /** Skill experience only ever grows, so more of it means the save that is further along. */
   score(d) { let s = 0; for (const k in d.sk || {}) s += +d.sk[k] || 0; return s; },
   /** A stored file somebody has played, as opposed to an erased one or untouched defaults. */
@@ -4703,15 +4703,24 @@ const Save = {
     const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
     for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras', 'pour', 'scraps', 'fragm']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps', 'felled']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null; if (!Array.isArray(d.key)) d.key = null; if (!d.last || typeof d.last !== 'object') d.last = { n: 0, u: 0 };
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
-    this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
+    this.last = this.body(); mendGear(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
     if (!s.wall || typeof s.wall !== 'object') creditWall(); if (!Array.isArray(s.felled)) d.vowed = s.mapsOpen && carvedCount() >= 50 ? 1 : 0; if (!s.last) d.vowed3 = s.mapsOpen && carvedCount() >= 80 ? 1 : 0; mendMarks(); mendFacets(); rubStones(); placeMaps();
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
   load() {
     let cur = 0; try { cur = +localStorage.getItem(SAVE_KEY + '.file') || 0; } catch (e) { /* blocked storage: play with defaults */ }
-    for (let i = 0; i < FILES; i++) try { const s = JSON.parse(localStorage.getItem(fileKey(i)) || 'null'); if (!s || typeof s !== 'object') continue; if (i === cur && s.opt) Object.assign(this.d.opt, s.opt); if (s.gone || this.used(s)) this.files[i] = s; } catch (e) { /* corrupted file: leave it empty */ }
+    for (let i = 0; i < FILES; i++) { const s = this.stored(i); if (!s) continue; if (i === cur && s.opt) Object.assign(this.d.opt, s.opt); if (s.gone || this.used(s)) this.files[i] = s; }
     this.resume(cur);
+  },
+  /**
+   * Read a file from the device. Every save is written twice, first to a second copy and then over the real one, so if the
+   * power went in the middle of one of them the other is still whole. If neither can be read, what is there is kept as .bad.
+   */
+  stored(i) {
+    const read = k => { try { const t = localStorage.getItem(k), s = t && JSON.parse(t); return s && typeof s === 'object' ? s : t ? 'bad' : null; } catch (e) { return 'bad'; } };
+    const a = read(fileKey(i)), b = read(fileKey(i) + '.new'), ok = q => q && q !== 'bad'; if (!ok(b)) { if (a === 'bad') try { localStorage.setItem(fileKey(i) + '.bad', localStorage.getItem(fileKey(i))); } catch (e) { /* no room to keep it */ } return ok(a) ? a : null; } if (!ok(a)) { if (a === 'bad') this.healed.add(i); return b; }
+    return (b.era || 0) === (a.era || 0) && (b.at || 0) > (a.at || 0) ? b : a;
   },
   /** Open the given file, or else the one played last. */
   resume(i = this.i) { if (!this.used(this.files[i])) { i = -1; this.files.forEach((f, n) => { if (this.used(f) && (i < 0 || (f.at || 0) > (this.files[i].at || 0))) i = n; }); } if (i >= 0) this.open(i, true); },
@@ -4733,7 +4742,11 @@ const Save = {
   /** Accept a copy of a file from another device or window. */
   adopt(i, s) { const on = this.live && i === this.i; if (on) this.live = false; this.files[i] = s; if (on) { if (this.used(s)) this.open(i, true); else this.close(); } this.keep(i); },
   body() { return JSON.stringify(this.d, (k, v) => k === 'at' ? undefined : v); },
-  keep(i = this.i) { try { localStorage.setItem(fileKey(i), JSON.stringify(this.file(i))); } catch (e) { /* private mode */ } },
+  /** Store a file on the device, the second copy first. With no room for two, one has to do. */
+  keep(i = this.i) {
+    const s = JSON.stringify(this.file(i)), k = fileKey(i); try { localStorage.setItem(k + '.new', s); } catch (e) { try { localStorage.removeItem(k + '.new'); } catch (x) { /* private mode */ } }
+    try { localStorage.setItem(k, s); this.full = false; } catch (e) { this.full = true; } return !this.full;
+  },
   write() {
     if (!this.live || Cloud.outdated()) return; const b = this.body(); if (b === this.last) return; this.last = b; this.d.at = Date.now(); this.keep(); Cloud.dirty.add(this.i);
   },
@@ -4955,7 +4968,7 @@ const Cloud = {
       if (!ahead) { const d = Save.file(i); await this.docs[i].set({ json: JSON.stringify(d), at: d.at || 0 }); } this.seen[i] = performance.now(); this.state = 'on';
     } catch (e) { this.dirty.add(i); this.next = performance.now() + 30000; this.state = 'local'; } this.busy = false;
   },
-  note() { return { on: 'Progress is saved to your Claude account.', wait: 'Loading your progress…', late: 'Still loading your saved progress…', local: 'Progress is saved on this device only.' }[this.state] || ''; }
+  note() { return Save.full && this.state !== 'on' ? 'This device has no room to save. Your progress will be lost when you close the game.' : { on: 'Progress is saved to your Claude account.', wait: 'Loading your progress…', late: 'Still loading your saved progress…', local: 'Progress is saved on this device only.' }[this.state] || ''; }
 };
 /** The same game open in another window saved a file. */
 addEventListener('storage', e => {
@@ -6462,13 +6475,18 @@ const frenzy = () => bn('frenzy') && P.frenzyT > 0 ? P.frenzy * 0.04 : 0;
 /* ---------- Feedback ---------- */
 function shake(v) { Cam.shake = Math.min(26, Cam.shake + v * Save.d.opt.shake); }
 function stop(t) { if (hitstopCd > 0) return; hitstop = Math.max(hitstop, t); hitstopCd = 0.12; }
+/** One particle. There are thousands a minute, so spent ones are used again instead of being thrown away. */
+const oldMotes = [];
+function mote(x, y, vx, vy, col, size, t, m, grav) { const p = oldMotes.pop() || {}; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.col = col; p.size = size; p.t = t; p.m = m; p.grav = grav; parts.push(p); }
+/** Drop what is over from a list without making a new one. Only for the end of a step, when nobody is still walking through it. */
+function weed(l, keep) { let n = 0; for (let i = 0; i < l.length; i++) if (keep(l[i])) l[n++] = l[i]; l.length = n; return l; }
 function burst(x, y, col, n, spd = 200, size = 3, life = 0.5, grav = 0) {
   if (parts.length > 900) n = Math.ceil(n / 4);
-  for (let i = 0; i < n; i++) { const a = rand(TAU), v = spd * rand(0.25, 1); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, col, size: size * rand(0.5, 1.3), t: life * rand(0.5, 1), m: life, grav }); }
+  for (let i = 0; i < n; i++) { const a = rand(TAU), v = spd * rand(0.25, 1); mote(x, y, Math.cos(a) * v, Math.sin(a) * v, col, size * rand(0.5, 1.3), life * rand(0.5, 1), life, grav); }
 }
 function spray(x, y, ang, spread, col, n, spd = 300, size = 3, life = 0.4) {
   if (parts.length > 900) n = Math.ceil(n / 4);
-  for (let i = 0; i < n; i++) { const a = ang + rand(-spread, spread), v = spd * rand(0.3, 1); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, col, size: size * rand(0.5, 1.3), t: life * rand(0.5, 1), m: life, grav: 0 }); }
+  for (let i = 0; i < n; i++) { const a = ang + rand(-spread, spread), v = spd * rand(0.3, 1); mote(x, y, Math.cos(a) * v, Math.sin(a) * v, col, size * rand(0.5, 1.3), life * rand(0.5, 1), life, 0); }
 }
 function flash(x, y, r, col, t = 0.18) { flashes.push({ x, y, r, col, t, m: t }); }
 /** A word or a number that floats off. The same word is not said twice in one place. Damage to foes goes through tally() instead. */
@@ -6480,6 +6498,7 @@ function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb, part: castS
 
 /* ---------- Damaging foes ---------- */
 function hitFoe(e, dmg, o = {}) {
+  if (L.duel && !e.duel) return 0;   // whoever waits outside the circle is left out of it
   if (e.glass && !glassHit(e, o)) return 0;
   const sly = slyHit(e, o); if (e.calm) rouse(e); e.spite = gameT + 4; if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
   let d = dmg * P.st.dmg * sly; if (P.lesser && srcAb === 2) d *= WAY_SHARE; if (!o.proc || o.dot) d *= deepMult(e, o);
@@ -7074,8 +7093,12 @@ function itemAt(key) {
 }
 const keyOf = it => { for (const k in SHELF) { const i = SHELF[k]().indexOf(it); if (i >= 0) return k + i; } return null; };
 const atStash = () => !run || inHub();
+/** Nothing changes hands while the hero is falling, during a cutscene, or while something is being made (atWork). */
+let working = 0; const handsFree = () => !working && !Film.on && (!run || (run.state === 'play' && !!L));
+/** Do something to an item with everything else held still, for anything that takes time or could be interrupted. */
+function atWork(fn) { if (!handsFree()) return false; working++; try { return fn(); } finally { working--; } }
 /** Gear stays as it is while anything is fighting back. */
-const canSwap = () => atStash() || (!inFight() && !run.lent);
+const canSwap = () => handsFree() && (atStash() || (!inFight() && !run.lent));
 const wrongClass = it => !!it.cls && it.cls !== Save.d.cls;
 
 function toBag(it, fresh = true) { const l = hero().pack; if (l.length >= BAG_MAX) return false; if (fresh) it.nw = 1; l.push(it); return true; }
@@ -7089,13 +7112,13 @@ function wearFrom(key) {
 }
 function takeOff(slot) { const G = hero().gear, it = G[slot]; if (!it || !canSwap() || !((atStash() && toStash(it)) || toBag(it, false))) return null; delete G[slot]; return it; }
 /** Between bag and stash. */
-function moveItem(key) { const q = itemAt(key); if (!q || q.w || !atStash() || !(key[0] === 'b' ? toStash(q.it) : toBag(q.it, false))) return false; q.list.splice(q.i, 1); return true; }
+function moveItem(key) { const q = itemAt(key); if (!q || q.w || !handsFree() || !atStash() || !(key[0] === 'b' ? toStash(q.it) : toBag(q.it, false))) return false; q.list.splice(q.i, 1); return true; }
 /** Empty the bag into the stash. Favourites stay. Returns [moved, no room for]. */
-function storeAll() { const h = hero(), keep = []; let n = 0, full = 0; if (!atStash()) return [0, 0]; for (const it of h.pack) if (it.fav) keep.push(it); else if (toStash(it)) n++; else { keep.push(it); full++; } h.pack = keep; return [n, full]; }
+function storeAll() { const h = hero(), keep = []; let n = 0, full = 0; if (!atStash() || !handsFree()) return [0, 0]; for (const it of h.pack) if (it.fav) keep.push(it); else if (toStash(it)) n++; else { keep.push(it); full++; } h.pack = keep; return [n, full]; }
 function gainShards(v) { if (run && !inHub()) bank(v); else Save.d.shards += v; }
-function trash(key) { const q = itemAt(key); if (!q || q.w || q.it.fav) return false; q.list.splice(q.i, 1); gainShards(scrapItem(q.it)); return true; }
+function trash(key) { const q = itemAt(key); if (!q || q.w || q.it.fav || !handsFree()) return false; q.list.splice(q.i, 1); gainShards(scrapItem(q.it)); return true; }
 const isJunk = it => it.rar < 2 && !it.fav;
-function trashJunk(k) { const l = SHELF[k](), out = l.filter(isJunk); for (const it of out) { l.splice(l.indexOf(it), 1); gainShards(scrapItem(it)); } return out.length; }
+function trashJunk(k) { if (!handsFree()) return 0; const l = SHELF[k](), out = l.filter(isJunk); for (const it of out) { l.splice(l.indexOf(it), 1); gainShards(scrapItem(it)); } return out.length; }
 
 /* ---------- From the ground: a tap puts it in the bag, holding wears it ---------- */
 const HOLD = 350; let Grab = null;
@@ -7103,8 +7126,8 @@ const lootShown = g => !(Save.d.opt.noCommon && g.it.rar === 0);
 const lift = g => { items.splice(items.indexOf(g), 1); };
 function grabStart(g) { Grab = { g, at: performance.now() }; }
 const grabbed = () => Grab ? Math.min(1, (performance.now() - Grab.at) / HOLD) : 0;
-function grabEnd() { const q = Grab; Grab = null; if (q && run && !UI.open && !P.dead && items.includes(q.g)) bagItem(q.g); }
-function grabTick() { if (grabbed() < 1) return; const g = Grab.g; Grab = null; if (!P.dead && items.includes(g) && dist(g, P) < 130) wearGround(g); }
+function grabEnd() { const q = Grab; Grab = null; if (q && run && !UI.open && !P.dead && handsFree() && items.includes(q.g)) bagItem(q.g); }
+function grabTick() { if (grabbed() < 1) return; const g = Grab.g; Grab = null; if (!P.dead && handsFree() && items.includes(g) && dist(g, P) < 130) wearGround(g); }
 /** With no room the item stays where it is, and the map remembers where. */
 function noRoom(g) { g.left = true; Snd.play('deny', 0.3); num(P.x, P.y, 'bag full, marked on the map', '#ff9aa6', 14); return false; }
 function bagItem(g) {
@@ -7419,6 +7442,110 @@ function stepTallies(dt) {
   tallies = tallies.filter(t => t.off < TALLY.fade);
 }
 /* =====================================================================
+   4l. BODIES: how big everyone is, where they may stand, and what happens when something puts them in a wall
+   Everyone is a circle on the floor, r wide, centred on their feet. Walls, crowds and attacks all read it from here,
+   and the drawing is made to the same sizes, so what looks like a hit is one.
+   ===================================================================== */
+const FEET = 22;                                    // no foe is wider than this to a wall, or the big ones would stick in doorways
+const feet = e => Math.min(e.r, FEET);
+/** How far past its drawn edge an area reaches the hero. Barely: the middle of the body has to be inside. A perfect dodge counts from further out. */
+const edge = () => P.st.r * 0.4, edgeNear = () => P.st.r * 0.8;
+/** The hero's body to a shot or a charging foe: a little smaller than it looks. A perfect dodge gets the whole of it. */
+const torso = () => P.st.r * 0.75, torsoNear = () => P.st.r;
+/** Has this warned area caught the hero? Dashing out of it at the last moment is noticed on the way. */
+function meets(t, src) { dodgedAt(q => inTele(t, q.x, q.y, edgeNear()), src); return inTele(t, P.x, P.y, edge()); }
+/** A charge or a lunge that runs into the hero. It strikes once, however long the two of them touch. rest() readies the next. */
+function runsInto(e, dmg) { if (e.ran || dist(e, P) >= e.r + torso()) return false; return e.ran = hurt(dmg, e); }
+/** Did something that moved from (s.ox, s.oy) this step pass within reach of a point? However fast it was, it cannot skip over anybody. */
+const passed = (s, x, y, reach) => segDist(x, y, s.ox, s.oy, s.x, s.y) < reach;
+
+/* ---------- Ground: every tile that can be walked to, doors open or shut ---------- */
+function groundOf(lv) {
+  if (lv.ground) return lv.ground; const f = lv.ground = new Uint8Array(MW * MH), s = lv.start, q = [s.cy * MW + s.cx]; f[q[0]] = 1;
+  for (let i = 0; i < q.length; i++) for (const d of [1, -1, MW, -MW]) { const n = q[i] + d; if (n >= 0 && n < f.length && !f[n] && lv.tile[n]) { f[n] = 1; q.push(n); } }
+  return f;
+}
+const tileNo = (x, y) => Math.floor(y / T) * MW + Math.floor(x / T);
+/** Inside a wall, outside the map, or in a pocket nobody can walk to. */
+const wedged = (x, y) => !(x > 0 && y > 0 && x < MW * T && y < MH * T) || solidAt(x, y) || !groundOf(L)[tileNo(x, y)];
+/** The nearest dry floor to a point. in: only inside this room. */
+function nearestFloor(x, y, room, m = 14) {
+  const g = groundOf(L), tx = clamp(Math.floor(x / T) || 0, 0, MW - 1), ty = clamp(Math.floor(y / T) || 0, 0, MH - 1); let b = null, bd = Infinity;
+  for (let k = 0; k < MW && (k - 1) * T < bd; k++) for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) {
+    if (Math.max(Math.abs(i), Math.abs(j)) !== k) continue; const a = tx + i, c = ty + j; if (a < 0 || c < 0 || a >= MW || c >= MH) continue;
+    const n = c * MW + a; if (L.tile[n] !== 1 || L.bar[n] || !g[n] || (room && (a < room.x0 || a > room.x1 || c < room.y0 || c > room.y1))) continue;
+    const X = clamp(x, a * T + m, a * T + T - m), Y = clamp(y, c * T + m, c * T + T - m), d = hypot(X - x, Y - y); if (d < bd) { bd = d; b = { x: X, y: Y }; }
+  }
+  return b || { x: L.start.px, y: L.start.py };
+}
+/** Can one walk from a to b with the doors as they are now? */
+function sameSide(a, b) {
+  const to = tileNo(b.x, b.y), seen = new Uint8Array(MW * MH), q = [tileNo(a.x, a.y)]; seen[q[0]] = 1;
+  for (let i = 0; i < q.length; i++) { if (q[i] === to) return true; for (const d of [1, -1, MW, -MW]) { const n = q[i] + d; if (n >= 0 && n < seen.length && !seen[n] && L.tile[n] && !L.bar[n]) { seen[n] = 1; q.push(n); } } }
+  return false;
+}
+/**
+ * After anything has moved somebody: if they ended up where nobody can stand, bring them back along the way they came,
+ * to the first floor there is. Returns true when it had to.
+ */
+function settle(o, r) {
+  if (!wedged(o.x, o.y)) { o.okx = o.x; o.oky = o.y; o.okL = L; return false; }
+  if (o.okL === L) {
+    const n = Math.ceil(hypot(o.x - o.okx, o.y - o.oky) / 8) || 1;
+    for (let i = 1; i <= n; i++) { const q = { x: lerp(o.x, o.okx, i / n), y: lerp(o.y, o.oky, i / n) }; if (wedged(q.x, q.y)) continue; collideTiles(q, r); if (!wedged(q.x, q.y)) { o.x = o.okx = q.x; o.y = o.oky = q.y; return true; } }
+  }
+  const q = nearestFloor(isFinite(o.x) ? o.x : 0, isFinite(o.y) ? o.y : 0, null, Math.min(r, 20)); o.x = o.okx = q.x; o.y = o.oky = q.y; o.okL = L; return true;
+}
+/** A dash that goes through walls (dash.phase) has ended. It may not end in one, nor behind a door that is still shut. */
+function landPhase(D) { settle(P, P.st.r); if (!sameSide(D.from, P)) { P.x = P.okx = D.from.x; P.y = P.oky = D.from.y; } }
+
+/* ---------- Crowds ---------- */
+/** Keep a foe from standing in anyone else. Only it moves, never the hero, so no crowd can push anybody through a door. */
+function makeRoom(e) {
+  const still = e.boss || e.type === 'pod';
+  if (!still) for (const o of foes) {
+    if (o === e || o.dead || o.spawn > 0) continue; let dx = e.x - o.x, dy = e.y - o.y; const m = (e.r + o.r) * 0.92; if (dx > m || dx < -m || dy > m || dy < -m) continue; let l = hypot(dx, dy); if (l >= m) continue;
+    if (l < 0.1) { const a = e.seed * 7 + o.seed; dx = Math.cos(a); dy = Math.sin(a); l = 1; }   // on the very same spot: each picks a side
+    const s = (m - l) * 0.35; e.x += dx / l * s; e.y += dy / l * s;
+  }
+  if (!still && !P.dead && !P.dash && !P.zip && !/^(lunge|rush|ride|slide)$/.test(e.st) && !e.slide) { const dx = e.x - P.x, dy = e.y - P.y, l = hypot(dx, dy), m = (e.r + P.st.r) * 0.7; if (l < m) { const a = l < 0.1 ? e.seed : Math.atan2(dy, dx), s = (m - l) * 0.35; e.x += Math.cos(a) * s; e.y += Math.sin(a) * s; } }
+}
+
+/* ---------- Things that lie about ---------- */
+/** What has landed must lie where it can be picked up. */
+function layDown(i) { if (wedged(i.x, i.y) || tileAt(i.x, i.y) === 2) Object.assign(i, nearestFloor(i.x, i.y, L.locked && inRoom(L.locked, P.x, P.y) ? L.locked : null)); }
+/** Orbs roll to a stop at a wall. */
+function rollOrb(o, dt) {
+  if (wedged(o.x, o.y)) Object.assign(o, nearestFloor(o.x, o.y), { vx: 0, vy: 0 });
+  const x = o.x + o.vx * dt, y = o.y + o.vy * dt; if (wedged(x, y)) o.vx = o.vy = 0; else { o.x = x; o.y = y; }
+}
+/* =====================================================================
+   4m. MENDING A SAVE: everything in a file is looked over as it opens, so nothing in it can leave a blank square or stop the game
+   What this version does not know is not thrown away. An unknown mark on an item waits in it.odd, a whole thing that
+   cannot be used waits in Save.d.odd, and both come back when a version that knows them opens the file.
+   ===================================================================== */
+/** The marks an item can carry, and the table each has to be found in. */
+const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS });
+/** Put an item right. False when there is no telling what it is. */
+function mendItem(it) {
+  if (!it || typeof it !== 'object' || !SLOTS.includes(it.slot) || !Array.isArray(it.stats)) return false;
+  if (typeof it.name !== 'string' || !it.name) it.name = SLOT_NAMES[it.slot][0] || 'Something old'; if (!RARITY[it.rar]) it.rar = 0; if (!isFinite(it.pl)) it.pl = 0;
+  const odd = it.odd || {}, marks = ITEM_MARKS(), good = a => Array.isArray(a) && STATS[a[0]] && isFinite(a[1]);
+  for (const k in marks) { if (!it[k] && odd[k] && marks[k][odd[k]]) { it[k] = odd[k]; delete odd[k]; } if (it[k] && !marks[k][it[k]]) { odd[k] = it[k]; delete it[k]; } }
+  const all = [...it.stats, ...(odd.stats || [])], bad = all.filter(a => !good(a)); if (bad.length || odd.stats) { it.stats = all.filter(good); if (bad.length) odd.stats = bad; else delete odd.stats; } if (!it.stats.length) it.stats = [[IMPLICIT[it.slot][0], 1]];
+  if (Object.keys(odd).length) it.odd = odd; else delete it.odd; recalc(it); return true;
+}
+/** A map only has to be readable: one from an older Atlas has no place of its own yet, and placeMaps finds it one. */
+const mendMap = m => !!m && typeof m === 'object' && isFinite(m.t) && Array.isArray(m.m) && m.m.every(k => MAP_MODS[k]) && (!m.lord || !!LORDS[m.lord]);
+/** Look over every item and map of the open file. Returns how many had to be put aside. */
+function mendGear(d = Save.d) {
+  const old = Array.isArray(d.odd) ? d.odd : [], aside = [], fits = (fn, x) => { try { return fn(x); } catch (e) { return false; } }, sift = (l, fn, to) => l.filter(x => fits(fn, x) || (x && aside.push({ to, x }), false));
+  d.stash = sift(d.stash, mendItem, 'stash'); d.golds = sift(d.golds, mendItem, 'golds'); d.maps = sift(d.maps, mendMap, 'maps'); if (d.pot && Array.isArray(d.pot.it)) d.pot.it = sift(d.pot.it, mendItem, 'stash');
+  for (const c in d.ch) { const h = d.ch[c]; if (!h || typeof h !== 'object') continue; if (Array.isArray(h.pack)) h.pack = sift(h.pack, mendItem, 'stash'); if (!h.gear || typeof h.gear !== 'object') h.gear = {}; for (const s in h.gear) { const it = h.gear[s]; if (it && fits(mendItem, it) && it.slot === s) continue; if (it) aside.push({ to: 'stash', x: it }); delete h.gear[s]; } }
+  const n = aside.length; for (const q of old) if (q && (q.to === 'maps' ? fits(mendMap, q.x) : fits(mendItem, q.x)) && Array.isArray(d[q.to])) d[q.to].push(q.x); else if (q) aside.push(q);
+  if (aside.length) d.odd = aside; else delete d.odd; return n;
+}
+/* =====================================================================
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
@@ -7656,20 +7783,20 @@ function updatePlayer(dt) {
     const ox = P.x, oy = P.y; moveBody(P, Math.cos(a) * step, Math.sin(a) * step, P.st.r); z.t -= dt;
     if (chance(0.6)) burst(P.x, P.y, '#ff9d4d', 2, 80); if (d < 22 || z.t <= 0 || hypot(P.x - ox, P.y - oy) < step * 0.2) zipLand();
   } else if (P.dash) {
-    const D = P.dash, s = Math.min(dt, D.t); moveBody(P, D.vx * s, D.vy * s, P.st.r); D.t -= dt;
+    const D = P.dash, s = Math.min(dt, D.t); if (D.phase) { if (!D.from) D.from = { x: P.x, y: P.y }; P.x += D.vx * s; P.y += D.vy * s; } else moveBody(P, D.vx * s, D.vy * s, P.st.r); D.t -= dt;
     if (P.cls !== 'chrono') ghosts.push({ x: P.x, y: P.y, t: 0.22, m: 0.22, face: P.aim, col: CLASSES[P.cls].col });
     if (D.ram) for (const e of foes) if (!e.dead && !D.ram.has(e) && dist(e, P) < 44 + e.r) { D.ram.add(e); hitFoe(e, 16, { kb: 520, col: '#ffb06b' }); shake(4); }
     if (D.drip !== undefined && (D.drip -= dt) <= 0) { D.drip = 0.055; if (P.cls === 'lamp') zones.push({ type: 'puddle', el: 'fire', x: P.x, y: P.y, r: 32 * P.st.area, t: 2.5, age: 0, seed: rand(99), tick: 0 }); else puddle('acid', P.x, P.y, 42 * AR()); }
     if (D.cut) D.cut();
-    if (D.t <= 0) { P.dash = null; if (D.end) D.end(); quake(); wayCast(); }
+    if (D.t <= 0) { P.dash = null; if (D.phase) landPhase(D); if (D.end) D.end(); quake(); wayCast(); }
   } else {
     let sp = P.st.move * nameSpeed() * gallop() * oathStride() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.door ? DOOR.walk : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
     const ox = P.x, oy = P.y; moveBody(P, P.vx * dt, P.vy * dt, P.st.r); P.walk += hypot(P.vx, P.vy) * dt * 0.05; footfall(ox, oy);
     if (tileAt(P.x, P.y) === 2) { P.hazT = (P.hazT || 0) - dt; if (P.hazT <= 0) { P.hazT = 0.35; hurt(4 + run.floor, null, { env: true, dot: true }); burst(P.x, P.y, L.biome.haz, 6, 120); } }
   }
-  for (const p of L.props) { const d = dist(p, P), r = p.r + P.st.r - 3; if (d < r && d > 0.01) { if (P.dash || P.zip) { if (!p.use) { hitProp(p, 99); continue; } } P.x += (P.x - p.x) / d * (r - d); P.y += (P.y - p.y) / d * (r - d); } }
-  collideTiles(P, P.st.r);
+  for (const p of L.props) { const d = dist(p, P), r = p.r + P.st.r - 3; if (d < r) { if (P.dash || P.zip) { if (!p.use) { hitProp(p, 99); continue; } } if (d < 0.01) { P.y += r; continue; } P.x += (P.x - p.x) / d * (r - d); P.y += (P.y - p.y) / d * (r - d); } }
+  if (!(P.dash && P.dash.phase)) { collideTiles(P, P.st.r); if (settle(P, P.st.r)) { P.vx = P.vy = 0; P.dash = P.zip = null; } }
   if (P.swing && (P.swing.t -= dt) <= 0) P.swing = null;
   // Abilities: LMB and RMB repeat while held, the rest fire once per press
   if (Input.down.M0 || Input.take('M0')) tryAbility(0);
@@ -7683,7 +7810,7 @@ function updatePlayer(dt) {
   }
   if (bn('storm') && (P.stormT -= dt) <= 0) {
     P.stormT = 1.4 / bn('storm'); const c = foes.filter(e => !e.dead && !(e.spawn > 0) && dist(e, P) < 430);
-    if (c.length) { const e = pick(c); bolt(e.x + rand(-50, 50), e.y - 440, e.x, e.y, '#fff2a8'); flash(e.x, e.y, 110, '#fff2a8'); Snd.play('zap'); hitFoe(e, 20, { proc: true, col: '#fff2a8' }); if (chance(0.16)) tele('circle', { x: P.x, y: P.y, r: 62 }, 0.9, t => { bolt(t.x, t.y - 440, t.x, t.y, '#ff8a9a'); Snd.play('zap'); if (hypot(P.x - t.x, P.y - t.y) < t.r + 8) hurt(12, null, { env: true }); }); }
+    if (c.length) { const e = pick(c); bolt(e.x + rand(-50, 50), e.y - 440, e.x, e.y, '#fff2a8'); flash(e.x, e.y, 110, '#fff2a8'); Snd.play('zap'); hitFoe(e, 20, { proc: true, col: '#fff2a8' }); if (chance(0.16)) tele('circle', { x: P.x, y: P.y, r: 62 }, 0.9, t => { bolt(t.x, t.y - 440, t.x, t.y, '#ff8a9a'); Snd.play('zap'); if (inTele(t, P.x, P.y, edge())) hurt(12, null, { env: true }); }); }
   }
 }
 /* =====================================================================
@@ -8179,7 +8306,7 @@ function turnShot(s, col = '#ffffff') {
 function stopShots(test, turn, col = '#ffffff') { let n = 0; for (const s of shots) if (!s.mine && !s.dead && test(s)) { n++; if (turn) turnShot(s, col); else { s.dead = true; burst(s.x, s.y, col, 6, 120, 2.5, 0.3); } } if (n) Snd.play(turn ? 'clank' : 'ding', 0.08); return n; }
 const within = (o, r) => s => hypot(s.x - o.x, s.y - o.y) < r + s.r;
 /** Move a light foe toward a point without crossing walls. */
-function tug(e, x, y, d) { if (e.boss || e.heavy || e.dead) return; const q = hypot(x - e.x, y - e.y); if (q > 6) moveBody(e, (x - e.x) / q * Math.min(d, q), (y - e.y) / q * Math.min(d, q), Math.min(e.r, 22)); }
+function tug(e, x, y, d) { if (e.boss || e.heavy || e.dead) return; const q = hypot(x - e.x, y - e.y); if (q > 6) moveBody(e, (x - e.x) / q * Math.min(d, q), (y - e.y) / q * Math.min(d, q), feet(e)); }
 const chillFor = (e, t) => { e.chill = Math.max(e.chill, t); };
 const alsoOn = (s, f) => { const was = s.on; s.on = e => { if (was) was(e); f(e); }; };
 /** Creep a zone toward the nearest foe. */
@@ -8345,7 +8472,7 @@ const TWIST_ZONE = {
   spore(z, dt) {
     if (z.seek) { const n = nearFoe(z.x, z.y, 460); if (n) { const a = angTo(z, n), v = dist(n, z) < 20 ? 0 : 82, f = 1 - Math.exp(-dt * 3); z.vx = lerp(z.vx, Math.cos(a) * v, f); z.vy = lerp(z.vy, Math.sin(a) * v, f); } }
     if (z.grow) z.r = Math.min(z.grow * 1.1, z.r + z.grow * 0.11 * dt);
-    if (tw('spore.rain')) { z.drip -= dt * 0.8; if (chance(dt * 26)) { const a = rand(TAU), q = z.r * Math.sqrt(Math.random()); parts.push({ x: z.x + Math.cos(a) * q, y: z.y + Math.sin(a) * q - 60, vx: 0, vy: 220, col: '#c4ff5e', size: 3, t: 0.3, m: 0.3, grav: 0 }); } }
+    if (tw('spore.rain')) { z.drip -= dt * 0.8; if (chance(dt * 26)) { const a = rand(TAU), q = z.r * Math.sqrt(Math.random()); mote(z.x + Math.cos(a) * q, z.y + Math.sin(a) * q - 60, 0, 220, '#c4ff5e', 3, 0.3, 0.3, 0); } }
     if (tw('spore.choke')) for (const e of near(z.x, z.y, z.r)) chillFor(e, 0.3);
   },
   bell(z, dt) {
@@ -8525,19 +8652,19 @@ function mSpot(M, x, y, r, wait, share, o = {}) {
   r *= mWide(M);
   return still(tele('circle', { x, y, r }, wait, t => {
     if (o.off && o.off()) return; ringFx(x, y, r, o.col || '#ff8a9a', 0.35, 7); burst(x, y, o.col || '#ff8a9a', 18, 300, 3.5); Snd.play(o.snd || 'slam', 0.08); shake(4);
-    const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (share && on(P)) bite(M, share, o.on); if (o.then) o.then();
+    const on = meets(t, M); if (share && on) bite(M, share, o.on); if (o.then) o.then();
   }, M));
 }
 /** A warned line from a point. */
 function mLine(M, x, y, a, len, w, wait, share, o = {}) {
   const n = rayDist(x, y, a, len); return still(tele('line', { x, y, a, len: n, w }, wait, t => {
     beams.push({ fx: true, x, y, x2: x + Math.cos(a) * n, y2: y + Math.sin(a) * n, w, col: o.col || '#ff8a9a', t: 0.3, m: 0.3 }); Snd.play(o.snd || 'lance', 0.08); shake(3);
-    const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (on(P)) bite(M, typeof share === 'function' ? share() : share, o.on); if (o.then) o.then();
+    if (meets(t, M)) bite(M, typeof share === 'function' ? share() : share, o.on); if (o.then) o.then();
   }, M));
 }
 /** A swing in front of the caster. From afar it leaves as a fan of waves. */
 function mSwing(M, r, half, wait, share, o = {}) {
-  const a = angTo(M, P); if (!M.far) return still(tele('cone', { x: M.x, y: M.y, r, a, half }, wait, t => { spray(M.x, M.y, a, half, o.col || '#ff8a9a', 14, 420, 4); Snd.play(o.snd || 'swing', 0.08); const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (on(P)) bite(M, share, o.on); }, M));
+  const a = angTo(M, P); if (!M.far) return still(tele('cone', { x: M.x, y: M.y, r, a, half }, wait, t => { spray(M.x, M.y, a, half, o.col || '#ff8a9a', 14, 420, 4); Snd.play(o.snd || 'swing', 0.08); if (meets(t, M)) bite(M, share, o.on); }, M));
   const n = half > 2 ? 3 : half > 0.5 ? 2 : 1; after(wait, () => { Snd.play(o.snd || 'swing', 0.08); for (let i = -n; i <= n; i++) if (n > 1 || !i) mShot(M, M.x, M.y, a + i * 0.3, 430, share, { r: 15, wave: 1, on: o.on }); }, M);
 }
 /** Everything around the caster. From afar it is a ring that rolls over the room, with one gap to stand in. */
@@ -8655,14 +8782,14 @@ function mirrorHush(M) { M.m = null; for (const t of teles) if (t.owner === M) t
 Object.assign(ZONE, {
   mfloor(z, dt) {
     if (z.by.dead) { z.t = 0; return; } if (z.vx) { const x = z.x + z.vx * dt, y = z.y + z.vy * dt; if (solidAt(x, y)) z.vx = z.vy = 0; else { z.x = x; z.y = y; } }
-    const d = hypot(P.x - z.x, P.y - z.y), on = d < z.r + 4 && !P.dead && z.age > 0.3; if (on && z.pull && d > 12 && !P.dash) moveBody(P, (z.x - P.x) / d * z.pull * dt, (z.y - P.y) / d * z.pull * dt, P.st.r); if (on && z.slow && !P.dash) P.slow = Math.max(P.slow, 0.2);
+    const d = hypot(P.x - z.x, P.y - z.y), on = d < z.r && !P.dead && z.age > 0.3; if (on && z.pull && d > 12 && !P.dash) moveBody(P, (z.x - P.x) / d * z.pull * dt, (z.y - P.y) / d * z.pull * dt, P.st.r); if (on && z.slow && !P.dash) P.slow = Math.max(P.slow, 0.2);
     if (!on || cleanDash()) { z.tick = Math.max(0.1, z.tick - dt); return; } if ((z.tick -= dt) > 0) return; z.tick = z.every; if (z.pen) mWrite(z.by); if (z.share) bite(z.by, z.share, null, true);
   },
   mbell(z, dt) { if (z.by.dead) { z.t = 0; return; } z.rung = Math.max(0, (z.rung || 0) - dt); if ((z.tick -= dt) <= 0) { z.tick = BEAT * 3; if (z.t > 0.7) mRing(z.by, z, 0.12, 95); } },
   /** Lamps in reach of each other are joined by burning thread. The first one does the work for all. */
   mlamp(z, dt) {
     if (z.by.dead) { z.t = 0; return; } const q = mOwn(z.by, 'mlamp'); if (z !== q[0] || (z.webT = (z.webT || 0) - dt) > 0) return; z.webT = 0.3;
-    if (!cleanDash() && mWeb(z.by).some(([a, b]) => Math.min(a.age, b.age) > 0.7 && segDist(P.x, P.y, a.x, a.y, b.x, b.y) < 8 + P.st.r)) bite(z.by, mOn(z.by, 'night') ? 0.045 : 0.03, null, true);
+    if (!cleanDash() && mWeb(z.by).some(([a, b]) => Math.min(a.age, b.age) > 0.7 && segDist(P.x, P.y, a.x, a.y, b.x, b.y) < 8 + edge())) bite(z.by, mOn(z.by, 'night') ? 0.045 : 0.03, null, true);
   }
 });
 /** Every pair of lamps joined by thread. */
@@ -9110,7 +9237,7 @@ function gateLeft(inv) {
 /** Nothing changes sides while the gate stands. Each foe and shot keeps to the side it was first seen on. */
 ZONE.realgate = z => {
   const c = Math.cos(z.a), s = Math.sin(z.a), off = o => (o.x - z.x) * c + (o.y - z.y) * s, by = (o, r) => Math.abs((o.y - z.y) * c - (o.x - z.x) * s) < GATE.half + r, sideOf = (o, d) => { let k = z.side.get(o); if (!k) z.side.set(o, k = d < 0 ? -1 : 1); return k; };
-  for (const e of foes) { if (!awake(e)) continue; const d = off(e), k = sideOf(e, d); if (!by(e, e.r * 0.5)) { z.side.set(e, d < 0 ? -1 : 1); continue; } const gap = e.r + 7 - d * k; if (gap > 0) { moveBody(e, c * k * gap, s * k * gap, Math.min(e.r, 22)); e.kx = e.ky = 0; } }
+  for (const e of foes) { if (!awake(e)) continue; const d = off(e), k = sideOf(e, d); if (!by(e, e.r * 0.5)) { z.side.set(e, d < 0 ? -1 : 1); continue; } const gap = e.r + 7 - d * k; if (gap > 0) { moveBody(e, c * k * gap, s * k * gap, feet(e)); e.kx = e.ky = 0; } }
   for (const q of shots) { if (q.mine || q.dead) continue; const d = off(q), k = sideOf(q, d); if (!by(q, 0)) { z.side.set(q, d < 0 ? -1 : 1); continue; } if (d * k < 8 + q.r) { q.dead = true; burst(q.x, q.y, '#cfc8b8', 6, 130, 2.5, 0.3); Snd.play('clank', 0.05); } }
 };
 
@@ -9261,12 +9388,13 @@ const inFight = () => !!L.locked || (P.fight || 0) > gameT;
 
 /* ---------- Telegraphs: every dangerous attack is drawn before it lands ---------- */
 function tele(type, o, dur, cb, owner) { const t = Object.assign({ type, t: 0, dur, cb, owner }, o); t.follow = owner && !owner.boss && owner.x === t.x && owner.y === t.y; teles.push(t); return t; }
-function inTele(t, x, y, r) {
-  if (t.type === 'circle') return hypot(x - t.x, y - t.y) < t.r + r * 0.6;
-  if (t.type === 'cone') { const d = hypot(x - t.x, y - t.y); return d < t.r + r * 0.6 && (d < 24 || Math.abs(angDiff(t.a, Math.atan2(y - t.y, x - t.x))) < t.half + 0.08); }
-  return segDist(x, y, t.x, t.y, t.x + Math.cos(t.a) * t.len, t.y + Math.sin(t.a) * t.len) < t.w + r * 0.6;
+/** Is a point inside a warned area, or within m of its drawn edge? */
+function inTele(t, x, y, m = 0) {
+  if (t.type === 'circle') return hypot(x - t.x, y - t.y) < t.r + m;
+  if (t.type === 'cone') { const d = hypot(x - t.x, y - t.y); return d < t.r + m && (d < 24 || Math.abs(angDiff(t.a, Math.atan2(y - t.y, x - t.x))) < t.half + 0.08); }
+  return segDist(x, y, t.x, t.y, t.x + Math.cos(t.a) * t.len, t.y + Math.sin(t.a) * t.len) < t.w + m;
 }
-const strike = (t, dmg, src) => { woundPilgrims(q => inTele(t, q.x, q.y, 10), dmg, src); dodgedAt(q => inTele(t, q.x, q.y, P.st.r), src); if (inTele(t, P.x, P.y, P.st.r)) return hurt(dmg, src); for (const p of pets) if (inTele(t, p.x, p.y, 8)) p.t = 0; return false; };
+const strike = (t, dmg, src) => { woundPilgrims(q => inTele(t, q.x, q.y, 4), dmg, src); if (meets(t, src)) return hurt(dmg, src); for (const p of pets) if (inTele(t, p.x, p.y, 4)) p.t = 0; return false; };
 function foeShot(x, y, a, spd, dmg, o = {}) { if (acting && acting.blind > gameT && !firm(acting)) return; shots.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, dmg, r: 8, life: 4.5, kind: 'orb', by: acting }, o)); }
 
 /* ---------- Status effects and shared movement ---------- */
@@ -9294,17 +9422,16 @@ function steer(e, a, spd, dt) {
   // avoid walking into terrain hazards: fall back to the flow field
   const nx = e.x + Math.cos(a) * 34, ny = e.y + Math.sin(a) * 34;
   if (tileAt(nx, ny) === 2 && tileAt(e.x, e.y) !== 2) a = flowDir(e);
-  moveBody(e, Math.cos(a) * spd * dt * e.tm, Math.sin(a) * spd * dt * e.tm, Math.min(e.r, 22));
+  moveBody(e, Math.cos(a) * spd * dt * e.tm, Math.sin(a) * spd * dt * e.tm, feet(e));
   e.wob += dt * e.tm * spd * 0.06;
 }
 function updateFoe(e, dt) {
+  if (L.duel && !e.duel && !e.past) { e.tm = 0; return; }   // stopped as it was until the duel is over
   acting = e; if (e.wait || (e.calm && dozing(e, dt))) return; if (e.alert > 0) e.alert -= dt;
   if (e.spawn > 0) { e.spawn -= dt; if (e.spawn <= 0) burst(e.x, e.y, '#ff4a5e', 8, 160); return; }
   foeStatus(e, dt); if (e.dead) return; if (e.lord) { lordTick(e, dt); if (e.dead) return; }
-  if (e.pull) { const p = e.pull, k = Math.min(1, dt / Math.max(p.t, 0.001)); moveBody(e, (p.x - e.x) * k, (p.y - e.y) * k, Math.min(e.r, 22)); if ((p.t -= dt) <= 0) e.pull = null; }
-  if (e.kx || e.ky) { moveBody(e, e.kx * dt, e.ky * dt, Math.min(e.r, 22)); const f = Math.exp(-dt * 8); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 4) e.kx = e.ky = 0; }
-  // A foe that ever leaves the map could never be killed, and its room would stay shut
-  if (!(e.x > 0 && e.y > 0 && e.x < MW * T && e.y < MH * T)) { const q = e.room ? roomPoint(e.room, 0) : besideOf(P, 90, 200); e.x = q.x; e.y = q.y; e.kx = e.ky = 0; e.pull = null; }
+  if (e.pull) { const p = e.pull, k = Math.min(1, dt / Math.max(p.t, 0.001)); moveBody(e, (p.x - e.x) * k, (p.y - e.y) * k, feet(e)); if ((p.t -= dt) <= 0) e.pull = null; }
+  if (e.kx || e.ky) { moveBody(e, e.kx * dt, e.ky * dt, feet(e)); const f = Math.exp(-dt * 8); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 4) e.kx = e.ky = 0; }
   if (tileAt(e.x, e.y) === 2 && !e.boss && e.type !== 'wraith') { if ((e.hazT = (e.hazT || 0) - dt) <= 0) { e.hazT = 0.4; hitFoe(e, 6 + run.floor * 2, { dot: true, proc: true, col: L.biome.haz }); if (e.dead) return; } }
   if (e.elite) eliteTick(e, dt);
   const edt = dt * e.tm * foeSpeed(); e.t -= edt;
@@ -9312,12 +9439,11 @@ function updateFoe(e, dt) {
   const d = dist(e, P), see = d < 640 && canSee(e, P); if (d < 560) P.fight = gameT + 1.1;
   if (e.home && !L.locked && (e.lost = d > 860 ? (e.lost || 0) + dt : 0) > 3) { forget(e); return; }
   if (!(e.stagger > 0)) { if (e.boss) bossAI(e, dt, edt, d); else { const w = e.st === 'chase' && preyOf(e, d); if (w) hunt(e, dt, w); else AI[e.type](e, dt, d, see, angTo(e, P)); } }
-  if (e.st === 'lunge' || e.st === 'rush' || e.st === 'ride') dodgedAt(q => dist(e, q) < e.r + P.st.r + 8, e);
-  // separation keeps packs readable
-  for (const o of foes) if (o !== e && !o.dead && !(o.spawn > 0)) { const dx = e.x - o.x, dy = e.y - o.y, m = (e.r + o.r) * 0.92, q = dx * dx + dy * dy; if (q < m * m && q > 0.01) { const l = Math.sqrt(q), s = (m - l) * 0.35 * (e.boss || e.type === 'pod' ? 0 : 1); e.x += dx / l * s; e.y += dy / l * s; } }
-  if (!e.boss) for (const p of L.props) { const pd = dist(p, e), r = p.r + e.r - 4; if (pd < r && pd > 0.01) { if (e.heavy && !p.use) { hitProp(p, 99); break; } e.x += (e.x - p.x) / pd * (r - pd); e.y += (e.y - p.y) / pd * (r - pd); } }
-  collideTiles(e, Math.min(e.r, 22));
-  if (L.locked && e.room === L.locked && !inRoom(L.locked, e.x, e.y, -8)) { const p = roomPoint(L.locked); e.x = p.x; e.y = p.y; e.pull = null; }
+  if (e.st === 'lunge' || e.st === 'rush' || e.st === 'ride') dodgedAt(q => dist(e, q) < e.r + torsoNear() + 8, e);
+  makeRoom(e);
+  if (!e.boss) for (const p of L.props) { const r = p.r + e.r - 4; if (Math.abs(p.x - e.x) >= r || Math.abs(p.y - e.y) >= r) continue; const pd = dist(p, e); if (pd < r && pd > 0.01) { if (e.heavy && !p.use) { hitProp(p, 99); break; } e.x += (e.x - p.x) / pd * (r - pd); e.y += (e.y - p.y) / pd * (r - pd); } }
+  collideTiles(e, feet(e)); if (settle(e, feet(e))) { e.kx = e.ky = 0; e.pull = null; }
+  if (L.locked && e.room === L.locked && !inRoom(L.locked, e.x, e.y, -8)) { Object.assign(e, nearestFloor(e.x, e.y, L.locked)); e.kx = e.ky = 0; e.pull = null; }
 }
 function eliteTick(e, dt) {
   e.et = (e.et || rand(1, 3)) - dt * e.tm; const has = k => e.elite.includes(k);
@@ -9330,14 +9456,14 @@ function eliteTick(e, dt) {
   }
 }
 const windup = (e, t = 0) => { e.st = 'wind'; e.t = t + 9; };
-function rest(e, t) { e.st = 'chase'; e.t = t; }
+function rest(e, t) { e.st = 'chase'; e.t = t; e.ran = false; }
 function approach(e, a, see, dt, k = 1) { e.face = a; steer(e, see ? a : flowDir(e), e.spd * foeSpeed() * k, dt); }
 
 /* ---------- Foe behaviours ---------- */
 const AI = {
   ghoul(e, dt, d, see, a) {
     if (e.st === 'wind') return;
-    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 470 * dt * e.tm, Math.sin(e.la) * 470 * dt * e.tm, e.r); if (dist(e, P) < e.r + P.st.r + 6 && hurt(e.dmg, e)) rest(e, 0.7); if (e.t <= 0) rest(e, 0.7); return; }
+    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 470 * dt * e.tm, Math.sin(e.la) * 470 * dt * e.tm, e.r); if (runsInto(e, e.dmg)) rest(e, 0.7); if (e.t <= 0) rest(e, 0.7); return; }
     if (d < 120 && see && e.t <= 0) { windup(e); e.face = a; tele('line', { x: e.x, y: e.y, a, len: 125, w: 14 }, 0.42, () => { e.st = 'lunge'; e.la = a; e.t = 0.24; Snd.play('swing', 0.08); }, e); return; }
     if (d > e.r + P.st.r) approach(e, a, see, dt, e.t > 0 && d < 90 ? 0.35 : 1);
   },
@@ -9354,7 +9480,7 @@ const AI = {
   },
   brute(e, dt, d, see, a) {
     if (e.st === 'wind') return;
-    if (d < 125 && e.t <= 0) { windup(e); e.face = a; const x = e.x + Math.cos(a) * 58, y = e.y + Math.sin(a) * 58; tele('circle', { x, y, r: 88 }, 0.85, t => { ringFx(x, y, 95, '#ff5a6e', 0.3, 8); Snd.play('slam'); shake(8); burst(x, y, '#c9b7a0', 22, 300, 4, 0.5, 300); strike(t, e.dmg, e); rest(e, 1.2); }, e); return; }
+    if (d < 125 && e.t <= 0) { windup(e); e.face = a; const x = e.x + Math.cos(a) * 58, y = e.y + Math.sin(a) * 58; tele('circle', { x, y, r: 88 }, 0.85, t => { ringFx(x, y, t.r, '#ff5a6e', 0.3, 8); Snd.play('slam'); shake(8); burst(x, y, '#c9b7a0', 22, 300, 4, 0.5, 300); strike(t, e.dmg, e); rest(e, 1.2); }, e); return; }
     if (d > 60) approach(e, a, see, dt, e.t > 0.6 ? 0.5 : 1);
   },
   cultist(e, dt, d, see, a) {
@@ -9365,7 +9491,7 @@ const AI = {
   },
   bloat(e, dt, d, see, a) {
     if (e.st === 'wind') return;
-    if (d < 66) { windup(e); tele('circle', { x: e.x, y: e.y, r: 102 }, 0.75, t => { if (e.dead) return; Snd.play('boom'); shake(9); ringFx(e.x, e.y, 105, '#ff7a5e', 0.35, 9); burst(e.x, e.y, '#ff9b52', 34, 380, 4); strike(t, e.dmg, e); for (const o of foes) if (o !== e && !o.dead && dist(o, e) < 100) hitFoe(o, 18, { proc: true }); e.hp = 0; killFoe(e); }, e); return; }
+    if (d < 66) { windup(e); tele('circle', { x: e.x, y: e.y, r: 102 }, 0.75, t => { if (e.dead) return; Snd.play('boom'); shake(9); ringFx(e.x, e.y, t.r, '#ff7a5e', 0.35, 9); burst(e.x, e.y, '#ff9b52', 34, 380, 4); strike(t, e.dmg, e); for (const o of foes) if (o !== e && !o.dead && dist(o, e) < 100) hitFoe(o, 18, { proc: true }); e.hp = 0; killFoe(e); }, e); return; }
     approach(e, a, see, dt, 1.05);
   },
   shield(e, dt, d, see, a) {
@@ -9381,7 +9507,7 @@ const AI = {
   wraith(e, dt, d, see, a) {
     e.fade = lerp(e.fade === undefined ? 1 : e.fade, e.st === 'chase' && e.t > 0 && d > 130 ? 0.38 : 1, dt * 6);
     if (e.st === 'wind') return;
-    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 780 * dt * e.tm, Math.sin(e.la) * 780 * dt * e.tm, e.r); if (dist(e, P) < e.r + P.st.r + 10) hurt(e.dmg, e); if (e.t <= 0) rest(e, rand(1.3, 2)); return; }
+    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 780 * dt * e.tm, Math.sin(e.la) * 780 * dt * e.tm, e.r); runsInto(e, e.dmg); if (e.t <= 0) rest(e, rand(1.3, 2)); return; }
     if (d < 260 && see && e.t <= 0) { windup(e); e.face = a; tele('line', { x: e.x, y: e.y, a, len: 270, w: 20 }, 0.62, () => { e.st = 'lunge'; e.la = a; e.t = 0.32; Snd.play('dash'); }, e); return; }
     if (e.t > 0 && d < 170) steer(e, a + e.strafe * 1.7, e.spd * 1.1, dt); else approach(e, a, see, dt); e.face = a;
   },
@@ -9412,7 +9538,7 @@ function bossAI(e, dt, edt, d) {
     after(1.5, () => rest(e, 0.4), e); return;
   }
   if (e.lord && lordMoves(e, dt, d)) return;
-  if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); if (dist(e, P) < e.r + P.st.r + 8) hurt(e.dmg * 1.2, e); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
+  if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); runsInto(e, e.dmg * 1.2); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
   if (e.st === 'wind') return;
   e.face = angTo(e, P); if (d > 120 && e.lord !== 'corvane') steer(e, canSee(e, P) ? e.face : flowDir(e), e.spd * (1 + e.phase * 0.18), dt);
   if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.filter(o => o.room === e.room).length > 9)); const a = e.lastAtk = e.due || (list.length ? pick(list) : e.lastAtk); e.due = null; e.st = 'wind'; e.t = 14; ATK[a](e); }
@@ -9428,7 +9554,7 @@ const ATK = {
   spiral(e) { tele('circle', { x: e.x, y: e.y, r: 70, soft: true }, 0.7, () => { const n = 34 + e.phase * 10, arms = 2 + (e.phase > 1 ? 1 : 0), dir = pick([1, -1]); for (let i = 0; i < n; i++) after(i * 0.075, () => { for (let k = 0; k < arms; k++) foeShot(e.x, e.y - 10, dir * i * 0.27 + k / arms * TAU, 195, e.dmg * 0.7); if (i % 3 === 0) Snd.play('eshot'); if (i === n - 1) done(e, 1); }, e); }, e); },
   meteors(e) { const n = 8 + e.phase * 4; for (let i = 0; i < n; i++) after(i * 0.19, () => { const near = i % 3 === 0, p = near ? { x: P.x + P.vx * 0.3, y: P.y + P.vy * 0.3 } : roomPoint(e.room); tele('circle', { x: p.x, y: p.y, r: 66, fall: true }, 1, t => { Snd.play('boom', 0.07); shake(5); flash(p.x, p.y, 150, L.biome.torch); burst(p.x, p.y, L.biome.torch, 18, 320, 4); strike(t, e.dmg, e); if (L.bi === 3) zones.push({ type: 'hot', x: p.x, y: p.y, r: 44, t: 3, age: 0, seed: rand(99), dmg: e.dmg * 0.35 }); }, e); if (i === n - 1) done(e, 1.5); }, e); },
   lines(e) { const w = 2 + e.phase; for (let k = 0; k < w; k++) after(k * 0.7, () => { const a = angTo(e, P) + (k % 2 ? 0.25 : 0), n = 5 + e.phase; for (let i = 0; i < n; i++) { const b = a + i / n * TAU; tele('line', { x: e.x, y: e.y, a: b, len: 620, w: 17 }, 0.8, t => { beams.push({ fx: true, x: t.x, y: t.y, x2: t.x + Math.cos(b) * t.len, y2: t.y + Math.sin(b) * t.len, w: 17, col: '#ff5a7a', t: 0.25, m: 0.25 }); if (!i) { Snd.play('lance'); shake(6); } strike(t, e.dmg, e); }, e); } if (k === w - 1) done(e, 1.7); }, e); },
-  blink(e) { const n = 2 + e.phase; for (let i = 0; i < n; i++) after(i * 1, () => { burst(e.x, e.y, '#9fd8ff', 30, 300); const a = rand(TAU), o = { x: P.x, y: P.y }; moveBody(o, Math.cos(a) * 60, Math.sin(a) * 60, 30); e.x = o.x; e.y = o.y; collideTiles(e, 30); Snd.play('dash'); tele('circle', { x: e.x, y: e.y, r: 118 }, 0.72, t => { Snd.play('slam'); shake(8); ringFx(e.x, e.y, 120, '#ff5a6e'); strike(t, e.dmg * 1.1, e); if (i === n - 1) { ringShots(e, 12, 190); done(e, 1.3); } }, e); }, e); },
+  blink(e) { const n = 2 + e.phase; for (let i = 0; i < n; i++) after(i * 1, () => { burst(e.x, e.y, '#9fd8ff', 30, 300); const a = rand(TAU), o = { x: P.x, y: P.y }; moveBody(o, Math.cos(a) * 60, Math.sin(a) * 60, 30); e.x = o.x; e.y = o.y; collideTiles(e, 30); Snd.play('dash'); tele('circle', { x: e.x, y: e.y, r: 118 }, 0.72, t => { Snd.play('slam'); shake(8); ringFx(e.x, e.y, t.r, '#ff5a6e'); strike(t, e.dmg * 1.1, e); if (i === n - 1) { ringShots(e, 12, 190); done(e, 1.3); } }, e); }, e); },
   broodcall(e) { tele('circle', { x: e.x, y: e.y, r: 90, soft: true }, 0.9, () => { Snd.play('raise'); for (let i = 0; i < 4 + e.phase; i++) { const p = roomPoint(e.room, 120), m = spawnFoe('mite', p.x, p.y); m.minion = true; m.room = e.room; } done(e, 1.4); }, e); },
   pools(e) { const n = 5 + e.phase * 2; for (let i = 0; i < n; i++) { const p = i < 2 ? { x: P.x + rand(-90, 90), y: P.y + rand(-90, 90) } : roomPoint(e.room); tele('circle', { x: p.x, y: p.y, r: 60 }, 1, t => { strike(t, e.dmg * 0.7, e); Snd.play('steam', 0.2); zones.push({ type: 'hot', x: p.x, y: p.y, r: 58, t: 6, age: 0, seed: rand(99), dmg: e.dmg * 0.35 }); }, e); } done(e, 1.8); },
   ringgap(e) { const n = 2 + e.phase; for (let i = 0; i < n; i++) after(0.6 + i * 0.75, () => { shockRing(e, 1); if (i === n - 1) done(e, 1.6); }, e); tele('circle', { x: e.x, y: e.y, r: 60 }, 0.6, () => { }, e); },
@@ -9632,8 +9758,8 @@ const DRINKS = { split: '#b9a5ff', stand: '#ffb06b', bitter: '#c4ff5e', night: '
 const spit = (e, a, o) => foeShot(e.x, e.y - 14, a, 165, e.dmg, Object.assign({ kind: 'ink', col: '#7a6ad0', r: 11, home: 0.9, life: 5 }, o));
 ATK.gulp = e => {
   const t = tele('cone', { x: e.x, y: e.y, a: angTo(e, P), half: 0.42, r: 430 }, GULP_FOR, () => {
-    e.gulp = null; dodgedAt(q => inTele(t, q.x, q.y, P.st.r), e); if (e.choked) return; const got = [];
-    if (inTele(t, P.x, P.y, P.st.r) && !veiled()) { for (const k in DRINKS) if (P[k] > 0) { got.push(DRINKS[k]); P[k] = k === 'over' ? 0.01 : 0; } if (!got.length) P.res = Math.max(0, P.res - resMax() * 0.35); num(P.x, P.y - 22, got.length ? 'drunk' : 'drained', '#b9a5ff', 17); burst(P.x, P.y - 10, got[0] || '#7a6ad0', 24, 260, 4); }
+    e.gulp = null; const caught = meets(t, e); if (e.choked) return; const got = [];
+    if (caught && !veiled()) { for (const k in DRINKS) if (P[k] > 0) { got.push(DRINKS[k]); P[k] = k === 'over' ? 0.01 : 0; } if (!got.length) P.res = Math.max(0, P.res - resMax() * 0.35); num(P.x, P.y - 22, got.length ? 'drunk' : 'drained', '#b9a5ff', 17); burst(P.x, P.y - 10, got[0] || '#7a6ad0', 24, 260, 4); }
     Snd.play('toss'); const n = 2 + e.phase, a = angTo(e, P); got.forEach((col, i) => after(0.35 + i * 0.3, () => { spit(e, angTo(e, P), { col, r: 15, dmg: e.dmg * 1.15, home: 1.2 }); Snd.play('eshot'); }, e));
     after(0.35 + got.length * 0.3, () => { for (let i = 0; i < n; i++) spit(e, angTo(e, P) + (i - (n - 1) / 2) * 0.36); Snd.play('eshot'); done(e, 1.8); }, e);
   }, e);
@@ -9649,7 +9775,7 @@ function choke(e) {
 const hallDark = () => { const e = guardian('ringer'); return !!e && !(e.lit > gameT); };
 const TOLLS = [
   (e, warn, end) => { const a = angTo(e, P); e.face = a; tele('cone', { x: e.x, y: e.y, a, half: 1.05, r: 320 }, warn, t => { Snd.play('swing'); spray(e.x, e.y, a, 1, '#e8dcc0', 40, 620, 4, 0.5); strike(t, e.dmg * 1.1, e); end(); }, e); },
-  (e, warn, end) => { const x = P.x, y = P.y; tele('circle', { x, y, r: 125 }, warn, t => { Snd.play('slam'); shake(11); ringFx(x, y, 130, '#ff5a6e'); burst(x, y, '#d9cdb8', 30, 380, 4, 0.5, 200); strike(t, e.dmg * 1.2, e); end(); }, e); },
+  (e, warn, end) => { const x = P.x, y = P.y; tele('circle', { x, y, r: 125 }, warn, t => { Snd.play('slam'); shake(11); ringFx(x, y, t.r, '#ff5a6e'); burst(x, y, '#d9cdb8', 30, 380, 4, 0.5, 200); strike(t, e.dmg * 1.2, e); end(); }, e); },
   (e, warn) => { const a = angTo(e, P), len = rayDist(e.x, e.y, a, 620); e.face = a; tele('line', { x: e.x, y: e.y, a, len, w: e.r }, warn, () => { e.st = 'rush'; e.la = a; e.t = len / 760; Snd.play('dash'); }, e); }
 ];
 /** It rings once, twice or three times, waits, and does what it said. What it means to hit is only shown at the last moment, unless the hall is lit. */
@@ -9716,7 +9842,7 @@ function rainWall(e) {
   const a = e.from, len = hypot(e.x - a.x, e.y - a.y); if (len < 170) return; const k = rand(0.3, 0.7), all = zones.filter(z => z.type === 'rain' && z.by === e && z.t > 0.4), t = e.phase > 1 ? 3.6 : RIDE.last; if (all.length >= (e.phase > 1 ? 2 : RIDE.walls)) all[0].t = 0.4;
   zones.push({ type: 'rain', by: e, x1: a.x, y1: a.y, x2: e.x, y2: e.y, x: (a.x + e.x) / 2, y: (a.y + e.y) / 2, gx: lerp(a.x, e.x, k), gy: lerp(a.y, e.y, k), r: len / 2, t, m: t, age: 0, seed: rand(99), dmg: e.dmg * 0.55 }); Snd.play('steam', 0.2);
 }
-ZONE.rain = z => { if (z.age > 0.45 && z.t > 0.2 && !P.dead && !cleanDash() && !P.zip && segDist(P.x, P.y, z.x1, z.y1, z.x2, z.y2) < P.st.r + 6 && hypot(P.x - z.gx, P.y - z.gy) > RIDE.gap) hurt(z.dmg, null, { by: z.by }); };
+ZONE.rain = z => { if (z.age > 0.45 && z.t > 0.2 && !P.dead && !cleanDash() && !P.zip && segDist(P.x, P.y, z.x1, z.y1, z.x2, z.y2) < 13 + edge() && hypot(P.x - z.gx, P.y - z.gy) > RIDE.gap) hurt(z.dmg, null, { by: z.by }); };
 /** The company that is still riding, from two sides at once. Every other lane comes from the other wall, and there is room to stand between lanes. */
 function castRiders(e, times) {
   const s = hallSpan(e); for (let k = 0; k < times; k++) after(k * 1.5, () => {
@@ -9725,7 +9851,7 @@ function castRiders(e, times) {
   }, e);
 }
 ATK.riders = e => { castRiders(e, e.phase > 1 ? 1 : 2); done(e, 3.6); };
-ZONE.rider = (z, dt) => { const v = Math.min(z.left, 660 * dt * (z.by.stagger > 0 ? 1 : z.by.tm || 1)); z.x += Math.cos(z.a) * v; z.y += Math.sin(z.a) * v; if ((z.left -= v) <= 0) z.t = 0; const on = q => hypot(q.x - z.x, q.y - z.y) < z.r + P.st.r; dodgedAt(on, z.by); if (on(P)) hurt(z.dmg, null, { by: z.by }); if (chance(dt * 20)) burst(z.x, z.y, '#8fc4ee', 2, 90, 3, 0.4); };
+ZONE.rider = (z, dt) => { const v = Math.min(z.left, 660 * dt * (z.by.stagger > 0 ? 1 : z.by.tm || 1)); z.x += Math.cos(z.a) * v; z.y += Math.sin(z.a) * v; if ((z.left -= v) <= 0) z.t = 0; dodgedAt(q => dist(q, z) < z.r + torsoNear(), z.by); if (!z.struck && dist(P, z) < z.r + edge()) z.struck = hurt(z.dmg, null, { by: z.by }); if (chance(dt * 20)) burst(z.x, z.y, '#8fc4ee', 2, 90, 3, 0.4); };
 /** In the last part only this stops him. */
 ON.dodge.push(src => { const e = src && src.lord === 'hale' ? src : null; if (e && e.phase > 1 && e.st === 'ride' && !e.dead) { num(e.x, e.y - 60, 'UNHORSED', '#8fc4ee', 24); breakPoise(e); } });
 
@@ -9811,7 +9937,7 @@ const LORD_TICK = {
     if (e.phase === 1) { e.hour = (e.hour || 0) + t; e.hand += TAU / CLOCK.hour * t; if (!e.rung && e.hour > CLOCK.hour - CLOCK.warn) { e.rung = true; if (!(e.stagger > 0)) hourWarn(e); } if (e.hour >= CLOCK.hour) { e.hour = 0; e.rung = false; Snd.play('gong'); shake(8); payOwed(e); } return; }
     e.hand += CLOCK.first * t; e.hand2 += CLOCK.second * t; if (e.stagger > 0) return; const m = handsMeet(e);
     if (m.t > 1.5) e.stepped = false; else if (m.t < 0.9 && !e.stepped) { e.stepped = true; burst(e.x, e.y, '#ff9ab0', 30, 300); e.x = e.room.px + Math.cos(m.a) * CLOCK.ring; e.y = e.room.py + Math.sin(m.a) * CLOCK.ring; collideTiles(e, 30); burst(e.x, e.y, '#ff9ab0', 30, 300); Snd.play('dash'); }
-    for (const a of [e.hand, e.hand2]) if (!cleanDash() && segDist(P.x, P.y, e.room.px, e.room.py, e.room.px + Math.cos(a) * CLOCK.len, e.room.py + Math.sin(a) * CLOCK.len) < P.st.r + 3) hurt(e.dmg * 0.4, null, { by: e });
+    for (const a of [e.hand, e.hand2]) if (!cleanDash() && segDist(P.x, P.y, e.room.px, e.room.py, e.room.px + Math.cos(a) * CLOCK.len, e.room.py + Math.sin(a) * CLOCK.len) < 7 + edge()) hurt(e.dmg * 0.4, null, { by: e });
   },
   isham(e, t, dt) {
     if (!e.cells) e.cells = {}; for (const i in e.cells) { const c = e.cells[i]; if (c.warn > 0) { if ((c.warn -= t) <= 0) { Snd.play('spike', 0.1); shake(3); } } else if (e.phase < 2 && (c.left -= dt) <= 0) delete e.cells[i]; }
@@ -9833,8 +9959,8 @@ const LORD_TICK = {
 };
 const LORD_MOVE = {
   hale(e, t) {
-    if (e.st !== 'ride') return false; const v = Math.min(e.left, RIDE.speed * t), x = e.x, y = e.y; moveBody(e, Math.cos(e.la) * v, Math.sin(e.la) * v, 30); e.left -= v; e.face = e.la; burst(e.x, e.y + 16, '#8fc4ee', 2, 130, 3, 0.4); if (dist(e, P) < e.r + P.st.r + 4) hurt(e.dmg * 1.15, e);
-    if (e.left > 1 && hypot(e.x - x, e.y - y) > v * 0.3) return true; rainWall(e); shake(7); Snd.play('slam', 0.1); if (e.phase > 1) { e.st = 'wind'; e.t = 14; after(0.2, () => ATK.ride(e), e); } else done(e, 1.2); return true;
+    if (e.st !== 'ride') return false; const v = Math.min(e.left, RIDE.speed * t), x = e.x, y = e.y; moveBody(e, Math.cos(e.la) * v, Math.sin(e.la) * v, 30); e.left -= v; e.face = e.la; burst(e.x, e.y + 16, '#8fc4ee', 2, 130, 3, 0.4); runsInto(e, e.dmg * 1.15);
+    if (e.left > 1 && hypot(e.x - x, e.y - y) > v * 0.3) return true; rainWall(e); shake(7); Snd.play('slam', 0.1); if (e.phase > 1) { e.st = 'wind'; e.t = 14; e.ran = false; after(0.2, () => ATK.ride(e), e); } else done(e, 1.2); return true;
   },
   /** She keeps to a ring round the middle, so the clock can point at her. While it does, she starts nothing new: that is the opening. */
   corvane(e, t) { if (e.st !== 'chase') return false; const a = clockAng(e), x = e.room.px + Math.cos(a) * CLOCK.ring, y = e.room.py + Math.sin(a) * CLOCK.ring; if (hypot(x - e.x, y - e.y) > 12) { const q = Math.atan2(y - e.y, x - e.x); moveBody(e, Math.cos(q) * e.spd * t, Math.sin(q) * e.spd * t, 30); e.wob += t * 4; } return e.phase !== 1 && clockOpen(e); },
@@ -9911,7 +10037,7 @@ function takeBoon(k) {
   Snd.play('mythic'); Save.write(); if (run.mode === 'map') { run.state = 'play'; UI.hide(); toast(BOONS[k].n, '#ff9ab0', 3); } else chapterCard(camp().a);
 }
 function playerDies(src) {
-  P.dead = true; P.hp = 0; run.state = 'dying'; eventsFall(); if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.who ? src.who : src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
+  P.dead = true; P.hp = 0; run.state = 'dying'; if (L.duel) { clearDuel(); P.cut = null; } eventsFall(); if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.who ? src.who : src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
   if (!Music.sting('fallen')) Snd.play('die'); shake(22); slowmo = 1.6; burst(P.x, P.y, CLASSES[P.cls].col, 90, 420, 4, 1.2); burst(P.x, P.y, '#e0304a', 60, 300, 4, 1, 300); flash(P.x, P.y, 420, '#fff', 0.4);
   Save.write(); run.dieT = 1.9;
 }
@@ -9946,7 +10072,7 @@ function clearRoom(r) {
 }
 function updateRooms() {
   const r = L.locked;
-  if (r) { if (!inRoom(r, P.x, P.y, -4)) { const p = roomPoint(r); P.x = p.x; P.y = p.y; P.zip = P.dash = null; } } // failsafe: never outside a sealed room
+  if (r) { if (!inRoom(r, P.x, P.y, -4) && !(P.dash && P.dash.phase)) { Object.assign(P, nearestFloor(P.x, P.y, r)); P.zip = P.dash = null; } } // failsafe: never outside a sealed room
   else for (const q of L.rooms) if (q.state === 'idle' && inRoom(q, P.x, P.y, 26)) { if (calm(q)) { q.state = 'clear'; const st = place(); if (st) st.clear.push(q.id); } else if (q.type === 'boss' && !P.zip && !P.dash) lockRoom(q); }
   if (inHub()) return; for (const q of L.rooms) if (q.state !== 'clear' && !calm(q) && !foes.some(e => !e.dead && e.room === q)) { clearRoom(q); return; }
 }
@@ -9960,29 +10086,29 @@ function updateShots(dt) {
     if (!s.mine) { for (const z of zones) if (z.type === 'stasis' && hypot(s.x - z.x, s.y - z.y) < z.r) k = 0.18; if (P.over > 0) k *= 0.5; if (s.stopT > gameT) k = 0; }
     if (s.mine && (s.seek || s.wick)) guide(s, dt);
     if (s.home && k === 1) { const a = Math.atan2(s.vy, s.vx), na = a + clamp(angDiff(a, angTo(s, P)), -s.home * dt, s.home * dt), v = hypot(s.vx, s.vy); s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; s.a = na; }
-    s.x += s.vx * dt * k; s.y += s.vy * dt * k; s.life -= dt * k;
+    s.ox = s.x; s.oy = s.y; s.x += s.vx * dt * k; s.y += s.vy * dt * k; s.life -= dt * k;
     const wall = solidAt(s.x, s.y + 6);
     if (wall || s.life <= 0) {
       if (wall && s.mine && shotBack(s)) continue; if (s.mine && twistSpent(s)) continue;
       if (s.kind === 'anchor') { anchorEnd(s, wall); } else { s.dead = true; if (wall) burst(s.x, s.y, s.mine ? s.col : '#ff6b7e', 5, 130, 2.5, 0.3); } continue;
     }
     if (s.mine) {
-      for (const p of L.props) if (!p.use && p.kind !== 'openchest' && p.kind !== 'shrine' && hypot(p.x - s.x, p.y - s.y) < p.r + s.r) { hitProp(p, s.dmg || 10); if (s.kind === 'shard') s.dead = true; break; }
+      for (const p of L.props) if (!p.use && p.kind !== 'openchest' && p.kind !== 'shrine' && passed(s, p.x, p.y, p.r + s.r)) { hitProp(p, s.dmg || 10); if (s.kind === 'shard') s.dead = true; break; }
       for (const e of foes) {
-        if (s.dead || e.dead || e.spawn > 0 || s.hit.has(e) || hypot(e.x - s.x, e.y - 6 - s.y) > e.r + s.r + 2) continue;
+        if (s.dead || e.dead || e.spawn > 0 || s.hit.has(e) || !passed(s, e.x, e.y - 6, e.r + s.r + 2)) continue;
         s.hit.add(e); hitFoe(e, s.dmg, { ang: s.a, kb: s.kb || 0, col: s.col, proj: true }); if (s.on) s.on(e);
         if (s.kind === 'anchor') { s.caught.push(e); if ((e.heavy || e.boss) && !e.dead) anchorEnd(s, false, true); }
         else if (s.pierce-- <= 0) s.dead = true;
       }
     } else {
       if (L.walk && woundPilgrims(q => hypot(q.x - s.x, q.y - 10 - s.y) < s.r + 12, s.dmg, s.by)) { s.dead = true; continue; }
-      const d = hypot(P.x - s.x, P.y - 6 - s.y); dodgedAt(q => hypot(q.x - s.x, q.y - 6 - s.y) < s.r + P.st.r - 2, s.by);
+      const d = hypot(P.x - s.x, P.y - 6 - s.y); dodgedAt(q => passed(s, q.x, q.y - 6, s.r + torsoNear()), s.by);
       if (P.door && d < 40 && doorFaces(s)) { doorHit(s.by, s); s.dead = true; continue; }
       if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { if (P.oath) oathBlocked(s); s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + (s.flat ? 0 : s.dmg); s.on = null; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
-      if (d < s.r + P.st.r - 2) { if (veiled()) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } if (hurt(s.dmg, null, { by: s.by, flat: s.flat }) && s.on) s.on(); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
+      if (veiled() ? d < s.r + torsoNear() : passed(s, P.x, P.y - 6, s.r + torso())) { if (veiled()) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } if (hurt(s.dmg, null, { by: s.by, flat: s.flat }) && s.on) s.on(); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
     }
   }
-  srcAb = -1; castShare = 1; echoTag = null; shots = shots.filter(s => !s.dead); if (shots.length > 420) shots.splice(0, shots.length - 420);
+  srcAb = -1; castShare = 1; echoTag = null; weed(shots, s => !s.dead); if (shots.length > 420) shots.splice(0, shots.length - 420);
 }
 
 /* ---------- Lasting ground effects ---------- */
@@ -9997,27 +10123,27 @@ function updateZones(dt) {
     }
     if (z.type === 'steam' && (z.tick -= dt) <= 0) { z.tick = 0.5; for (const e of foes.slice()) if (!e.dead && hypot(e.x - z.x, e.y - z.y) < z.r) { e.chill = Math.max(e.chill, 0.7); hitFoe(e, 7 * z.k, { dot: true, proc: true, col: '#e8eef5' }); } }
     if (z.type === 'well') {
-      for (const e of foes) if (!e.dead && !e.boss && !(e.spawn > 0)) { const d = hypot(e.x - z.x, e.y - z.y); if (d < z.r && d > 14) { const f = (e.heavy ? 70 : 330) * dt * (1.2 - d / z.r * 0.5); moveBody(e, (z.x - e.x) / d * Math.min(f, d), (z.y - e.y) / d * Math.min(f, d), Math.min(e.r, 22)); } }
-      if (chance(dt * 50)) { const a = rand(TAU); parts.push({ x: z.x + Math.cos(a) * z.r, y: z.y + Math.sin(a) * z.r, vx: -Math.cos(a) * 260 - Math.sin(a) * 160, vy: -Math.sin(a) * 260 + Math.cos(a) * 160, col: '#ff9d4d', size: 3, t: 0.55, m: 0.55, grav: 0 }); }
+      for (const e of foes) if (!e.dead && !e.boss && !(e.spawn > 0)) { const d = hypot(e.x - z.x, e.y - z.y); if (d < z.r && d > 14) { const f = (e.heavy ? 70 : 330) * dt * (1.2 - d / z.r * 0.5); moveBody(e, (z.x - e.x) / d * Math.min(f, d), (z.y - e.y) / d * Math.min(f, d), feet(e)); } }
+      if (chance(dt * 50)) { const a = rand(TAU); mote(z.x + Math.cos(a) * z.r, z.y + Math.sin(a) * z.r, -Math.cos(a) * 260 - Math.sin(a) * 160, -Math.sin(a) * 260 + Math.cos(a) * 160, '#ff9d4d', 3, 0.55, 0.55, 0); }
       if (z.t <= 0) { const n = foes.filter(e => !e.dead && hypot(e.x - z.x, e.y - z.y) < z.r * 0.62).length; Snd.play('boom'); shake(12); stop(n > 2 ? 0.09 : 0.04); flash(z.x, z.y, 280, '#ff9d4d', 0.3); ringFx(z.x, z.y, z.r * 0.7, '#ffd0a0', 0.4, 10); blast(z.x, z.y, z.r * 0.62, (24 + 7 * Math.min(8, n)) * z.k, { kb: 120, col: '#ffb06b' }); fuseWell(z); if (n >= 3) refund(1); }
     }
     if (ZONE[z.type]) ZONE[z.type](z, dt);
-    if (z.type === 'hot' && z.age > 0.25 && hypot(P.x - z.x, P.y - z.y) < z.r + 4 && !cleanDash()) { if ((P.hotT = (P.hotT || 0) - dt) <= 0) { P.hotT = 0.35; hurt(z.dmg, null, { dot: true }); } }
+    if (z.type === 'hot' && z.age > 0.25 && hypot(P.x - z.x, P.y - z.y) < z.r && !cleanDash()) { if ((P.hotT = (P.hotT || 0) - dt) <= 0) { P.hotT = 0.35; hurt(z.dmg, null, { dot: true }); } }
   }
-  srcAb = -1; castShare = 1; zones = zones.filter(z => z.t > 0);
+  srcAb = -1; castShare = 1; weed(zones, z => z.t > 0);
 }
 function updateTraps(dt) {
   for (const t of L.traps) {
     if (Math.abs(t.x - P.x) > 700 || Math.abs(t.y - P.y) > 520) continue;
     if (t.kind === 'spikes') {
       const c = (gameT + t.ph) % 3.4, was = t.st; t.st = c < 2.1 ? 0 : c < 2.75 ? 1 : 2; t.k = c < 2.1 ? clamp(1 - c / 0.25, 0, 1) : c < 2.75 ? 0 : 1;
-      if (t.st === 2) { if (was === 1) { Snd.play('spike', 0.25); t.hit = new Set(); } if (Math.abs(P.x - t.x) < 27 && Math.abs(P.y - t.y) < 27 && !cleanDash()) hurt(11 * dmgScale(), null, { env: true }); for (const e of foes) if (!e.dead && t.hit && !t.hit.has(e) && Math.abs(e.x - t.x) < 28 && Math.abs(e.y - t.y) < 28) { t.hit.add(e); hitFoe(e, 15 * (1 + run.floor * 0.3) / P.st.dmg, { proc: true }); } }
+      if (t.st === 2) { if (was === 1) { Snd.play('spike', 0.25); t.hit = new Set(); } if (Math.abs(P.x - t.x) < 20 + edge() && Math.abs(P.y - t.y) < 20 + edge() && !cleanDash()) hurt(11 * dmgScale(), null, { env: true }); for (const e of foes) if (!e.dead && t.hit && !t.hit.has(e) && Math.abs(e.x - t.x) < 28 && Math.abs(e.y - t.y) < 28) { t.hit.add(e); hitFoe(e, 15 * (1 + run.floor * 0.3) / P.st.dmg, { proc: true }); } }
     } else {
       const c = (gameT + t.ph) % 5; t.on = c > 2.6; t.warn = c > 1.9 && !t.on; t.ang += dt * 0.55; t.len = Math.min(150, rayDist(t.x, t.y, t.ang, 150));
       if (t.on) {
         if (chance(dt * 60)) spray(t.x, t.y, t.ang, 0.12, '#ff9b42', 2, t.len * 2.6, 5, 0.45);
         const x2 = t.x + Math.cos(t.ang) * t.len, y2 = t.y + Math.sin(t.ang) * t.len;
-        if (segDist(P.x, P.y, t.x, t.y, x2, y2) < 13 + P.st.r && !cleanDash()) hurt(9 * dmgScale(), null, { env: true });
+        if (segDist(P.x, P.y, t.x, t.y, x2, y2) < 13 + edge() && !cleanDash()) hurt(9 * dmgScale(), null, { env: true });
         for (const e of foes) if (!e.dead && segDist(e.x, e.y, t.x, t.y, x2, y2) < 13 + e.r) e.burn = Math.max(e.burn, 1);
       }
     }
@@ -10033,23 +10159,23 @@ function step(dt) {
   if ((run.lookT = (run.lookT || 0) - dt) <= 0) { run.lookT = 1; if (!P.dead) seeLook(); }
   updatePlayer(dt); updateRooms(); tickAlly(dt); tickDrops(dt);
   for (const e of foes.slice()) if (!e.dead) updateFoe(e, dt);
-  tickEvents(dt); tickDuel(dt); tickAway(); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
+  tickEvents(dt); tickDuel(dt); tickAway(); weed(foes, e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
   // scheduled actions follow their owner's personal time
-  for (const s of sched.slice()) { if (s.owner && s.owner.dead) { s.gone = true; continue; } s.t -= dt * (s.owner ? s.owner.tm : 1); if (s.t <= 0 && !s.gone) { s.gone = true; if (sched.includes(s)) { acting = s.owner || null; srcAb = s.ab; castShare = s.part || 1; if (s.at) atSpot(s.at, s.fn); else s.fn(); castShare = 1; srcAb = -1; } } } sched = sched.filter(s => !s.gone);
-  for (const t of teles.slice()) { if (t.dead || (t.owner && t.owner.dead)) { t.dead = true; continue; } if (t.follow) { t.x = t.owner.x; t.y = t.owner.y; } t.t += dt * (t.owner ? t.owner.tm : 1); if (t.t >= t.dur) { t.dead = true; acting = t.owner || null; if (t.cb) t.cb(t); } } teles = teles.filter(t => !t.dead);
+  for (const s of sched.slice()) { if (s.owner && s.owner.dead) { s.gone = true; continue; } s.t -= dt * (s.owner ? s.owner.tm : 1); if (s.t <= 0 && !s.gone) { s.gone = true; if (sched.includes(s)) { acting = s.owner || null; srcAb = s.ab; castShare = s.part || 1; if (s.at) atSpot(s.at, s.fn); else s.fn(); castShare = 1; srcAb = -1; } } } weed(sched, s => !s.gone);
+  for (const t of teles.slice()) { if (t.dead || (t.owner && t.owner.dead)) { t.dead = true; continue; } if (t.follow) { t.x = t.owner.x; t.y = t.owner.y; } t.t += dt * (t.owner ? t.owner.tm : 1); if (t.t >= t.dur) { t.dead = true; acting = t.owner || null; if (t.cb) t.cb(t); } } weed(teles, t => !t.dead);
   updateShots(dt); updateZones(dt); updateTraps(dt);
   for (const r of rings) {
     if (r.fx) { r.t -= dt; r.r = r.max * ease(1 - r.t / r.m); if (r.t <= 0) r.dead = true; continue; }
-    r.r += r.spd * dt * (r.src.tm || 1); if (r.r > r.reach || r.src.dead) { r.dead = true; continue; }
-    const on = q => Math.abs(hypot(q.x - r.x, q.y - r.y) - r.r) < r.w + 7 && !(r.gap && Math.abs(angDiff(r.ga, Math.atan2(q.y - r.y, q.x - r.x))) < r.gap / 2 + 0.06);
-    if (!r.hit) dodgedAt(on, r.src); if (!r.hit && on(P)) { if (veiled()) { r.hit = true; slipped(r.src); } else if (hurt(r.dmg, r.src, { flat: r.flat })) { r.hit = true; if (r.on) r.on(); } }
-  } rings = rings.filter(r => !r.dead);
+    r.r += r.spd * dt * (r.src.tm === undefined ? 1 : r.src.tm); if (r.r > r.reach || r.src.dead) { r.dead = true; continue; }
+    const on = (q, m = edge()) => Math.abs(hypot(q.x - r.x, q.y - r.y) - r.r) < r.w + m && !(r.gap && Math.abs(angDiff(r.ga, Math.atan2(q.y - r.y, q.x - r.x))) < r.gap / 2 + 0.06);
+    if (!r.hit) dodgedAt(q => on(q, edgeNear()), r.src); if (!r.hit && on(P)) { if (veiled()) { r.hit = true; slipped(r.src); } else if (hurt(r.dmg, r.src, { flat: r.flat })) { r.hit = true; if (r.on) r.on(); } }
+  } weed(rings, r => !r.dead);
   for (const b of beams) {
     if (b.fx) { b.t -= dt; continue; } const e = b.owner; if (e.dead) { b.t = 0; continue; }
     const k = dt * e.tm; b.t -= k; if (b.warm > 0) { b.warm -= k; b.a += b.spin * k * 0.3; } else { b.a += b.spin * k; Snd.play('laser', 0.35); }
-    b.x = e.x; b.y = e.y - 10; b.len = rayDist(b.x, b.y, b.a, 900); if (!(b.warm > 0) && segDist(P.x, P.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) < b.w + P.st.r - 5) hurt(b.dmg, null, { by: e, flat: b.flat });
-  } beams = beams.filter(b => b.t > 0);
-  for (const e of echoes) { e.t -= dt * (P.over > 0 ? 1.6 : 1); if (e.t <= 0 && !P.dead) fireEcho(e); } echoes = echoes.filter(e => e.t > 0);
+    b.x = e.x; b.y = e.y - 10; b.len = rayDist(b.x, b.y, b.a, 900); if (!(b.warm > 0) && segDist(P.x, P.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) < b.w + edge()) hurt(b.dmg, null, { by: e, flat: b.flat });
+  } weed(beams, b => b.t > 0);
+  for (const e of echoes) { e.t -= dt * (P.over > 0 ? 1.6 : 1); if (e.t <= 0 && !P.dead) fireEcho(e); } weed(echoes, e => e.t > 0);
   const kids = []; for (const p of pets) {
     p.t -= dt; p.wob += dt * 12; const n = nearFoe(p.x, p.y, 520); const a = n ? angTo(p, n) : angTo(p, P), d = n ? dist(p, n) : dist(p, P);
     if (p.spit) { if (n && d < 330 && (p.spit -= dt) <= 0) { p.spit = 0.75; srcAb = p.ab; bitOfGlass(p.x, p.y - 8, a, { dmg: 3 * p.k, col: '#c4ff5e', pierce: 0, life: 0.8, on: e => poison(e, 1) }); Snd.play('eshot', 0.2); srcAb = -1; } if (p.t <= 0) { p.dead = true; burst(p.x, p.y, '#c4ff5e', 14, 160, 3); continue; } }
@@ -10058,22 +10184,22 @@ function step(dt) {
     if ((n && !p.spit && d < n.r + 16) || p.t <= 0) { p.dead = true; const big = p.big || 1; srcAb = p.ab === undefined ? -1 : p.ab; Snd.play('boom', 0.07); shake(4); burst(p.x, p.y, '#c4ff5e', 22, 320, 4); ringFx(p.x, p.y, 78 * big * AR(), '#c4ff5e'); blast(p.x, p.y, 78 * big * AR(), 18 * (p.k || 1), { col: '#c4ff5e', kb: 150, fn: e => poison(e, 3) }); puddle('acid', p.x, p.y, 52 * big * AR()); if (p.own && !p.small && tw('raise.again') && chance(0.5)) kids.push(Object.assign({}, p, { dead: false, small: 1, big: big * 0.65, k: (p.k || 1) * 0.5, t: 5, x: p.x + rand(-20, 20), y: p.y + rand(-20, 20) })); srcAb = -1; }
   } pets = pets.filter(p => !p.dead).concat(kids);
   for (const o of orbs) {
-    o.t -= dt; const d = dist(o, P), pull = o.kind === 'hp' ? 130 : inFight() ? 210 : 640;
+    o.t -= dt; let towed = false; const d = dist(o, P), pull = o.kind === 'hp' ? 130 : inFight() ? 210 : 640;
     if (o.kind === 'hp' && P.hp >= P.st.maxHp) { o.vx *= 0.92; o.vy *= 0.92; }
-    else if (d < pull && o.t < (o.kind === 'hp' ? 19.6 : o.kind === 'shard' ? 59.5 : o.kind === 'letter' ? 599.5 : 119.5)) { const a = angTo(o, P), v = 520; o.vx = lerp(o.vx, Math.cos(a) * v, dt * 9); o.vy = lerp(o.vy, Math.sin(a) * v, dt * 9); if (d < 26) { o.t = 0; if (o.kind === 'hp') { heal(P.st.maxHp * o.v); Snd.play('heal', 0.1); } else if (o.kind !== 'shard') takeOrb(o); else { bank(o.v); Snd.play('shard', 0.03); } } }
+    else if (towed = d < pull && o.t < (o.kind === 'hp' ? 19.6 : o.kind === 'shard' ? 59.5 : o.kind === 'letter' ? 599.5 : 119.5)) { const a = angTo(o, P), v = 520; o.vx = lerp(o.vx, Math.cos(a) * v, dt * 9); o.vy = lerp(o.vy, Math.sin(a) * v, dt * 9); if (d < 26) { o.t = 0; if (o.kind === 'hp') { heal(P.st.maxHp * o.v); Snd.play('heal', 0.1); } else if (o.kind !== 'shard') takeOrb(o); else { bank(o.v); Snd.play('shard', 0.03); } } }
     else { const f = Math.exp(-dt * 5); o.vx *= f; o.vy *= f; }
-    o.x += o.vx * dt; o.y += o.vy * dt;
-  } orbs = orbs.filter(o => o.t > 0);
-  for (const i of items) { if (i.vz || i.z > 0) { i.z += i.vz * dt; i.vz -= 900 * dt; moveBody(i, i.vx * dt, i.vy * dt, 12); if (i.z <= 0) { i.z = 0; i.vz = 0; i.vx = i.vy = 0; } } }
-  for (const c of corpses) c.t -= dt; corpses = corpses.filter(c => c.t > 0);
+    if (towed) { o.x += o.vx * dt; o.y += o.vy * dt; } else rollOrb(o, dt);
+  } weed(orbs, o => o.t > 0);
+  for (const i of items) { if (i.vz || i.z > 0) { i.z += i.vz * dt; i.vz -= 900 * dt; moveBody(i, i.vx * dt, i.vy * dt, 12); if (i.z <= 0) { i.z = 0; i.vz = 0; i.vx = i.vy = 0; layDown(i); } } }
+  for (const c of corpses) c.t -= dt; weed(corpses, c => c.t > 0);
   Cam.x = lerp(Cam.x, P.x + clamp((P.ax - P.x) * 0.16, -90, 90), 1 - Math.exp(-dt * 7)); Cam.y = lerp(Cam.y, P.y + clamp((P.ay - P.y) * 0.16, -70, 70), 1 - Math.exp(-dt * 7));
 }
 /** Purely visual updates keep running through hit-stop. */
 function stepFx(dt) {
-  for (const p of parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; const f = Math.exp(-dt * 3.2); p.vx *= f; p.vy = p.vy * f + p.grav * dt; } parts = parts.filter(p => p.t > 0);
-  for (const n of nums) { n.t -= dt; n.x += n.vx * dt; n.y += n.vy * dt; n.vy += 170 * dt; } nums = nums.filter(n => n.t > 0); stepTallies(dt);
-  for (const f of flashes) f.t -= dt; flashes = flashes.filter(f => f.t > 0);
-  for (const q of ghosts) q.t -= dt; ghosts = ghosts.filter(q => q.t > 0);
+  for (const p of parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; const f = Math.exp(-dt * 3.2); p.vx *= f; p.vy = p.vy * f + p.grav * dt; if (p.t <= 0 && oldMotes.length < 1000) oldMotes.push(p); } weed(parts, p => p.t > 0);
+  for (const n of nums) { n.t -= dt; n.x += n.vx * dt; n.y += n.vy * dt; n.vy += 170 * dt; } weed(nums, n => n.t > 0); stepTallies(dt);
+  for (const f of flashes) f.t -= dt; weed(flashes, f => f.t > 0);
+  for (const q of ghosts) q.t -= dt; weed(ghosts, q => q.t > 0);
   if (run && run.feed) { for (const f of run.feed) f.t -= dt; run.feed = run.feed.filter(f => f.t > 0); }
   for (const t of toasts) t.t -= dt; while (toasts.length && toasts[0].t <= 0) toasts.shift();
   redFlash = Math.max(0, redFlash - dt * 2.2); Cam.shake *= Math.exp(-dt * 9); if (hitstopCd > 0) hitstopCd -= dt;
@@ -10597,7 +10723,7 @@ function openRing(p) {
 /** How much of the full lesson has been earned, from 0.05 to 1. */
 const ringShare = R => clamp(R.worth / RING_FULL, 0.05, 1);
 /** Hold a body inside the ring, or keep it out. */
-function ringHold(o, R, r, out) { const d = hypot(o.x - R.x, o.y - R.y), m = out ? R.r + r : R.r - r; if (out ? d >= m : d <= m) return false; const a = Math.atan2(o.y - R.y, o.x - R.x); o.x = R.x + Math.cos(a) * m; o.y = R.y + Math.sin(a) * m; collideTiles(o, Math.min(r, 22)); return true; }
+function ringHold(o, R, r, out) { const d = hypot(o.x - R.x, o.y - R.y), m = out ? R.r + r : R.r - r; if (out ? d >= m : d <= m) return false; const a = Math.atan2(o.y - R.y, o.x - R.x); o.x = R.x + Math.cos(a) * m; o.y = R.y + Math.sin(a) * m; collideTiles(o, Math.min(r, FEET)); return true; }
 function tickRing(dt, ev) {
   const R = L.ring; if (P.dead) return; if (ringHold(P, R, P.st.r)) { P.dash = P.zip = null; } if (P.mark) ringHold(P.mark, R, P.st.r);
   P.fight = Math.max(P.fight || 0, gameT + 0.5); const own = foes.filter(e => e.ring && !e.dead); for (const e of foes) if (!e.dead && !e.wait) if (ringHold(e, R, e.r, !e.ring && !(e.minion && hypot(e.x - R.x, e.y - R.y) < R.r))) { e.pull = null; if (!e.ring) e.kx = e.ky = 0; }
@@ -10759,7 +10885,7 @@ function borneTick(e, dt) { const m = e.borne.mend; if (m && !e.calm) e.hp = cla
 /** The hero has struck it directly. */
 function borneStruck(e) {
   const B = e.borne; if (e.stung > gameT || e.dead) return; if (B.thorns) { e.stung = gameT + 0.4; bolt(e.x, e.y - 10, P.x, P.y - 10, '#d9a07a'); hurt(e.dmg * 0.12, null, { dot: true, by: e }); }
-  if (B.nova) { e.stung = gameT + 3; tele('circle', { x: e.x, y: e.y, r: 120 }, 0.6, t => { ringFx(e.x, e.y, 125, '#d9a07a'); Snd.play('slam', 0.1); strike(t, e.dmg * 0.8, e); }, e); }
+  if (B.nova) { e.stung = gameT + 3; tele('circle', { x: e.x, y: e.y, r: 120 }, 0.6, t => { ringFx(e.x, e.y, t.r, '#d9a07a'); Snd.play('slam', 0.1); strike(t, e.dmg * 0.8, e); }, e); }
 }
 
 Object.assign(LESSONS, {
@@ -10892,8 +11018,10 @@ function duelHurt(by, dot) {
   const open = [1, 2, 3].filter(i => P.kit[i] && !cutOff(i)); if (open.length && !(R.story && R.hits > 1)) { const i = pick(open); (P.cut = P.cut || {})[i] = 1e12; num(P.x, P.y - 14, `${ABIL[P.kit[i]].n} is locked`, '#ff8a90', 16); Snd.play('clank'); }
   if (R.hits >= DUEL_HITS) endDuel(false); return true;
 }
+/** The circle is gone, however it went: he leaves, and everyone who stood waiting goes on where they stopped. */
+function clearDuel() { const e = L.duel.e; L.duel = null; mirrorHush(e); e.dead = true; for (const q of foes) if (q.tm === 0) q.tm = 1; }
 function endDuel(won) {
-  const R = L.duel, e = R.e, st = duelBook(), p = R.prop; L.duel = null; mirrorHush(e); e.dead = true; foes = foes.filter(q => q !== e); shots = shots.filter(s => s.by !== e); Input.clear();
+  const R = L.duel, e = R.e, st = duelBook(), p = R.prop; clearDuel(); foes = foes.filter(q => q !== e); shots = shots.filter(s => s.by !== e); Input.clear();
   burst(e.x, e.y, '#e8e2d2', 50, 260, 4, 0.9, 300); ringFx(R.x, R.y, R.r, won ? '#ffd89a' : '#a79f8f', 0.8, 8);
   if (won) {
     P.cut = null; Save.d.crow = (Save.d.crow || 0) + 1; st.prize = 1; addMat('chisel'); toast('He leaves you a Name Chisel', MATS.chisel.col, 3); L.props.push(Object.assign(p, DUEL_STONE)); Snd.play('mythic'); flash(R.x, R.y, 380, '#ffd89a', 0.5);
@@ -12834,7 +12962,7 @@ const ITEM_ART = {
 /* ---------- Which picture belongs to what ---------- */
 /** Which of its slot's three kinds an item is. Its name says so; a name from an older version always gets the same one. */
 function kindOf(it) {
-  const l = it.slot === 'weapon' ? SLOT_NAMES.weapon[it.cls] || SLOT_NAMES.weapon.chrono : SLOT_NAMES[it.slot], i = l.findIndex(n => it.name.includes(n)); if (i >= 0) return i;
+  const l = it.slot === 'weapon' ? SLOT_NAMES.weapon[it.cls] || SLOT_NAMES.weapon.chrono : SLOT_NAMES[it.slot]; if (!l) return 0; const i = l.findIndex(n => it.name.includes(n)); if (i >= 0) return i;
   let h = 0; for (const c of it.name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % l.length;
 }
 const artOf = it => it.ult ? 'ultra.' + it.ult : `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cls : 'chrono') : it.slot}.${kindOf(it)}`;
@@ -12849,9 +12977,14 @@ const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 const artMemo = {};
 /** A picture as a small canvas, made once. */
 function artPic(key) {
-  if (artMemo[key]) return artMemo[key]; if (key.startsWith('frac.')) return artMemo[key] = fracPic(...key.split('.').slice(1)); const src = ITEM_ART[key]; if (!src) return null;
+  if (artMemo[key]) return artMemo[key]; if (key.startsWith('frac.')) return artMemo[key] = fracPic(...key.split('.').slice(1)); const src = ITEM_ART[key]; if (!src) return artMemo[key] = oddPic(key.startsWith('power') ? 11 : 24);
   const [cols, runs] = src.split('|'), pal = cols.split(' ').map(i => PALETTE[i]), px = []; for (const m of runs.matchAll(/([.a-zA-Z])(\d*)/g)) { const c = m[1] === '.' ? null : pal[m[1] < 'a' ? m[1].charCodeAt(0) - 39 : m[1].charCodeAt(0) - 97]; for (let n = +m[2] || 1; n > 0; n--) px.push(c); }
   const n = Math.sqrt(px.length), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; const d = x.createImageData(n, n); px.forEach((q, i) => { if (q) d.data.set([q[0], q[1], q[2], 255], i * 4); }); x.putImageData(d, 0, 0); return artMemo[key] = c;
+}
+/** For anything without a picture: a blank tablet with a question cut in it, so no square is ever empty. */
+function oddPic(n) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), k = n / 24; c.width = c.height = n; const box = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(Math.round(a * k), Math.round(b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  box('#0a0908', 3, 2, 18, 20); box('#6a6f78', 4, 3, 16, 18); box('#8b919b', 4, 3, 16, 2); box('#4a4e56', 4, 19, 16, 2); for (const [a, b, w, h] of [[9, 7, 6, 2], [14, 8, 2, 4], [11, 11, 4, 2], [11, 12, 2, 3], [11, 17, 2, 2]]) box('#15130f', a, b, w, h); return c;
 }
 /** A fractured jewel: the left of one, the right of the other, and a bright break between them. */
 function fracPic(a, b) {
@@ -13074,7 +13207,7 @@ function inkShot(s) {
 /** Above the figures: what is being drunk, how often the bell has rung, the hero's shell and stun. */
 function guardOver() {
   for (const e of foes) if (e.guard && !e.dead) {
-    if (e.gulp) { const k = e.gulp.t / e.gulp.dur, X = IX(e.x, e.y), Y = IY(e.x, e.y, 104), near = inTele(e.gulp, P.x, P.y, P.st.r), cols = Object.keys(DRINKS).filter(q => P[q] > 0).map(q => DRINKS[q]); glow(X, Y, 20 + k * 34, '#7a6ad0', 0.8); if (near) for (let i = 0; i < 12; i++) { const q = (gameT * 0.9 + i / 12) % 1, x = lerp(IX(P.x, P.y), X, q), y = lerp(IY(P.x, P.y, 30), Y, q) - Math.sin(q * Math.PI) * 26, r = 5 * (1 - q * 0.5); oval(x, y, r, r, cols.length ? cols[i % cols.length] : '#7a6ad0', 1.5, INK); } }
+    if (e.gulp) { const k = e.gulp.t / e.gulp.dur, X = IX(e.x, e.y), Y = IY(e.x, e.y, 104), near = inTele(e.gulp, P.x, P.y, edge()), cols = Object.keys(DRINKS).filter(q => P[q] > 0).map(q => DRINKS[q]); glow(X, Y, 20 + k * 34, '#7a6ad0', 0.8); if (near) for (let i = 0; i < 12; i++) { const q = (gameT * 0.9 + i / 12) % 1, x = lerp(IX(P.x, P.y), X, q), y = lerp(IY(P.x, P.y, 30), Y, q) - Math.sin(q * Math.PI) * 26, r = 5 * (1 - q * 0.5); oval(x, y, r, r, cols.length ? cols[i % cols.length] : '#7a6ad0', 1.5, INK); } }
     if (e.guard === 'ringer' && gameT - e.tollAt < 1) for (let i = 0; i < e.tolls; i++) { const X = IX(e.x, e.y) + (i - (e.tolls - 1) / 2) * 20, Y = IY(e.x, e.y, 128); glow(X, Y, 20, '#ffe2a0', 0.8); oval(X, Y, 6, 6, '#ffe2a0', 2, INK); }
   }
   if (P.dead) return; const X = IX(P.x, P.y), Y = IY(P.x, P.y, 72);
@@ -13342,7 +13475,12 @@ const UI = {
     const keep = [uiEl, ...uiEl.querySelectorAll('.list,.pane,.one')].map(e => [e === uiEl ? null : '.' + e.classList[0], e.scrollTop, e.dataset.k]), f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null; this.show(this.open);
     for (const [q, y, k] of keep) { const e = q ? uiEl.querySelector(q) : uiEl; if (e && e.dataset.k === k) e.scrollTop = y; } if (f) { const b = uiEl.querySelector(`[data-act="${f}"]`); if (b) b.focus({ preventScroll: true }); }
   },
-  acts(el) { el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { Snd.init(); const [a, v] = b.dataset.act.split(':'); ACT[a](v); })); },
+  acts(el) { el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+    Snd.init(); const [a, v] = b.dataset.act.split(':'), asked = UI.asks(); if (asked && performance.now() - this.askT < 350) return;   // the second half of a double click is not a yes
+    ACT[a](v); if (UI.asks() && UI.asks() !== asked) this.askT = performance.now();
+  })); },
+  /** What a menu is asking to be sure of, if anything. */
+  askT: 0, asks() { return Files.sure || Deep.sure || null; },
   bind() {
     this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
@@ -13826,7 +13964,7 @@ SCREENS.files = () => {
   const pane = !has ? `<h3>${name}</h3><p>Empty. A new game starts with every hero and every skill at level 1, and no gear.</p><div class="acts2"><button class="go" data-act="filenew" data-main>Start a new game</button></div><p class="dim">To try the endgame, skip the story: all six heroes at level ${ENDGAME.lvl} with skills and gear, and maps of every tier.</p><div class="acts2"><button class="alt" data-act="fileend">Start at the endgame</button></div>`
     : Files.sure ? `<h3>${Files.sure === 'over' ? `Start file ${i + 1} over?` : `Erase file ${i + 1}?`}</h3><p>${CLASSES[f.cls].name}, level ${f.lvl}${f.others ? `, and ${f.others}` : ''}. All hero levels, skill levels, gear, quests and story in this file will be lost. This cannot be undone.</p><p class="dim">Your other files stay as they are.</p><div class="acts2"><button class="alt" data-act="filesure" data-main>Keep it</button><button class="go" data-act="${Files.sure === 'over' ? 'filenew' : 'filegone'}">${Files.sure === 'over' ? 'Start over' : 'Erase'}</button></div>`
     : `<div class="asker">${face(f.cls)}<div><h3>${CLASSES[f.cls].name}</h3><p class="dim">${name}, level ${f.lvl}</p></div></div><div class="acts2"><button class="go" data-act="fileplay" data-main>${here ? 'Keep playing' : 'Play this file'}</button><button class="alt" data-act="filesure:over">Start over</button><button class="quiet" data-act="filesure:gone">Erase</button></div><table>${facts.map(q => `<tr><th>${q[0]}</th><td>${q[1]}</td></tr>`).join('')}</table>`;
-  return shell('solo', '<div class="tabs"><h2>Save files</h2></div>', '<span class="dim">Each file is a separate game.</span>', split(list, pane, i + (Files.sure || ''), has ? CLASSES[f.cls].col : undefined), 'unfiles');
+  return shell('solo', '<div class="tabs"><h2>Save files</h2></div>', `<span class="dim">${Save.healed.has(i) ? 'This file was damaged. It was brought back from its second copy.' : 'Each file is a separate game.'}</span>`, split(list, pane, i + (Files.sure || ''), has ? CLASSES[f.cls].col : undefined), 'unfiles');
 };
 /** Title screen: go on with the open file, or start the first one. */
 const beginText = () => Save.live ? Save.files.filter((q, n) => Save.used(Save.file(n))).length > 1 ? `Continue file ${Save.i + 1}` : 'Continue' : Save.any() ? 'Choose a file' : 'Begin';
@@ -15238,27 +15376,46 @@ addEventListener('beforeunload', () => Save.write());
 
 let lastT = performance.now(), saveT = 0;
 /**
- * Variable-rate loop with a hard clamp: a long stall (tab switch, window drag) advances the
- * world by at most 50 ms, split into sub-steps no longer than 1/60 s, so physics cannot break.
+ * The world moves in steps of exactly 1/60 s, whatever the screen does, so a dodge, a beat or a stagger is the same on
+ * every monitor. Time that does not fill a step waits in owed, and drawing goes that far between the last two steps.
+ * A long stall (tab switch, window drag) counts as 50 ms at most.
  */
+const STEP = 1 / 60; let owed = 0;
 function advance(raw) {
   if (Grab) grabTick();
   let dt = clamp(raw, 0, 0.05); stepFx(dt); tickClock(raw);
-  if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
-  if (slowmo > 0) { slowmo -= dt; dt *= 0.32; }
-  else if (bullet > 0) { bullet -= dt; dt *= 0.4; }
-  const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n && run && !UI.open; i++) step(dt / n);
+  owed += slowed(dt); while (owed > STEP - 1e-6 && run && !UI.open) { owed -= STEP; markPlaces(); step(STEP); } if (!run || UI.open) owed = 0;
+}
+/** How much time passes in the world during dt real seconds. Each kind of slowness ends exactly when its time is up. */
+function slowed(dt) {
+  let out = 0; while (dt > 1e-9) {
+    if (hitstop > 1e-9) { const s = Math.min(dt, hitstop); hitstop -= s; dt -= s; out += s * 0.06; }
+    else if (slowmo > 1e-9) { const s = Math.min(dt, slowmo); slowmo -= s; dt -= s; out += s * 0.32; }
+    else if (bullet > 1e-9) { const s = Math.min(dt, bullet); bullet -= s; dt -= s; out += s * 0.4; }
+    else { out += dt; dt = 0; }
+  } return out;
+}
+const MOVERS = () => [foes, shots, pets, orbs, items, teles];
+/** Before a step: remember where everything is. */
+function markPlaces() { const m = o => { o.wx = o.x; o.wy = o.y; }; m(P); m(Cam); for (const l of MOVERS()) for (const o of l) m(o); for (const r of rings) r.wr = r.r; }
+/** Draw the moment between the last two steps, then put everything back. Whatever jumped is drawn where it landed. */
+const shifted = [];
+function drawBetween() {
+  const back = 1 - clamp(owed / STEP, 0, 1), t = gameT, put = o => { const dx = o.wx - o.x, dy = o.wy - o.y; if (!(dx || dy) || !(dx * dx + dy * dy < 3600)) return; shifted.push(o, o.x, o.y); o.x += dx * back; o.y += dy * back; };
+  put(P); put(Cam); for (const l of MOVERS()) for (const o of l) put(o); for (const r of rings) if (r.wr !== undefined) { r.now = r.r; r.r = lerp(r.r, r.wr, back); } gameT = t - STEP * back;
+  try { render(); } finally { gameT = t; for (let i = 0; i < shifted.length; i += 3) { shifted[i].x = shifted[i + 1]; shifted[i].y = shifted[i + 2]; } shifted.length = 0; for (const r of rings) if (r.now !== undefined) { r.r = r.now; r.now = undefined; } }
 }
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - lastT) / 1000; lastT = now;
   Input.pollPad(); Perf.frame(raw); Cloud.tick(now); if (run && now > saveT) { saveT = now + 15000; Save.write(); }
+  Snd.quiet(!Film.on && run && !UI.open && L && hushed());   // before anything that can end the frame early, so silence never outlasts its room
   const scored = Music.tick(); Title.sound(now / 1000, !run && !Film.on && ['title', 'files', 'updates'].includes(UI.open));
   if (Film.on) { Film.step(clamp(raw, 0, 0.1)); if (Film.on) Film.draw(); return; }
   if (UI.open) drawFaces(now / 1000);
   if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
-  else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
+  else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) { if (UI.open) render(); else drawBetween(); } } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
-  Snd.quiet(run && !UI.open && L && hushed()); if (!scored) Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
+  if (!scored) Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
 Save.load(); if (window.ENDGAME_COPY) { const fresh = !Save.any(); packedSaves(); if (fresh) Save.open(0); } if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();
 </script></body></html>

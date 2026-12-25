@@ -11,7 +11,12 @@ const UI = {
     const keep = [uiEl, ...uiEl.querySelectorAll('.list,.pane,.one')].map(e => [e === uiEl ? null : '.' + e.classList[0], e.scrollTop, e.dataset.k]), f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null; this.show(this.open);
     for (const [q, y, k] of keep) { const e = q ? uiEl.querySelector(q) : uiEl; if (e && e.dataset.k === k) e.scrollTop = y; } if (f) { const b = uiEl.querySelector(`[data-act="${f}"]`); if (b) b.focus({ preventScroll: true }); }
   },
-  acts(el) { el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { Snd.init(); const [a, v] = b.dataset.act.split(':'); ACT[a](v); })); },
+  acts(el) { el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+    Snd.init(); const [a, v] = b.dataset.act.split(':'), asked = UI.asks(); if (asked && performance.now() - this.askT < 350) return;   // the second half of a double click is not a yes
+    ACT[a](v); if (UI.asks() && UI.asks() !== asked) this.askT = performance.now();
+  })); },
+  /** What a menu is asking to be sure of, if anything. */
+  askT: 0, asks() { return Files.sure || Deep.sure || null; },
   bind() {
     this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));

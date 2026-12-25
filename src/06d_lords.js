@@ -29,7 +29,7 @@ function rainWall(e) {
   const a = e.from, len = hypot(e.x - a.x, e.y - a.y); if (len < 170) return; const k = rand(0.3, 0.7), all = zones.filter(z => z.type === 'rain' && z.by === e && z.t > 0.4), t = e.phase > 1 ? 3.6 : RIDE.last; if (all.length >= (e.phase > 1 ? 2 : RIDE.walls)) all[0].t = 0.4;
   zones.push({ type: 'rain', by: e, x1: a.x, y1: a.y, x2: e.x, y2: e.y, x: (a.x + e.x) / 2, y: (a.y + e.y) / 2, gx: lerp(a.x, e.x, k), gy: lerp(a.y, e.y, k), r: len / 2, t, m: t, age: 0, seed: rand(99), dmg: e.dmg * 0.55 }); Snd.play('steam', 0.2);
 }
-ZONE.rain = z => { if (z.age > 0.45 && z.t > 0.2 && !P.dead && !cleanDash() && !P.zip && segDist(P.x, P.y, z.x1, z.y1, z.x2, z.y2) < P.st.r + 6 && hypot(P.x - z.gx, P.y - z.gy) > RIDE.gap) hurt(z.dmg, null, { by: z.by }); };
+ZONE.rain = z => { if (z.age > 0.45 && z.t > 0.2 && !P.dead && !cleanDash() && !P.zip && segDist(P.x, P.y, z.x1, z.y1, z.x2, z.y2) < 13 + edge() && hypot(P.x - z.gx, P.y - z.gy) > RIDE.gap) hurt(z.dmg, null, { by: z.by }); };
 /** The company that is still riding, from two sides at once. Every other lane comes from the other wall, and there is room to stand between lanes. */
 function castRiders(e, times) {
   const s = hallSpan(e); for (let k = 0; k < times; k++) after(k * 1.5, () => {
@@ -38,7 +38,7 @@ function castRiders(e, times) {
   }, e);
 }
 ATK.riders = e => { castRiders(e, e.phase > 1 ? 1 : 2); done(e, 3.6); };
-ZONE.rider = (z, dt) => { const v = Math.min(z.left, 660 * dt * (z.by.stagger > 0 ? 1 : z.by.tm || 1)); z.x += Math.cos(z.a) * v; z.y += Math.sin(z.a) * v; if ((z.left -= v) <= 0) z.t = 0; const on = q => hypot(q.x - z.x, q.y - z.y) < z.r + P.st.r; dodgedAt(on, z.by); if (on(P)) hurt(z.dmg, null, { by: z.by }); if (chance(dt * 20)) burst(z.x, z.y, '#8fc4ee', 2, 90, 3, 0.4); };
+ZONE.rider = (z, dt) => { const v = Math.min(z.left, 660 * dt * (z.by.stagger > 0 ? 1 : z.by.tm || 1)); z.x += Math.cos(z.a) * v; z.y += Math.sin(z.a) * v; if ((z.left -= v) <= 0) z.t = 0; dodgedAt(q => dist(q, z) < z.r + torsoNear(), z.by); if (!z.struck && dist(P, z) < z.r + edge()) z.struck = hurt(z.dmg, null, { by: z.by }); if (chance(dt * 20)) burst(z.x, z.y, '#8fc4ee', 2, 90, 3, 0.4); };
 /** In the last part only this stops him. */
 ON.dodge.push(src => { const e = src && src.lord === 'hale' ? src : null; if (e && e.phase > 1 && e.st === 'ride' && !e.dead) { num(e.x, e.y - 60, 'UNHORSED', '#8fc4ee', 24); breakPoise(e); } });
 
@@ -124,7 +124,7 @@ const LORD_TICK = {
     if (e.phase === 1) { e.hour = (e.hour || 0) + t; e.hand += TAU / CLOCK.hour * t; if (!e.rung && e.hour > CLOCK.hour - CLOCK.warn) { e.rung = true; if (!(e.stagger > 0)) hourWarn(e); } if (e.hour >= CLOCK.hour) { e.hour = 0; e.rung = false; Snd.play('gong'); shake(8); payOwed(e); } return; }
     e.hand += CLOCK.first * t; e.hand2 += CLOCK.second * t; if (e.stagger > 0) return; const m = handsMeet(e);
     if (m.t > 1.5) e.stepped = false; else if (m.t < 0.9 && !e.stepped) { e.stepped = true; burst(e.x, e.y, '#ff9ab0', 30, 300); e.x = e.room.px + Math.cos(m.a) * CLOCK.ring; e.y = e.room.py + Math.sin(m.a) * CLOCK.ring; collideTiles(e, 30); burst(e.x, e.y, '#ff9ab0', 30, 300); Snd.play('dash'); }
-    for (const a of [e.hand, e.hand2]) if (!cleanDash() && segDist(P.x, P.y, e.room.px, e.room.py, e.room.px + Math.cos(a) * CLOCK.len, e.room.py + Math.sin(a) * CLOCK.len) < P.st.r + 3) hurt(e.dmg * 0.4, null, { by: e });
+    for (const a of [e.hand, e.hand2]) if (!cleanDash() && segDist(P.x, P.y, e.room.px, e.room.py, e.room.px + Math.cos(a) * CLOCK.len, e.room.py + Math.sin(a) * CLOCK.len) < 7 + edge()) hurt(e.dmg * 0.4, null, { by: e });
   },
   isham(e, t, dt) {
     if (!e.cells) e.cells = {}; for (const i in e.cells) { const c = e.cells[i]; if (c.warn > 0) { if ((c.warn -= t) <= 0) { Snd.play('spike', 0.1); shake(3); } } else if (e.phase < 2 && (c.left -= dt) <= 0) delete e.cells[i]; }
@@ -146,8 +146,8 @@ const LORD_TICK = {
 };
 const LORD_MOVE = {
   hale(e, t) {
-    if (e.st !== 'ride') return false; const v = Math.min(e.left, RIDE.speed * t), x = e.x, y = e.y; moveBody(e, Math.cos(e.la) * v, Math.sin(e.la) * v, 30); e.left -= v; e.face = e.la; burst(e.x, e.y + 16, '#8fc4ee', 2, 130, 3, 0.4); if (dist(e, P) < e.r + P.st.r + 4) hurt(e.dmg * 1.15, e);
-    if (e.left > 1 && hypot(e.x - x, e.y - y) > v * 0.3) return true; rainWall(e); shake(7); Snd.play('slam', 0.1); if (e.phase > 1) { e.st = 'wind'; e.t = 14; after(0.2, () => ATK.ride(e), e); } else done(e, 1.2); return true;
+    if (e.st !== 'ride') return false; const v = Math.min(e.left, RIDE.speed * t), x = e.x, y = e.y; moveBody(e, Math.cos(e.la) * v, Math.sin(e.la) * v, 30); e.left -= v; e.face = e.la; burst(e.x, e.y + 16, '#8fc4ee', 2, 130, 3, 0.4); runsInto(e, e.dmg * 1.15);
+    if (e.left > 1 && hypot(e.x - x, e.y - y) > v * 0.3) return true; rainWall(e); shake(7); Snd.play('slam', 0.1); if (e.phase > 1) { e.st = 'wind'; e.t = 14; e.ran = false; after(0.2, () => ATK.ride(e), e); } else done(e, 1.2); return true;
   },
   /** She keeps to a ring round the middle, so the clock can point at her. While it does, she starts nothing new: that is the opening. */
   corvane(e, t) { if (e.st !== 'chase') return false; const a = clockAng(e), x = e.room.px + Math.cos(a) * CLOCK.ring, y = e.room.py + Math.sin(a) * CLOCK.ring; if (hypot(x - e.x, y - e.y) > 12) { const q = Math.atan2(y - e.y, x - e.x); moveBody(e, Math.cos(q) * e.spd * t, Math.sin(q) * e.spd * t, 30); e.wob += t * 4; } return e.phase !== 1 && clockOpen(e); },

@@ -40,26 +40,45 @@ addEventListener('beforeunload', () => Save.write());
 
 let lastT = performance.now(), saveT = 0;
 /**
- * Variable-rate loop with a hard clamp: a long stall (tab switch, window drag) advances the
- * world by at most 50 ms, split into sub-steps no longer than 1/60 s, so physics cannot break.
+ * The world moves in steps of exactly 1/60 s, whatever the screen does, so a dodge, a beat or a stagger is the same on
+ * every monitor. Time that does not fill a step waits in owed, and drawing goes that far between the last two steps.
+ * A long stall (tab switch, window drag) counts as 50 ms at most.
  */
+const STEP = 1 / 60; let owed = 0;
 function advance(raw) {
   if (Grab) grabTick();
   let dt = clamp(raw, 0, 0.05); stepFx(dt); tickClock(raw);
-  if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
-  if (slowmo > 0) { slowmo -= dt; dt *= 0.32; }
-  else if (bullet > 0) { bullet -= dt; dt *= 0.4; }
-  const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n && run && !UI.open; i++) step(dt / n);
+  owed += slowed(dt); while (owed > STEP - 1e-6 && run && !UI.open) { owed -= STEP; markPlaces(); step(STEP); } if (!run || UI.open) owed = 0;
+}
+/** How much time passes in the world during dt real seconds. Each kind of slowness ends exactly when its time is up. */
+function slowed(dt) {
+  let out = 0; while (dt > 1e-9) {
+    if (hitstop > 1e-9) { const s = Math.min(dt, hitstop); hitstop -= s; dt -= s; out += s * 0.06; }
+    else if (slowmo > 1e-9) { const s = Math.min(dt, slowmo); slowmo -= s; dt -= s; out += s * 0.32; }
+    else if (bullet > 1e-9) { const s = Math.min(dt, bullet); bullet -= s; dt -= s; out += s * 0.4; }
+    else { out += dt; dt = 0; }
+  } return out;
+}
+const MOVERS = () => [foes, shots, pets, orbs, items, teles];
+/** Before a step: remember where everything is. */
+function markPlaces() { const m = o => { o.wx = o.x; o.wy = o.y; }; m(P); m(Cam); for (const l of MOVERS()) for (const o of l) m(o); for (const r of rings) r.wr = r.r; }
+/** Draw the moment between the last two steps, then put everything back. Whatever jumped is drawn where it landed. */
+const shifted = [];
+function drawBetween() {
+  const back = 1 - clamp(owed / STEP, 0, 1), t = gameT, put = o => { const dx = o.wx - o.x, dy = o.wy - o.y; if (!(dx || dy) || !(dx * dx + dy * dy < 3600)) return; shifted.push(o, o.x, o.y); o.x += dx * back; o.y += dy * back; };
+  put(P); put(Cam); for (const l of MOVERS()) for (const o of l) put(o); for (const r of rings) if (r.wr !== undefined) { r.now = r.r; r.r = lerp(r.r, r.wr, back); } gameT = t - STEP * back;
+  try { render(); } finally { gameT = t; for (let i = 0; i < shifted.length; i += 3) { shifted[i].x = shifted[i + 1]; shifted[i].y = shifted[i + 2]; } shifted.length = 0; for (const r of rings) if (r.now !== undefined) { r.r = r.now; r.now = undefined; } }
 }
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - lastT) / 1000; lastT = now;
   Input.pollPad(); Perf.frame(raw); Cloud.tick(now); if (run && now > saveT) { saveT = now + 15000; Save.write(); }
+  Snd.quiet(!Film.on && run && !UI.open && L && hushed());   // before anything that can end the frame early, so silence never outlasts its room
   const scored = Music.tick(); Title.sound(now / 1000, !run && !Film.on && ['title', 'files', 'updates'].includes(UI.open));
   if (Film.on) { Film.step(clamp(raw, 0, 0.1)); if (Film.on) Film.draw(); return; }
   if (UI.open) drawFaces(now / 1000);
   if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
-  else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
+  else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) { if (UI.open) render(); else drawBetween(); } } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
-  Snd.quiet(run && !UI.open && L && hushed()); if (!scored) Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
+  if (!scored) Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
 Save.load(); if (window.ENDGAME_COPY) { const fresh = !Save.any(); packedSaves(); if (fresh) Save.open(0); } if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();

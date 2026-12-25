@@ -13,8 +13,12 @@ function itemAt(key) {
 }
 const keyOf = it => { for (const k in SHELF) { const i = SHELF[k]().indexOf(it); if (i >= 0) return k + i; } return null; };
 const atStash = () => !run || inHub();
+/** Nothing changes hands while the hero is falling, during a cutscene, or while something is being made (atWork). */
+let working = 0; const handsFree = () => !working && !Film.on && (!run || (run.state === 'play' && !!L));
+/** Do something to an item with everything else held still, for anything that takes time or could be interrupted. */
+function atWork(fn) { if (!handsFree()) return false; working++; try { return fn(); } finally { working--; } }
 /** Gear stays as it is while anything is fighting back. */
-const canSwap = () => atStash() || (!inFight() && !run.lent);
+const canSwap = () => handsFree() && (atStash() || (!inFight() && !run.lent));
 const wrongClass = it => !!it.cls && it.cls !== Save.d.cls;
 
 function toBag(it, fresh = true) { const l = hero().pack; if (l.length >= BAG_MAX) return false; if (fresh) it.nw = 1; l.push(it); return true; }
@@ -28,13 +32,13 @@ function wearFrom(key) {
 }
 function takeOff(slot) { const G = hero().gear, it = G[slot]; if (!it || !canSwap() || !((atStash() && toStash(it)) || toBag(it, false))) return null; delete G[slot]; return it; }
 /** Between bag and stash. */
-function moveItem(key) { const q = itemAt(key); if (!q || q.w || !atStash() || !(key[0] === 'b' ? toStash(q.it) : toBag(q.it, false))) return false; q.list.splice(q.i, 1); return true; }
+function moveItem(key) { const q = itemAt(key); if (!q || q.w || !handsFree() || !atStash() || !(key[0] === 'b' ? toStash(q.it) : toBag(q.it, false))) return false; q.list.splice(q.i, 1); return true; }
 /** Empty the bag into the stash. Favourites stay. Returns [moved, no room for]. */
-function storeAll() { const h = hero(), keep = []; let n = 0, full = 0; if (!atStash()) return [0, 0]; for (const it of h.pack) if (it.fav) keep.push(it); else if (toStash(it)) n++; else { keep.push(it); full++; } h.pack = keep; return [n, full]; }
+function storeAll() { const h = hero(), keep = []; let n = 0, full = 0; if (!atStash() || !handsFree()) return [0, 0]; for (const it of h.pack) if (it.fav) keep.push(it); else if (toStash(it)) n++; else { keep.push(it); full++; } h.pack = keep; return [n, full]; }
 function gainShards(v) { if (run && !inHub()) bank(v); else Save.d.shards += v; }
-function trash(key) { const q = itemAt(key); if (!q || q.w || q.it.fav) return false; q.list.splice(q.i, 1); gainShards(scrapItem(q.it)); return true; }
+function trash(key) { const q = itemAt(key); if (!q || q.w || q.it.fav || !handsFree()) return false; q.list.splice(q.i, 1); gainShards(scrapItem(q.it)); return true; }
 const isJunk = it => it.rar < 2 && !it.fav;
-function trashJunk(k) { const l = SHELF[k](), out = l.filter(isJunk); for (const it of out) { l.splice(l.indexOf(it), 1); gainShards(scrapItem(it)); } return out.length; }
+function trashJunk(k) { if (!handsFree()) return 0; const l = SHELF[k](), out = l.filter(isJunk); for (const it of out) { l.splice(l.indexOf(it), 1); gainShards(scrapItem(it)); } return out.length; }
 
 /* ---------- From the ground: a tap puts it in the bag, holding wears it ---------- */
 const HOLD = 350; let Grab = null;
@@ -42,8 +46,8 @@ const lootShown = g => !(Save.d.opt.noCommon && g.it.rar === 0);
 const lift = g => { items.splice(items.indexOf(g), 1); };
 function grabStart(g) { Grab = { g, at: performance.now() }; }
 const grabbed = () => Grab ? Math.min(1, (performance.now() - Grab.at) / HOLD) : 0;
-function grabEnd() { const q = Grab; Grab = null; if (q && run && !UI.open && !P.dead && items.includes(q.g)) bagItem(q.g); }
-function grabTick() { if (grabbed() < 1) return; const g = Grab.g; Grab = null; if (!P.dead && items.includes(g) && dist(g, P) < 130) wearGround(g); }
+function grabEnd() { const q = Grab; Grab = null; if (q && run && !UI.open && !P.dead && handsFree() && items.includes(q.g)) bagItem(q.g); }
+function grabTick() { if (grabbed() < 1) return; const g = Grab.g; Grab = null; if (!P.dead && handsFree() && items.includes(g) && dist(g, P) < 130) wearGround(g); }
 /** With no room the item stays where it is, and the map remembers where. */
 function noRoom(g) { g.left = true; Snd.play('deny', 0.3); num(P.x, P.y, 'bag full, marked on the map', '#ff9aa6', 14); return false; }
 function bagItem(g) {
