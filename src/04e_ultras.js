@@ -8,7 +8,7 @@ const ul = id => !!P && P.ult === id;
 
 /* ---------- Finding them ---------- */
 /** Which one this keeper can drop here, or null. */
-function ultraOf(e) { if (run.mode !== 'map' || run.map.t < SWAY_FROM) return null; const i = BOSSES.indexOf(e.boss); return Object.keys(ULTRAS).find(k => ULTRAS[k].guard ? ULTRAS[k].guard === e.guard : ULTRAS[k].boss === i) || null; }
+function ultraOf(e) { if (run.mode !== 'map' || run.map.t < SWAY_FROM) return null; const i = BOSSES.indexOf(e.boss); return Object.keys(ULTRAS).find(k => ULTRAS[k].lord ? ULTRAS[k].lord === e.lord : ULTRAS[k].guard ? ULTRAS[k].guard === e.guard : ULTRAS[k].boss === i) || null; }
 const ultraRate = k => ultraOdds(ULTRAS[k], run.map.t) * (atl('trophy') ? 1.25 : 1);
 function rollUltra(e) {
   const k = ultraOf(e); if (!k) return; const luck = Save.d.luck, p = ultraRate(k), x = luck[k] || 0;
@@ -59,9 +59,10 @@ function wayCast() {
 /** The first blow on a foe that has noticed nothing. Everyone caught by the same blow counts. Ask before the foe is roused. */
 function slyHit(e, o) { if (!ul('record') || o.dot || e.sly || firm(e) || !(e.calm || e.woke === gameT)) return 1; e.sly = 1; num(e.x, e.y - 20, 'STRUCK', ULTRA_COL, 16); return SLY; }
 /** Healing draughts the hero can still drink. */
-const draughts = () => ul('record') ? 0 : P.potions;
+const draughts = () => ul('record') || frozen() ? 0 : P.potions;
 
 function tickUltra(dt) {
+  tickLordUltras(dt);
   if (P.daze > 0) P.daze -= dt; if (P.clap > 0) P.clap -= dt;
   if (ul('vein')) { const m = P.st.maxHp; if (P.shell === undefined) P.shell = m; if (P.shell > m) P.shell = m; if (P.shell < m && !(P.shellT > gameT)) { P.shell = m; Snd.play('ward', 0.3); ringFx(P.x, P.y, 60, '#ffb45a'); } } else P.shell = undefined;
 }

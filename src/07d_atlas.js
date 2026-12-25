@@ -9,7 +9,7 @@ const carvedCount = () => ATLAS.filter(a => isCarved(a.i)).length;
 /** One Atlas Point for every name carved. Whatever spends them only has to remember what it spent. */
 const atlasPoints = () => carvedCount();
 /** The modifiers a map is run with: the one its spot always has, then its own. */
-const mapMods = m => { const a = spotOf(m); return a && a.mod ? [a.mod, ...m.m.filter(k => k !== a.mod)] : m.m; };
+const mapMods = m => { if (m.lord) return []; const a = spotOf(m); return a && a.mod ? [a.mod, ...m.m.filter(k => k !== a.mod)] : m.m; };
 
 /** A spot for a rubbing: an open one of that tier or the nearest shallower, with names not carved yet three times as likely. */
 function openSpot(t) {

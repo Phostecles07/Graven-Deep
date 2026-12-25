@@ -6,7 +6,7 @@ const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
  * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
  * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments.
  */
-const ATLAS_SOON = new Set(['rift', 'pit', 'wax', 'scrap']);
+const ATLAS_SOON = new Set(['rift', 'pit', 'wax']);
 /**
  * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
  * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.

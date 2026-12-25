@@ -17,7 +17,7 @@ function playerDies(src) {
 function bossDown(e) {
   const other = foes.find(o => o !== e && o.boss && !o.dead && o.room === e.room);
   if (other) { run.boss = other; beams = beams.filter(b => b.owner !== e); keeperLoot(e); if (!atl('flood')) rollUltra(e); toast('There is still the other one', '#ffd66b', 3); Save.write(); return; }
-  run.boss = null; for (const o of foes.slice()) if (o !== e && !o.dead && o.room === e.room) { o.minion = true; o.hp = 0; killFoe(o); }
+  run.boss = null; if (e.lord) lordClean(e); for (const o of foes.slice()) if (o !== e && !o.dead && o.room === e.room) { o.minion = true; o.hp = 0; killFoe(o); }
   shots = shots.filter(s => s.mine); teles = []; beams = beams.filter(b => b.fx); rings = rings.filter(r => r.fx); zones = zones.filter(z => z.type !== 'hot'); sched = sched.filter(s => !s.owner);
   keeperLoot(e); if (e.guard) guardLoot(e); if (!atl('flood')) rollUltra(e); if (run.mode === 'story' && run.area === AREAS.length - 1) soon(1.2, () => say(LAST_WORDS));
   heal(P.st.maxHp * 0.35); toast(run.mode === 'story' ? 'It is quiet now' : 'The keeper is gone', '#ffd66b', 3); if (run.mode === 'map') mapBossDown(e);
@@ -31,7 +31,7 @@ function lockRoom(r) {
   if (P.mark && !inRoom(r, P.mark.x, P.mark.y)) { P.mark.x = P.x; P.mark.y = P.y; }
   const c = run.mode === 'story' && camp(), first = c && !c.f['met' + run.area]; if (c) { c.f['met' + run.area] = 1; Save.write(); }
   if (L.ally) { if (first) say(EDRIN_STAND); return; }
-  for (const e of foes.filter(q => q.wait)) { teach('poise'); if (e.guard) teach('g_' + e.guard); e.wait = false; e.spawn = 0.9; run.boss = run.boss || e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
+  for (const e of foes.filter(q => q.wait)) { teach('poise'); if (e.guard) teach('g_' + e.guard); if (e.lord) teach('l_' + e.lord); e.wait = false; e.spawn = 0.9; run.boss = run.boss || e; Snd.play('roar'); shake(14); } if (r.type === 'boss') skippedCome(r); if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
 }
 function clearRoom(r) {
   r.state = 'clear'; Snd.play('clear'); gainSk('delving', (r.type === 'boss' ? 50 : 13) * (1 + run.floor * 0.2 + run.tier * 0.3));
@@ -61,7 +61,7 @@ function updateShots(dt) {
     s.x += s.vx * dt * k; s.y += s.vy * dt * k; s.life -= dt * k;
     const wall = solidAt(s.x, s.y + 6);
     if (wall || s.life <= 0) {
-      if (s.mine && twistSpent(s)) continue;
+      if (wall && s.mine && shotBack(s)) continue; if (s.mine && twistSpent(s)) continue;
       if (s.kind === 'anchor') { anchorEnd(s, wall); } else { s.dead = true; if (wall) burst(s.x, s.y, s.mine ? s.col : '#ff6b7e', 5, 130, 2.5, 0.3); } continue;
     }
     if (s.mine) {

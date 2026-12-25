@@ -40,7 +40,7 @@ function populate() {
   for (const r of L.rooms) {
     if (r.state !== 'idle' || calm(r)) continue;
     const c = run.mode === 'story' && camp(), stand = r.type === 'boss' && c && run.area === 6 && c.f.truth;
-    if (r.type === 'boss' && !stand) { const own = guardHere(), two = run.mode === 'map' && !own && secondKeeper(), a = spawnBoss(r, own); if (two) { const b = spawnBoss(r, two); a.x -= 100; b.x += 100; for (const e of [a, b]) e.max = e.hp *= 0.7; } continue; }
+    if (r.type === 'boss' && !stand) { const own = lordMap() || guardHere(), two = run.mode === 'map' && !own && secondKeeper(), a = spawnBoss(r, own); if (two) { const b = spawnBoss(r, two); a.x -= 100; b.x += 100; for (const e of [a, b]) e.max = e.hp *= 0.7; } continue; }
     if (stand) { L.ally = { kind: 'npc_edrin', npc: 'edrin', x: r.px, y: r.py, r: 12, hp: 1e9, room: r, seed: 0, cd: 0, face: 0 }; L.props.push(L.ally); }
     const n = r.script ? 0 : stand ? 4 : packsIn(r.type === 'elite' ? 3 : pick([2, 2, 3])), packs = r.script ? r.script.map(parseWave) : Array.from({ length: n }, (_, i) => rollPack(r, i % 3 + 1, i === n - 1, atl('rank'))), at = foes.filter(e => e.past && inRoom(r, e.x, e.y));   // the others keep clear of a Remnant
     for (const k of packs) { let best = null, bd = -1; for (let i = 0; i < 14; i++) { const p = roomPoint(r), d = Math.min(...at.map(q => dist(p, q)), stand ? hypot(p.x - r.px, p.y - r.py) : 420); if (d > bd) { bd = d; best = p; } } at.push(best); setPack(k, best, r); }
@@ -107,7 +107,7 @@ function steer(e, a, spd, dt) {
 function updateFoe(e, dt) {
   acting = e; if (e.wait || (e.calm && dozing(e, dt))) return; if (e.alert > 0) e.alert -= dt;
   if (e.spawn > 0) { e.spawn -= dt; if (e.spawn <= 0) burst(e.x, e.y, '#ff4a5e', 8, 160); return; }
-  foeStatus(e, dt); if (e.dead) return;
+  foeStatus(e, dt); if (e.dead) return; if (e.lord) { lordTick(e, dt); if (e.dead) return; }
   if (e.pull) { const p = e.pull, k = Math.min(1, dt / Math.max(p.t, 0.001)); moveBody(e, (p.x - e.x) * k, (p.y - e.y) * k, Math.min(e.r, 22)); if ((p.t -= dt) <= 0) e.pull = null; }
   if (e.kx || e.ky) { moveBody(e, e.kx * dt, e.ky * dt, Math.min(e.r, 22)); const f = Math.exp(-dt * 8); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 4) e.kx = e.ky = 0; }
   // A foe that ever leaves the map could never be killed, and its room would stay shut
@@ -119,7 +119,7 @@ function updateFoe(e, dt) {
   const d = dist(e, P), see = d < 640 && canSee(e, P); if (d < 560) P.fight = gameT + 1.1;
   if (e.home && !L.locked && (e.lost = d > 860 ? (e.lost || 0) + dt : 0) > 3) { forget(e); return; }
   if (!(e.stagger > 0)) { if (e.boss) bossAI(e, dt, edt, d); else { const w = e.st === 'chase' && preyOf(e, d); if (w) hunt(e, dt, w); else AI[e.type](e, dt, d, see, angTo(e, P)); } }
-  if (e.st === 'lunge' || e.st === 'rush') dodgedAt(q => dist(e, q) < e.r + P.st.r + 8, e);
+  if (e.st === 'lunge' || e.st === 'rush' || e.st === 'ride') dodgedAt(q => dist(e, q) < e.r + P.st.r + 8, e);
   // separation keeps packs readable
   for (const o of foes) if (o !== e && !o.dead && !(o.spawn > 0)) { const dx = e.x - o.x, dy = e.y - o.y, m = (e.r + o.r) * 0.92, q = dx * dx + dy * dy; if (q < m * m && q > 0.01) { const l = Math.sqrt(q), s = (m - l) * 0.35 * (e.boss || e.type === 'pod' ? 0 : 1); e.x += dx / l * s; e.y += dy / l * s; } }
   if (!e.boss) for (const p of L.props) { const pd = dist(p, e), r = p.r + e.r - 4; if (pd < r && pd > 0.01) { if (e.heavy && !p.use) { hitProp(p, 99); break; } e.x += (e.x - p.x) / pd * (r - pd); e.y += (e.y - p.y) / pd * (r - pd); } }
@@ -205,7 +205,7 @@ const AI = {
 const keeperHp = B => B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1) * (atl('deep') ? 1.5 : 1);
 function spawnBoss(room, other) {
   const B = other || BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
-  if (B.key) guardBorn(e); e.max = e.hp = keeperHp(B) * (poured('mourn') ? 1.3 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
+  if (B.key) guardBorn(e); if (B.lord) lordBorn(e); e.max = e.hp = keeperHp(B) * (poured('mourn') ? 1.3 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
   return e;
 }
 function bossAI(e, dt, edt, d) {
@@ -213,14 +213,15 @@ function bossAI(e, dt, edt, d) {
   const want = e.hp < e.max * 0.33 ? 2 : e.hp < e.max * 0.66 ? 1 : 0;
   if (want > e.phase) { // phase change: brief immunity, room-wide knockback, bullets cleared
     e.phase = want; e.inv = 1.5; e.st = 'wind'; e.t = 14; teles.forEach(t => { if (t.owner === e) t.dead = true; }); sched = sched.filter(s => s.owner !== e); beams = beams.filter(b => b.owner !== e); shots = shots.filter(s => s.mine);
-    Snd.play('roar'); shake(18); stop(0.18); flash(e.x, e.y, 600, '#ff5a6e', 0.5); ringFx(e.x, e.y, 420, '#ff5a6e', 0.7, 12); toast(want === 2 ? 'It does not want to go' : 'It remembers you now', '#ff8a7a');
+    Snd.play('roar'); shake(18); stop(0.18); flash(e.x, e.y, 600, '#ff5a6e', 0.5); ringFx(e.x, e.y, 420, '#ff5a6e', 0.7, 12); if (e.lord) lordPhase(e); else toast(want === 2 ? 'It does not want to go' : 'It remembers you now', '#ff8a7a');
     if (d < 260) { const a = angTo(e, P); moveBody(P, Math.cos(a) * 110, Math.sin(a) * 110, P.st.r); }
     if (!bn('blood')) orbs.push({ kind: 'hp', x: e.x, y: e.y, vx: rand(-200, 200), vy: rand(-200, 200), t: 20, v: 0.15 });
     after(1.5, () => rest(e, 0.4), e); return;
   }
+  if (e.lord && lordMoves(e, dt, d)) return;
   if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); if (dist(e, P) < e.r + P.st.r + 8) hurt(e.dmg * 1.2, e); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
   if (e.st === 'wind') return;
-  e.face = angTo(e, P); if (d > 120) steer(e, canSee(e, P) ? e.face : flowDir(e), e.spd * (1 + e.phase * 0.18), dt);
+  e.face = angTo(e, P); if (d > 120 && e.lord !== 'corvane') steer(e, canSee(e, P) ? e.face : flowDir(e), e.spd * (1 + e.phase * 0.18), dt);
   if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.filter(o => o.room === e.room).length > 9)); const a = e.lastAtk = list.length ? pick(list) : e.lastAtk; e.st = 'wind'; e.t = 14; ATK[a](e); }
 }
 /** Recovery between boss attacks shrinks with phase and map modifiers. */

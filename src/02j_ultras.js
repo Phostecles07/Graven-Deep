@@ -13,7 +13,7 @@ const GUARDS = {
 /** Guardians can stand in maps of these tiers, once a name of the first of them is carved. */
 const SWAY_FROM = 11, SWAY_TO = 15, SWAY_MAPS = 3, GUARD_ODDS = 1 / 3;
 
-/** One for each great keeper. boss: a place in BOSSES. guard: a key of GUARDS. up is what it does and dn what it costs. Saves hold these keys, so never rename one. */
+/** One for each great keeper; the Erased Lords add theirs in 02n. boss: a place in BOSSES. guard: a key of GUARDS. lord: a key of LORDS. up is what it does and dn what it costs. Saves hold these keys, so never rename one. */
 const ULTRAS = {
   sword: { n: 'The Sword That Knows the Way', slot: 'weapon', boss: 8, up: 'Your dash has no cooldown and casts your second worn skill where it ends', dn: 'Each dash costs 6% of your health, and that cast deals 60% damage', say: 'It was never lost. He was.' },
   record: { n: 'Struck From the Record', slot: 'helm', boss: 4, up: 'Packs never notice you until you strike, and your first hit on a foe that has not noticed you deals four times the damage', dn: 'You have no healing draughts', say: 'There was a king. There was not a king.' },
@@ -22,11 +22,11 @@ const ULTRAS = {
   vein: { n: 'Heart of the Vein', slot: 'armor', guard: 'ore', up: 'A shell as strong as your health takes every hit first, and is whole again 4 seconds after the last one', dn: 'When it breaks you are stunned for 1.5 seconds. Only draughts and Namestones heal you', say: 'Still warm. Still digging.' }
 };
 const ULTRA_COL = '#ff4256';
-const ultraBoss = u => u.guard ? GUARDS[u.guard] : BOSSES[u.boss];
+const ultraBoss = u => u.lord ? LORDS[u.lord] : u.guard ? GUARDS[u.guard] : BOSSES[u.boss];
 /** The colour an item is shown in, and the word for how rare it is. */
 const hue = it => it.ult ? ULTRA_COL : RARITY[it.rar].col, rareName = it => it.ult ? 'Ultra' : RARITY[it.rar].name;
-/** Chance from one kill: 3% from a Guardian, and from a story boss 0.5% at tier 11 rising to 1% at tier 16. */
-const ultraOdds = (u, t) => u.guard ? 0.03 : t < 11 ? 0 : 0.005 * (1 + Math.min(1, (t - 11) / 5));
+/** Chance from one kill: 4% from an Erased Lord, 3% from a Guardian, and from a story boss 0.5% at tier 11 rising to 1% at tier 16. */
+const ultraOdds = (u, t) => u.lord ? 0.04 : u.guard ? 0.03 : t < 11 ? 0 : 0.005 * (1 + Math.min(1, (t - 11) / 5));
 /** Chance of this kill when x is how far bad luck has come, from 0 to 1. It creeps up first and climbs steeply at the end. */
 const ultraNow = (p, x) => x >= 1 ? 1 : p + (1 - p) * Math.pow(x, 6);
 Object.assign(LESSONS, {

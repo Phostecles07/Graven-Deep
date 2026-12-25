@@ -1,7 +1,7 @@
 // Oaths: the data is complete, and when they and their notables open.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
-const load = () => vm.runInNewContext(`const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let run = null, P = null, carved = 0, epiOn = () => false, hub = true, castShare = 1, gameT = 0; const h = { lvl: 60 }, hero = () => h, Save = { d: { cls: 'chrono', mapsOpen: 1, shards: 1000 } }, ON = { dodge: [], stagger: [] }, ZONE = {}, CAST = {}, ELITE = {}, BEAT = 1, inHub = () => hub, carvedCount = () => carved, computeStats = () => {};
+const load = () => vm.runInNewContext(`const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let run = null, P = null, carved = 0, epiOn = () => false, hub = true, castShare = 1, gameT = 0; const h = { lvl: 60 }, hero = () => h, Save = { d: { cls: 'chrono', mapsOpen: 1, shards: 1000, felled: [], fragm: {} } }, ON = { dodge: [], stagger: [] }, ZONE = {}, CAST = {}, ELITE = {}, BEAT = 1, inHub = () => hub, carvedCount = () => carved, computeStats = () => {};
   ${['02k_oaths.js', '05f_oaths.js'].map(src).join('\n')}
   ;({ OATHS, OATH_COST, ELITE, h, Save, oathsOf, oathOpen, oathPlaces, oathWaiting, oathPrice, vowsOf, swear, vow, oathBag, oathMore, set: o => { if ('carved' in o) carved = o.carved; if ('P' in o) P = o.P; if ('out' in o) { hub = !o.out; run = o.out ? {} : null; } } })`, { Math, console });
 
@@ -17,16 +17,16 @@ test('every notable has a rule, and every rule asks for a notable that exists', 
 test('it opens at level 40 once the Atlas is open, for your own hero only', () => {
   const G = load(); G.h.lvl = 39; assert.equal(G.swear('sundial'), false); G.h.lvl = 40; G.Save.d.mapsOpen = 0; assert.equal(G.swear('sundial'), false); G.Save.d.mapsOpen = 1; assert.equal(G.swear('maw'), false); assert.equal(G.oathWaiting(), true); assert.equal(G.swear('sundial'), true); assert.equal(G.oathWaiting(), false);
 });
-test('notables open at 20, 50 and 80 names carved, and never a fourth', () => {
-  const G = load(); G.swear('sundial'); for (const [n, want] of [[19, 0], [20, 1], [49, 1], [50, 2], [79, 2], [80, 3], [100, 3]]) { G.set({ carved: n }); assert.equal(G.oathPlaces(), want, n); }
+test('notables open at 20 names, with the first Lord beaten and at 80 names, and never a fourth', () => {
+  const G = load(); G.swear('sundial'); for (const [n, felled, vowed, want] of [[19, [], 0, 0], [20, [], 0, 1], [79, [], 0, 1], [20, ['hale'], 0, 2], [20, ['hale', 'isham'], 0, 2], [50, [], 1, 2], [80, [], 0, 2], [80, ['hale'], 0, 3], [100, ['hale', 'isham'], 1, 3]]) { G.set({ carved: n }); Object.assign(G.Save.d, { felled, vowed }); assert.equal(G.oathPlaces(), want, `${n} ${felled} ${vowed}`); }
   assert.ok(G.vow('noon') && G.vow('shadow') && G.vow('gnomon')); assert.equal(G.vow('equinox'), false); assert.equal(G.vow('late'), false, 'not from another Oath'); assert.deepEqual(Object.keys(G.oathBag(G.h)), ['sundial', 'sundial.noon', 'sundial.shadow', 'sundial.gnomon']);
 });
-test('the first change is free, later ones cost shards, and picks are kept for each Oath', () => {
-  const G = load(); G.set({ carved: 80 }); G.swear('sundial'); G.vow('noon'); assert.equal(G.swear('second'), true); assert.equal(G.Save.d.shards, 1000); assert.equal(G.vowsOf('second').length, 0); assert.equal(G.oathPrice(), G.OATH_COST); assert.equal(G.swear('sundial'), true); assert.equal(G.Save.d.shards, 1000 - G.OATH_COST); assert.equal(G.vowsOf('sundial')[0], 'noon');
+test('the first change is free, later ones cost shards and a Fragment, and picks are kept for each Oath', () => {
+  const G = load(); G.Save.d.felled = ['hale']; G.set({ carved: 80 }); G.swear('sundial'); G.vow('noon'); assert.equal(G.swear('second'), true); assert.equal(G.Save.d.shards, 1000); assert.equal(G.vowsOf('second').length, 0); assert.equal(G.oathPrice(), G.OATH_COST); assert.equal(G.swear('sundial'), false, 'no Fragment'); G.Save.d.fragm = { hale: 1, isham: 2 }; assert.equal(G.swear('sundial'), true); assert.equal(JSON.stringify(G.Save.d.fragm), '{"hale":1,"isham":1}', 'the kind held most'); assert.equal(G.Save.d.shards, 1000 - G.OATH_COST); assert.equal(G.vowsOf('sundial')[0], 'noon');
   G.Save.d.shards = G.OATH_COST - 1; assert.equal(G.swear('rewind'), false); assert.equal(G.h.oath, 'sundial');
 });
 test('out in a map an Oath cannot be changed and a pick cannot be dropped, but an empty place can be filled', () => {
-  const G = load(); G.set({ carved: 50, out: true }); assert.equal(G.swear('sundial'), true, 'a first Oath can be sworn anywhere'); assert.equal(G.swear('second'), false); assert.equal(G.vow('noon'), true); assert.equal(G.vow('noon'), false); assert.equal(G.vow('gnomon'), true);
+  const G = load(); G.Save.d.felled = ['hale']; G.set({ carved: 50, out: true }); assert.equal(G.swear('sundial'), true, 'a first Oath can be sworn anywhere'); assert.equal(G.swear('second'), false); assert.equal(G.vow('noon'), true); assert.equal(G.vow('noon'), false); assert.equal(G.vow('gnomon'), true);
 });
 test('bonuses to damage add up instead of multiplying, and no Oath means no change', () => {
   const G = load(); G.set({ P: { oath: null } }); assert.equal(G.oathMore({}, {}), 1); G.set({ P: { oath: { mire: 1, 'moth.dust': 1 } } }); assert.ok(Math.abs(G.oathMore({ mire: 10, blind: 1 }, {}) - 1.85) < 1e-9);
