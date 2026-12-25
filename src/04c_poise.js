@@ -3,7 +3,7 @@
    Later fights and Oaths hook in through ON, breakPoise and takePoise,
    and any foe given poise with givePoise can be staggered.
    ===================================================================== */
-const DODGE_WIN = 0.15, KEEN_FOR = 2, KEEN_DMG = 1.6, STAGGER_FOR = 4, STAGGER_DMG = 1.4, POISE_REST = 5, BOSS_POISE = 100;
+const DODGE_WIN = 0.15, KEEN_FOR = 2, KEEN_DMG = 1.6, STAGGER_FOR = 4, STAGGER_DMG = 1.4, POISE_REST = 5, BOSS_POISE = 100, ELITE_POISE = 30;
 const POISE_HIT = { basic: 1, skill: 5, heavy: 12, stun: 10 };   // stun is per second held
 const HEAVY = new Set(['lance', 'sand', 'crash', 'bulwark', 'fire', 'raise', 'peal', 'cresc', 'snuff', 'wick', 'strike', 'final']);
 /** Things to run on a perfect dodge, fn(attacker or null), and when a foe is staggered, fn(foe). */
@@ -59,9 +59,9 @@ function tickPoise(e, dt) {
   if (e.stagger > 0) { if ((e.stagger -= dt) <= 0) { e.stagger = 0; if (e.poiseMax) e.poise = e.poiseMax = e.poiseBase * Math.min(2, 1 + 0.25 * e.breaks); rest(e, 0.6); } return; }
   if (e.poise < e.poiseMax && (e.poiseT -= dt) <= 0) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * dt);
 }
-/** Hold a foe still. A keeper cannot be held, so it loses poise for each new second instead. */
+/** Hold a foe still. Anyone with poise loses some for each new second. A keeper cannot be held, so that is all it loses. */
 function holdFoe(e, t, how) {
-  if (!e.boss) { e[how] = Math.max(e[how], t); return; }
+  if (!e.boss) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
   const from = Math.max(e.heldT || 0, gameT), more = gameT + t - from; if (more > 0) { e.heldT = gameT + t; takePoise(e, more * POISE_HIT.stun); }
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');

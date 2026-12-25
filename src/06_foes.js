@@ -15,7 +15,7 @@ function spawnFoe(type, x, y, o = {}) {
   e.max = e.hp = F.hp * hpScale(); e.spawn = o.quick ? 0.25 : 0.85;
   if (o.elite) {
     const n = mm('twice') ? 2 : 1; e.elite = shuffle(Object.keys(ELITE)).slice(0, n); e.r *= 1.28; e.max = e.hp = e.hp * 3.1; e.dmg *= 1.25;
-    if (e.elite.includes('hasted')) e.spd *= 1.3; if (e.elite.includes('shielding')) e.wardHp = e.wardMax = e.max * 0.35;
+    givePoise(e, ELITE_POISE); if (e.elite.includes('hasted')) e.spd *= 1.3; if (e.elite.includes('shielding')) e.wardHp = e.wardMax = e.max * 0.35;
   }
   foes.push(e); return e;
 }
@@ -62,7 +62,7 @@ function dozing(e, dt) {
   if (e.go) { const a = Math.atan2(e.go.y - e.y, e.go.x - e.x); e.face += angDiff(e.face, a) * Math.min(1, dt * 5); steer(e, a, e.spd * 0.32, dt); if (hypot(e.go.x - e.x, e.go.y - e.y) < 8) e.go = null; } return true;
 }
 /** A foe that has lost you goes back to where it stood, whole again. */
-function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0 }); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
+function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0, stagger: 0 }); if (e.poiseMax) givePoise(e, e.poiseBase); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
 /** Is anyone awake and close enough to matter? */
 const inFight = () => !!L.locked || (P.fight || 0) > gameT;
 

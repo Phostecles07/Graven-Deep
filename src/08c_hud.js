@@ -129,8 +129,9 @@ function foeOverlay(e) {
   if (e.alert > 0) label('!', X, Y - (e.elite ? 24 : 8) - (0.8 - e.alert) * 8, 22, '#ff8a6a', 'center', SERIF);
   if (e.linked) { g.strokeStyle = 'rgba(110,255,166,.5)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X, Y + 24); g.lineTo(IX(e.linked.x, e.linked.y), IY(e.linked.x, e.linked.y, 60)); g.stroke(); }
   if (e.hp < e.max || e.elite) { const w = Math.max(28, e.r * 2) * (e.elite ? 1.3 : 1); g.fillStyle = '#080506'; g.fillRect(X - w / 2 - 1.5, Y - 1.5, w + 3, 6.5); g.fillStyle = e.vuln > 0 ? '#8fe6ff' : '#b81f1c'; g.fillRect(X - w / 2, Y, w * clamp(e.hp / e.max, 0, 1), 3.5); if (e.wardHp > 0) { g.fillStyle = '#7fc6ff'; g.fillRect(X - w / 2, Y - 4, w * clamp(e.wardHp / e.wardMax, 0, 1), 2.5); } }
-  let k = 0; const dot = c => { g.fillStyle = INK; g.fillRect(X - 14 + k * 8, Y + 7, 7, 7); g.fillStyle = c; g.fillRect(X - 13 + k * 8, Y + 8, 5, 5); k++; };
-  if (e.poison > 0) { dot('#a8f04a'); if (e.poison >= 5) { label(Math.floor(e.poison), X - 7 + k * 8, Y + 15, 10, '#c4ff5e', 'center'); k += 2; } } if (e.burn > 0) dot('#ffb03a'); if (e.chill > 0) dot('#8fe6ff'); if (e.stun > 0) dot('#fff2a8');
+  if (e.poiseMax) { const w = Math.max(28, e.r * 2) * 1.3, d = e.stagger > 0; g.fillStyle = '#080506'; g.fillRect(X - w / 2 - 1.5, Y + 5, w + 3, 4); g.fillStyle = d ? '#fff2c4' : '#c9a35a'; g.fillRect(X - w / 2, Y + 5.5, w * clamp(d ? e.stagger / e.staggerMax : e.poise / e.poiseMax, 0, 1), 2.5); }
+  let k = 0; const dy = e.poiseMax ? 11 : 7, dot = c => { g.fillStyle = INK; g.fillRect(X - 14 + k * 8, Y + dy, 7, 7); g.fillStyle = c; g.fillRect(X - 13 + k * 8, Y + dy + 1, 5, 5); k++; };
+  if (e.poison > 0) { dot('#a8f04a'); if (e.poison >= 5) { label(Math.floor(e.poison), X - 7 + k * 8, Y + dy + 8, 10, '#c4ff5e', 'center'); k += 2; } } if (e.burn > 0) dot('#ffb03a'); if (e.chill > 0) dot('#8fe6ff'); if (e.stun > 0) dot('#fff2a8');
 }
 /** Loot names lie on the floor in rarity colours, stacked so they never overlap. */
 function lootLabels(F) {

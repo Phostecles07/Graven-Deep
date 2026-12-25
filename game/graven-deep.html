@@ -5489,7 +5489,7 @@ const LESSONS = {
   move: { t: 'Finding your feet', art: 'hero', p: w => [{ touch: 'Put your left thumb anywhere on the left of the screen and slide to walk.', pad: 'Walk with the left stick. Aim with the right.', keys: 'Walk with W, A, S and D. You face the mouse.' }[w], { touch: 'Hold the big button on the right to attack. It finds the nearest foe for you.', pad: 'Hold the right trigger to attack.', keys: 'Hold the left mouse button to attack.' }[w], 'The small map in the corner fills in as you go. The red mark is the keeper you are looking for.'] },
   fight: { t: 'They have seen you', art: 'ghoul', p: w => ['The dead stand about in groups and do not notice you until you come close. Wake one and the whole group comes, so take them one group at a time.', { touch: 'Tap the dash button to slip through an attack. Red marks on the floor show where a blow will land.', pad: 'Press A to dash through an attack. Red marks on the floor show where a blow will land.', keys: 'Press Space to dash through an attack. Red marks on the floor show where a blow will land.' }[w], 'If it goes badly, run. They lose interest if you get far enough away.'] },
   keen: { t: 'A perfect dodge', art: 'hero', p: () => ['Dash at the last moment before a blow lands. Time slows, and your next attack within two seconds deals 60% more damage.', 'Wait until the red mark on the floor is nearly full, then go. Too early is only a dash.'] },
-  poise: { t: 'It can be staggered', art: 'hero', p: () => ['The thin bar under a keeper\'s health is its poise. Your hits wear it down. Heavy skills and stuns do it fastest, and so does a hit after a perfect dodge.', 'When it empties, the keeper stops for four seconds and takes 40% more damage. Leave it alone for five seconds and the bar fills again.'] },
+  poise: { t: 'It can be staggered', art: 'hero', p: () => ['The thin bar under a keeper\'s health is its poise. Your hits wear it down. Heavy skills and stuns do it fastest, and so does a hit after a perfect dodge. Elites have a smaller one.', 'When it empties, the keeper stops for four seconds and takes 40% more damage. Leave it alone for five seconds and the bar fills again.'] },
   hurt: { t: 'You are hurt', art: 'rest', p: w => [{ touch: 'Tap the red bottle to drink a healing draught.', pad: 'Press the left shoulder button to drink a healing draught.', keys: 'Press R to drink a healing draught.' }[w], 'You carry only a few. Touch a namestone to fill them again, and to wake there if you fall. You keep everything you carry when you die.'] },
   loot: { t: 'Something worth having', art: 'chest', p: w => [{ touch: 'Stand by an item for buttons to wear it, stash it, or break it for scrap.', pad: 'Press Y to wear an item, or the right shoulder button to break it for scrap.', keys: 'Stand by an item. F wears it, G sends it to your stash, X breaks it for scrap.' }[w], 'An arrow up means it is better than what you have on. Scrap and stashed gear go to the Forge in the Sanctuary.'] },
   skill: { t: 'You remember something', art: 'hero', p: () => ['Each level gives you a skill point. Spend it to learn a new skill or strengthen one you know. You can take points back for free at any time.'], go: ['Choose a skill', 'learn'] },
@@ -6311,7 +6311,7 @@ function fan(w) { const n = (bn('split') ? 1 : 0) + (gem('fork') ? 1 : 0); const
    Later fights and Oaths hook in through ON, breakPoise and takePoise,
    and any foe given poise with givePoise can be staggered.
    ===================================================================== */
-const DODGE_WIN = 0.15, KEEN_FOR = 2, KEEN_DMG = 1.6, STAGGER_FOR = 4, STAGGER_DMG = 1.4, POISE_REST = 5, BOSS_POISE = 100;
+const DODGE_WIN = 0.15, KEEN_FOR = 2, KEEN_DMG = 1.6, STAGGER_FOR = 4, STAGGER_DMG = 1.4, POISE_REST = 5, BOSS_POISE = 100, ELITE_POISE = 30;
 const POISE_HIT = { basic: 1, skill: 5, heavy: 12, stun: 10 };   // stun is per second held
 const HEAVY = new Set(['lance', 'sand', 'crash', 'bulwark', 'fire', 'raise', 'peal', 'cresc', 'snuff', 'wick', 'strike', 'final']);
 /** Things to run on a perfect dodge, fn(attacker or null), and when a foe is staggered, fn(foe). */
@@ -6367,9 +6367,9 @@ function tickPoise(e, dt) {
   if (e.stagger > 0) { if ((e.stagger -= dt) <= 0) { e.stagger = 0; if (e.poiseMax) e.poise = e.poiseMax = e.poiseBase * Math.min(2, 1 + 0.25 * e.breaks); rest(e, 0.6); } return; }
   if (e.poise < e.poiseMax && (e.poiseT -= dt) <= 0) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * dt);
 }
-/** Hold a foe still. A keeper cannot be held, so it loses poise for each new second instead. */
+/** Hold a foe still. Anyone with poise loses some for each new second. A keeper cannot be held, so that is all it loses. */
 function holdFoe(e, t, how) {
-  if (!e.boss) { e[how] = Math.max(e[how], t); return; }
+  if (!e.boss) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
   const from = Math.max(e.heldT || 0, gameT), more = gameT + t - from; if (more > 0) { e.heldT = gameT + t; takePoise(e, more * POISE_HIT.stun); }
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');
@@ -7066,7 +7066,7 @@ function spawnFoe(type, x, y, o = {}) {
   e.max = e.hp = F.hp * hpScale(); e.spawn = o.quick ? 0.25 : 0.85;
   if (o.elite) {
     const n = mm('twice') ? 2 : 1; e.elite = shuffle(Object.keys(ELITE)).slice(0, n); e.r *= 1.28; e.max = e.hp = e.hp * 3.1; e.dmg *= 1.25;
-    if (e.elite.includes('hasted')) e.spd *= 1.3; if (e.elite.includes('shielding')) e.wardHp = e.wardMax = e.max * 0.35;
+    givePoise(e, ELITE_POISE); if (e.elite.includes('hasted')) e.spd *= 1.3; if (e.elite.includes('shielding')) e.wardHp = e.wardMax = e.max * 0.35;
   }
   foes.push(e); return e;
 }
@@ -7113,7 +7113,7 @@ function dozing(e, dt) {
   if (e.go) { const a = Math.atan2(e.go.y - e.y, e.go.x - e.x); e.face += angDiff(e.face, a) * Math.min(1, dt * 5); steer(e, a, e.spd * 0.32, dt); if (hypot(e.go.x - e.x, e.go.y - e.y) < 8) e.go = null; } return true;
 }
 /** A foe that has lost you goes back to where it stood, whole again. */
-function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0 }); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
+function forget(e) { Object.assign(e, { x: e.home.x, y: e.home.y, hp: e.max, calm: true, idle: 1, go: null, poison: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, let: 0, kx: 0, ky: 0, pull: null, st: 'chase', lost: 0, stagger: 0 }); if (e.poiseMax) givePoise(e, e.poiseBase); if (e.wardMax) e.wardHp = e.wardMax; for (const t of teles) if (t.owner === e) t.dead = true; }
 /** Is anyone awake and close enough to matter? */
 const inFight = () => !!L.locked || (P.fight || 0) > gameT;
 
@@ -8497,8 +8497,9 @@ function foeOverlay(e) {
   if (e.alert > 0) label('!', X, Y - (e.elite ? 24 : 8) - (0.8 - e.alert) * 8, 22, '#ff8a6a', 'center', SERIF);
   if (e.linked) { g.strokeStyle = 'rgba(110,255,166,.5)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X, Y + 24); g.lineTo(IX(e.linked.x, e.linked.y), IY(e.linked.x, e.linked.y, 60)); g.stroke(); }
   if (e.hp < e.max || e.elite) { const w = Math.max(28, e.r * 2) * (e.elite ? 1.3 : 1); g.fillStyle = '#080506'; g.fillRect(X - w / 2 - 1.5, Y - 1.5, w + 3, 6.5); g.fillStyle = e.vuln > 0 ? '#8fe6ff' : '#b81f1c'; g.fillRect(X - w / 2, Y, w * clamp(e.hp / e.max, 0, 1), 3.5); if (e.wardHp > 0) { g.fillStyle = '#7fc6ff'; g.fillRect(X - w / 2, Y - 4, w * clamp(e.wardHp / e.wardMax, 0, 1), 2.5); } }
-  let k = 0; const dot = c => { g.fillStyle = INK; g.fillRect(X - 14 + k * 8, Y + 7, 7, 7); g.fillStyle = c; g.fillRect(X - 13 + k * 8, Y + 8, 5, 5); k++; };
-  if (e.poison > 0) { dot('#a8f04a'); if (e.poison >= 5) { label(Math.floor(e.poison), X - 7 + k * 8, Y + 15, 10, '#c4ff5e', 'center'); k += 2; } } if (e.burn > 0) dot('#ffb03a'); if (e.chill > 0) dot('#8fe6ff'); if (e.stun > 0) dot('#fff2a8');
+  if (e.poiseMax) { const w = Math.max(28, e.r * 2) * 1.3, d = e.stagger > 0; g.fillStyle = '#080506'; g.fillRect(X - w / 2 - 1.5, Y + 5, w + 3, 4); g.fillStyle = d ? '#fff2c4' : '#c9a35a'; g.fillRect(X - w / 2, Y + 5.5, w * clamp(d ? e.stagger / e.staggerMax : e.poise / e.poiseMax, 0, 1), 2.5); }
+  let k = 0; const dy = e.poiseMax ? 11 : 7, dot = c => { g.fillStyle = INK; g.fillRect(X - 14 + k * 8, Y + dy, 7, 7); g.fillStyle = c; g.fillRect(X - 13 + k * 8, Y + dy + 1, 5, 5); k++; };
+  if (e.poison > 0) { dot('#a8f04a'); if (e.poison >= 5) { label(Math.floor(e.poison), X - 7 + k * 8, Y + dy + 8, 10, '#c4ff5e', 'center'); k += 2; } } if (e.burn > 0) dot('#ffb03a'); if (e.chill > 0) dot('#8fe6ff'); if (e.stun > 0) dot('#fff2a8');
 }
 /** Loot names lie on the floor in rarity colours, stacked so they never overlap. */
 function lootLabels(F) {
