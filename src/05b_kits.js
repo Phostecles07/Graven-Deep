@@ -23,13 +23,13 @@ Object.assign(CAST, {
   sand(A) { const s = spot(420); zones.push({ type: 'sand', ab: srcAb, x: s.x, y: s.y, r: 92 * AR(), t: 3, m: 3, age: 0, tick: 0, seed: rand(99) }); Snd.play('stasis'); addEntropy(10); setCd(srcAb, A.cd); },
   clock(A) {
     const r = 205 * AR(); ringFx(P.x, P.y, r, '#e8d39a', 0.5, 9); flash(P.x, P.y, r * 1.4, '#6fe0ff', 0.35); Snd.play('stasis'); Snd.play('shatter'); shake(7); shots = shots.filter(s => s.mine || hypot(s.x - P.x, s.y - P.y) > r);
-    blast(P.x, P.y, r, 40, { col: '#e8d39a', fn: e => { if (e.boss) e.chill = Math.max(e.chill, 1.4); else e.freeze = Math.max(e.freeze, 1.4); } }); addEntropy(14); setCd(srcAb, A.cd);
+    blast(P.x, P.y, r, 40, { col: '#e8d39a', fn: e => { if (e.boss) e.chill = Math.max(e.chill, 1.4); freezeFoe(e, 1.4); } }); addEntropy(14); setCd(srcAb, A.cd);
   },
   split(A) { P.split = 6; Snd.play('overdrive'); ringFx(P.x, P.y, 90, '#b9a5ff', 0.5, 6); addEntropy(8); setCd(srcAb, A.cd); },
   /* ---------- Riftwarden ---------- */
   crash(A) {
     const r = 215 * AR(); P.swing = { t: 0.24, m: 0.24, dir: 1, r: r * 0.7, half: 0.7, aim: P.aim, third: false }; P.vx += Math.cos(P.aim) * 200; P.vy += Math.sin(P.aim) * 200; Snd.play('swing');
-    after(0.1, () => { const n = cone(r, 0.7, 36, { kb: 340, col: '#ffb06b', fn: e => { if (!e.boss) e.stun = Math.max(e.stun, 0.9); } }).length; Snd.play('slam'); shake(n ? 11 : 6); for (let i = 1; i < 5; i++) spray(P.x + Math.cos(P.aim) * r * i / 6, P.y + Math.sin(P.aim) * r * i / 6, P.aim, 0.8, '#ffd9a8', 8, 420, 4); if (n >= 3) refund(1); if (n) stop(0.06); }); setCd(srcAb, A.cd);
+    after(0.1, () => { const n = cone(r, 0.7, 36, { kb: 340, col: '#ffb06b', fn: e => { stunFoe(e, 0.9); } }).length; Snd.play('slam'); shake(n ? 11 : 6); for (let i = 1; i < 5; i++) spray(P.x + Math.cos(P.aim) * r * i / 6, P.y + Math.sin(P.aim) * r * i / 6, P.aim, 0.8, '#ffd9a8', 8, 420, 4); if (n >= 3) refund(1); if (n) stop(0.06); }); setCd(srcAb, A.cd);
   },
   spin(A) { P.spin = 2.5; P.spinT = 0; P.spinAb = srcAb; Snd.play('chain'); setCd(srcAb, A.cd); },
   stand(A) {
@@ -41,7 +41,7 @@ Object.assign(CAST, {
   spore(A) { zones.push({ type: 'spore', ab: srcAb, x: P.x + Math.cos(P.aim) * 50, y: P.y + Math.sin(P.aim) * 50, vx: Math.cos(P.aim) * 74, vy: Math.sin(P.aim) * 74, r: 92 * AR(), t: 6, age: 0, tick: 0, drip: 0.6, seed: rand(99) }); Snd.play('toss'); Snd.play('steam'); setCd(srcAb, A.cd); },
   vine(A) {
     const got = near(P.ax, P.ay, 210).sort((a, b) => hypot(a.x - P.ax, a.y - P.ay) - hypot(b.x - P.ax, b.y - P.ay)).slice(0, 4); if (!got.length) { num(P.x, P.y, 'nothing to root', '#c4ff5e', 13); return false; } Snd.play('raise');
-    got.forEach(e => { if (!e.boss) e.stun = Math.max(e.stun, 1.6); e.root = gameT + 4; for (let i = 0; i < 5; i++) after(i * 0.32, () => { if (e.dead || P.dead) return; hitFoe(e, 11, { col: '#a8f04a' }); poison(e, 1); heal(P.st.maxHp * 0.009, true); bolt(P.x, P.y - 12, e.x, e.y - 6, '#a8f04a'); burst(e.x, e.y, '#7fbf3a', 5, 120, 3); }); }); setCd(srcAb, A.cd);
+    got.forEach(e => { stunFoe(e, 1.6); e.root = gameT + 4; for (let i = 0; i < 5; i++) after(i * 0.32, () => { if (e.dead || P.dead) return; hitFoe(e, 11, { col: '#a8f04a' }); poison(e, 1); heal(P.st.maxHp * 0.009, true); bolt(P.x, P.y - 12, e.x, e.y - 6, '#a8f04a'); burst(e.x, e.y, '#7fbf3a', 5, 120, 3); }); }); setCd(srcAb, A.cd);
   },
   bitter(A) { heal(P.st.maxHp * 0.15); gainRes(0.3 / P.st.res); P.bitter = 6; Snd.play('heal'); burst(P.x, P.y, '#c4ff5e', 30, 200, 3, 0.9); ringFx(P.x, P.y, 80, '#c4ff5e'); setCd(srcAb, A.cd); }
 });
@@ -65,7 +65,7 @@ Object.assign(CAST, {
   note(A) { zones.push({ type: 'note', ab: srcAb, x: P.x, y: P.y, r: 10, t: 3, age: 0, tick: 0, k: P.k }); Snd.play('hum'); setCd(srcAb, A.cd); },
   hush(A) {
     const r = 235 * AR(), k = P.k; shots = shots.filter(s => { if (s.mine || hypot(s.x - P.x, s.y - P.y) > r) return true; burst(s.x, s.y, '#fff6c8', 5, 90); return false; });
-    ringFx(P.x, P.y, r, '#fff6c8', 0.6, 10); flash(P.x, P.y, r * 1.3, '#fff6c8', 0.3); Snd.play('ward'); shake(5); blast(P.x, P.y, r, 28 * k, { col: '#fff6c8', fn: e => { e.stun = Math.max(e.stun || 0, e.boss ? 0.35 : k > 1 ? 1.9 : 1.4); } }); setCd(srcAb, A.cd);
+    ringFx(P.x, P.y, r, '#fff6c8', 0.6, 10); flash(P.x, P.y, r * 1.3, '#fff6c8', 0.3); Snd.play('ward'); shake(5); blast(P.x, P.y, r, 28 * k, { col: '#fff6c8', fn: e => { stunFoe(e, k > 1 ? 1.9 : 1.4); } }); setCd(srcAb, A.cd);
   },
   round(A) { P.orbit = 6; P.orbitN = P.k > 1 ? 5 : 3; P.orbitAb = srcAb; P.orbitK = P.k; Snd.play('gong'); setCd(srcAb, A.cd); },
   cresc(A) {

@@ -45,6 +45,7 @@ function advance(raw) {
   let dt = clamp(raw, 0, 0.05); stepFx(dt);
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (slowmo > 0) { slowmo -= dt; dt *= 0.32; }
+  else if (bullet > 0) { bullet -= dt; dt *= 0.4; }
   const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n && run && !UI.open; i++) step(dt / n);
 }
 function frame(now) {

@@ -17,13 +17,13 @@ const clayBorn = (x, y) => pets.push({ x, y, r: 13, t: 6, a: rand(TAU), wob: ran
 /** An explosion with everything that goes with one. */
 function pop(x, y, r, dmg, col, o) { ringFx(x, y, r, col, 0.35, 8); flash(x, y, r * 1.7, col, 0.3); burst(x, y, col, 20, 360, 4); Snd.play('boom', 0.06); shake(4); return blast(x, y, r, dmg, Object.assign({ col, proc: true }, o)); }
 /** Hold a foe and drink from it. */
-function leechOn(e, n, dmg, share) { if (!e.boss) e.stun = Math.max(e.stun, 1.2); e.root = gameT + 3; for (let i = 0; i < n; i++) after(i * 0.32, () => { if (e.dead || P.dead) return; hitFoe(e, dmg, { proc: true, col: '#a8f04a' }); heal(P.st.maxHp * share, true); bolt(P.x, P.y - 12, e.x, e.y - 6, '#a8f04a'); }); }
+function leechOn(e, n, dmg, share) { stunFoe(e, 1.2); e.root = gameT + 3; for (let i = 0; i < n; i++) after(i * 0.32, () => { if (e.dead || P.dead) return; hitFoe(e, dmg, { proc: true, col: '#a8f04a' }); heal(P.st.maxHp * share, true); bolt(P.x, P.y - 12, e.x, e.y - 6, '#a8f04a'); }); }
 
 /* ---------- Right after a skill is cast. srcAb is its slot. ---------- */
 const FUSE_CAST = {
   rewind() {
     const s = P.snap; if (!s || s.t !== gameT) return; // the first press only leaves a mark
-    if (cb('drag')) { shout('drag'); asSkill('anchor', () => near(s.x, s.y, 190).forEach((e, i) => { if (!e.boss && !e.heavy) { const a = i * 2.4; bolt(e.x, e.y - 8, P.x, P.y - 8, '#ffb06b'); const q = { x: P.x, y: P.y }; moveBody(q, Math.cos(a) * 56, Math.sin(a) * 56, 16); e.x = q.x; e.y = q.y; e.pull = null; e.stun = Math.max(e.stun, 1.2); } hitFoe(e, 22, { col: '#ffb06b' }); })); }
+    if (cb('drag')) { shout('drag'); asSkill('anchor', () => near(s.x, s.y, 190).forEach((e, i) => { if (!e.boss && !e.heavy) { const a = i * 2.4; bolt(e.x, e.y - 8, P.x, P.y - 8, '#ffb06b'); const q = { x: P.x, y: P.y }; moveBody(q, Math.cos(a) * 56, Math.sin(a) * 56, 16); e.x = q.x; e.y = q.y; e.pull = null; stunFoe(e, 1.2); } hitFoe(e, 22, { col: '#ffb06b' }); })); }
     if (cb('dacapo')) { shout('dacapo'); asSkill('cresc', () => { for (const o of [{ x: s.x, y: s.y }, { x: P.x, y: P.y }]) for (let i = 0; i < 4; i++) after(i * 0.1, () => { const r = (95 + i * 26) * AR(); ringFx(o.x, o.y, r, '#ffe07a', 0.4, 8); Snd.play('gong', 0.04); blast(o.x, o.y, r, 15, { col: '#ffe07a', kb: 60 }); }); }); }
   },
   clock() {
@@ -113,7 +113,7 @@ function tickFuse(dt) {
   for (const z of zones) {
     if (z.inferno) {
       srcAb = slotOf('drawn'); if ((z.itick -= dt) <= 0) { z.itick = 0.3; for (const e of near(z.x, z.y, z.r)) { e.burn = Math.max(e.burn, 1); hitFoe(e, 11, { dot: true, proc: true, col: '#a6ffd8' }); } }
-      if (z.t <= dt) { z.inferno = 0; pop(z.x, z.y, z.r, 42, '#a6ffd8', { proc: false, fn: e => { if (!e.boss) e.freeze = Math.max(e.freeze, 0.8); } }); Snd.play('shatter'); }
+      if (z.t <= dt) { z.inferno = 0; pop(z.x, z.y, z.r, 42, '#a6ffd8', { proc: false, fn: e => { freezeFoe(e, 0.8); } }); Snd.play('shatter'); }
     }
     if (z.type === 'spore' && cb('nursery') && (z.hatch = (z.hatch === undefined ? 0.4 : z.hatch) - dt) <= 0) { z.hatch = 0.55; shout('nursery'); srcAb = slotOf('moths'); seeker(z.x, z.y, 15, { on: lit(2) }); }
   }
@@ -170,12 +170,12 @@ function wardTakes(d) { if (!(P.nward > 0)) return d; const a = Math.min(P.nward
 /** A killing blow, once in each place. */
 function nameDeath() {
   if (P.nm.g !== 'buried' || run.unburied) return false; run.unburied = 1; P.hp = P.st.maxHp * nameHeal(P.nm.gd); P.inv = 2.2; P.dash = P.zip = null; toast('Buried, again', NAMES.buried.col, 2.6); Snd.play('seal'); burst(P.x, P.y, '#6a5a44', 60, 300, 5, 1, 300); shots = shots.filter(s => s.mine);
-  after(0.7, () => { Snd.play('slam'); pop(P.x, P.y, 235, 70 * nameK(), '#a9b6a0', { kb: 460, fn: e => { if (!e.boss) e.stun = Math.max(e.stun, 1); } }); burst(P.x, P.y, '#6a5a44', 50, 420, 5, 0.8, 300); }); return true;
+  after(0.7, () => { Snd.play('slam'); pop(P.x, P.y, 235, 70 * nameK(), '#a9b6a0', { kb: 460, fn: e => { stunFoe(e, 1); } }); burst(P.x, P.y, '#6a5a44', 50, 420, 5, 0.8, 300); }); return true;
 }
 function nameCast(i, aim) {
   srcAb = -1; const k = nameK();
   if (i === 0) {
-    if (has('marrec') && (P.gateN = (P.gateN || 0) + 1) >= 6) { P.gateN = 0; const d = Math.max(0, Math.min(95, rayDist(P.x, P.y, aim, 110) - 14)), x = P.x + Math.cos(aim) * d, y = P.y + Math.sin(aim) * d; zones.push({ type: 'gate', x, y, r: 60, a: aim, t: 0.7, m: 0.7, age: 0 }); after(0.14, () => { Snd.play('slam'); Snd.play('clank'); shake(8); burst(x, y, '#d9cdb8', 26, 340, 4, 0.5, 300); ringFx(x, y, 125, '#d9cdb8', 0.3, 8); blast(x, y, 122, 34 * k, { proc: true, kb: 180, col: '#d9cdb8', fn: e => { if (!e.boss) e.stun = Math.max(e.stun, 0.6); } }); }); }
+    if (has('marrec') && (P.gateN = (P.gateN || 0) + 1) >= 6) { P.gateN = 0; const d = Math.max(0, Math.min(95, rayDist(P.x, P.y, aim, 110) - 14)), x = P.x + Math.cos(aim) * d, y = P.y + Math.sin(aim) * d; zones.push({ type: 'gate', x, y, r: 60, a: aim, t: 0.7, m: 0.7, age: 0 }); after(0.14, () => { Snd.play('slam'); Snd.play('clank'); shake(8); burst(x, y, '#d9cdb8', 26, 340, 4, 0.5, 300); ringFx(x, y, 125, '#d9cdb8', 0.3, 8); blast(x, y, 122, 34 * k, { proc: true, kb: 180, col: '#d9cdb8', fn: e => { stunFoe(e, 0.6); } }); }); }
     if (has('edrin') && P.edge > gameT) { P.edge = 0; const d = rayDist(P.x, P.y, aim, 330), x2 = P.x + Math.cos(aim) * d, y2 = P.y + Math.sin(aim) * d; Snd.play('swing'); Snd.play('lance', 0.05); beams.push({ fx: true, x: P.x, y: P.y, x2, y2, w: 24, col: '#ffe0a8', t: 0.3, m: 0.3 }); for (let j = 1; j < 7; j++) ghosts.push({ x: lerp(P.x, x2, j / 6), y: lerp(P.y, y2, j / 6), t: 0.12 + j * 0.04, m: 0.4, face: aim, col: '#ffe0a8' }); lineHit(P.x, P.y, x2, y2, 34, 48 * k, { proc: true, kb: 200, col: '#ffe0a8' }); shake(5); }
   } else if (i === 4) {
     if (has('edrin')) P.edge = gameT + 2.5;
