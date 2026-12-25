@@ -68,12 +68,13 @@ const inFight = () => !!L.locked || (P.fight || 0) > gameT;
 
 /* ---------- Telegraphs: every dangerous attack is drawn before it lands ---------- */
 function tele(type, o, dur, cb, owner) { const t = Object.assign({ type, t: 0, dur, cb, owner }, o); t.follow = owner && !owner.boss && owner.x === t.x && owner.y === t.y; teles.push(t); return t; }
-function inTele(t, x, y, r) {
-  if (t.type === 'circle') return hypot(x - t.x, y - t.y) < t.r + r * 0.6;
-  if (t.type === 'cone') { const d = hypot(x - t.x, y - t.y); return d < t.r + r * 0.6 && (d < 24 || Math.abs(angDiff(t.a, Math.atan2(y - t.y, x - t.x))) < t.half + 0.08); }
-  return segDist(x, y, t.x, t.y, t.x + Math.cos(t.a) * t.len, t.y + Math.sin(t.a) * t.len) < t.w + r * 0.6;
+/** Is a point inside a warned area, or within m of its drawn edge? */
+function inTele(t, x, y, m = 0) {
+  if (t.type === 'circle') return hypot(x - t.x, y - t.y) < t.r + m;
+  if (t.type === 'cone') { const d = hypot(x - t.x, y - t.y); return d < t.r + m && (d < 24 || Math.abs(angDiff(t.a, Math.atan2(y - t.y, x - t.x))) < t.half + 0.08); }
+  return segDist(x, y, t.x, t.y, t.x + Math.cos(t.a) * t.len, t.y + Math.sin(t.a) * t.len) < t.w + m;
 }
-const strike = (t, dmg, src) => { woundPilgrims(q => inTele(t, q.x, q.y, 10), dmg, src); dodgedAt(q => inTele(t, q.x, q.y, P.st.r), src); if (inTele(t, P.x, P.y, P.st.r)) return hurt(dmg, src); for (const p of pets) if (inTele(t, p.x, p.y, 8)) p.t = 0; return false; };
+const strike = (t, dmg, src) => { woundPilgrims(q => inTele(t, q.x, q.y, 4), dmg, src); if (meets(t, src)) return hurt(dmg, src); for (const p of pets) if (inTele(t, p.x, p.y, 4)) p.t = 0; return false; };
 function foeShot(x, y, a, spd, dmg, o = {}) { if (acting && acting.blind > gameT && !firm(acting)) return; shots.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, dmg, r: 8, life: 4.5, kind: 'orb', by: acting }, o)); }
 
 /* ---------- Status effects and shared movement ---------- */
@@ -101,17 +102,16 @@ function steer(e, a, spd, dt) {
   // avoid walking into terrain hazards: fall back to the flow field
   const nx = e.x + Math.cos(a) * 34, ny = e.y + Math.sin(a) * 34;
   if (tileAt(nx, ny) === 2 && tileAt(e.x, e.y) !== 2) a = flowDir(e);
-  moveBody(e, Math.cos(a) * spd * dt * e.tm, Math.sin(a) * spd * dt * e.tm, Math.min(e.r, 22));
+  moveBody(e, Math.cos(a) * spd * dt * e.tm, Math.sin(a) * spd * dt * e.tm, feet(e));
   e.wob += dt * e.tm * spd * 0.06;
 }
 function updateFoe(e, dt) {
+  if (L.duel && !e.duel && !e.past) { e.tm = 0; return; }   // stopped as it was until the duel is over
   acting = e; if (e.wait || (e.calm && dozing(e, dt))) return; if (e.alert > 0) e.alert -= dt;
   if (e.spawn > 0) { e.spawn -= dt; if (e.spawn <= 0) burst(e.x, e.y, '#ff4a5e', 8, 160); return; }
   foeStatus(e, dt); if (e.dead) return; if (e.lord) { lordTick(e, dt); if (e.dead) return; }
-  if (e.pull) { const p = e.pull, k = Math.min(1, dt / Math.max(p.t, 0.001)); moveBody(e, (p.x - e.x) * k, (p.y - e.y) * k, Math.min(e.r, 22)); if ((p.t -= dt) <= 0) e.pull = null; }
-  if (e.kx || e.ky) { moveBody(e, e.kx * dt, e.ky * dt, Math.min(e.r, 22)); const f = Math.exp(-dt * 8); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 4) e.kx = e.ky = 0; }
-  // A foe that ever leaves the map could never be killed, and its room would stay shut
-  if (!(e.x > 0 && e.y > 0 && e.x < MW * T && e.y < MH * T)) { const q = e.room ? roomPoint(e.room, 0) : besideOf(P, 90, 200); e.x = q.x; e.y = q.y; e.kx = e.ky = 0; e.pull = null; }
+  if (e.pull) { const p = e.pull, k = Math.min(1, dt / Math.max(p.t, 0.001)); moveBody(e, (p.x - e.x) * k, (p.y - e.y) * k, feet(e)); if ((p.t -= dt) <= 0) e.pull = null; }
+  if (e.kx || e.ky) { moveBody(e, e.kx * dt, e.ky * dt, feet(e)); const f = Math.exp(-dt * 8); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 4) e.kx = e.ky = 0; }
   if (tileAt(e.x, e.y) === 2 && !e.boss && e.type !== 'wraith') { if ((e.hazT = (e.hazT || 0) - dt) <= 0) { e.hazT = 0.4; hitFoe(e, 6 + run.floor * 2, { dot: true, proc: true, col: L.biome.haz }); if (e.dead) return; } }
   if (e.elite) eliteTick(e, dt);
   const edt = dt * e.tm * foeSpeed(); e.t -= edt;
@@ -119,12 +119,11 @@ function updateFoe(e, dt) {
   const d = dist(e, P), see = d < 640 && canSee(e, P); if (d < 560) P.fight = gameT + 1.1;
   if (e.home && !L.locked && (e.lost = d > 860 ? (e.lost || 0) + dt : 0) > 3) { forget(e); return; }
   if (!(e.stagger > 0)) { if (e.boss) bossAI(e, dt, edt, d); else { const w = e.st === 'chase' && preyOf(e, d); if (w) hunt(e, dt, w); else AI[e.type](e, dt, d, see, angTo(e, P)); } }
-  if (e.st === 'lunge' || e.st === 'rush' || e.st === 'ride') dodgedAt(q => dist(e, q) < e.r + P.st.r + 8, e);
-  // separation keeps packs readable
-  for (const o of foes) if (o !== e && !o.dead && !(o.spawn > 0)) { const dx = e.x - o.x, dy = e.y - o.y, m = (e.r + o.r) * 0.92, q = dx * dx + dy * dy; if (q < m * m && q > 0.01) { const l = Math.sqrt(q), s = (m - l) * 0.35 * (e.boss || e.type === 'pod' ? 0 : 1); e.x += dx / l * s; e.y += dy / l * s; } }
-  if (!e.boss) for (const p of L.props) { const pd = dist(p, e), r = p.r + e.r - 4; if (pd < r && pd > 0.01) { if (e.heavy && !p.use) { hitProp(p, 99); break; } e.x += (e.x - p.x) / pd * (r - pd); e.y += (e.y - p.y) / pd * (r - pd); } }
-  collideTiles(e, Math.min(e.r, 22));
-  if (L.locked && e.room === L.locked && !inRoom(L.locked, e.x, e.y, -8)) { const p = roomPoint(L.locked); e.x = p.x; e.y = p.y; e.pull = null; }
+  if (e.st === 'lunge' || e.st === 'rush' || e.st === 'ride') dodgedAt(q => dist(e, q) < e.r + torsoNear() + 8, e);
+  makeRoom(e);
+  if (!e.boss) for (const p of L.props) { const r = p.r + e.r - 4; if (Math.abs(p.x - e.x) >= r || Math.abs(p.y - e.y) >= r) continue; const pd = dist(p, e); if (pd < r && pd > 0.01) { if (e.heavy && !p.use) { hitProp(p, 99); break; } e.x += (e.x - p.x) / pd * (r - pd); e.y += (e.y - p.y) / pd * (r - pd); } }
+  collideTiles(e, feet(e)); if (settle(e, feet(e))) { e.kx = e.ky = 0; e.pull = null; }
+  if (L.locked && e.room === L.locked && !inRoom(L.locked, e.x, e.y, -8)) { Object.assign(e, nearestFloor(e.x, e.y, L.locked)); e.kx = e.ky = 0; e.pull = null; }
 }
 function eliteTick(e, dt) {
   e.et = (e.et || rand(1, 3)) - dt * e.tm; const has = k => e.elite.includes(k);
@@ -137,14 +136,14 @@ function eliteTick(e, dt) {
   }
 }
 const windup = (e, t = 0) => { e.st = 'wind'; e.t = t + 9; };
-function rest(e, t) { e.st = 'chase'; e.t = t; }
+function rest(e, t) { e.st = 'chase'; e.t = t; e.ran = false; }
 function approach(e, a, see, dt, k = 1) { e.face = a; steer(e, see ? a : flowDir(e), e.spd * foeSpeed() * k, dt); }
 
 /* ---------- Foe behaviours ---------- */
 const AI = {
   ghoul(e, dt, d, see, a) {
     if (e.st === 'wind') return;
-    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 470 * dt * e.tm, Math.sin(e.la) * 470 * dt * e.tm, e.r); if (dist(e, P) < e.r + P.st.r + 6 && hurt(e.dmg, e)) rest(e, 0.7); if (e.t <= 0) rest(e, 0.7); return; }
+    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 470 * dt * e.tm, Math.sin(e.la) * 470 * dt * e.tm, e.r); if (runsInto(e, e.dmg)) rest(e, 0.7); if (e.t <= 0) rest(e, 0.7); return; }
     if (d < 120 && see && e.t <= 0) { windup(e); e.face = a; tele('line', { x: e.x, y: e.y, a, len: 125, w: 14 }, 0.42, () => { e.st = 'lunge'; e.la = a; e.t = 0.24; Snd.play('swing', 0.08); }, e); return; }
     if (d > e.r + P.st.r) approach(e, a, see, dt, e.t > 0 && d < 90 ? 0.35 : 1);
   },
@@ -161,7 +160,7 @@ const AI = {
   },
   brute(e, dt, d, see, a) {
     if (e.st === 'wind') return;
-    if (d < 125 && e.t <= 0) { windup(e); e.face = a; const x = e.x + Math.cos(a) * 58, y = e.y + Math.sin(a) * 58; tele('circle', { x, y, r: 88 }, 0.85, t => { ringFx(x, y, 95, '#ff5a6e', 0.3, 8); Snd.play('slam'); shake(8); burst(x, y, '#c9b7a0', 22, 300, 4, 0.5, 300); strike(t, e.dmg, e); rest(e, 1.2); }, e); return; }
+    if (d < 125 && e.t <= 0) { windup(e); e.face = a; const x = e.x + Math.cos(a) * 58, y = e.y + Math.sin(a) * 58; tele('circle', { x, y, r: 88 }, 0.85, t => { ringFx(x, y, t.r, '#ff5a6e', 0.3, 8); Snd.play('slam'); shake(8); burst(x, y, '#c9b7a0', 22, 300, 4, 0.5, 300); strike(t, e.dmg, e); rest(e, 1.2); }, e); return; }
     if (d > 60) approach(e, a, see, dt, e.t > 0.6 ? 0.5 : 1);
   },
   cultist(e, dt, d, see, a) {
@@ -172,7 +171,7 @@ const AI = {
   },
   bloat(e, dt, d, see, a) {
     if (e.st === 'wind') return;
-    if (d < 66) { windup(e); tele('circle', { x: e.x, y: e.y, r: 102 }, 0.75, t => { if (e.dead) return; Snd.play('boom'); shake(9); ringFx(e.x, e.y, 105, '#ff7a5e', 0.35, 9); burst(e.x, e.y, '#ff9b52', 34, 380, 4); strike(t, e.dmg, e); for (const o of foes) if (o !== e && !o.dead && dist(o, e) < 100) hitFoe(o, 18, { proc: true }); e.hp = 0; killFoe(e); }, e); return; }
+    if (d < 66) { windup(e); tele('circle', { x: e.x, y: e.y, r: 102 }, 0.75, t => { if (e.dead) return; Snd.play('boom'); shake(9); ringFx(e.x, e.y, t.r, '#ff7a5e', 0.35, 9); burst(e.x, e.y, '#ff9b52', 34, 380, 4); strike(t, e.dmg, e); for (const o of foes) if (o !== e && !o.dead && dist(o, e) < 100) hitFoe(o, 18, { proc: true }); e.hp = 0; killFoe(e); }, e); return; }
     approach(e, a, see, dt, 1.05);
   },
   shield(e, dt, d, see, a) {
@@ -188,7 +187,7 @@ const AI = {
   wraith(e, dt, d, see, a) {
     e.fade = lerp(e.fade === undefined ? 1 : e.fade, e.st === 'chase' && e.t > 0 && d > 130 ? 0.38 : 1, dt * 6);
     if (e.st === 'wind') return;
-    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 780 * dt * e.tm, Math.sin(e.la) * 780 * dt * e.tm, e.r); if (dist(e, P) < e.r + P.st.r + 10) hurt(e.dmg, e); if (e.t <= 0) rest(e, rand(1.3, 2)); return; }
+    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 780 * dt * e.tm, Math.sin(e.la) * 780 * dt * e.tm, e.r); runsInto(e, e.dmg); if (e.t <= 0) rest(e, rand(1.3, 2)); return; }
     if (d < 260 && see && e.t <= 0) { windup(e); e.face = a; tele('line', { x: e.x, y: e.y, a, len: 270, w: 20 }, 0.62, () => { e.st = 'lunge'; e.la = a; e.t = 0.32; Snd.play('dash'); }, e); return; }
     if (e.t > 0 && d < 170) steer(e, a + e.strafe * 1.7, e.spd * 1.1, dt); else approach(e, a, see, dt); e.face = a;
   },
@@ -219,7 +218,7 @@ function bossAI(e, dt, edt, d) {
     after(1.5, () => rest(e, 0.4), e); return;
   }
   if (e.lord && lordMoves(e, dt, d)) return;
-  if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); if (dist(e, P) < e.r + P.st.r + 8) hurt(e.dmg * 1.2, e); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
+  if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); runsInto(e, e.dmg * 1.2); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
   if (e.st === 'wind') return;
   e.face = angTo(e, P); if (d > 120 && e.lord !== 'corvane') steer(e, canSee(e, P) ? e.face : flowDir(e), e.spd * (1 + e.phase * 0.18), dt);
   if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.filter(o => o.room === e.room).length > 9)); const a = e.lastAtk = e.due || (list.length ? pick(list) : e.lastAtk); e.due = null; e.st = 'wind'; e.t = 14; ATK[a](e); }
@@ -235,7 +234,7 @@ const ATK = {
   spiral(e) { tele('circle', { x: e.x, y: e.y, r: 70, soft: true }, 0.7, () => { const n = 34 + e.phase * 10, arms = 2 + (e.phase > 1 ? 1 : 0), dir = pick([1, -1]); for (let i = 0; i < n; i++) after(i * 0.075, () => { for (let k = 0; k < arms; k++) foeShot(e.x, e.y - 10, dir * i * 0.27 + k / arms * TAU, 195, e.dmg * 0.7); if (i % 3 === 0) Snd.play('eshot'); if (i === n - 1) done(e, 1); }, e); }, e); },
   meteors(e) { const n = 8 + e.phase * 4; for (let i = 0; i < n; i++) after(i * 0.19, () => { const near = i % 3 === 0, p = near ? { x: P.x + P.vx * 0.3, y: P.y + P.vy * 0.3 } : roomPoint(e.room); tele('circle', { x: p.x, y: p.y, r: 66, fall: true }, 1, t => { Snd.play('boom', 0.07); shake(5); flash(p.x, p.y, 150, L.biome.torch); burst(p.x, p.y, L.biome.torch, 18, 320, 4); strike(t, e.dmg, e); if (L.bi === 3) zones.push({ type: 'hot', x: p.x, y: p.y, r: 44, t: 3, age: 0, seed: rand(99), dmg: e.dmg * 0.35 }); }, e); if (i === n - 1) done(e, 1.5); }, e); },
   lines(e) { const w = 2 + e.phase; for (let k = 0; k < w; k++) after(k * 0.7, () => { const a = angTo(e, P) + (k % 2 ? 0.25 : 0), n = 5 + e.phase; for (let i = 0; i < n; i++) { const b = a + i / n * TAU; tele('line', { x: e.x, y: e.y, a: b, len: 620, w: 17 }, 0.8, t => { beams.push({ fx: true, x: t.x, y: t.y, x2: t.x + Math.cos(b) * t.len, y2: t.y + Math.sin(b) * t.len, w: 17, col: '#ff5a7a', t: 0.25, m: 0.25 }); if (!i) { Snd.play('lance'); shake(6); } strike(t, e.dmg, e); }, e); } if (k === w - 1) done(e, 1.7); }, e); },
-  blink(e) { const n = 2 + e.phase; for (let i = 0; i < n; i++) after(i * 1, () => { burst(e.x, e.y, '#9fd8ff', 30, 300); const a = rand(TAU), o = { x: P.x, y: P.y }; moveBody(o, Math.cos(a) * 60, Math.sin(a) * 60, 30); e.x = o.x; e.y = o.y; collideTiles(e, 30); Snd.play('dash'); tele('circle', { x: e.x, y: e.y, r: 118 }, 0.72, t => { Snd.play('slam'); shake(8); ringFx(e.x, e.y, 120, '#ff5a6e'); strike(t, e.dmg * 1.1, e); if (i === n - 1) { ringShots(e, 12, 190); done(e, 1.3); } }, e); }, e); },
+  blink(e) { const n = 2 + e.phase; for (let i = 0; i < n; i++) after(i * 1, () => { burst(e.x, e.y, '#9fd8ff', 30, 300); const a = rand(TAU), o = { x: P.x, y: P.y }; moveBody(o, Math.cos(a) * 60, Math.sin(a) * 60, 30); e.x = o.x; e.y = o.y; collideTiles(e, 30); Snd.play('dash'); tele('circle', { x: e.x, y: e.y, r: 118 }, 0.72, t => { Snd.play('slam'); shake(8); ringFx(e.x, e.y, t.r, '#ff5a6e'); strike(t, e.dmg * 1.1, e); if (i === n - 1) { ringShots(e, 12, 190); done(e, 1.3); } }, e); }, e); },
   broodcall(e) { tele('circle', { x: e.x, y: e.y, r: 90, soft: true }, 0.9, () => { Snd.play('raise'); for (let i = 0; i < 4 + e.phase; i++) { const p = roomPoint(e.room, 120), m = spawnFoe('mite', p.x, p.y); m.minion = true; m.room = e.room; } done(e, 1.4); }, e); },
   pools(e) { const n = 5 + e.phase * 2; for (let i = 0; i < n; i++) { const p = i < 2 ? { x: P.x + rand(-90, 90), y: P.y + rand(-90, 90) } : roomPoint(e.room); tele('circle', { x: p.x, y: p.y, r: 60 }, 1, t => { strike(t, e.dmg * 0.7, e); Snd.play('steam', 0.2); zones.push({ type: 'hot', x: p.x, y: p.y, r: 58, t: 6, age: 0, seed: rand(99), dmg: e.dmg * 0.35 }); }, e); } done(e, 1.8); },
   ringgap(e) { const n = 2 + e.phase; for (let i = 0; i < n; i++) after(0.6 + i * 0.75, () => { shockRing(e, 1); if (i === n - 1) done(e, 1.6); }, e); tele('circle', { x: e.x, y: e.y, r: 60 }, 0.6, () => { }, e); },

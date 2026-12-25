@@ -40,19 +40,19 @@ function mSpot(M, x, y, r, wait, share, o = {}) {
   r *= mWide(M);
   return still(tele('circle', { x, y, r }, wait, t => {
     if (o.off && o.off()) return; ringFx(x, y, r, o.col || '#ff8a9a', 0.35, 7); burst(x, y, o.col || '#ff8a9a', 18, 300, 3.5); Snd.play(o.snd || 'slam', 0.08); shake(4);
-    const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (share && on(P)) bite(M, share, o.on); if (o.then) o.then();
+    const on = meets(t, M); if (share && on) bite(M, share, o.on); if (o.then) o.then();
   }, M));
 }
 /** A warned line from a point. */
 function mLine(M, x, y, a, len, w, wait, share, o = {}) {
   const n = rayDist(x, y, a, len); return still(tele('line', { x, y, a, len: n, w }, wait, t => {
     beams.push({ fx: true, x, y, x2: x + Math.cos(a) * n, y2: y + Math.sin(a) * n, w, col: o.col || '#ff8a9a', t: 0.3, m: 0.3 }); Snd.play(o.snd || 'lance', 0.08); shake(3);
-    const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (on(P)) bite(M, typeof share === 'function' ? share() : share, o.on); if (o.then) o.then();
+    if (meets(t, M)) bite(M, typeof share === 'function' ? share() : share, o.on); if (o.then) o.then();
   }, M));
 }
 /** A swing in front of the caster. From afar it leaves as a fan of waves. */
 function mSwing(M, r, half, wait, share, o = {}) {
-  const a = angTo(M, P); if (!M.far) return still(tele('cone', { x: M.x, y: M.y, r, a, half }, wait, t => { spray(M.x, M.y, a, half, o.col || '#ff8a9a', 14, 420, 4); Snd.play(o.snd || 'swing', 0.08); const on = q => inTele(t, q.x, q.y, P.st.r); dodgedAt(on, M); if (on(P)) bite(M, share, o.on); }, M));
+  const a = angTo(M, P); if (!M.far) return still(tele('cone', { x: M.x, y: M.y, r, a, half }, wait, t => { spray(M.x, M.y, a, half, o.col || '#ff8a9a', 14, 420, 4); Snd.play(o.snd || 'swing', 0.08); if (meets(t, M)) bite(M, share, o.on); }, M));
   const n = half > 2 ? 3 : half > 0.5 ? 2 : 1; after(wait, () => { Snd.play(o.snd || 'swing', 0.08); for (let i = -n; i <= n; i++) if (n > 1 || !i) mShot(M, M.x, M.y, a + i * 0.3, 430, share, { r: 15, wave: 1, on: o.on }); }, M);
 }
 /** Everything around the caster. From afar it is a ring that rolls over the room, with one gap to stand in. */
@@ -170,14 +170,14 @@ function mirrorHush(M) { M.m = null; for (const t of teles) if (t.owner === M) t
 Object.assign(ZONE, {
   mfloor(z, dt) {
     if (z.by.dead) { z.t = 0; return; } if (z.vx) { const x = z.x + z.vx * dt, y = z.y + z.vy * dt; if (solidAt(x, y)) z.vx = z.vy = 0; else { z.x = x; z.y = y; } }
-    const d = hypot(P.x - z.x, P.y - z.y), on = d < z.r + 4 && !P.dead && z.age > 0.3; if (on && z.pull && d > 12 && !P.dash) moveBody(P, (z.x - P.x) / d * z.pull * dt, (z.y - P.y) / d * z.pull * dt, P.st.r); if (on && z.slow && !P.dash) P.slow = Math.max(P.slow, 0.2);
+    const d = hypot(P.x - z.x, P.y - z.y), on = d < z.r && !P.dead && z.age > 0.3; if (on && z.pull && d > 12 && !P.dash) moveBody(P, (z.x - P.x) / d * z.pull * dt, (z.y - P.y) / d * z.pull * dt, P.st.r); if (on && z.slow && !P.dash) P.slow = Math.max(P.slow, 0.2);
     if (!on || cleanDash()) { z.tick = Math.max(0.1, z.tick - dt); return; } if ((z.tick -= dt) > 0) return; z.tick = z.every; if (z.pen) mWrite(z.by); if (z.share) bite(z.by, z.share, null, true);
   },
   mbell(z, dt) { if (z.by.dead) { z.t = 0; return; } z.rung = Math.max(0, (z.rung || 0) - dt); if ((z.tick -= dt) <= 0) { z.tick = BEAT * 3; if (z.t > 0.7) mRing(z.by, z, 0.12, 95); } },
   /** Lamps in reach of each other are joined by burning thread. The first one does the work for all. */
   mlamp(z, dt) {
     if (z.by.dead) { z.t = 0; return; } const q = mOwn(z.by, 'mlamp'); if (z !== q[0] || (z.webT = (z.webT || 0) - dt) > 0) return; z.webT = 0.3;
-    if (!cleanDash() && mWeb(z.by).some(([a, b]) => Math.min(a.age, b.age) > 0.7 && segDist(P.x, P.y, a.x, a.y, b.x, b.y) < 8 + P.st.r)) bite(z.by, mOn(z.by, 'night') ? 0.045 : 0.03, null, true);
+    if (!cleanDash() && mWeb(z.by).some(([a, b]) => Math.min(a.age, b.age) > 0.7 && segDist(P.x, P.y, a.x, a.y, b.x, b.y) < 8 + edge())) bite(z.by, mOn(z.by, 'night') ? 0.045 : 0.03, null, true);
   }
 });
 /** Every pair of lamps joined by thread. */

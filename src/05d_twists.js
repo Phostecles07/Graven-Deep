@@ -40,7 +40,7 @@ function turnShot(s, col = '#ffffff') {
 function stopShots(test, turn, col = '#ffffff') { let n = 0; for (const s of shots) if (!s.mine && !s.dead && test(s)) { n++; if (turn) turnShot(s, col); else { s.dead = true; burst(s.x, s.y, col, 6, 120, 2.5, 0.3); } } if (n) Snd.play(turn ? 'clank' : 'ding', 0.08); return n; }
 const within = (o, r) => s => hypot(s.x - o.x, s.y - o.y) < r + s.r;
 /** Move a light foe toward a point without crossing walls. */
-function tug(e, x, y, d) { if (e.boss || e.heavy || e.dead) return; const q = hypot(x - e.x, y - e.y); if (q > 6) moveBody(e, (x - e.x) / q * Math.min(d, q), (y - e.y) / q * Math.min(d, q), Math.min(e.r, 22)); }
+function tug(e, x, y, d) { if (e.boss || e.heavy || e.dead) return; const q = hypot(x - e.x, y - e.y); if (q > 6) moveBody(e, (x - e.x) / q * Math.min(d, q), (y - e.y) / q * Math.min(d, q), feet(e)); }
 const chillFor = (e, t) => { e.chill = Math.max(e.chill, t); };
 const alsoOn = (s, f) => { const was = s.on; s.on = e => { if (was) was(e); f(e); }; };
 /** Creep a zone toward the nearest foe. */
@@ -206,7 +206,7 @@ const TWIST_ZONE = {
   spore(z, dt) {
     if (z.seek) { const n = nearFoe(z.x, z.y, 460); if (n) { const a = angTo(z, n), v = dist(n, z) < 20 ? 0 : 82, f = 1 - Math.exp(-dt * 3); z.vx = lerp(z.vx, Math.cos(a) * v, f); z.vy = lerp(z.vy, Math.sin(a) * v, f); } }
     if (z.grow) z.r = Math.min(z.grow * 1.1, z.r + z.grow * 0.11 * dt);
-    if (tw('spore.rain')) { z.drip -= dt * 0.8; if (chance(dt * 26)) { const a = rand(TAU), q = z.r * Math.sqrt(Math.random()); parts.push({ x: z.x + Math.cos(a) * q, y: z.y + Math.sin(a) * q - 60, vx: 0, vy: 220, col: '#c4ff5e', size: 3, t: 0.3, m: 0.3, grav: 0 }); } }
+    if (tw('spore.rain')) { z.drip -= dt * 0.8; if (chance(dt * 26)) { const a = rand(TAU), q = z.r * Math.sqrt(Math.random()); mote(z.x + Math.cos(a) * q, z.y + Math.sin(a) * q - 60, 0, 220, '#c4ff5e', 3, 0.3, 0.3, 0); } }
     if (tw('spore.choke')) for (const e of near(z.x, z.y, z.r)) chillFor(e, 0.3);
   },
   bell(z, dt) {

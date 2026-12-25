@@ -12,7 +12,7 @@ function inkShot(s) {
 /** Above the figures: what is being drunk, how often the bell has rung, the hero's shell and stun. */
 function guardOver() {
   for (const e of foes) if (e.guard && !e.dead) {
-    if (e.gulp) { const k = e.gulp.t / e.gulp.dur, X = IX(e.x, e.y), Y = IY(e.x, e.y, 104), near = inTele(e.gulp, P.x, P.y, P.st.r), cols = Object.keys(DRINKS).filter(q => P[q] > 0).map(q => DRINKS[q]); glow(X, Y, 20 + k * 34, '#7a6ad0', 0.8); if (near) for (let i = 0; i < 12; i++) { const q = (gameT * 0.9 + i / 12) % 1, x = lerp(IX(P.x, P.y), X, q), y = lerp(IY(P.x, P.y, 30), Y, q) - Math.sin(q * Math.PI) * 26, r = 5 * (1 - q * 0.5); oval(x, y, r, r, cols.length ? cols[i % cols.length] : '#7a6ad0', 1.5, INK); } }
+    if (e.gulp) { const k = e.gulp.t / e.gulp.dur, X = IX(e.x, e.y), Y = IY(e.x, e.y, 104), near = inTele(e.gulp, P.x, P.y, edge()), cols = Object.keys(DRINKS).filter(q => P[q] > 0).map(q => DRINKS[q]); glow(X, Y, 20 + k * 34, '#7a6ad0', 0.8); if (near) for (let i = 0; i < 12; i++) { const q = (gameT * 0.9 + i / 12) % 1, x = lerp(IX(P.x, P.y), X, q), y = lerp(IY(P.x, P.y, 30), Y, q) - Math.sin(q * Math.PI) * 26, r = 5 * (1 - q * 0.5); oval(x, y, r, r, cols.length ? cols[i % cols.length] : '#7a6ad0', 1.5, INK); } }
     if (e.guard === 'ringer' && gameT - e.tollAt < 1) for (let i = 0; i < e.tolls; i++) { const X = IX(e.x, e.y) + (i - (e.tolls - 1) / 2) * 20, Y = IY(e.x, e.y, 128); glow(X, Y, 20, '#ffe2a0', 0.8); oval(X, Y, 6, 6, '#ffe2a0', 2, INK); }
   }
   if (P.dead) return; const X = IX(P.x, P.y), Y = IY(P.x, P.y, 72);

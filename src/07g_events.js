@@ -73,7 +73,7 @@ function openRing(p) {
 /** How much of the full lesson has been earned, from 0.05 to 1. */
 const ringShare = R => clamp(R.worth / RING_FULL, 0.05, 1);
 /** Hold a body inside the ring, or keep it out. */
-function ringHold(o, R, r, out) { const d = hypot(o.x - R.x, o.y - R.y), m = out ? R.r + r : R.r - r; if (out ? d >= m : d <= m) return false; const a = Math.atan2(o.y - R.y, o.x - R.x); o.x = R.x + Math.cos(a) * m; o.y = R.y + Math.sin(a) * m; collideTiles(o, Math.min(r, 22)); return true; }
+function ringHold(o, R, r, out) { const d = hypot(o.x - R.x, o.y - R.y), m = out ? R.r + r : R.r - r; if (out ? d >= m : d <= m) return false; const a = Math.atan2(o.y - R.y, o.x - R.x); o.x = R.x + Math.cos(a) * m; o.y = R.y + Math.sin(a) * m; collideTiles(o, Math.min(r, FEET)); return true; }
 function tickRing(dt, ev) {
   const R = L.ring; if (P.dead) return; if (ringHold(P, R, P.st.r)) { P.dash = P.zip = null; } if (P.mark) ringHold(P.mark, R, P.st.r);
   P.fight = Math.max(P.fight || 0, gameT + 0.5); const own = foes.filter(e => e.ring && !e.dead); for (const e of foes) if (!e.dead && !e.wait) if (ringHold(e, R, e.r, !e.ring && !(e.minion && hypot(e.x - R.x, e.y - R.y) < R.r))) { e.pull = null; if (!e.ring) e.kx = e.ky = 0; }
@@ -235,7 +235,7 @@ function borneTick(e, dt) { const m = e.borne.mend; if (m && !e.calm) e.hp = cla
 /** The hero has struck it directly. */
 function borneStruck(e) {
   const B = e.borne; if (e.stung > gameT || e.dead) return; if (B.thorns) { e.stung = gameT + 0.4; bolt(e.x, e.y - 10, P.x, P.y - 10, '#d9a07a'); hurt(e.dmg * 0.12, null, { dot: true, by: e }); }
-  if (B.nova) { e.stung = gameT + 3; tele('circle', { x: e.x, y: e.y, r: 120 }, 0.6, t => { ringFx(e.x, e.y, 125, '#d9a07a'); Snd.play('slam', 0.1); strike(t, e.dmg * 0.8, e); }, e); }
+  if (B.nova) { e.stung = gameT + 3; tele('circle', { x: e.x, y: e.y, r: 120 }, 0.6, t => { ringFx(e.x, e.y, t.r, '#d9a07a'); Snd.play('slam', 0.1); strike(t, e.dmg * 0.8, e); }, e); }
 }
 
 Object.assign(LESSONS, {
