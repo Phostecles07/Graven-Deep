@@ -59,6 +59,7 @@ function updateShots(dt) {
     s.x += s.vx * dt * k; s.y += s.vy * dt * k; s.life -= dt * k;
     const wall = solidAt(s.x, s.y + 6);
     if (wall || s.life <= 0) {
+      if (s.mine && twistSpent(s)) continue;
       if (s.kind === 'anchor') { anchorEnd(s, wall); } else { s.dead = true; if (wall) burst(s.x, s.y, s.mine ? s.col : '#ff6b7e', 5, 130, 2.5, 0.3); } continue;
     }
     if (s.mine) {
@@ -142,11 +143,13 @@ function step(dt) {
     b.x = e.x; b.y = e.y - 10; b.len = rayDist(b.x, b.y, b.a, 900); if (!(b.warm > 0) && segDist(P.x, P.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) < b.w + P.st.r - 5) hurt(b.dmg, null, { by: e });
   } beams = beams.filter(b => b.t > 0);
   for (const e of echoes) { e.t -= dt * (P.over > 0 ? 1.6 : 1); if (e.t <= 0 && !P.dead) { srcAb = e.ab; chronoCast(e.kind, e.x, e.y, e.ang, e.mul, true); srcAb = -1; } } echoes = echoes.filter(e => e.t > 0);
-  for (const p of pets) {
+  const kids = []; for (const p of pets) {
     p.t -= dt; p.wob += dt * 12; const n = nearFoe(p.x, p.y, 520); const a = n ? angTo(p, n) : angTo(p, P), d = n ? dist(p, n) : dist(p, P);
-    if (n || d > 70) { p.a = a; moveBody(p, Math.cos(a) * 265 * dt, Math.sin(a) * 265 * dt, 11); }
-    if ((n && d < n.r + 16) || p.t <= 0) { p.dead = true; srcAb = p.ab === undefined ? -1 : p.ab; Snd.play('boom', 0.07); shake(4); burst(p.x, p.y, '#c4ff5e', 22, 320, 4); ringFx(p.x, p.y, 78 * AR(), '#c4ff5e'); blast(p.x, p.y, 78 * AR(), 18, { col: '#c4ff5e', kb: 150, fn: e => poison(e, 3) }); puddle('acid', p.x, p.y, 52 * AR()); srcAb = -1; }
-  } pets = pets.filter(p => !p.dead);
+    if (p.spit) { if (n && d < 330 && (p.spit -= dt) <= 0) { p.spit = 0.75; srcAb = p.ab; bitOfGlass(p.x, p.y - 8, a, { dmg: 3 * p.k, col: '#c4ff5e', pierce: 0, life: 0.8, on: e => poison(e, 1) }); Snd.play('eshot', 0.2); srcAb = -1; } if (p.t <= 0) { p.dead = true; burst(p.x, p.y, '#c4ff5e', 14, 160, 3); continue; } }
+    if (p.own && tw('raise.guard')) stopShots(within(p, 18 * (p.big || 1)), false, '#c4ff5e');
+    if (p.spit ? !n ? d > 70 : d > 190 : n || d > 70) { p.a = a; moveBody(p, Math.cos(a) * 265 * dt, Math.sin(a) * 265 * dt, 11); }
+    if ((n && !p.spit && d < n.r + 16) || p.t <= 0) { p.dead = true; const big = p.big || 1; srcAb = p.ab === undefined ? -1 : p.ab; Snd.play('boom', 0.07); shake(4); burst(p.x, p.y, '#c4ff5e', 22, 320, 4); ringFx(p.x, p.y, 78 * big * AR(), '#c4ff5e'); blast(p.x, p.y, 78 * big * AR(), 18 * (p.k || 1), { col: '#c4ff5e', kb: 150, fn: e => poison(e, 3) }); puddle('acid', p.x, p.y, 52 * big * AR()); if (p.own && !p.small && tw('raise.again') && chance(0.5)) kids.push(Object.assign({}, p, { dead: false, small: 1, big: big * 0.65, k: (p.k || 1) * 0.5, t: 5, x: p.x + rand(-20, 20), y: p.y + rand(-20, 20) })); srcAb = -1; }
+  } pets = pets.filter(p => !p.dead).concat(kids);
   for (const o of orbs) {
     o.t -= dt; const d = dist(o, P), pull = o.kind === 'hp' ? 130 : inFight() ? 210 : 640;
     if (o.kind === 'hp' && P.hp >= P.st.maxHp) { o.vx *= 0.92; o.vy *= 0.92; }

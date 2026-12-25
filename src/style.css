@@ -147,6 +147,10 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .pane .r canvas{width:36px;height:36px}
 .cuts{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}.cuts b{width:4px;height:13px;background:#37312a}.cuts .on{background:var(--c)}
 
+/* ---------- Skill twists ---------- */
+.twists{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}.twist{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-start;cursor:pointer;padding:9px 11px;border:1px solid #4a4339;background:#14110d}.twist b{display:block;font:400 16px/1.2 var(--px);color:var(--bone);margin-bottom:4px}.twist span{display:block;font-size:14px;line-height:1.35;color:var(--mid)}.twist em{float:right;font:400 12px/1.4 var(--sans);color:#ffb3e6}
+.twist:hover:not([disabled]){border-color:var(--c)}.twist:focus-visible{outline:2px solid #fff}.twist[disabled]{cursor:default;opacity:.55}.twist.on{opacity:1;border-color:#e3bd74;background:rgba(168,134,74,.2)}.twist.on b{color:#ffe9c0}.twist.rare{border-color:#7a4a6c}.twist.rare.on{border-color:#ffb3e6}
+
 /* ---------- Save and quit ---------- */
 .leave .ico,.acts2 .alt .ico{width:20px;height:20px;margin-right:10px}.alt.did{background:#3c4a2c;color:#d6f0b0}.alt.zm{min-width:42px;padding-inline:0}
 #ui.scr-quit{background-color:rgba(8,7,6,.72)}.quitbox{margin:auto;width:min(420px,calc(100% - 24px));padding:28px;display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;background:#171410;border:2px solid #7a6238}.quitbox p{margin:0 auto}.quitbox .dim{margin-bottom:10px}.quitbox .face{margin:0 auto;border-color:var(--c)}
