@@ -1,6 +1,7 @@
 /* =====================================================================
    7f. NAMESTONES IN MAPS, CARRIED SHARDS AND THE WEIGHT OF NAMES
    All of it is kept on the open way, Save.d.way:
+     hold   chase currencies found since then, in the same danger. See 04n_chase.js
      carry  Soul Shards picked up since the last Namestone. Banked by a stone, by finishing the map, or by leaving it.
      fell   the Remnant of a hero who fell here, and the shards it holds. See 06b_remnant.js
      hands  the names each hero took in, by class. They are fixed from then on, and the Weight with them.
@@ -34,7 +35,7 @@ const weightNote = () => { const w = handWeight(carved()); return pastNote() + (
 /* ---------- Carried shards ---------- */
 const carrying = () => { const w = onWay(); return w ? w.carry || 0 : 0; };
 /** Put what is carried somewhere safe. Returns how much that was. */
-function bankCarried(w = Save.d.way) { const v = w && w.carry || 0; if (v) { w.carry = 0; Save.d.shards += v; } return v; }
+function bankCarried(w = Save.d.way) { bankHold(w); const v = w && w.carry || 0; if (v) { w.carry = 0; Save.d.shards += v; } return v; }
 /** The way closes. A Remnant still in there goes looking for the next one. */
 function closeWay() {
   const w = Save.d.way; if (!w) return 0; const v = bankCarried(w); if (w.fell) Save.d.past = Object.assign({ t: w.m.t }, w.fell);
@@ -60,10 +61,10 @@ function stoneRoom(start, boss) {
 }
 /** Touching the stone banks what is carried. A rest is offered only when it would do something. */
 function useStone(p) {
-  const w = onWay(), v = bankCarried(w), n = restsLeft(), f = w.fell, here = w.st.rest === p.room.id, rest = n && !(here && P.hp >= P.st.maxHp && P.potions >= P.maxPotions && !run.winded); Save.write();
-  if (v) { Snd.play('buy'); burst(p.x, p.y, '#9fe8ff', 26, 200, 3, 0.9, -120); tellSafe(v); }
-  if (!rest && !f) { if (!v && !n) { Snd.play('deny', 0.3); toast('The stone has no rest left in it', '#d9d2c2', 2.4); } else if (!v) toast('You are rested, and will wake here', '#ffd89a', 2.4); return; }
-  const words = [v ? `Your ${fmt(v)} Soul ${v === 1 ? 'Shard is' : 'Shards are'} safe now.` : '', rest ? `The stone has ${n === 1 ? 'one rest' : `${n} rests`} left in it. A rest heals you, fills your draughts, and if you fall you will wake here.` : '', f ? `For ${fmt(PAST.erase(w.m.t))} Soul Shards it will erase your Remnant${f.v ? `, and the ${fmt(f.v)} it holds` : ''}.` : ''], picks = [];
+  const w = onWay(), kept = holdText(w.hold), v = bankCarried(w), n = restsLeft(), f = w.fell, here = w.st.rest === p.room.id, rest = n && !(here && P.hp >= P.st.maxHp && P.potions >= P.maxPotions && !run.winded); Save.write();
+  if (v || kept) { Snd.play('buy'); burst(p.x, p.y, '#9fe8ff', 26, 200, 3, 0.9, -120); tellSafe(v); }
+  if (!rest && !f) { if (!v && !kept && !n) { Snd.play('deny', 0.3); toast('The stone has no rest left in it', '#d9d2c2', 2.4); } else if (!v && !kept) toast('You are rested, and will wake here', '#ffd89a', 2.4); return; }
+  const words = [v ? `Your ${fmt(v)} Soul ${v === 1 ? 'Shard is' : 'Shards are'} safe now.` : '', kept ? `So is the ${kept}.` : '', rest ? `The stone has ${n === 1 ? 'one rest' : `${n} rests`} left in it. A rest heals you, fills your draughts, and if you fall you will wake here.` : '', f ? `For ${fmt(PAST.erase(w.m.t))} Soul Shards it will erase your Remnant${f.v ? `, and the ${fmt(f.v)} it holds` : ''}${holdToo(f.hold)}. That cannot be undone.` : ''], picks = [];
   if (rest) picks.push({ t: 'Rest', fn: () => { w.rests = (w.rests || 0) + 1; restAt(p); } }); if (f) picks.push({ t: 'Erase my Remnant', fn: eraseRemnant }); say([['', words.filter(Boolean).join(' ')]], null, [...picks, { t: 'Not now', fn: () => {} }]);
 }
 Object.assign(LESSONS, {

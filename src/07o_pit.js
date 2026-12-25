@@ -62,12 +62,13 @@ function pitCleared() {
 function pitPays(n) {
   const q = Save.d.pot, k = n % PIT.every === 0, mats = Object.keys(MATS).filter(m => MATS[m].w), add = (m, c = 1) => { q.mat[m] = (q.mat[m] || 0) + c; }; q.sh += Math.round((8 + run.map.t * 1.5) * shardRate() * (1 + n * 0.08) * (k ? 2.5 : 1) * (1 + foeShards()));
   for (let i = share((k ? 5 : 2) * (1 + atl('mat')) * foeMats()); i > 0; i--) add(pick(mats)); for (let i = share((k ? 1.5 : 0.35) * (1 + atl('gem'))); i > 0; i--) q.gems.push([pick(Object.keys(GEMS)), 1 + (chance(0.2 + n * 0.02) ? 1 : 0) + (k ? 1 : 0)]);
+  if (chaseHit(CHASE.pit * (1 + n * 0.1) * (k ? 3 : 1))) { const id = pickChase(); add(id); Snd.play('c_' + id); toast(`${MATS[id].n}, for the way out`, MATS[id].col, 5); }
   if (k) { q.jew.push([pick(Object.keys(JEWELS)), clamp(Math.floor(run.map.t / 4) + Math.floor(n / 10), 0, 4)]); if (chance(0.2 + n * 0.02)) add('chisel'); }
   for (let i = k ? 2 : chance(0.5) ? 1 : 0; i > 0; i--) { const it = makeItem(rollRarity(k && i === 2 ? 2 : n > 10 ? 1 : 0)); if (ul('load')) { add('chip', LOAD.chips[it.rar]); q.sh += salvageValue(it); } else if (!atl('uncarved') || it.rar === 3) q.it.push(it); }
 }
 /** Hand over what the Pit owes: things on the ground around the hero, or in the stash when they are home. */
 function payPot() {
-  const q = Save.d.pot; Save.d.pot = null; if (!q) return; Save.d.shards += q.sh; run.shards += q.sh; for (const k in q.mat) if (k === 'chip') takeChips(q.mat[k]); else addMat(k, q.mat[k]); for (const [k, r] of q.gems) addGem(k, r); for (const [k, z] of q.jew) addJewel(k, z);
+  const q = Save.d.pot; Save.d.pot = null; if (!q) return; Save.d.shards += q.sh; run.shards += q.sh; for (const k in q.mat) if (k === 'chip') takeChips(q.mat[k]); else if (staked(k)) { gainChase(k, q.mat[k]); toast(MATS[k].n, MATS[k].col, 5); } else addMat(k, q.mat[k]); for (const [k, r] of q.gems) addGem(k, r); for (const [k, z] of q.jew) addJewel(k, z);
   q.it.forEach((it, i) => { if (inHub()) { if (!toStash(it) && !toBag(it)) Save.d.shards += scrapItem(it); } else { const a = i * 2.4; items.push({ it, x: P.x, y: P.y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, z: 0, vz: 260, seed: rand(9) }); } }); Save.write();
 }
 GO.pitdown = () => { if (run.state === 'play') pitFloor(); };
@@ -117,7 +118,7 @@ function enterRift(w, ev, p) {
 function riftCombo(id) { if (!inRift() || run.comboT > gameT) return; run.comboT = gameT + 1; run.combos++; if (run.ask === 'combo' && run.combos <= RIFT.combos) num(P.x, P.y - 44, `${run.combos} of ${RIFT.combos}`, '#ffe9a8', 17); }
 const riftAsked = () => run.ask === 'clean' ? !run.struck : run.combos >= RIFT.combos;
 function riftWon() {
-  const ev = run.ev, own = run.cls; run.asked = riftAsked(); ev.offer = [ev.c]; if (run.asked) ev.offer.push(pick(Object.keys(POOL).filter(k => k !== own && k !== ev.c))); Snd.play('mythic'); flash(P.x, P.y, 420, CLASSES[ev.c].col, 0.5); Save.write(); endAway('won');
+  const ev = run.ev, own = run.cls; run.asked = riftAsked(); ev.offer = [ev.c]; if (run.asked) ev.offer.push(pick(Object.keys(POOL).filter(k => k !== own && k !== ev.c))); Snd.play('mythic'); flash(P.x, P.y, 420, CLASSES[ev.c].col, 0.5); if (chaseHit(CHASE.event)) { const id = pickChase(); Save.d.pot = { sh: 0, mat: { [id]: 1 }, gems: [], jew: [], it: [] }; Snd.play('c_' + id); } Save.write(); endAway('won');
 }
 /** Keep one of the jewels a Rift left. */
 function takeTwisted(k) { const ev = away() ? run.ev : eventHere('rift'); if (!ev || !ev.offer || !ev.offer.includes(k)) return false; delete ev.offer; facets().push({ c: 'twist', k }); L.props = L.props.filter(p => p.kind !== 'riftdoor'); Save.write(); teach('classjewel'); return true; }

@@ -106,6 +106,7 @@ function dropMat(x, y, n = 1) {
 /** A material by its id. Ores have a list of their own. */
 const matOf = id => id.startsWith('rub_') ? { n: `Rubbing of ${EPIS[id.slice(4)].n}`, col: EPIS[id.slice(4)].col } : MATS[id] || ORES[+id.slice(3)];
 function takeOrb(o) {
+  if (o.kind === 'mat' && staked(o.id)) return takeChase(o.id);
   if (o.kind === 'twist') return takeTwist(o.id); if (o.id === 'chip') return takeChips(o.n); if (o.kind === 'letter') return takeLetter(); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
   if (o.kind === 'gem') { addGem(o.id, o.r); gainSk('runecutting', 14 * o.r); num(P.x, P.y - 14, `${GEMS[o.id].n} ${RANKS[o.r - 1]}`, GEMS[o.id].col, 15); Snd.play('drop'); }
   else if (o.kind === 'jewel') { addJewel(o.id, o.q); num(P.x, P.y - 14, `${JEWEL_Q[o.q]} ${JEWELS[o.id].n}`, JEWELS[o.id].col, 15); Snd.play('drop'); }
@@ -131,6 +132,12 @@ function treePath(id, h = hero()) {
 /* ---------- Items: values are derived from rolls so crafting can recompute them ---------- */
 const affixMax = it => it.blk ? OVER.room : RARITY[it.rar].aff + 1;
 const isAff = a => a.length > 2;
+/** An affix a Gilded Stamp has turned to gold. Nothing rerolls, scrapes away or weakens it. */
+const isGilt = (it, a) => !!it.gilt && isAff(a) && it.gilt.includes(a[0]);
+/** The affixes that can still change. */
+const loose = it => it.stats.filter(a => isAff(a) && !isGilt(it, a));
+/** Take away every affix that is not gold. */
+const strip = it => { it.stats = it.stats.filter(a => !isAff(a) || isGilt(it, a)); };
 function recalc(it) {
   const R = RARITY[it.rar], [is, ib, ig] = IMPLICIT[it.slot];
   for (const a of it.stats) if (!isAff(a)) a[1] = Math.round((ib + ig * it.pl) * R.mul * (it.blk ? OVER.base : 1)); else { const S = STATS[a[0]]; a[1] = Math.max(1, Math.round((lerp(S[1] * 0.75, S[2] * 1.2, a[2]) + S[3] * it.pl * (0.75 + a[2] * 0.4)) * R.mul)); }
@@ -145,21 +152,21 @@ function addAffix(it, craft = 0) {
 const affTier = a => 'T' + (5 - Math.min(4, Math.floor(a[2] * 5)));
 /** Final item stats with quality and jewels included. */
 function itemStats(it) {
-  const o = it.stats.map(a => [a[0], Math.round(a[1] * (1 + (it.qual || 0) / 100) * (it.boost || 1) * (it.epa === a[0] && isAff(a) ? EPI.hand : 1))]);
+  const o = it.stats.map(a => [a[0], Math.round(a[1] * (1 + (it.qual || 0) / 100) * (isGilt(it, a) ? Math.max(1, it.boost || 1) : it.boost || 1) * (it.epa === a[0] && isAff(a) ? EPI.hand : 1))]);
   for (const j of it.jew || []) { const J = JEWELS[j[0]]; o.push([J.s, Math.round(J.v * (j[1] + 1))]); } return o;
 }
 const jewels = () => Save.d.mat.jew || (Save.d.mat.jew = {});
 function addJewel(k, q) { const j = jewels(); (j[k] || (j[k] = [0, 0, 0, 0, 0]))[q]++; }
 const salvageValue = it => [2, 5, 12, 30][it.rar] + Math.round(it.pl || 0);
-function scrapItem(it) { const v = salvageValue(it); addMat('scrap', [1, 2, 5, 12][it.rar]); for (const j of it.jew || []) addJewel(j[0], j[1]); gainSk('smithing', (3 + (it.pl || 0) * 0.8) * [1, 2, 4, 9][it.rar]); return v; }
+function scrapItem(it) { const v = salvageValue(it); addMat('scrap', [1, 2, 5, 12][it.rar]); if (!it.mir) for (const j of it.jew || []) addJewel(j[0], j[1]); gainSk('smithing', (3 + (it.pl || 0) * 0.8) * [1, 2, 4, 9][it.rar]); return v; }
 
 /** Forge actions. Each returns true when it changed the item. */
 const CRAFT = {
-  ember: { can: it => it.stats.length > 1, fn(it) { const n = Math.max(it.stats.length - 1, RARITY[it.rar].aff); it.stats.length = 1; for (let i = 0; i < n; i++) addAffix(it, sm()); } },
+  ember: { can: it => loose(it).length > 0, fn(it) { const n = Math.max(it.stats.length - 1, RARITY[it.rar].aff); strip(it); for (let i = it.stats.length - 1; i < n; i++) addAffix(it, sm()); } },
   graft: { can: it => it.stats.length - 1 < affixMax(it), fn(it) { addAffix(it, sm()); } },
-  ash: { can: it => it.stats.length > 1, fn(it, i) { it.stats.splice(clamp(i || 1, 1, it.stats.length - 1), 1); } },
+  ash: { can: it => loose(it).length > 0, fn(it, i) { it.stats.splice(clamp(i || 1, 1, it.stats.length - 1), 1); } },
   kindle: { can: it => it.rar < 3, fn(it) { it.rar++; addAffix(it, sm()); if (it.rar === 3 && !it.uniq) it.uniq = pick(Object.keys(UNIQUES)); } },
-  dust: { can: it => it.stats.length > 1, fn(it) { for (const a of it.stats) if (isAff(a)) a[2] = roll(sm()); } },
+  dust: { can: it => loose(it).length > 0, fn(it) { for (const a of loose(it)) a[2] = roll(sm()); } },
   drill: { can: it => (it.sock || 0) < 3, need: it => (it.sock || 0) + 1, fn(it) { it.sock = (it.sock || 0) + 1; } },
   sigil: { can: it => !it.ult, fn(it) {
     it.cor = 1; const r = Math.random();
@@ -167,7 +174,7 @@ const CRAFT = {
     if (r < 0.28) { it.boost = 1.25; return 'Every value rose by a quarter'; }
     if (r < 0.55) { const o = it.uniq; it.uniq = pick(Object.keys(UNIQUES).filter(k => k !== o)); return o ? 'Its power became another' : 'A power woke inside it'; }
     if (r < 0.75) { addAffix(it, 0.5); addAffix(it, 0.5); return 'Two strange affixes grew'; }
-    if (r < 0.88) return 'The dark took no interest'; const n = it.stats.length - 1; it.stats.length = 1; for (let i = 0; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened'; } }
+    if (r < 0.88) return 'The dark took no interest'; const n = it.stats.length - 1; strip(it); for (let i = it.stats.length - 1; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened'; } }
 };
 /** The two special powers an item can have. */
 const powersOf = it => [it.uniq, it.uniq2].filter(Boolean);
@@ -178,12 +185,13 @@ function stainSeal(it, r) {
   if (r < 0.57) { addAffix(it, 0.5); addAffix(it, 0.5); return 'Two strange affixes grew'; }
   if (r < 0.65) { if (!it.uniq) it.uniq = power(); it.uniq2 = power(); return 'Two powers share it now'; }
   if (r < 0.73) { for (const a of it.stats) if (isAff(a)) a[2] = 1; return 'Every affix is as strong as it can be'; }
-  if (r < 0.83) return 'The dark took no interest'; const n = it.stats.length - 1; it.stats.length = 1; for (let i = 0; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened';
+  if (r < 0.83) return 'The dark took no interest'; const n = it.stats.length - 1; strip(it); for (let i = it.stats.length - 1; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened';
 }
 const sm = () => skillVal('smithing') / 100;
 const craftCost = (k, it) => CRAFT[k].need ? CRAFT[k].need(it) : 1;
 function craft(k, it, i) {
-  if (locked(it) || !CRAFT[k].can(it) || mat(k) < craftCost(k, it)) return false; addMat(k, -craftCost(k, it)); const msg = CRAFT[k].fn(it, i); recalc(it); spareMats([[k, craftCost(k, it)]]);
+  if (locked(it) || !CRAFT[k].can(it) || mat(k) < craftCost(k, it) || (k === 'ash' && isGilt(it, it.stats[clamp(i || 1, 1, it.stats.length - 1)]))) return false; addMat(k, -craftCost(k, it));
+  const msg = k === 'sigil' && it.slate ? slateRun(it, 'seal', () => CRAFT.sigil.fn(it)) : CRAFT[k].fn(it, i); if (k === 'sigil') delete it.slate; else if (it.slate && (k === 'ember' || k === 'dust')) it.slate = freshSlate(); recalc(it); spareMats([[k, craftCost(k, it)]]);
   gainSk('smithing', { ember: 30, graft: 40, ash: 30, kindle: 90, dust: 80, drill: 90, sigil: 140 }[k] * (1 + (it.pl || 0) * 0.08)); return msg || true;
 }
 /** Temper with ore: better ore adds more quality. Five scrap per blow. */

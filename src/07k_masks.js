@@ -52,7 +52,7 @@ function wearMask(ev, k, e) {
   Snd.play('mythic'); slowmo = 0.5; flash(e.x, e.y, 300, MASKS[k].col, 0.5); bolt(e.x, e.y - 20, P.x, P.y - 24, MASKS[k].col); ringFx(P.x, P.y, 110, MASKS[k].col, 0.6, 7); toast(`You wear ${MASKS[k].n.replace('The', 'the')}`, MASKS[k].col, 3);
 }
 function breakMask(quiet) {
-  const ev = maskEv(); if (!ev || !ev.m) return; const M = MASKS[ev.m]; delete ev.m; delete ev.c; ev.done = 1; P.unmask = 0; P.cd[0] = Math.min(P.cd[0], 0.2); Save.write(); if (quiet) return;
+  const ev = maskEv(); if (!ev || !ev.m) return; const M = MASKS[ev.m]; delete ev.m; delete ev.c; ev.done = 1; P.unmask = 0; P.cd[0] = Math.min(P.cd[0], 0.2); Save.write(); if (quiet) return; eventPays();
   Snd.play('shatter'); shake(6); burst(P.x, P.y - 24, M.col, 34, 320, 4, 0.8, 300); toast(ev.n ? `The Mask breaks. ${Math.round(ev.n * MASK.shard * 100)}% more Soul Shards here` : 'The Mask breaks', M.col, 3);
 }
 /** A blow lands on the hero. */

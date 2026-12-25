@@ -37,7 +37,8 @@ function moveItem(key) { const q = itemAt(key); if (!q || q.w || !handsFree() ||
 function storeAll() { const h = hero(), keep = []; let n = 0, full = 0; if (!atStash() || !handsFree()) return [0, 0]; for (const it of h.pack) if (it.fav) keep.push(it); else if (toStash(it)) n++; else { keep.push(it); full++; } h.pack = keep; return [n, full]; }
 function gainShards(v) { if (run && !inHub()) bank(v); else Save.d.shards += v; }
 function trash(key) { const q = itemAt(key); if (!q || q.w || q.it.fav || !handsFree()) return false; q.list.splice(q.i, 1); gainShards(scrapItem(q.it)); return true; }
-const isJunk = it => it.rar < 2 && !it.fav;
+/** Plain things, never one that a chase currency was spent on. */
+const isJunk = it => it.rar < 2 && !it.fav && !it.mir && !it.gilt && !it.slate;
 function trashJunk(k) { if (!handsFree()) return 0; const l = SHELF[k](), out = l.filter(isJunk); for (const it of out) { l.splice(l.indexOf(it), 1); gainShards(scrapItem(it)); } return out.length; }
 
 /* ---------- From the ground: a tap puts it in the bag, holding wears it ---------- */

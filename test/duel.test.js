@@ -1,7 +1,7 @@
 // The Chisel Duel: how often it turns up, what may be done to a line, and that the story is no longer than it was.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
-const G = vm.runInNewContext(`const TAU = Math.PI * 2, T = 48, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LESSONS = {}, GO = {}, STATS = {}, UNIQUES = {}, ZONE = {}, CLASSES = {}, UPGRADES = [], SLOT_NAMES = { weapon: {} }, ON = { dodge: [], stagger: [] }, AI = {}, FOES = {}, PEOPLE = {}, pick = a => a[0], isAff = a => a.length > 2, locked = it => !!(it.cor || it.crk), recalc = () => {}, roll = () => 0.5, sm = () => 0; let x = 0; const Save = { d: { sk: {} } }, atl = () => 0, fated = () => x;
+const G = vm.runInNewContext(`const TAU = Math.PI * 2, T = 48, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LESSONS = {}, GO = {}, STATS = {}, UNIQUES = {}, ZONE = {}, CLASSES = {}, UPGRADES = [], SLOT_NAMES = { weapon: {} }, ON = { dodge: [], stagger: [] }, AI = {}, FOES = {}, PEOPLE = {}, pick = a => a[0], isAff = a => a.length > 2, isGilt = (it, a) => !!it.gilt && it.gilt.includes(a[0]), locked = it => !!(it.cor || it.crk), recalc = () => {}, roll = () => 0.5, sm = () => 0; let x = 0; const Save = { d: { sk: {} } }, atl = () => 0, fated = () => x;
   ${src('02b_depth_data.js')}
   ${src('02d_classes.js')}
   ${src('05e_mirror.js')}
@@ -22,7 +22,7 @@ test('a line goes a quarter deeper, three times at most, and never past its best
 });
 test('another line is never one the item already has, and corrupted items are left alone', () => {
   const it = { stats: [['a', 1], ['b', 1, 0.1, 3], ['c', 1, 0.9]] }; assert.ok(G.recutLine(it, 1)); same(it.stats[1], ['d', 1, 0.5]); assert.ok(G.canRaise(it, 1));
-  it.cor = 1; assert.ok(!G.canRaise(it, 1)); assert.ok(!G.canRecut(it, 1));  it.cor = 0; it.crk = 1; assert.ok(!G.canRaise(it, 1), 'cracked');
+  it.gilt = ['d']; assert.ok(!G.canRecut(it, 1), 'gold stays'); assert.ok(G.canRaise(it, 1));  it.cor = 1; assert.ok(!G.canRaise(it, 1)); assert.ok(!G.canRecut(it, 1));  it.cor = 0; it.crk = 1; assert.ok(!G.canRaise(it, 1), 'cracked');
 });
 test('eight letters, and one more attack for every two lost', () => { assert.equal(G.CROW.length, 8); same([8, 7, 6, 4, 2].map(n => G.duelAttacks(n).length), [2, 2, 3, 4, 5]); });
 test('the story is as long as it was, with one duel in chapter four', () => {

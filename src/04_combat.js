@@ -126,7 +126,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e);
+  deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -209,7 +209,7 @@ function hitProp(p, dmg) {
 function openChest(p, k = 1) {
   mark(p); gainSk('delving', 40 * (1 + run.floor * 0.2 + run.tier * 0.3)); p.use = null; p.open = true; p.kind = 'openchest'; if (k !== 1) num(p.x, p.y - 30, k ? 'DOUBLE' : 'empty', k ? '#ffd66b' : '#a79f8f', 21);
   if (!k) { Snd.play('crate'); burst(p.x, p.y, '#8a6a48', 14, 160, 3, 0.6); return; } Snd.play('clear'); burst(p.x, p.y, '#ffd66b', 40, 340, 3, 0.8); flash(p.x, p.y, 200, '#ffd66b', 0.4);
-  for (; k > 0; k--) { dropMat(p.x, p.y, 2); findGem(p.x, p.y, 0.45); if (run.mode === 'map' && chance(0.25)) dropMap(p.x, p.y, run.map.t); dropItem(p.x, p.y + 20, 1); dropItem(p.x, p.y + 20); dropShards(p.x, p.y, 8 + run.floor * 2); }
+  for (; k > 0; k--) { chaseRoll(p.x, p.y, CHASE.chest); dropMat(p.x, p.y, 2); findGem(p.x, p.y, 0.45); if (run.mode === 'map' && chance(0.25)) dropMap(p.x, p.y, run.map.t); dropItem(p.x, p.y + 20, 1); dropItem(p.x, p.y + 20); dropShards(p.x, p.y, 8 + run.floor * 2); }
 }
 function useProp(p) {
   if (p.node) return startWork(p);

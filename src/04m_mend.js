@@ -12,6 +12,7 @@ function mendItem(it) {
   const odd = it.odd || {}, marks = ITEM_MARKS(), good = a => Array.isArray(a) && STATS[a[0]] && isFinite(a[1]);
   for (const k in marks) { if (!it[k] && odd[k] && marks[k][odd[k]]) { it[k] = odd[k]; delete odd[k]; } if (it[k] && !marks[k][it[k]]) { odd[k] = it[k]; delete it[k]; } }
   const all = [...it.stats, ...(odd.stats || [])], bad = all.filter(a => !good(a)); if (bad.length || odd.stats) { it.stats = all.filter(good); if (bad.length) odd.stats = bad; else delete odd.stats; } if (!it.stats.length) it.stats = [[IMPLICIT[it.slot][0], 1]];
+  if (it.gilt && !Array.isArray(it.gilt)) delete it.gilt; if (it.slate && !isFinite(it.slate)) delete it.slate;
   if (Object.keys(odd).length) it.odd = odd; else delete it.odd; recalc(it); return true;
 }
 /** A map only has to be readable: one from an older Atlas has no place of its own yet, and placeMaps finds it one. */
@@ -21,6 +22,7 @@ function mendGear(d = Save.d) {
   const old = Array.isArray(d.odd) ? d.odd : [], aside = [], fits = (fn, x) => { try { return fn(x); } catch (e) { return false; } }, sift = (l, fn, to) => l.filter(x => fits(fn, x) || (x && aside.push({ to, x }), false));
   d.stash = sift(d.stash, mendItem, 'stash'); d.golds = sift(d.golds, mendItem, 'golds'); d.maps = sift(d.maps, mendMap, 'maps'); if (d.pot && Array.isArray(d.pot.it)) d.pot.it = sift(d.pot.it, mendItem, 'stash');
   for (const c in d.ch) { const h = d.ch[c]; if (!h || typeof h !== 'object') continue; if (Array.isArray(h.pack)) h.pack = sift(h.pack, mendItem, 'stash'); if (!h.gear || typeof h.gear !== 'object') h.gear = {}; for (const s in h.gear) { const it = h.gear[s]; if (it && fits(mendItem, it) && it.slot === s) continue; if (it) aside.push({ to: 'stash', x: it }); delete h.gear[s]; } }
+  for (const o of [d.way, d.way && d.way.fell, d.past]) if (o && o.hold) { if (typeof o.hold !== 'object') delete o.hold; else for (const k in o.hold) if (!(o.hold[k] > 0)) delete o.hold[k]; }
   const n = aside.length; for (const q of old) if (q && (q.to === 'maps' ? fits(mendMap, q.x) : fits(mendItem, q.x)) && Array.isArray(d[q.to])) d[q.to].push(q.x); else if (q) aside.push(q);
   if (aside.length) d.odd = aside; else delete d.odd; return n;
 }

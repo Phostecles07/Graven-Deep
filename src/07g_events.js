@@ -91,7 +91,7 @@ function closeRing(ev) {
   const R = L.ring; L.ring = null; for (const e of foes.slice()) if ((e.ring || e.minion) && !e.dead && hypot(e.x - R.x, e.y - R.y) < R.r + 40) { e.ring = 0; e.minion = true; e.spawn = 0; e.hp = 0; killFoe(e); } shots = shots.filter(s => s.mine); teles = teles.filter(t => !t.owner || !t.owner.dead);
   // Which three does not change with another try, and what was earned is kept until it is spent
   const some = (l, n) => seeded((Save.d.way.seed ^ 0x51ED27) >>> 0, () => shuffle(l.slice()).slice(0, n)); ev.offer = some(LIFE, 2).concat(some(FIGHT, 1)); ev.share = Math.round(ringShare(R) * 100) / 100; R.prop.use = 'Choose what to learn';
-  Snd.play('clear'); ringFx(R.x, R.y, R.r, '#ffd89a', 0.9, 9); flash(R.x, R.y, 380, '#ffd89a', 0.5); Save.write(); after(0.9, () => { if (!P.dead && ev.offer && !UI.open) UI.show('lesson'); });
+  eventPays(R.x, R.y); Snd.play('clear'); ringFx(R.x, R.y, R.r, '#ffd89a', 0.9, 9); flash(R.x, R.y, 380, '#ffd89a', 0.5); Save.write(); after(0.9, () => { if (!P.dead && ev.offer && !UI.open) UI.show('lesson'); });
 }
 const lessonXp = (ev, id) => giftOf(id, training(id, 5) * ev.share);
 
@@ -176,7 +176,7 @@ function skillGoods(id, n) {
 GO.cache = p => {
   const ev = eventHere('walk'); if (!ev || !ev.chest) return; const n = ev.ps.filter(q => q.home).length, id = leastSkill(), S = SKILLS[id], goods = skillGoods(id, n), xp = giveSkill(id, n * 150 * (1 + run.map.t * 0.35), 3);
   delete ev.chest; ev.done = 1; L.props.splice(L.props.indexOf(p), 1); for (const q of L.home || []) { const b = bodyOf(q); burst(b.x, b.y, '#ffe9c0', 30, 160, 3, 1.2, -160); } L.home = null; Save.write();
-  Snd.play('mythic'); flash(p.x, p.y, 300, S.col, 0.5); burst(p.x, p.y, S.col, 50, 300, 3, 1); say([['', `Somebody's hands remember ${S.n}, and now yours do. You gain ${fmt(xp)} experience in it, and find ${goods}.`]]);
+  eventPays(p.x, p.y); Snd.play('mythic'); flash(p.x, p.y, 300, S.col, 0.5); burst(p.x, p.y, S.col, 50, 300, 3, 1); say([['', `Somebody's hands remember ${S.n}, and now yours do. You gain ${fmt(xp)} experience in it, and find ${goods}.`]]);
 };
 
 /* ---------- Letters and faces ---------- */
