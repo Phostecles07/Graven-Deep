@@ -113,17 +113,17 @@ function takeOrb(o) {
 
 /* ---------- Passive tree ---------- */
 const treeStart = cls => 's_' + cls;
-function canTake(id, h = hero()) { const o = new Set(h.tree); return !o.has(id) && TREE[id].kind !== 'start' && pointsLeft(h) > 0 && TREE[id].to.some(t => o.has(t) || t === treeStart(Save.d.cls)); }
+function canTake(id, h = hero()) { const o = new Set(h.tree); return !o.has(id) && TREE[id].kind !== 'start' && !spanBarred(id, h) && pointsLeft(h) > 0 && TREE[id].to.some(t => o.has(t) || t === treeStart(Save.d.cls)); }
 /** A node can be refunded when everything else stays joined to the start. */
 function canRefund(id, h = hero()) {
   if (!h.tree.includes(id)) return false; const o = new Set(h.tree.filter(k => k !== id)), q = [treeStart(Save.d.cls)], seen = new Set(q);
   while (q.length) for (const t of TREE[q.pop()].to) if (o.has(t) && !seen.has(t)) { seen.add(t); q.push(t); }
   return seen.size === o.size + 1;
 }
-/** Shortest unlit path from the lit part of the tree to a node, for one-click pathing. */
+/** Shortest unlit path from the lit part of the tree to a node, for one-click pathing. Empty for a node on a third bridge. */
 function treePath(id, h = hero()) {
-  const own = new Set(h.tree); own.add(treeStart(Save.d.cls)); if (own.has(id) || TREE[id].kind === 'start') return []; const from = {}, q = [id], seen = new Set(q);
-  while (q.length) { const c = q.shift(); for (const t of TREE[c].to) { if (own.has(t)) { const p = [c]; let k = c; while (from[k]) { k = from[k]; p.push(k); } return p; } if (!seen.has(t) && TREE[t].kind !== 'start') { seen.add(t); from[t] = c; q.push(t); } } }
+  const own = new Set(h.tree); own.add(treeStart(Save.d.cls)); if (own.has(id) || TREE[id].kind === 'start' || spanBarred(id, h)) return []; const from = {}, q = [id], seen = new Set(q);
+  while (q.length) { const c = q.shift(); for (const t of TREE[c].to) { if (own.has(t)) { const p = [c]; let k = c; while (from[k]) { k = from[k]; p.push(k); } return p; } if (!seen.has(t) && TREE[t].kind !== 'start' && !spanBarred(t, h)) { seen.add(t); from[t] = c; q.push(t); } } }
   return [];
 }
 
@@ -277,10 +277,11 @@ function tickWork(dt) {
 /** Add gear, tree and tonic values into the shared stat bag. */
 function deepBag(s) {
   P.ks = {}; const h = hero(P.cls); for (const id of h.tree) { const n = TREE[id]; if (!n) continue; if (n.ks) P.ks[n.ks] = 1; for (const k in n.st) s[k] += n.st[k]; }
+  for (const j of Object.values(h.inset || {})) if (j.c === 'frac') for (const [k, v] of fracLines(j)) s[k] += v;
   if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   P.kit = kitOf(P.cls); P.rank = P.kit.map(id => id ? rankOf(id, h) : 0);
-  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = h.mir ? h.mir.s : null; P.nm = Object.assign({}, carved(P.cls)); P.oath = oathBag(h);
+  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = (wornCut(h) || {}).s || null; P.nm = Object.assign({}, carved(P.cls)); P.oath = oathBag(h);
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell');
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; });
 }

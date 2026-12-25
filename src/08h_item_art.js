@@ -172,9 +172,15 @@ const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 const artMemo = {};
 /** A picture as a small canvas, made once. */
 function artPic(key) {
-  if (artMemo[key]) return artMemo[key]; const src = ITEM_ART[key]; if (!src) return null;
+  if (artMemo[key]) return artMemo[key]; if (key.startsWith('frac.')) return artMemo[key] = fracPic(...key.split('.').slice(1)); const src = ITEM_ART[key]; if (!src) return null;
   const [cols, runs] = src.split('|'), pal = cols.split(' ').map(i => PALETTE[i]), px = []; for (const m of runs.matchAll(/([.a-zA-Z])(\d*)/g)) { const c = m[1] === '.' ? null : pal[m[1] < 'a' ? m[1].charCodeAt(0) - 39 : m[1].charCodeAt(0) - 97]; for (let n = +m[2] || 1; n > 0; n--) px.push(c); }
   const n = Math.sqrt(px.length), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; const d = x.createImageData(n, n); px.forEach((q, i) => { if (q) d.data.set([q[0], q[1], q[2], 255], i * 4); }); x.putImageData(d, 0, 0); return artMemo[key] = c;
+}
+/** A fractured jewel: the left of one, the right of the other, and a bright break between them. */
+function fracPic(a, b) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 24; let e = 12;
+  for (let y = 0; y < 24; y++) { e = 12 + [0, 1, 2, 1, 0, -1, -2, -1][y % 8]; x.drawImage(artPic('jewel.' + a), 0, y, e - 1, 1, 0, y, e - 1, 1); x.drawImage(artPic('jewel.' + b), e + 1, y, 23 - e, 1, e + 1, y, 23 - e, 1); if (y > 1 && y < 22) { x.fillStyle = '#0a0908'; x.fillRect(e - 1, y, 2, 1); if (y > 2 && y < 21) { x.fillStyle = y % 3 ? '#e8f7ff' : '#9fd6e8'; x.fillRect(e - 1 + (y & 1), y, 1, 1); } } }
+  return c;
 }
 /** Runes cut along the foot of a weapon that carries a name. */
 const RUNES = ['x.x.xx.x.x.xxx', 'xx.xx..xxx.x.x', 'x.x..x.x.x.xxx'];
