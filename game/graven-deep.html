@@ -5729,9 +5729,9 @@ const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
 /**
  * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
  * over: Over-Carving. chisel: Name Chisels. epitaph: Epitaph rubbings.
- * rift: Echoing Rifts. pit: the Bottomless Pit. remnant: your Remnant. wax: Atlas currency. scrap: Lords' Scraps and Fragments. ultra: Ultra Uniques.
+ * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments. ultra: Ultra Uniques.
  */
-const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'remnant', 'wax', 'scrap', 'ultra']);
+const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'wax', 'scrap', 'ultra']);
 /**
  * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
  * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.
@@ -5761,7 +5761,7 @@ const ATLAS_BRANCHES = {
     { n: 'Small Print', k: 'boon', add: 2, t: v => `+${v}% loot while you hold a bargain`, notes: [['bad', 'Bad Bargain', 'Start every map with a random bargain, drawback included'], ['stain', 'Deep Stain', 'A Nameless Seal can also give an item a second special power, or every affix at its maximum. Ruin is 5 points more likely'],
       ['toss', 'Double or Nothing', 'Once per map, toss a coin for what is in a coffer: double or empty'], ['heavy', 'Heavy Hand on the Stone', 'Weight of Names gives 25% more reward', 'weight']], keys: [['dark', 'The Dark Road', 'All loot is increased by 60%', 'Maps have no Namestones', 'stone']] },
     { n: 'Loose Boards', k: 'pit', add: 1, need: 'pit', t: v => `+${v}% chance of a hidden Pit entrance`, notes: [['floor', 'Loose Floor', '+4% chance of a hidden Pit entrance']], keys: [['open', 'The Open Floor', 'Every map has a Pit entrance', 'Maps have no guardian, so no Scraps, maps or Atlas Points']] },
-    { n: 'Thin Walls', k: 'rift', add: 1, need: 'rift', t: v => `+${v}% chance of an Echoing Rift`, notes: [['thin', 'Thin Places', '+4% chance of an Echoing Rift'], ['reckon', 'Dead Reckoning', 'Your Remnant gives 50% more bonus shards', 'remnant']] }] }
+    { n: 'Thin Walls', k: 'rift', add: 1, need: 'rift', t: v => `+${v}% chance of an Echoing Rift`, notes: [['thin', 'Thin Places', '+4% chance of an Echoing Rift'], ['reckon', 'Dead Reckoning', 'Your Remnant gives 50% more bonus shards']] }] }
 };
 /** Every mark by id: small ones are branch, limb and number, the others their own word. Saves hold these ids, so never rename one. */
 const ATREE = (() => {
