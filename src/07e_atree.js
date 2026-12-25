@@ -43,7 +43,7 @@ function keeperLoot(e) {
   if (atl('flood')) return; const more = atl('keep'), item = (x, y, min) => { for (let n = share(1 + more + 0.6 * atl('dark')); n > 0; n--) dropItem(x, y, min); };
   dropShards(e.x, e.y, 26 + run.floor * 9, more + foeShards()); item(e.x - 30, e.y, 2); item(e.x + 30, e.y, 1); if (chance(0.5)) item(e.x, e.y + 20);
   if (atl('grudge')) { const i = BOSSES.indexOf(e.boss), k = Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k && nameDepth(k) >= 5) dropItem(e.x, e.y - 26, 1); }
-  if (atl('deep')) orbs.push(Object.assign(chance(0.5) ? { kind: 'jewel', id: pick(Object.keys(JEWELS)), q: clamp(Math.floor(run.map.t / 4) + randi(0, 1), 1, 4) } : { kind: 'mat', id: pick(['kindle', 'dust', 'drill', 'sigil']) }, { x: e.x, y: e.y, vx: rand(-90, 90), vy: rand(-90, 90), t: 120, v: 1 }));
+  carveLoot(e); if (atl('deep')) orbs.push(Object.assign(chance(0.5) ? { kind: 'jewel', id: pick(Object.keys(JEWELS)), q: clamp(Math.floor(run.map.t / 4) + randi(0, 1), 1, 4) } : { kind: 'mat', id: pick(['kindle', 'dust', 'drill', 'sigil']) }, { x: e.x, y: e.y, vx: rand(-90, 90), vy: rand(-90, 90), t: 120, v: 1 }));
 }
 /** After crafting: sometimes the material is still in your hand. used: [[material, how many]]. */
 function spareMats(used) { if (!atlNow('waste') || !chance(0.15)) return; for (const [k, n] of used) addMat(k, n); toast('Nothing wasted', ATLAS_BRANCHES.c.col, 2); }
@@ -58,7 +58,7 @@ function secondKeeper() { if (!atl('second') || fated(1) >= 0.1) return null; co
 /** Something has fallen in a map. */
 function atlasKill(e) {
   const w = run.mode === 'map' && Save.d.way; if (!w || e.minion || e.bare || e.boss) return;
-  if (e.elite) { if (atl('cutter') && chance(0.1)) dropGem(e.x, e.y); if (atl('last') && !w.last && !foes.some(o => o !== e && !o.dead && o.elite && !o.minion)) { w.last = 1; dropGem(e.x, e.y, 2); toast('The last one standing', ATLAS_BRANCHES.l.col, 2.4); } }
+  if (e.elite) { carveLoot(e); if (atl('cutter') && chance(0.1)) dropGem(e.x, e.y); if (atl('last') && !w.last && !foes.some(o => o !== e && !o.dead && o.elite && !o.minion)) { w.last = 1; dropGem(e.x, e.y, 2); toast('The last one standing', ATLAS_BRANCHES.l.col, 2.4); } }
   if (!atl('wick') || (w.wicks || 0) >= 3) return; const l = run.wick = (run.wick || []).filter(t => gameT - t < 20); l.push(gameT); if (l.length < 40 || L.locked) return;
   w.wicks = (w.wicks || 0) + 1; run.wick = []; toast('Someone has seen your light', ATLAS_BRANCHES.l.col, 2.6); Snd.play('warn');
   after(0.8, () => { const p = besideOf(P, 190, 320), n = foes.length; setPack(rollPack({ type: 'combat' }, 2, false, true), p, null); for (const o of foes.slice(n)) o.spawn = 0.85; rouse(foes[n]); });

@@ -1,7 +1,7 @@
 // Oaths: the data is complete, and when they and their notables open.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
-const load = () => vm.runInNewContext(`const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let run = null, P = null, carved = 0, hub = true, castShare = 1, gameT = 0; const h = { lvl: 60 }, hero = () => h, Save = { d: { cls: 'chrono', mapsOpen: 1, shards: 1000 } }, ON = { dodge: [], stagger: [] }, ZONE = {}, CAST = {}, ELITE = {}, BEAT = 1, inHub = () => hub, carvedCount = () => carved, computeStats = () => {};
+const load = () => vm.runInNewContext(`const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let run = null, P = null, carved = 0, epiOn = () => false, hub = true, castShare = 1, gameT = 0; const h = { lvl: 60 }, hero = () => h, Save = { d: { cls: 'chrono', mapsOpen: 1, shards: 1000 } }, ON = { dodge: [], stagger: [] }, ZONE = {}, CAST = {}, ELITE = {}, BEAT = 1, inHub = () => hub, carvedCount = () => carved, computeStats = () => {};
   ${['02k_oaths.js', '05f_oaths.js'].map(src).join('\n')}
   ;({ OATHS, OATH_COST, ELITE, h, Save, oathsOf, oathOpen, oathPlaces, oathWaiting, oathPrice, vowsOf, swear, vow, oathBag, oathMore, set: o => { if ('carved' in o) carved = o.carved; if ('P' in o) P = o.P; if ('out' in o) { hub = !o.out; run = o.out ? {} : null; } } })`, { Math, console });
 

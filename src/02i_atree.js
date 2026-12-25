@@ -4,10 +4,9 @@
 const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
 /**
  * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
- * over: Over-Carving. chisel: Name Chisels. epitaph: Epitaph rubbings.
  * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments.
  */
-const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'wax', 'scrap']);
+const ATLAS_SOON = new Set(['rift', 'pit', 'wax', 'scrap']);
 /**
  * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
  * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.
@@ -16,12 +15,12 @@ const ATLAS_BRANCHES = {
   c: { n: 'Chisel', t: 'crafting', col: '#d9a066', ic: 'smithing', deg: -45, limbs: [
     { n: 'Offcuts', k: 'mat', add: 2, t: v => `+${v}% crafting materials`, notes: [
       ['waste', 'Nothing Wasted', 'Crafting, tempering, brewing and rewriting maps have a 15% chance to return the material'],
-      ['steady', 'Steady Hand', 'Over-Carving is 8 points less likely to Crack', 'over']], keys: [['uncarved', 'The Uncarved', 'Crafting materials and Soul Shards from foes are tripled', 'No gear drops except Mythic']] },
+      ['steady', 'Steady Hand', 'Over-Carving is 8 points less likely to Crack']], keys: [['uncarved', 'The Uncarved', 'Crafting materials and Soul Shards from foes are tripled', 'No gear drops except Mythic']] },
     { n: 'Seams', k: 'node', add: 2, t: v => `+${v}% chance of an extra ore vein or herb patch`, notes: [
       ['quarry', 'Quarryman\'s Eye', 'Every map has 1 more ore vein, always the best kind you can work'], ['seed', 'Seed Drawer', 'Every map has 1 more herb patch, and 15% of patches give double']],
       keys: [['learn', 'The Long Apprenticeship', 'Experience in gathering and crafting skills is doubled in maps', 'Foes in maps give no character experience']] },
     { n: 'Rough Cuts', k: 'pre', add: 1, t: v => `+${v}% chance that a map drops pre-carved`, more: 'A pre-carved map has one line more than it should hold, and 10% more loot.', notes: [
-      ['first', 'First Cut', '15% more of your map drops are pre-carved'], ['spare', 'Spare Chisels', 'Map guardians have an 8% chance to drop a Name Chisel', 'chisel'], ['rubbing', 'Rubbing Table', 'Map guardians have a 12% chance to drop an Epitaph rubbing', 'epitaph']] }] },
+      ['first', 'First Cut', '15% more of your map drops are pre-carved'], ['spare', 'Spare Chisels', 'Map guardians have a further 8% chance to drop a Name Chisel'], ['rubbing', 'Rubbing Table', 'Map guardians have a further 12% chance to drop an Epitaph rubbing']] }] },
   l: { n: 'Lantern', t: 'crowds', col: '#ffd66b', ic: 'lamp', deg: 45, limbs: [
     { n: 'Company', k: 'foe', add: 1.5, t: v => `+${v}% foes`, notes: [['stair', 'Crowded Stair', 'Each room has a 40% chance of one more pack'], ['wick', 'Long Wick', '40 kills in 20 seconds call an elite pack, up to 3 times a map']],
       keys: [['flood', 'The Overflowing Stair', 'Twice as many packs', 'Map guardians drop nothing except maps and names']] },

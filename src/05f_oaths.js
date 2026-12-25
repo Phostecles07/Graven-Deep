@@ -58,7 +58,7 @@ const beatWorth = () => oa('chime') ? 1.5 : oa('great') ? 3 : 1.6;
 
 /* ---------- Numbers the rest of the game asks for ---------- */
 function oathMore(e, o) {
-  if (!P.oath) return 1; let m = 0;
+  let m = epiOn('kiln') && e.burn > 0 ? EPI.burn : 0; if (!P.oath) return 1 + m;
   if (oa('sundial.gnomon') && echoTag && echoTag.echo && (echoTag.stood || e.inStasis)) m += 0.2;
   if (oa('second.late') && halted(e)) m += 0.5;
   if (oa('rewind.credit') && P.hp < pastHp() - 1) m += 0.25;

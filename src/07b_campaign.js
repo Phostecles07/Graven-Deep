@@ -104,7 +104,7 @@ function useStory(p) {
   if (p.npc && p.talk) return speak(p);
   if (p.kind === 'rest' && !p.go) return run.mode === 'map' ? useStone(p) : restAt(p);
   if (p.kind === 'epi' || p.kind === 'epiread') {
-    const E = EPITAPHS[p.ep], c = camp(), fresh = !c.epi[p.ep]; return say([['', E[0]], ['', E[1]]], () => { if (p.kind === 'epi') { mark(p); spent(p); } if (fresh) { c.epi[p.ep] = 1; gainSk('delving', 60 * (1 + run.floor * 0.5)); toast(`Epitaph read: ${epiCount(c)} of ${EPITAPHS.length}`, '#ffd89a', 3); } Save.write(); });
+    const E = EPITAPHS[p.ep], c = camp(), fresh = !c.epi[p.ep]; return say([['', E[0]], ['', E[1]]], () => { if (p.kind === 'epi') { mark(p); spent(p); } if (fresh) { c.epi[p.ep] = 1; const rub = rubStones().length; gainSk('delving', 60 * (1 + run.floor * 0.5)); toast(`Epitaph read: ${epiCount(c)} of ${EPITAPHS.length}${rub ? '. You keep a rubbing of it' : ''}`, '#ffd89a', 3); } Save.write(); });
   }
   if (p.gate) { if (barred(p)) { Snd.play('deny', 0.3); return; } mark(p); openGate(p.gate); Save.write(); Snd.play('clank'); shake(5); toast('A way back is open', '#d9d2c2', 2); return; }
   if (p.go) return GO[p.go](p);
@@ -162,11 +162,11 @@ const MAP_CRAFT = {
   ember: { t: 'Rewrites every line.', can: m => m.r > 0, fn(m) { const n = randi(m.r * 2 - 1, m.r * 2); m.m = []; rollMods(m, n + (m.pre ? 1 : 0)); } },
   graft: { t: 'Adds a line if there is room.', can: m => m.m.length < MAP_MAXMODS[m.r], fn(m) { rollMods(m, 1); } },
   ash: { t: 'Scrapes away the last line.', can: m => m.m.length > 0, fn(m) { m.m.pop(); } },
-  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = (m.x || 0) + 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; m.m = []; rollMods(m, 6); return 'Every line changed at once'; } }
+  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m, keep) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = (m.x || 0) + 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; if (!keep) m.m = []; rollMods(m, 6); return keep ? 'Six more lines wrote themselves' : 'Every line changed at once'; } }
 };
 function craftMap(k, m) { if (m.cor || !MAP_CRAFT[k].can(m) || mat(k) < 1) return false; addMat(k, -1); const s = MAP_CRAFT[k].fn(m); spareMats([[k, 1]]); gainSk('smithing', 25 + m.t * 6); return s || true; }
 /** Three maps of one tier buy one of the next. */
-function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
+function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => !!a.d - !!b.d || a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
 /** The way keeps the Atlas Tree as it is now, so changing the tree changes the next map and not this one. */
 function openMap(m) {
   const tree = Save.d.atree.slice(), boons = tree.includes('bad') ? { [pick(Object.keys(BOONS).filter(k => k !== 'vault'))]: 1 } : {};
@@ -175,13 +175,16 @@ function openMap(m) {
 function enterMap() {
   const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1;
   newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree), hand: takeHand(w) }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
-  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings'), stone: !atl('dark'), events: rollEvents(w) }); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings'), stone: !atl('dark'), events: rollEvents(w) }); if (w.m.d) toast(DRAUGHTS[w.m.d].n, DRAUGHTS[w.m.d].col, 3); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
   const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; swayMoves(m.s); Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
-  const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
+  for (let n = poured('mourn') ? 2 : 1; n > 0; n--) guardMaps(e, m, opened);
   if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
+}
+function guardMaps(e, m, opened) {
+  const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
 }
 
 /* ---------- Waves written by hand ---------- */
