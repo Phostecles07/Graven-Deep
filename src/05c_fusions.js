@@ -27,8 +27,8 @@ const FUSE_CAST = {
     if (cb('dacapo')) { shout('dacapo'); asSkill('cresc', () => { for (const o of [{ x: s.x, y: s.y }, { x: P.x, y: P.y }]) for (let i = 0; i < 4; i++) after(i * 0.1, () => { const r = (95 + i * 26) * AR(); ringFx(o.x, o.y, r, '#ffe07a', 0.4, 8); Snd.play('gong', 0.04); blast(o.x, o.y, r, 15, { col: '#ffe07a', kb: 60 }); }); }); }
   },
   clock() {
-    const r = 205 * AR();
-    if (cb('winter')) { shout('winter'); asSkill('frost', () => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; puddle('frost', P.x + Math.cos(a) * r * 0.6, P.y + Math.sin(a) * r * 0.6, 74 * AR()); } near(P.x, P.y, r).slice(0, 9).forEach(e => after(1.35, () => { if (e.dead) return; Snd.play('shatter', 0.05); burst(e.x, e.y, '#c9f6ff', 16, 320, 4); ringFx(e.x, e.y, 70, '#c9f6ff', 0.3, 6); hitFoe(e, 34, { col: '#c9f6ff' }); })); }); }
+    const r = P.clockR, c = P.clockAt;
+    if (cb('winter')) { shout('winter'); asSkill('frost', () => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; puddle('frost', c.x + Math.cos(a) * r * 0.6, c.y + Math.sin(a) * r * 0.6, 74 * AR()); } near(c.x, c.y, r).slice(0, 9).forEach(e => after(1.35, () => { if (e.dead) return; Snd.play('shatter', 0.05); burst(e.x, e.y, '#c9f6ff', 16, 320, 4); ringFx(e.x, e.y, 70, '#c9f6ff', 0.3, 6); hitFoe(e, 34, { col: '#c9f6ff' }); })); }); }
     if (cb('hour')) for (const z of zones) if (z.type === 'sand' && z.t > 0.05) { shout('hour'); z.hour = 2 + z.t * 0.8; z.t = 0.01; }
   },
   lance(A, aim) {
@@ -40,7 +40,7 @@ const FUSE_CAST = {
     if (cb('pressed')) { const n = foes.filter(e => awake(e) && segDist(e.x, e.y, P.x, P.y, x2, y2) < 20 * AR() + e.r); if (n.length) shout('pressed'); n.forEach(e => write(e, 2)); }
   },
   strike(A, aim) {
-    if (!cb('counter')) return; const x = P.x, y = P.y, d = Math.min(300, rayDist(x, y, aim, 300)), x2 = x + Math.cos(aim) * d, y2 = y + Math.sin(aim) * d;
+    if (!cb('counter')) return; const x = P.x, y = P.y, d = rayDist(x, y, aim, strikeShape().len), x2 = x + Math.cos(aim) * d, y2 = y + Math.sin(aim) * d;
     after(0.42, () => { shout('counter'); for (let i = 0; i < 7; i++) ghosts.push({ x: lerp(x, x2, i / 6), y: lerp(y, y2, i / 6), t: 0.16 + i * 0.04, m: 0.45, face: aim, col: '#b9a5ff' }); beams.push({ fx: true, x, y, x2, y2, w: 13, col: '#b9a5ff', t: 0.3, m: 0.3 }); Snd.play('lance', 0.05); lineHit(x, y, x2, y2, 40, 26, { col: '#b9a5ff', kb: 60, fn: e => write(e, 2) }); });
   },
   stand() {
@@ -125,7 +125,7 @@ function tickFuse(dt) {
   if (cb('canon')) { const half = P.beat > BEAT / 2; if (half && !P.halfB && P.split > 0 && bells().length) { shout('canon'); for (const z of bells()) ringBell(z, 13, 116); } P.halfB = half; }
   if (cb('vespers') && P.night > 0 && !mine('lamp').length) { shout('vespers'); srcAb = slotOf('plant'); weave(dt); }
   if (cb('clay') && P.bitter > 0 && inFight() && offCd('clay', 1)) clayBorn(P.x + rand(-40, 40), P.y + rand(-40, 40));
-  srcAb = -1; tickNames(dt);
+  srcAb = -1; tickTwists(dt); tickNames(dt);
 }
 /** Kills, from anything. */
 function fuseKill(e) { if (cb('clay') && P.bitter > 0 && !e.boss && pets.length < 9) { shout('clay'); clayBorn(e.x, e.y); } nameKill(e); }
@@ -173,6 +173,7 @@ function nameDeath() {
   after(0.7, () => { Snd.play('slam'); pop(P.x, P.y, 235, 70 * nameK(), '#a9b6a0', { kb: 460, fn: e => { stunFoe(e, 1); } }); burst(P.x, P.y, '#6a5a44', 50, 420, 5, 0.8, 300); }); return true;
 }
 function nameCast(i, aim) {
+  if (i === 0) twistBasic(aim);
   srcAb = -1; const k = nameK();
   if (i === 0) {
     if (has('marrec') && (P.gateN = (P.gateN || 0) + 1) >= 6) { P.gateN = 0; const d = Math.max(0, Math.min(95, rayDist(P.x, P.y, aim, 110) - 14)), x = P.x + Math.cos(aim) * d, y = P.y + Math.sin(aim) * d; zones.push({ type: 'gate', x, y, r: 60, a: aim, t: 0.7, m: 0.7, age: 0 }); after(0.14, () => { Snd.play('slam'); Snd.play('clank'); shake(8); burst(x, y, '#d9cdb8', 26, 340, 4, 0.5, 300); ringFx(x, y, 125, '#d9cdb8', 0.3, 8); blast(x, y, 122, 34 * k, { proc: true, kb: 180, col: '#d9cdb8', fn: e => { stunFoe(e, 0.6); } }); }); }
@@ -202,7 +203,7 @@ function tickNames(dt) {
   if (has('osmer') && fight) { P.kingT = ((P.kingT || 0) + dt) % 9; if (P.kingT < 4) { if (offCd('king', 0.2)) { const cut = new Set(); for (const [x2, y2] of kingBeams()) for (const e of foes) if (awake(e) && segDist(e.x, e.y, P.x, P.y, x2, y2) < 13 + e.r) cut.add(e); for (const e of cut) hitFoe(e, 12 * k, { proc: true, col: '#ffe0a0', ang: angTo(P, e) }); } Snd.play('laser', 0.6); } } else if (P.kingT < 4) P.kingT = 0;
   if (has('quill')) { if (offCd('list', 0.6)) { const c = foes.filter(e => awake(e) && !e.calm && dist(e, P) < 520).sort((a, b) => b.hp - a.hp)[0] || null; if (!P.listed || P.listed.dead || dist(P.listed, P) > 700) P.listed = c; } } else P.listed = null;
   if (has('molten') && P.dash && offCd('molten', 0.04)) embers(P.x, P.y, 34, 2 + 0.4 * P.nm.ld);
-  if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(P.nm.ld); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else P.nward = 0;
+  if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(P.nm.ld); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT)) P.nward = 0;
   if (has('mortar') && fight && offCd('mortar', 4)) { const got = shuffle(foes.filter(e => awake(e) && !e.calm && dist(e, P) < 430)).slice(0, 3); for (let i = 0; got.length && i < 3; i++) { const e = got[i % got.length], x = e.x + (i < got.length ? 0 : rand(-40, 40)), y = e.y + (i < got.length ? 0 : rand(-40, 40)); after(i * 0.16, () => { zones.push({ type: 'slag', x, y, r: 58, t: 0.4, m: 0.4, age: 0, col: '#d58bff' }); after(0.4, () => pop(x, y, 66, 27 * smallK(), '#d58bff')); }); } }
 }
 /** Ends of the king's two beams. */
