@@ -126,13 +126,13 @@ const TWIST_CAST = {
   wick({ x, y }) {
     const r = 105 * AR(), land = P.dash ? { x: x + P.dash.vx * 0.12, y: y + P.dash.vy * 0.12 } : { x: P.x, y: P.y };
     if (tw('wick.carry')) near(x, y, 115).forEach((e, i) => { if (e.boss || e.heavy) return; bolt(x, y - 8, land.x, land.y - 8, '#5fe8b0'); const q = { x: P.dash ? x : land.x, y: P.dash ? y : land.y }, a = i * 2.4; if (P.dash) moveBody(q, land.x - x, land.y - y, 16); moveBody(q, Math.cos(a) * 58, Math.sin(a) * 58, 16); e.x = q.x; e.y = q.y; e.pull = null; e.kx = e.ky = 0; stunFoe(e, 0.6); });
-    if (tw('wick.leave') && !mine('lamp').some(z => hypot(z.x - x, z.y - y) < 60)) plantZone({ type: 'lamp', x, y, r: 15, t: 18 }, 4 + Save.up('lamp1'));
+    if (tw('wick.leave') && !mine('lamp').some(z => hypot(z.x - x, z.y - y) < 60)) plantZone({ type: 'lamp', x, y, r: 15, t: 18 }, lampMax());
     if (tw('wick.after')) after(1, () => { for (const q of [{ x, y }, land]) pop(q.x, q.y, r, 5.5, '#5fe8b0', { proc: false, fn: lit(2) }); });
     if (tw('wick.veil')) { P.inv = Math.max(P.inv, 1.3); P.veil = 1.3; }
   },
   night() {
     if (tw('night.dusk')) P.night = 12;
-    if (tw('night.tide')) { for (const z of mine('lamp')) z.t = 18; for (const s of [1, -1]) { const a = P.aim + s * 1.2, d = Math.max(18, rayDist(P.x, P.y, a, 135) - 16); asSkill('lamp', () => plantZone({ type: 'lamp', x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, r: 15, t: 18 }, 4 + Save.up('lamp1'))); flash(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 130, '#5fe8b0', 0.3); } }
+    if (tw('night.tide')) { for (const z of mine('lamp')) z.t = 18; for (const s of [1, -1]) { const a = P.aim + s * 1.2, d = Math.max(18, rayDist(P.x, P.y, a, 135) - 16); asSkill('lamp', () => plantZone({ type: 'lamp', x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, r: 15, t: 18 }, lampMax())); flash(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 130, '#5fe8b0', 0.3); } }
   },
   strike({ x, y, aim }) {
     const w = strikeShape(), d = rayDist(x, y, aim, w.len), x2 = x + Math.cos(aim) * d, y2 = y + Math.sin(aim) * d, k = P.k;
@@ -271,7 +271,7 @@ function tickTwists(dt) {
     if (tw('night.dim')) for (const e of near(P.x, P.y, 420)) chillFor(e, 0.3);
   }
   if (P.carbon > 0 && tw('carbon.seal')) for (const e of foes) if (e.let > 0) e.letT = 9;
-  if (tw('plant.half')) { const half = P.beat > BEAT / 2; if (half && !P.offB && bells().length) for (const z of bells()) ringBell(z, 11 * 0.56 * (z.k > 1 ? 1.2 : 1), 108); P.offB = half; }
+  if (tw('plant.half')) { const half = P.beat > beatLen() / 2; if (half && !P.offB && bells().length) for (const z of bells()) ringBell(z, 11 * 0.56 * (z.k > 1 ? 1.2 : 1), 108); P.offB = half; }
   for (const s of shots) if (s.mine && !s.dead) twistShot(s, dt); srcAb = -1;
 }
 /** Shots that fly in their own way. */

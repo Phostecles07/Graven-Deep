@@ -280,7 +280,7 @@ function deepBag(s) {
   if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   P.kit = kitOf(P.cls); P.rank = P.kit.map(id => id ? rankOf(id, h) : 0);
-  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = h.mir ? h.mir.s : null; P.nm = Object.assign({}, carved(P.cls));
+  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = h.mir ? h.mir.s : null; P.nm = Object.assign({}, carved(P.cls)); P.oath = oathBag(h);
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell');
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; });
 }

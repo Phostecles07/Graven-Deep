@@ -230,9 +230,10 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 /* The Atlas Tree */
 #tree.marks{background:#0b0a08}#tree.marks image{image-rendering:pixelated;pointer-events:none}#tree.marks line{stroke:#4a4236;stroke-width:5}#tree.marks line.on{stroke:#e0cfae;stroke-width:7}#tree.marks line.pt{stroke:#a19788}#tree.marks text{font-size:52px}
 #wall .fresh text{animation:carve 1.6s steps(8)}@keyframes carve{from{opacity:0;fill:#fff}}@media(prefers-reduced-motion:reduce){#wall .fresh text{animation:none}}
-.p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}
+.p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button,.page.p-tree>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}
 .mirs .line{flex-wrap:wrap}.mirs .line>div{flex:1 1 170px}.mirs .line>button{margin-left:62px}
 .chisel .line{padding:5px 0}.chisel .line>button{min-height:36px;padding:4px 12px}.chisel .ihead{margin:10px 0 4px}
 .cell.ultra{animation:beat 1.3s infinite}@keyframes beat{0%,60%,100%{box-shadow:0 0 0 1px #ff4256}20%{box-shadow:0 0 0 3px #ff4256,0 0 16px #ff4256}}
 .cell.unlit canvas{filter:brightness(0) opacity(.55)}.ultras{display:grid;grid-template-columns:repeat(5,64px);gap:8px;margin:0 0 12px}.ultrasay{margin:0 0 14px;max-width:460px}.ultra p.ultra,.ultrasay p.ultra{color:#ffd9a0}.gear.ultra{border-left:3px solid #ff4256;padding-left:10px}
 .sway{fill:none;stroke:#ff4256;stroke-width:6}.sways{color:#ff8a96}@media(prefers-reduced-motion:reduce){.cell.ultra{animation:none;box-shadow:0 0 0 2px #ff4256}}
+.oathsteps{list-style:none;margin:0;padding:0}.oathsteps li{display:flex;flex-direction:column;padding:6px 0 6px 14px;border-left:3px solid #3a342b;opacity:.65}.oathsteps li.on{border-color:#e3bd74;opacity:1}.oathsteps span{color:#a79f8f}.oathname{display:flex;align-items:center;gap:10px}.oathic{width:30px;height:30px;flex:none;fill:none}

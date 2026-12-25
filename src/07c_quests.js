@@ -45,7 +45,7 @@ function tickTips(dt) {
       if (run.intro < 1.4) teach('move'); if (P.hp < P.st.maxHp * 0.5 && P.potions > 0) teach('hurt');
       if (!inFight()) { if (items.some(i => dist(i, P) < 150)) teach('loot'); if (L.props.some(p => p.node && dist(p, P) < 230)) teach('levels'); if (L.props.some(p => p.kind === 'npc_crowther' && !p.sealed && dist(p, P) < 300)) teach('duel'); if (run.mode === 'map' && L.props.some(p => p.kind === 'rest' && !p.sealed && dist(p, P) < 260)) teach('stone'); }
     }
-    if (!inFight()) { if (run.kills >= 12) teach('keen'); if (h.lvl >= 2 && skillPoints(h) > 0) teach('skill'); if (h.lvl >= 3 && pointsLeft(h) > 0) teach('passive'); if (h.lvl >= BORROW_AT) teach('borrow'); if (h.lvl > BORROW_AT) teach('combo'); if (twistsWaiting(h).length) teach('twist'); }
+    if (!inFight()) { if (run.kills >= 12) teach('keen'); if (h.lvl >= 2 && skillPoints(h) > 0) teach('skill'); if (h.lvl >= 3 && pointsLeft(h) > 0) teach('passive'); if (h.lvl >= BORROW_AT) teach('borrow'); if (h.lvl > BORROW_AT) teach('combo'); if (twistsWaiting(h).length) teach('twist'); if (oathWaiting(h)) teach('oath'); }
   }
   // Being hurt or seen for the first time is worth stopping for; the rest waits for a quiet moment
   const i = Tips.q.findIndex(id => /^(fight|hurt|move|poise)$/.test(id) || !inFight()); if (i < 0 || UI.open || P.dash || P.zip) return; const [id] = Tips.q.splice(i, 1); if (s[id] || s.off) return; openLesson(id);

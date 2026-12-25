@@ -44,7 +44,7 @@ const FUSE_CAST = {
     after(0.42, () => { shout('counter'); for (let i = 0; i < 7; i++) ghosts.push({ x: lerp(x, x2, i / 6), y: lerp(y, y2, i / 6), t: 0.16 + i * 0.04, m: 0.45, face: aim, col: '#b9a5ff' }); beams.push({ fx: true, x, y, x2, y2, w: 13, col: '#b9a5ff', t: 0.3, m: 0.3 }); Snd.play('lance', 0.05); lineHit(x, y, x2, y2, 40, 26, { col: '#b9a5ff', kb: 60, fn: e => write(e, 2) }); });
   },
   stand() {
-    if (cb('watch')) { shout('watch'); asSkill('lamp', () => { for (let i = 0; i < 3; i++) { const a = P.aim + Math.PI / 3 + i * TAU / 3, d = Math.max(20, Math.min(135, rayDist(P.x, P.y, a, 150) - 16)); plantZone({ type: 'lamp', x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, r: 15, t: 12 }, 4 + Save.up('lamp1')); } }); Snd.play('light'); }
+    if (cb('watch')) { shout('watch'); asSkill('lamp', () => { for (let i = 0; i < 3; i++) { const a = P.aim + Math.PI / 3 + i * TAU / 3, d = Math.max(20, Math.min(135, rayDist(P.x, P.y, a, 150) - 16)); plantZone({ type: 'lamp', x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d, r: 15, t: 12 }, lampMax()); } }); Snd.play('light'); }
     if (cb('contract')) { shout('contract'); asSkill('print', () => zones.push({ type: 'page', ab: srcAb, x: P.x, y: P.y, r: 135 * AR(), t: 6, age: 0, tick: 0.3, k: 1, seed: rand(99), bind: 1 })); Snd.play('scratch'); }
   },
   crash(A, aim) {
@@ -52,7 +52,7 @@ const FUSE_CAST = {
     asSkill('snuff', () => {
       const fly = (x, y, d) => { const a = aim, q = Math.max(20, rayDist(x, y, a, d) - 18), X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q; beams.push({ fx: true, x, y, x2: X, y2: Y, w: 7, col: '#5fe8b0', t: 0.3, m: 0.3 }); return { X, Y }; };
       const land = (q, k) => after(0.28, () => { pop(q.X, q.Y, 122 * AR(), 30 * k, '#5fe8b0', { proc: false, kb: 160, fn: lit(3) }); });
-      const own = fly(P.x, P.y, 270); land(own, 1); after(0.29, () => plantZone({ type: 'lamp', x: own.X, y: own.Y, r: 15, t: 12 }, 4 + Save.up('lamp1')));
+      const own = fly(P.x, P.y, 270); land(own, 1); after(0.29, () => plantZone({ type: 'lamp', x: own.X, y: own.Y, r: 15, t: 12 }, lampMax()));
       for (const z of mine('lamp')) if (dist(z, P) < 235 * AR() && Math.abs(angDiff(aim, angTo(P, z))) < 0.95) { z.t = 0; land(fly(z.x, z.y, 240), 1.15); }
     });
   },
@@ -122,7 +122,7 @@ function tickFuse(dt) {
     if (cb('carillon') && offCd('carillon', P.orbit > 0 ? 0.15 : 0.3)) { shout('carillon'); srcAb = slotOf('round'); seeker(P.x, P.y, 15, { col: '#ffe07a', kind: 'shard', r: 10 }); Snd.play('ding', 0.08); }
   }
   // Bells answer the second self between beats
-  if (cb('canon')) { const half = P.beat > BEAT / 2; if (half && !P.halfB && P.split > 0 && bells().length) { shout('canon'); for (const z of bells()) ringBell(z, 13, 116); } P.halfB = half; }
+  if (cb('canon')) { const half = P.beat > beatLen() / 2; if (half && !P.halfB && P.split > 0 && bells().length) { shout('canon'); for (const z of bells()) ringBell(z, 13, 116); } P.halfB = half; }
   if (cb('vespers') && P.night > 0 && !mine('lamp').length) { shout('vespers'); srcAb = slotOf('plant'); weave(dt); }
   if (cb('clay') && P.bitter > 0 && inFight() && offCd('clay', 1)) clayBorn(P.x + rand(-40, 40), P.y + rand(-40, 40));
   srcAb = -1; tickTwists(dt); tickNames(dt);
@@ -150,7 +150,7 @@ function takeName(k, x, y) {
 }
 function dropNames(e) {
   if (e.minion || e.bare) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k) takeName(k, e.x, e.y); return; }
-  if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.elite); if (NAMES[k] && (first || chance(0.18))) takeName(k, e.x, e.y);
+  if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.born || e.elite); if (NAMES[k] && (first || chance(0.18))) takeName(k, e.x, e.y);
 }
 /** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
 function carved(cls = Save.d.cls) {

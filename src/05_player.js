@@ -2,10 +2,10 @@
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
-  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1], close: 0, cb: {}, tw: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0], left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
+  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1], close: 0, cb: {}, tw: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0], onB: [0, 0, 0, 0, 0], oath: null, left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
   computeStats(); P.maxPotions = P.potions = 3 + Save.up('flask'); P.hp = P.st.maxHp; if (cls === 'warden') P.res = P.st.maxCharge;
 }
-const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.cls === 'bell' ? 1 + P.res * 0.03 : 1) * nameSpeed();
+const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.cls === 'bell' ? 1 + P.res * 0.03 : 1) * nameSpeed() * oathHaste();
 
 /** Slot a skill is worn in right now, or -1. */
 const slotOf = id => P.kit.indexOf(id);
@@ -24,7 +24,7 @@ function tryAbility(i) {
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
   const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; if (i === 2) P.lesser = false; const ok = CAST[id](A) !== false;
   if (ok) {
-    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); }
+    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (P.oath) { oathCast(id, i, aim); srcAb = i; } if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); }
     const t = gem('twin', i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
   }
   srcAb = -1; return ok;
@@ -32,13 +32,13 @@ function tryAbility(i) {
 function dashDir() { const m = Input.move(); return m.x || m.y ? Math.atan2(m.y, m.x) : P.aim; }
 function quake() { if (!bn('quake')) return; const r = 105 * AR(); ringFx(P.x, P.y, r, '#ffe6b0', 0.35, 7); Snd.play('slam', 0.1); shake(4); blast(P.x, P.y, r, 16 * bn('quake'), { kb: 300, col: '#ffe6b0' }); }
 /** Fan of projectiles; Splintered Fate turns one into three. */
-function volley(x, y, ang, make) { for (const o of fan(0.24)) shots.push(Object.assign({ mine: true, ab: srcAb, x, y, r: 6, life: 1.1, hit: new Set(), a: ang + o }, make(ang + o))); }
+function volley(x, y, ang, make) { for (const o of fan(0.24)) shots.push(Object.assign({ mine: true, ab: srcAb, tag: echoTag, x, y, r: 6, life: 1.1, hit: new Set(), a: ang + o }, make(ang + o))); }
 
 /* ---------- Chronomancer ---------- */
 function addEntropy(v) {
   if (P.cls !== 'chrono') { if (v > 0) gainRes(v / 250); return; } // borrowed: a little of the hero's own resource instead
   if (P.over > 0) return; P.res += v * (v > 0 ? P.st.res : 1); P.idleT = 0;
-  if (P.res >= 100) { P.res = 100; P.over = 4 + (Save.up('chrono2') ? 2 : 0); P.overMax = P.over; P.overKills = 0; Snd.play('overdrive'); flash(P.x, P.y, 460, '#6fe0ff', 0.45); ringFx(P.x, P.y, 420, '#6fe0ff', 0.7, 8); shake(8); toast('TEMPORAL OVERDRIVE', '#6fe0ff'); }
+  if (P.res >= 100) { P.res = 100; P.over = 4 + (Save.up('chrono2') ? 2 : 0); P.overMax = P.over; P.overKills = 0; Snd.play('overdrive'); flash(P.x, P.y, 460, '#6fe0ff', 0.45); ringFx(P.x, P.y, 420, '#6fe0ff', 0.7, 8); shake(8); toast('TEMPORAL OVERDRIVE', '#6fe0ff'); if (oa('sundial.equinox')) echoes.forEach((e, i) => { e.t = Math.min(e.t, 0.02 + i * 0.04); }); }
 }
 function endOverdrive() {
   P.res = 0;
@@ -63,11 +63,15 @@ function chronoCast(kind, x, y, ang, mul, isEcho) {
   }
 }
 function chronoAttack(kind) {
+  const tag = echoTag = oathTag();
   chronoCast(kind, P.x, P.y, P.aim, 1, false);
   if (P.split > 0) for (const s of splitSpots()) chronoCast(kind, s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), tw('split.twins') ? 0.33 : 0.6, false);
-  const e = { kind, x: P.x, y: P.y, ang: P.aim, t: 1, m: 1, mul: 0.5, ab: srcAb }; echoes.push(e);
+  const e = { kind, x: P.x, y: P.y, ang: P.aim, t: 1, m: 1, mul: 0.5, ab: srcAb, tag, who: tag && nearFoe(P.ax, P.ay, 220) }; echoes.push(e);
   if (Save.up('chrono1')) echoes.push(Object.assign({}, e, { t: 2, m: 2, mul: 0.35 }));
+  echoTag = null;
 }
+/** An echo's time has come. */
+function fireEcho(e) { srcAb = e.ab; if (e.tag) oathEcho(e); chronoCast(e.kind, e.x, e.y, e.ang, e.mul, true); echoTag = null; srcAb = -1; }
 /* ---------- Riftwarden ---------- */
 function refund(n) { if (P.cls !== 'warden') { gainRes(n * 0.12); return; } P.res = Math.min(P.st.maxCharge, P.res + n * P.st.res); }
 function wardenSwing() {
@@ -92,7 +96,7 @@ function anchorEnd(s, wall, heavy) {
   s.dead = true;
   for (const e of s.caught) if (!e.dead && !e.heavy && !e.boss) { { const far = tw('anchor.over') ? -120 : 52; e.pull = { t: 0.24, x: P.x + Math.cos(s.a) * far + rand(-16, 16), y: P.y + Math.sin(s.a) * far + rand(-16, 16) }; e.stun = Math.max(e.stun, 0.8); } }
   if (s.caught.length && !heavy) { Snd.play('clank'); shake(4); if (s.caught.length >= 3) refund(0.5); return; }
-  if ((wall || heavy) && !P.zip) { const d = hypot(s.x - P.x, s.y - P.y); if (d > 50) { P.zip = { x: s.x - Math.cos(s.a) * 26, y: s.y - Math.sin(s.a) * 26, t: 0.5, px: 0, py: 0 }; Snd.play('clank'); } }
+  if ((wall || heavy) && !P.zip && !s.part) { const d = hypot(s.x - P.x, s.y - P.y); if (d > 50) { P.zip = { x: s.x - Math.cos(s.a) * 26, y: s.y - Math.sin(s.a) * 26, t: 0.5, px: 0, py: 0 }; Snd.play('clank'); } }
 }
 function zipLand() {
   srcAb = slotOf('anchor'); P.zip = null; P.inv = Math.max(P.inv, 0.15); const r = 110 * AR(); ringFx(P.x, P.y, r, '#ff9d4d', 0.35, 8); Snd.play('slam'); shake(10);
@@ -111,7 +115,7 @@ function throwFlask(el) {
     const a = P.aim + o, dd = Math.min(d, Math.max(10, rayDist(P.x, P.y, a, d + 14) - 14)), t = 0.18 + dd / 1500;
     shots.push({ mine: true, ab: srcAb, kind: 'flask', el, x: P.x, y: P.y, sx: P.x, sy: P.y, tx: P.x + Math.cos(a) * dd, ty: P.y + Math.sin(a) * dd, t: 0, dur: t, life: 9, col: FLASK[el].col, a, r: 0, hit: new Set() });
   }
-  twistThrow();
+  twistThrow(); oathThrow();
 }
 function flaskLand(s) {
   if (twistLand(s)) { s.dead = true; return; }
@@ -123,7 +127,7 @@ function flaskLand(s) {
 function poison(e, n) { e.poison = Math.min(25, e.poison + n); e.poisonT = 4; if (P.cls === 'blight') { P.res = Math.min(100, P.res + n * 0.8 * P.st.res); P.idleT = 0; } }
 function puddle(el, x, y, r) {
   if (solidAt(x, y)) return;
-  const z = { type: 'puddle', ab: srcAb, el, x, y, r, t: FLASK[el].life * (Save.up('blight3') ? 1.5 : 1), age: 0, seed: rand(99), tick: 0 }; zones.push(z);
+  const z = { type: 'puddle', ab: srcAb, el, x, y, r, t: FLASK[el].life * (Save.up('blight3') ? 1.5 : 1), age: 0, seed: rand(99), tick: 0 }; if (oa('mire.deep')) oathMerge(z); zones.push(z);
   const acids = zones.filter(q => q.type === 'puddle' && q.el === 'acid'); if (acids.length > 14) acids[0].t = Math.min(acids[0].t, 0.2);
   react(z);
 }
@@ -131,17 +135,19 @@ function puddle(el, x, y, r) {
 function react(z) {
   const hits = zones.filter(q => q !== z && !q.gone && q.type === 'puddle' && q.el !== z.el && hypot(q.x - z.x, q.y - z.y) < (q.r + z.r) * 0.85);
   if (!hits.length) return;
-  const vol = P.cls === 'blight' ? P.res : 0, crit = vol >= 100, k = (crit ? 2 : 1) * (1 + vol / 100 * 0.6), size = (Save.up('blight1') ? 1.3 : 1) * (crit ? 1.45 : 1);
+  const vol = P.cls === 'blight' ? P.res : 0, crit = vol >= critAt(), k0 = (crit ? 2 : 1) * (1 + vol / 100 * 0.6), size = (Save.up('blight1') ? 1.3 : 1) * (crit ? 1.45 : 1);
   if (crit) { P.res = 0; toast('CRITICAL MASS', '#c4ff5e'); stop(0.1); shake(14); flash(z.x, z.y, 520, '#d8ff7a', 0.4); }
   else if (vol) P.res = Math.max(0, P.res - 6);
-  const doAt = (el, a, x, y, r, delay) => after(delay, () => {
-    const pair = [el, a].sort().join('+');
+  const doAt = (el, a, x, y, r, delay, more) => after(delay, () => {
+    const k = k0 * more, pair = [el, a].sort().join('+');
     if (pair === 'acid+fire') { Snd.play('boom', 0.06); shake(7); flash(x, y, r * 2, '#ffb03a', 0.3); ringFx(x, y, r * 1.5 * size, '#ffd06b', 0.4, 9); burst(x, y, '#ffb03a', 30, 460, 4); burst(x, y, '#a8f04a', 14, 320, 3); blast(x, y, r * 1.5 * size, 23 * k, { kb: 280, col: '#ffd06b' }); }
     else if (pair === 'acid+frost') { Snd.play('shatter', 0.06); shake(5); flash(x, y, r * 2, '#c9f6ff', 0.25); ringFx(x, y, r * 1.45 * size, '#c9f6ff', 0.4, 7); burst(x, y, '#c9f6ff', 26, 400, 4); blast(x, y, r * 1.45 * size, 18 * k, { col: '#c9f6ff', fn: e => { e.vuln = 6; freezeFoe(e, 1.1); if (!(P.shatT > gameT)) P.shatT = gameT + 0.5, num(e.x, e.y - 16, 'shattered', '#c9f6ff', 12); } }); }
     else { Snd.play('steam', 0.1); shake(4); zones.push({ type: 'steam', ab: srcAb, x, y, r: r * 1.5 * size, t: 3, age: 0, tick: 0, k, seed: rand(99) }); blast(x, y, r * 1.5 * size, 14 * k, { col: '#e8eef5', fn: e => { stunFoe(e, 1.2); } }); }
+    if (oa('crucible.third')) tonicJoins(x, y, r * 1.5 * size);
   });
   const lasts = q => q.el === 'fire' && tw('fire.kiln') && !q.kept && (q.kept = 1);
-  hits.sort((a, b) => dist(a, z) - dist(b, z)).slice(0, 7).forEach((q, i) => { if (!lasts(q)) { q.gone = true; q.t = 0; } doAt(q.el, z.el, q.x, q.y, Math.max(q.r, 66), i * 0.07); });
+  const all = oathChain(z, hits.sort((a, b) => dist(a, z) - dist(b, z)).slice(0, 7));
+  all.forEach((q, i) => { const more = chainMore(q, i, z); if (!lasts(q) && !(i === all.length - 1 && oa('crucible.residue') && !q.kept && (q.kept = 1))) { q.gone = true; q.t = 0; } doAt(q.el, q.el === z.el ? all[0].el : z.el, q.x, q.y, Math.max(q.r, 66), i * 0.07, more); });
   if (!lasts(z)) { z.gone = true; z.t = 0; }
 }
 function raise() {
@@ -214,7 +220,7 @@ function updatePlayer(dt) {
   }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
   if (ks('host') || ks('lone')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
-  tickKit(dt); tickFuse(dt); tickUltra(dt);
+  tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }
   else if (Input.usingPad) {
@@ -235,7 +241,7 @@ function updatePlayer(dt) {
     if (D.cut) D.cut();
     if (D.t <= 0) { P.dash = null; quake(); wayCast(); }
   } else {
-    let sp = P.st.move * nameSpeed() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
+    let sp = P.st.move * nameSpeed() * oathStride() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
     const ox = P.x, oy = P.y; moveBody(P, P.vx * dt, P.vy * dt, P.st.r); P.walk += hypot(P.vx, P.vy) * dt * 0.05; footfall(ox, oy);
     if (tileAt(P.x, P.y) === 2) { P.hazT = (P.hazT || 0) - dt; if (P.hazT <= 0) { P.hazT = 0.35; hurt(4 + run.floor, null, { env: true, dot: true }); burst(P.x, P.y, L.biome.haz, 6, 120); } }
@@ -247,7 +253,7 @@ function updatePlayer(dt) {
   if (Input.down.M0 || Input.take('M0')) tryAbility(0);
   if (Input.down.M2 || Input.buf.M2 > 0) { if (tryAbility(1)) Input.buf.M2 = 0; }
   for (const [k, i] of [['KeyQ', 2], ['KeyE', 3], ['Space', 4]]) if (Input.buf[k] > 0 && P.cd[i] <= 0) { Input.buf[k] = 0; tryAbility(i); }
-  if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
+  if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; oathDrink(); if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
   // Boon: orbiting blades and storm
   if (bn('blades')) for (let i = 0; i < 3; i++) {
     const a = gameT * 3.1 + i * TAU / 3, x = P.x + Math.cos(a) * 86 * AR(), y = P.y + Math.sin(a) * 86 * AR();

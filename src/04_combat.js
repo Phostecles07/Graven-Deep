@@ -6,6 +6,9 @@ let run = null;                     // current run
 let foes = [], shots = [], teles = [], zones = [], rings = [], beams = [], parts = [], nums = [], items = [], orbs = [], corpses = [], pets = [], ghosts = [], echoes = [], sched = [], flashes = [];
 const Cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, zoom: 1 };
 let acting = null;                  // foe whose code is running, credited for its projectiles
+let castShare = 1;                       // share of its strength that what is happening now has. Less than 1 for a repeated cast
+let spotNow = null;                 // where a repeated cast is happening, when that is not where the hero stands
+let echoTag = null;                 // the Chronomancer cast behind this blow, for the Oath of the Sundial
 let hitstop = 0, hitstopCd = 0, gameT = 0, slowmo = 0, redFlash = 0;
 
 const bn = id => (run && !ul('cup') && run.boons[id]) || 0;
@@ -48,7 +51,7 @@ function num(x, y, txt, col, size = 15) { if (!Save.d.opt.numbers || nums.length
 function ringFx(x, y, r, col, t = 0.35, w = 5) { rings.push({ fx: true, x, y, r: 6, max: r, col, t, m: t, w }); }
 function bolt(x1, y1, x2, y2, col) { flashes.push({ line: true, x: x1, y: y1, x2, y2, col, t: 0.16, m: 0.16, seed: rand(99) }); }
 /** Run something later. The ability that scheduled it stays credited when it lands. */
-function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb }); }
+function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb, part: castShare, at: spotNow }); }
 
 /* ---------- Damaging foes ---------- */
 function hitFoe(e, dmg, o = {}) {
@@ -57,17 +60,17 @@ function hitFoe(e, dmg, o = {}) {
   let d = dmg * P.st.dmg * sly; if (P.lesser && srcAb === 2) d *= WAY_SHARE; if (!o.proc || o.dot) d *= deepMult(e, o);
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2; if (e.stagger > 0) d *= STAGGER_DMG; const keen = keenHit(o); if (keen) d *= KEEN_DMG;
-  d *= nameMult(e); if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
+  d *= nameMult(e) * oathMore(e, o) * castShare; if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
   if (uq('giant') && (e.elite || firm(e))) d *= 1.35;
   if (o.proj && bn('split')) d *= 0.8;
-  const crit = !o.dot && (o.crit || chance(P.st.crit + gem('keen') / 100));
+  const crit = !o.dot && (o.crit || chance(P.st.crit + gem('keen') / 100 + oathCrit(e, o)));
   if (ks('doom') && !o.dot) d *= crit ? 1.4 : 0.7;
   if (crit) d *= P.st.critDmg; else if (bn('wounds') && !o.dot) d *= 0.85;
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
   if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
-  d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen);
+  d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, d, crit, o);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
     e.flash = 0.09; e.aggro = true;
@@ -116,7 +119,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  deepKill(e); fuseKill(e); twistKill(e); dropNames(e); atlasKill(e); cupFill(e);
+  deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); cupFill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -145,24 +148,25 @@ function hurt(amt, src, o = {}) {
   if (!o.dot && P.hitInv > 0) return false;
   if (L.duel) return duelHurt(src || o.by, o.dot || o.env);
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
+  if (P.oath && oathWards(src || o.by, o, amt)) return false;
   // flat: the harm is already worked out, so only what the hero does about it can change it
   let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
-  if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1);
-  if (!o.flat) { d *= 1 - P.st.armor; if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; } if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
+  if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1); const whole = d;
+  if (!o.flat) { d *= 1 - Math.min(0.75, P.st.armor + oathArmor()); if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; } if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
   if (P.cls === 'warden') {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
-  if (P.stand > 0) d *= 0.6; d = shellTakes(wardTakes(twistTakes(d * nameTough())));
+  if (P.stand > 0) d *= 0.6; d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough()))); if (P.oath) oathStore(whole - d);
   P.hp -= d; run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
   if (!o.dot) {
-    guardStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
+    guardStruck(); oathStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
     burst(P.x, P.y - 10, '#e0304a', 12, 260, 3.5, 0.5, 300); num(P.x, P.y, '-' + Math.round(d), '#ff5a6e', 20);
     if (bn('frenzy')) P.frenzy = 0;
     if (uq('nova')) { ringFx(P.x, P.y, 150, CLASSES[P.cls].col); blast(P.x, P.y, 150, 22, { proc: true, kb: 260 }); }
   } else { P.dotN = (P.dotN || 0) + d; redFlash = Math.max(redFlash, 0.22); if (!(P.dotT > gameT)) { num(P.x, P.y, '-' + Math.max(1, Math.round(P.dotN)), '#ff5a6e', 14); P.dotN = 0; P.dotT = gameT + 0.4; } }
   if (P.hp <= 0) {
-    if (twistDeath() || nameDeath()) { /* back on their feet */ } else if (Save.up('wind') && !run.winded) { run.winded = true; P.hp = P.st.maxHp * 0.5; P.inv = 2; flash(P.x, P.y, 420, '#fff', 0.5); ringFx(P.x, P.y, 320, '#fff', 0.6); blast(P.x, P.y, 260, 40, { kb: 500 }); shots = shots.filter(s => s.mine); toast('Second Breath'); Snd.play('mythic'); }
+    if (oathDeath() || twistDeath() || nameDeath()) { /* back on their feet */ } else if (Save.up('wind') && !run.winded) { run.winded = true; P.hp = P.st.maxHp * 0.5; P.inv = 2; flash(P.x, P.y, 420, '#fff', 0.5); ringFx(P.x, P.y, 320, '#fff', 0.6); blast(P.x, P.y, 260, 40, { kb: 500 }); shots = shots.filter(s => s.mine); toast('Second Breath'); Snd.play('mythic'); }
     else playerDies(src || o.by);
   }
   return true;
