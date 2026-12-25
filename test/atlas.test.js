@@ -5,7 +5,7 @@ const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 
 const maps = src('07b_campaign.js'), part = maps.slice(maps.indexOf('const MAPS_MAX'), maps.indexOf('/** The way keeps the Atlas Tree'));
 const load = seed => { const M = Object.create(Math); M.random = seeded(seed); return vm.runInNewContext(`const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a), randi = (a, b) => Math.floor(rand(a, b + 1)), pick = a => a[Math.floor(Math.random() * a.length)], chance = p => Math.random() < p, shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = randi(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const Save = { d: { maps: [], atlas: {}, wall: {}, atree: [], way: null, shards: 0, mapsOpen: 1 } }, Wall = {}, toast = () => {}, bank = n => { Save.d.shards += n; }; const orbs = [], run = null, seeded = (s, f) => f();
-  ${src('02c_story.js')}\n${src('02h_atlas.js')}\n${src('07d_atlas.js')}\n${src('02i_atree.js')}\n${src('07e_atree.js')}\n${part}
+  ${src('02c_story.js')}\n${src('02h_atlas.js')}\n${src('07d_atlas.js')}\n${src('02i_atree.js')}\n${src('07e_atree.js')}\n${src('07j_sway.js')}\n${part}
   ;({ ATLAS, MAPS, MAP_MODS, Save, orbs, spotOpen, isCarved, openSpot, placeMaps, creditWall, carveSpot, carvedCount, atlasPoints, buyMap, makeMap, mapMods, tradeUp, craftMap: MAP_CRAFT, dropMap, giveMap, ATREE, ATLAS_SOON, markShown, markPath, buyMark, returnMark, returnMarks, mendMarks, marksLeft, marksJoined, markSums, preCarve })`, { Math: M, console }); };
 const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
 

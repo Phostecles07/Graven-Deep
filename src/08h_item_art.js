@@ -146,7 +146,12 @@ const ITEM_ART = {
   'power.gemmed': '0 156 157 158 159 160 161 162|.3e5.5fa5d.3fa2g3a2d.ea2g5a2ceagh2g4acea2ghg3a2cea3g3a3cea4ga4c.da7b.3da5b.5c5.3',
   'power.wealth': '0 188 189 190 191 192 193 194|.3e5.5fa5d.3fa6gd.ea2h3a2gaceag6a2ceag5a3cea2g4a3ceaga2ga4c.da7b.3da5b.5c5.3',
   'power.barbs': '0 196 197 198 199 200 201|.3e5.5fa5d.3fa2ga2g2d.ea3gag2a2cea3g3a3cea2g3ag2aceag3aga3cea2g2a5c.dg2a5b.3da5b.5c5.3',
-  'power.mirror': '0 20 21 22 23 24 25 26|.3e5.5fa5d.3fag2a4d.eagh2ga4ceaghg2a4cea2g2ag2a2cea4gh2gacea4ghg2ac.da4g2ab.3da5b.5c5.3'
+  'power.mirror': '0 20 21 22 23 24 25 26|.3e5.5fa5d.3fag2a4d.eagh2ga4ceaghg2a4cea2g2ag2a2cea4gh2gacea4ghg2ac.da4g2ab.3da5b.5c5.3',
+  'ultra.sword': '0 3 7 8 9 56 57 58 59 62 63 64 163 165 166 167 168 169 170 187 191 192 193|.17ab4a.17abe4ba.15abed3cba.14abed2rpcba.13abed2rpdcba.12abed2rpd2cba.12abedrpd2cba.12abedrpd2cba.6a2.4abedrpd2cba.6at2a.2abedrpd2cba.a.4atwvta2bedrpd2cba.aga.3atv3taberpd2cba.aga.4atv4terpdc2ba.aga.6atv4tpdcb2a.2afa.7atvi2vtcba2.3aga.8ailkivta.5aga.7ailkjiv2ta.4aha.4a3ilkjiv4ta4hga.3am4kjiat2v3hg2hfa.4mrsrqmia.a2tvug3a2.5mr3qma.4at2ag2a.6mq3pma.5a2.a2.7amponma.18am3a.18',
+  'ultra.record': '0 19 21 22 23 24 25 91 94 95 96 97 98 147 163 167 168 169 170|.4a.6a2.6a.7aha.4ah2a.4aha.5ahmha.2ahl2ha.2ahkha.4ahmlha2hlk2lha2hkjha.4ahl3h2lk4lh2kj2ha2.3ahlk2l2k6lkj2iho2a.2ahlk11j3o2r2o.2ahb13o2r2qpo.2abg4f7o2rq2p2oa.2abgf4e4o2rq2spo2a.3abgf3e2o3rq2p2o2ba.4abgfn2o2r2q2p2o2edba.4abf2o2r2q2spo2n2edba.4abo2r2q2po3e5dba.3ao2r2q2po2b2fe5dba.2aor2qspo2dba2bfe4dba.2orqp2o2e2dba2bfe4dba.2oqpo2e4dba2bfe3d2ba.2ao2abfe3dba2bfe2d2ba.4a3bfe3dba2be2d2cba.6abfe3dba2bed3cba.7abfd3ba2bedc2ba.9ab4a.2ab4a.11a4.4a4.6',
+  'ultra.cup': '0 140 141 142 143 144 145 147 148 149 150 169 187 190 191 192 193|.8a8.13a3h8a3.9ah3jk2j4ih3a.7ahjk2g3f2e2i2h3a.5ahj2ef4e3dchjih2a.4amhi4c3bi3hjihma.5amh2i9hjiha.6amq2h11i2ha.5amqp3ip2ip4hi2ha.5amqp2ili2pilp2hjiha.5amqp3ip2ip4hjiha.6amqp10hjiha.6amqp10hjiha.7amqp3m2p3ohjiha.8amqpmpompomhi2ha.9amqmo2moma2h2a.11am2o2m2a2hkjha.11amo2ma.ahjiha.10a2mo2ma3hi2ha.9am8a2h2a.9amp7oma3.9ampon7oma.11am10a.13a10.7',
+  'ultra.clapper': '0 19 21 22 23 24 25 26 55 56 57 91 94 95 96 97 98 167 168 169 170|.10ab2a.16a.2abgeba.2a.10a2ra.abgeba.asa2.7ajsa.2abgeba.2asja.5aktra.2ab4a.2as2ja.4ajsa.2abh2g2ba.2asja.4ata.2abh2g2f2ba.2asa.4ara.abg3u2fedba.asa.3asja2lbfgtutrecbla2isa.atra2lq2bf2sredbo2la2sra.a3lq4be2d2bo4la3.4alq3lab4alo3la.5alp3la.a4.aln3la.4alp2la.8aln2la.4alp2la.8aln2la.4alp2la.8aln2la.4alp2la.8aln2la.4alp3la.6aln3la.5alo3la6lm3la.6alo4l6m4la.7alo3n6m3la.9al2on6ml2a.11a2l8a2.14a8.8',
+  'ultra.vein': '0 19 20 21 22 23 24 83 87 88 89 90 95 96 97 98|.7a.8a.12a2ba.6aba2.8a2b2gba.4abfb2a2.5ab2g2f2ba4bfef2b2a.3abg2f3efb4fe4f2ba.abgf4e3f4e7fba2bgfkfe13ledba2bgfke6h2e6jedba.abfeke4hk2he4kedba.2abfe2k2ehkj2khelje2dba.2abfe3k3jp2jk2ie3dba.3abfdehkjp4jkhed2ba.5ab2fhkjp3ojihdb2a.7abfehkp3oihedba.8abfehkpo2nihedba.8abfehkjnmjihedba.8abfehkj4ihedba.8abfe2k2j2ije2dba.8abfe2ihjihje2dba.8abfeke2h2e2jd2ba.8abfeie6jdcba.8abfd9c2ba.9ab12a.11a12.6'
 }; // end of ITEM_ART
 
 /* ---------- Which picture belongs to what ---------- */
@@ -155,11 +160,11 @@ function kindOf(it) {
   const l = it.slot === 'weapon' ? SLOT_NAMES.weapon[it.cls] || SLOT_NAMES.weapon.chrono : SLOT_NAMES[it.slot], i = l.findIndex(n => it.name.includes(n)); if (i >= 0) return i;
   let h = 0; for (const c of it.name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % l.length;
 }
-const artOf = it => `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cls : 'chrono') : it.slot}.${kindOf(it)}`;
+const artOf = it => it.ult ? 'ultra.' + it.ult : `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cls : 'chrono') : it.slot}.${kindOf(it)}`;
 /** Every picture the game can ask for, from its own tables, so a new item without one shows up here. */
 function artNeeded() {
   const k = Object.keys, of = (kind, l) => l.map(q => `${kind}.${q}`), W = SLOT_NAMES.weapon;
-  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), 'letter', 'mirror', 'echo'];
+  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), ...of('ultra', k(ULTRAS)), 'letter', 'mirror', 'echo'];
 }
 const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 
@@ -191,4 +196,4 @@ function paintArt(el = uiEl) { el.querySelectorAll('canvas[data-art]').forEach(c
 /** The same picture over the 3D view, centred on x, y. */
 function artAt(key, x, y, s = 24) { const p = artPic(key); if (!p) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(p, Math.round(x - s / 2), Math.round(y - s / 2), s, s); g.imageSmoothingEnabled = sm; }
 /** What an orb on the ground holds. */
-const orbArt = o => o.kind === 'gem' ? 'gem.' + o.id : o.kind === 'map' ? 'map.' + o.m.b : o.kind === 'twist' ? 'twist.' + o.id : o.kind === 'jewel' ? 'jewel.' + o.id : o.kind === 'letter' ? 'letter' : 'mat.' + o.id;
+const orbArt = o => o.kind === 'gem' ? 'gem.' + o.id : o.kind === 'map' ? 'map.' + o.m.b : o.kind === 'twist' ? 'twist.' + o.id : o.kind === 'jewel' ? 'jewel.' + o.id : o.kind === 'letter' ? 'letter' : o.id.startsWith('ore') ? 'ore.' + o.id.slice(3) : 'mat.' + o.id;

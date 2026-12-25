@@ -102,11 +102,13 @@ function dropMat(x, y, n = 1) {
   const ks = Object.keys(MATS).filter(k => MATS[k].w), tot = ks.reduce((s, k) => s + MATS[k].w, 0);
   for (let i = 0; i < n; i++) { let q = rand(tot), k = ks[0]; for (const c of ks) if ((q -= MATS[c].w) <= 0) { k = c; break; } orbs.push({ kind: 'mat', id: k, x, y, vx: rand(-130, 130), vy: rand(-130, 130), t: 120, v: 1 }); }
 }
+/** A material by its id. Ores have a list of their own. */
+const matOf = id => MATS[id] || ORES[+id.slice(3)];
 function takeOrb(o) {
   if (o.kind === 'twist') return takeTwist(o.id); if (o.kind === 'letter') return takeLetter(); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
   if (o.kind === 'gem') { addGem(o.id, o.r); gainSk('runecutting', 14 * o.r); num(P.x, P.y - 14, `${GEMS[o.id].n} ${RANKS[o.r - 1]}`, GEMS[o.id].col, 15); Snd.play('drop'); }
   else if (o.kind === 'jewel') { addJewel(o.id, o.q); num(P.x, P.y - 14, `${JEWEL_Q[o.q]} ${JEWELS[o.id].n}`, JEWELS[o.id].col, 15); Snd.play('drop'); }
-  else { const n = uq('wealth') ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + MATS[o.id].n, MATS[o.id].col, 13); Snd.play('drop', 0.1); }
+  else { const n = uq('wealth') ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + matOf(o.id).n, matOf(o.id).col, 13); Snd.play('drop', 0.1); }
 }
 
 /* ---------- Passive tree ---------- */
@@ -157,7 +159,7 @@ const CRAFT = {
   kindle: { can: it => it.rar < 3, fn(it) { it.rar++; addAffix(it, sm()); if (it.rar === 3 && !it.uniq) it.uniq = pick(Object.keys(UNIQUES)); } },
   dust: { can: it => it.stats.length > 1, fn(it) { for (const a of it.stats) if (isAff(a)) a[2] = roll(sm()); } },
   drill: { can: it => (it.sock || 0) < 3, need: it => (it.sock || 0) + 1, fn(it) { it.sock = (it.sock || 0) + 1; } },
-  sigil: { can: () => true, fn(it) {
+  sigil: { can: it => !it.ult, fn(it) {
     it.cor = 1; const r = Math.random();
     if (atlNow('stain')) return stainSeal(it, r);
     if (r < 0.28) { it.boost = 1.25; return 'Every value rose by a quarter'; }
@@ -275,7 +277,7 @@ function tickWork(dt) {
 /** Add gear, tree and tonic values into the shared stat bag. */
 function deepBag(s) {
   P.ks = {}; const h = hero(P.cls); for (const id of h.tree) { const n = TREE[id]; if (!n) continue; if (n.ks) P.ks[n.ks] = 1; for (const k in n.st) s[k] += n.st[k]; }
-  if (P.tonic) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
+  if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   P.kit = kitOf(P.cls); P.rank = P.kit.map(id => id ? rankOf(id, h) : 0);
   P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = h.mir ? h.mir.s : null; P.nm = Object.assign({}, carved(P.cls));

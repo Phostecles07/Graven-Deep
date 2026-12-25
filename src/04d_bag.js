@@ -22,7 +22,7 @@ function toBag(it, fresh = true) { const l = hero().pack; if (l.length >= BAG_MA
 function toStash(it) { const d = Save.d, l = it.rar === 3 && d.golds.length < GOLD_MAX ? d.golds : d.stash; if (l === d.stash && l.length >= STASH_MAX) return false; delete it.nw; l.push(it); return true; }
 /** Put on an item from the bag or stash. What was worn takes its place, so nothing can be lost. */
 function wearFrom(key) {
-  const q = itemAt(key); if (!q || q.w || wrongClass(q.it) || !canSwap()) return false; const G = hero().gear, old = G[q.it.slot]; q.list.splice(q.i, 1);
+  const q = itemAt(key); if (!q || q.w || wrongClass(q.it) || ultraClash(q.it) || !canSwap()) return false; const G = hero().gear, old = G[q.it.slot]; q.list.splice(q.i, 1);
   if (old) { if (key[0] === 'b') q.list.splice(q.i, 0, old); else if (!toStash(old) && !toBag(old, false)) { q.list.splice(q.i, 0, q.it); return false; } }
   delete q.it.nw; G[q.it.slot] = q.it; return true;
 }
@@ -47,10 +47,10 @@ function grabTick() { if (grabbed() < 1) return; const g = Grab.g; Grab = null; 
 /** With no room the item stays where it is, and the map remembers where. */
 function noRoom(g) { g.left = true; Snd.play('deny', 0.3); num(P.x, P.y, 'bag full, marked on the map', '#ff9aa6', 14); return false; }
 function bagItem(g) {
-  if (!toBag(g.it)) return noRoom(g); lift(g); Snd.play('equip'); num(g.x, g.y, `in the bag, ${hero().pack.length} of ${BAG_MAX}`, RARITY[g.it.rar].col, 14); teach('bag'); return true;
+  if (!toBag(g.it)) return noRoom(g); lift(g); Snd.play('equip'); num(g.x, g.y, `in the bag, ${hero().pack.length} of ${BAG_MAX}`, hue(g.it), 14); teach('bag'); return true;
 }
 function wearGround(g) {
   const old = P.gear[g.it.slot];
-  if (wrongClass(g.it) || (old && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
+  if (wrongClass(g.it) || ultraClash(g.it) || (old && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : ultraClash(g.it) ? 'one Ultra at a time' : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
   if (old && !toBag(old, false)) return noRoom(g); equip(g);
 }

@@ -5,9 +5,9 @@ const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
 /**
  * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
  * over: Over-Carving. chisel: Name Chisels. epitaph: Epitaph rubbings.
- * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments. ultra: Ultra Uniques.
+ * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments.
  */
-const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'wax', 'scrap', 'ultra']);
+const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'wax', 'scrap']);
 /**
  * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
  * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.
@@ -32,7 +32,7 @@ const ATLAS_BRANCHES = {
     { n: 'The Keeper\'s Share', k: 'keep', add: 2, t: v => `+${v}% loot from map guardians`, notes: [['second', 'Second Keeper', '10% chance that a map has two guardians at once'], ['grudge', 'Old Grudge', 'A guardian whose name you hold at depth 5 drops one more item']],
       keys: [['deep', 'The Overcrowded Deep', 'Each map guardian drops a jewel or a rare crafting material', 'Map guardians have 50% more health and poise'], ['kings', 'Nothing but Kings', 'Maps are only the guardian\'s hall', 'A map gives one entry']] },
     { n: 'Scraps', k: 'scrap', add: 1, need: 'scrap', t: v => `+${v}% chance of a Lord's Scrap`, notes: [['loose', 'Loose Scraps', '+10% chance of a Lord\'s Scrap'], ['marked', 'Marked Stones', '4 maps are influenced at a time instead of 3'], ['seal', 'Broken Seal', 'Erased Lords have a 15% chance to drop a second Fragment']] },
-    { n: 'Wax', k: 'wax', add: 1, need: 'wax', t: v => `+${v}% chance of Atlas currency`, notes: [['merchant', 'Wax Merchant', 'Map guardians have a 10% chance to drop Atlas currency'], ['trophy', 'Trophy Shelf', 'Ultra Uniques are 25% more likely', 'ultra']] }] },
+    { n: 'Wax', k: 'wax', add: 1, need: 'wax', t: v => `+${v}% chance of Atlas currency`, notes: [['merchant', 'Wax Merchant', 'Map guardians have a 10% chance to drop Atlas currency'], ['trophy', 'Trophy Shelf', 'Ultra Uniques are 25% more likely']] }] },
   h: { n: 'Hollow', t: 'risk', col: '#b18cff', ic: 'delving', deg: 225, limbs: [
     { n: 'Small Print', k: 'boon', add: 2, t: v => `+${v}% loot while you hold a bargain`, notes: [['bad', 'Bad Bargain', 'Start every map with a random bargain, drawback included'], ['stain', 'Deep Stain', 'A Nameless Seal can also give an item a second special power, or every affix at its maximum. Ruin is 5 points more likely'],
       ['toss', 'Double or Nothing', 'Once per map, toss a coin for what is in a coffer: double or empty'], ['heavy', 'Heavy Hand on the Stone', 'Weight of Names gives 25% more reward', 'weight']], keys: [['dark', 'The Dark Road', 'All loot is increased by 60%', 'Maps have no Namestones', 'stone']] },
