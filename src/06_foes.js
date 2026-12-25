@@ -73,7 +73,7 @@ function inTele(t, x, y, r) {
   if (t.type === 'cone') { const d = hypot(x - t.x, y - t.y); return d < t.r + r * 0.6 && (d < 24 || Math.abs(angDiff(t.a, Math.atan2(y - t.y, x - t.x))) < t.half + 0.08); }
   return segDist(x, y, t.x, t.y, t.x + Math.cos(t.a) * t.len, t.y + Math.sin(t.a) * t.len) < t.w + r * 0.6;
 }
-const strike = (t, dmg, src) => { dodgedAt(q => inTele(t, q.x, q.y, P.st.r), src); if (inTele(t, P.x, P.y, P.st.r)) return hurt(dmg, src); for (const p of pets) if (inTele(t, p.x, p.y, 8)) p.t = 0; return false; };
+const strike = (t, dmg, src) => { woundPilgrims(q => inTele(t, q.x, q.y, 10), dmg, src); dodgedAt(q => inTele(t, q.x, q.y, P.st.r), src); if (inTele(t, P.x, P.y, P.st.r)) return hurt(dmg, src); for (const p of pets) if (inTele(t, p.x, p.y, 8)) p.t = 0; return false; };
 function foeShot(x, y, a, spd, dmg, o = {}) { shots.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, dmg, r: 8, life: 4.5, kind: 'orb', by: acting }, o)); }
 
 /* ---------- Status effects and shared movement ---------- */
@@ -87,7 +87,7 @@ function foeStatus(e, dt) {
   e.slowed = tm < 0.95;
   if (e.freeze > 0) { e.freeze -= dt; tm *= 0.02; e.slowed = true; }
   if (e.stun > 0) { e.stun -= dt; if (!e.boss) { tm *= 0.02; if (e.st === 'wind') { e.st = 'chase'; e.t = 0.6; teles.forEach(t => { if (t.owner === e) t.dead = true; }); } } }
-  if (e.poiseMax || e.stagger > 0) tickPoise(e, dt); if (e.stagger > 0) tm = 0.02; e.tm = tm * weightHaste();
+  if (e.poiseMax || e.stagger > 0) tickPoise(e, dt); if (e.stagger > 0) tm = 0.02; e.tm = tm * weightHaste() * (e.pace || 1);
   for (const k of ['flash', 'vuln', 'inv']) if (e[k] > 0) e[k] -= dt;
   if (e.poisonT > 0) e.poisonT -= dt; else if (e.poison > 0) e.poison = Math.max(0, e.poison - dt * 8);
   if (e.burn > 0) e.burn -= dt;
@@ -110,13 +110,15 @@ function updateFoe(e, dt) {
   foeStatus(e, dt); if (e.dead) return;
   if (e.pull) { const p = e.pull, k = Math.min(1, dt / Math.max(p.t, 0.001)); moveBody(e, (p.x - e.x) * k, (p.y - e.y) * k, Math.min(e.r, 22)); if ((p.t -= dt) <= 0) e.pull = null; }
   if (e.kx || e.ky) { moveBody(e, e.kx * dt, e.ky * dt, Math.min(e.r, 22)); const f = Math.exp(-dt * 8); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 4) e.kx = e.ky = 0; }
+  // A foe that ever leaves the map could never be killed, and its room would stay shut
+  if (!(e.x > 0 && e.y > 0 && e.x < MW * T && e.y < MH * T)) { const q = e.room ? roomPoint(e.room, 0) : besideOf(P, 90, 200); e.x = q.x; e.y = q.y; e.kx = e.ky = 0; e.pull = null; }
   if (tileAt(e.x, e.y) === 2 && !e.boss && e.type !== 'wraith') { if ((e.hazT = (e.hazT || 0) - dt) <= 0) { e.hazT = 0.4; hitFoe(e, 6 + run.floor * 2, { dot: true, proc: true, col: L.biome.haz }); if (e.dead) return; } }
   if (e.elite) eliteTick(e, dt);
   const edt = dt * e.tm * foeSpeed(); e.t -= edt;
   if (e.st === 'wind' && e.t <= 0) rest(e, 0.5); // failsafe: no foe can stay stuck in a wind-up
   const d = dist(e, P), see = d < 640 && canSee(e, P); if (d < 560) P.fight = gameT + 1.1;
   if (e.home && !L.locked && (e.lost = d > 860 ? (e.lost || 0) + dt : 0) > 3) { forget(e); return; }
-  if (!(e.stagger > 0)) { if (e.boss) bossAI(e, dt, edt, d); else AI[e.type](e, dt, d, see, angTo(e, P)); }
+  if (!(e.stagger > 0)) { if (e.boss) bossAI(e, dt, edt, d); else { const w = e.st === 'chase' && preyOf(e, d); if (w) hunt(e, dt, w); else AI[e.type](e, dt, d, see, angTo(e, P)); } }
   if (e.st === 'lunge' || e.st === 'rush') dodgedAt(q => dist(e, q) < e.r + P.st.r + 8, e);
   // separation keeps packs readable
   for (const o of foes) if (o !== e && !o.dead && !(o.spawn > 0)) { const dx = e.x - o.x, dy = e.y - o.y, m = (e.r + o.r) * 0.92, q = dx * dx + dy * dy; if (q < m * m && q > 0.01) { const l = Math.sqrt(q), s = (m - l) * 0.35 * (e.boss || e.type === 'pod' ? 0 : 1); e.x += dx / l * s; e.y += dy / l * s; } }

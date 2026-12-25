@@ -5,7 +5,7 @@ const padEl = document.getElementById('pad');
 padEl.innerHTML = `<div class="zone"><i class="ring"><b></b></i></div>${[0, 1, 2, 3, 4].map(i => `<button class="tb a${i}" data-i="${i}" tabindex="-1"><canvas></canvas><u></u><em></em></button>`).join('')}
 <button class="tb pot" tabindex="-1" aria-label="Healing draught"><canvas></canvas><em></em></button><button class="tb menu" tabindex="-1" aria-label="Menu"><s></s><s></s><s></s><em></em></button><div class="acts"></div>`;
 /** Short label for a thumb-sized button. */
-const touchVerb = p => p.kind === 'door' ? 'Enter the map' : p.npc && p.go ? 'Talk' : p.kind === 'shrine' ? 'Drink' : p.kind === 'bargain' ? 'Bargain' : p.use.replace(/:.*/, '');
+const touchVerb = p => p.kind === 'door' ? 'Enter the map' : p.npc && p.go ? 'Talk' : p.kind === 'ringstone' ? 'Touch' : p.kind === 'cache' ? 'Open' : p.kind === 'shrine' ? 'Drink' : p.kind === 'bargain' ? 'Bargain' : p.use.replace(/:.*/, '');
 const Touch = {
   scale: 1, cls: null, dpr: 0, acts: null, memo: {},
   set(on) { if (Input.touch === on) return; Input.touch = on; Input.usingPad = on; Input.stick = Input.tAim = null; document.body.classList.toggle('touch', on); resize(); if (UI.open && UI.open !== 'title') UI.refresh(); },
@@ -68,7 +68,7 @@ function hudTouch(F) {
   const ms = 0.7, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 62, my = 8; drawMap(mx, my, ms); const at = whereAmI(); if (!inFight() && !(run.intro > 0)) { const q = followed(); label(q[1], vw - 12, my + mh + 16, 12, '#e6cfa0', 'right'); }
   if (Save.d.opt.xp && !tall) run.feed.slice(-3).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 12, my + mh + 34 + i * 15, 12, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;
   const b = run.boss; if (b && !b.dead) { const w = tall ? vw - 40 : Math.min(280, vw - 440), x = cx - w / 2 - (tall ? 0 : 6), by = tall ? 132 : 30; label(b.boss.n, x + w / 2, by - 8, 13, '#efece8', 'center'); bar(x, by, w, 9, b.hp / b.max, b.inv > 0 ? '#aaa49a' : '#d42a44'); g.fillStyle = '#1d1a14'; g.fillRect(x + w * 0.33, by, 2, 9); g.fillRect(x + w * 0.66, by, 2, 9); }
-  const ty = vh * (tall ? 0.27 : 0.3); toasts.forEach((t, i) => { g.globalAlpha = Math.min(1, t.t * 2.5, (t.m - t.t) * 8); label(t.txt, cx, ty + (run.intro > 0 ? 50 : 0) + i * 22, 16, t.col, 'center'); }); g.globalAlpha = 1;
+  eventHud(cx, tall ? 132 : 34, tall ? 200 : 180); const ty = vh * (tall ? 0.27 : 0.3); toasts.forEach((t, i) => { g.globalAlpha = Math.min(1, t.t * 2.5, (t.m - t.t) * 8); label(t.txt, cx, ty + (run.intro > 0 ? 50 : 0) + i * 22, 16, t.col, 'center'); }); g.globalAlpha = 1;
   if (run.intro > 0) { g.globalAlpha = clamp(Math.min(run.intro, 3.2 - run.intro) * 2, 0, 1); label(at[0], cx, ty, tall ? (at[0].length > 17 ? 22 : 30) : 38, '#eae7e3', 'center'); label(at[1], cx, ty + 22, 14, '#b6aea2', 'center'); g.globalAlpha = 1; }
   if (F && F.item && !L.locked) comparePanel(F.item.it, vw, vh);
 }

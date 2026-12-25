@@ -33,7 +33,7 @@ function enterLevel(seed, spec) {
   }
   L.start.state = 'clear';
   P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
-  P.fight = 0; P.stepD = 0; if (!inHub()) { placeFallen(); placeNodes(st); populate(); }
+  P.fight = 0; P.stepD = 0; if (!inHub()) { placeFallen(); placeNodes(st); populate(); enterEvents(); }
   P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
   Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');
 }
@@ -175,7 +175,7 @@ function openMap(m) {
 function enterMap() {
   const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1;
   newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree), hand: takeHand(w) }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
-  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings'), stone: !atl('dark') }); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings'), stone: !atl('dark'), events: rollEvents(w) }); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {

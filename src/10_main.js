@@ -10,6 +10,7 @@ function onKeyAction(code) {
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
   if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }
   if (UI.open === 'boon' && /^Digit[1-3]$/.test(code)) { const k = run.offer[+code[5] - 1]; if (k) takeBoon(k); return true; }
+  if (UI.open === 'lesson') { const ev = eventHere('shrine'), k = /^Digit[1-3]$/.test(code) && ev && ev.offer[+code[5] - 1]; if (k) ACT.lesson(k); return /^Digit/.test(code); }
   const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names', KeyB: 'bag' }[code];
   if (page && (playing || (run && DEEP.includes(UI.open)) || UI.open === 'sheet')) { if (UI.open === page) UI.hide(); else ACT.page(page); return true; }
   if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) bagItem(f.item); return true; }

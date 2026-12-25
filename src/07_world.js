@@ -73,6 +73,7 @@ function updateShots(dt) {
         else if (s.pierce-- <= 0) s.dead = true;
       }
     } else {
+      if (L.walk && woundPilgrims(q => hypot(q.x - s.x, q.y - 10 - s.y) < s.r + 12, s.dmg, s.by)) { s.dead = true; continue; }
       const d = hypot(P.x - s.x, P.y - 6 - s.y); dodgedAt(q => hypot(q.x - s.x, q.y - 6 - s.y) < s.r + P.st.r - 2, s.by);
       if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + s.dmg; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
       if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } hurt(s.dmg, null, { by: s.by }); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
@@ -128,7 +129,7 @@ function step(dt) {
   if ((L.flowT -= dt) <= 0) { L.flowT = 0.25; updateFlow(); }
   updatePlayer(dt); updateRooms(); tickAlly(dt); tickDrops(dt);
   for (const e of foes.slice()) if (!e.dead) updateFoe(e, dt);
-  foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
+  tickEvents(dt); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
   // scheduled actions follow their owner's personal time
   for (const s of sched.slice()) { if (s.owner && s.owner.dead) { s.gone = true; continue; } s.t -= dt * (s.owner ? s.owner.tm : 1); if (s.t <= 0 && !s.gone) { s.gone = true; if (sched.includes(s)) { acting = s.owner || null; srcAb = s.ab; s.fn(); srcAb = -1; } } } sched = sched.filter(s => !s.gone);
   for (const t of teles.slice()) { if (t.dead || (t.owner && t.owner.dead)) { t.dead = true; continue; } if (t.follow) { t.x = t.owner.x; t.y = t.owner.y; } t.t += dt * (t.owner ? t.owner.tm : 1); if (t.t >= t.dur) { t.dead = true; acting = t.owner || null; if (t.cb) t.cb(t); } } teles = teles.filter(t => !t.dead);
@@ -155,7 +156,7 @@ function step(dt) {
   for (const o of orbs) {
     o.t -= dt; const d = dist(o, P), pull = o.kind === 'hp' ? 130 : inFight() ? 210 : 640;
     if (o.kind === 'hp' && P.hp >= P.st.maxHp) { o.vx *= 0.92; o.vy *= 0.92; }
-    else if (d < pull && o.t < (o.kind === 'hp' ? 19.6 : o.kind === 'shard' ? 59.5 : 119.5)) { const a = angTo(o, P), v = 520; o.vx = lerp(o.vx, Math.cos(a) * v, dt * 9); o.vy = lerp(o.vy, Math.sin(a) * v, dt * 9); if (d < 26) { o.t = 0; if (o.kind === 'hp') { heal(P.st.maxHp * o.v); Snd.play('heal', 0.1); } else if (o.kind !== 'shard') takeOrb(o); else { bank(o.v); Snd.play('shard', 0.03); } } }
+    else if (d < pull && o.t < (o.kind === 'hp' ? 19.6 : o.kind === 'shard' ? 59.5 : o.kind === 'letter' ? 599.5 : 119.5)) { const a = angTo(o, P), v = 520; o.vx = lerp(o.vx, Math.cos(a) * v, dt * 9); o.vy = lerp(o.vy, Math.sin(a) * v, dt * 9); if (d < 26) { o.t = 0; if (o.kind === 'hp') { heal(P.st.maxHp * o.v); Snd.play('heal', 0.1); } else if (o.kind !== 'shard') takeOrb(o); else { bank(o.v); Snd.play('shard', 0.03); } } }
     else { const f = Math.exp(-dt * 5); o.vx *= f; o.vy *= f; }
     o.x += o.vx * dt; o.y += o.vy * dt;
   } orbs = orbs.filter(o => o.t > 0);

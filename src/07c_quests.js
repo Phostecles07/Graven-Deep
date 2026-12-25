@@ -29,7 +29,7 @@ function storyGoal(c = camp()) {
 /** The quest shown on screen: the one the player follows, or the story. */
 function followed() {
   const h = questBook(), id = h.follow; if (id && QUESTS[id] && !h.qd[id]) { const Q = QUESTS[id], n = questCount(id, h); return [Q.n, n >= Q.need ? 'Done. Collect it in Quests' : Q.need > 1 ? `${Q.goal}, ${n} of ${Q.need}` : Q.goal]; }
-  if (run.mode === 'map') { const M = MAPS[run.map.b]; return [mapName(run.map), L.boss && L.boss.state === 'clear' ? 'Return to the Sanctuary' : `Find ${BOSSES[M.boss].n.replace(/,.*/, '').replace(/^The /, 'the ')}`]; } return ['Story', storyGoal()];
+  if (run.mode === 'map') { const ev = eventGoal(); if (ev) return [mapName(run.map), ev]; const M = MAPS[run.map.b]; return [mapName(run.map), L.boss && L.boss.state === 'clear' ? 'Return to the Sanctuary' : `Find ${BOSSES[M.boss].n.replace(/,.*/, '').replace(/^The /, 'the ')}`]; } return ['Story', storyGoal()];
 }
 
 /* ---------- Lessons ---------- */

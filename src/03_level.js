@@ -120,6 +120,7 @@ function genLevel(floor, spec = {}) {
   if (spec.map && spec.stone) {
     const r = stoneRoom(order[0], boss), p = put(r, 'rest', 0, -1.7, 'Touch the Namestone', { r: 24 }); lv.traps = lv.traps.filter(t => hypot(t.x - p.x, t.y - p.y - T) > 170);
   }
+  lv.rooms = order; if (spec.events) buildEvents(lv, order[0], boss);
   if (A && A.gate) {
     const from = byKey[A.gate[0]], shut = byKey[A.gate[1]], side = from.gy === shut.gy, G = { from, shut, open: false, tiles: shut.doors.filter(d => side ? d[0] === (from.gx > shut.gx ? shut.x1 + 1 : shut.x0 - 1) : d[1] === (from.gy > shut.gy ? shut.y1 + 1 : shut.y0 - 1)) }; lv.gates.push(G);
     for (const d of G.tiles) { lv.bar[at(d[0], d[1])] = 1; lv.props.push({ kind: 'gate', x: (d[0] + .5) * T, y: (d[1] + .5) * T, r: 1, hp: 1e9, room: shut, rot: side ? 0 : Math.PI / 2, use: 'Unbar the gate', gate: G, pid: 'gate' }); }
@@ -197,14 +198,15 @@ function updateFlow() {
     for (const s of [1, -1, MW, -MW]) { const n = c + s; if (n >= 0 && n < f.length && f[n] < 0 && L.tile[n] === 1 && !L.bar[n]) { f[n] = d + 1; q.push(n); } }
   }
 }
-function flowDir(e) {
-  const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T); let best = L.flow[ty * MW + tx], bx = 0, by = 0; if (best < 0) best = 9999;
+/** Which way is downhill. Without another field that is towards the player. */
+function flowDir(e, f = L.flow, lost = angTo(e, P)) {
+  const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T); let best = f[ty * MW + tx], bx = 0, by = 0; if (best < 0) best = 9999;
   for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
     if ((!x && !y) || solidT(tx + x, ty + y)) continue;
     if (x && y && (solidT(tx + x, ty) || solidT(tx, ty + y))) continue;
-    const v = L.flow[(ty + y) * MW + tx + x]; if (v >= 0 && v < best) { best = v; bx = tx + x; by = ty + y; }
+    const v = f[(ty + y) * MW + tx + x]; if (v >= 0 && v < best) { best = v; bx = tx + x; by = ty + y; }
   }
-  return bx ? Math.atan2((by + .5) * T - e.y, (bx + .5) * T - e.x) : angTo(e, P);
+  return bx ? Math.atan2((by + .5) * T - e.y, (bx + .5) * T - e.x) : lost;
 }
 const inRoom = (r, x, y, m = 0) => x > r.x0 * T + m && x < (r.x1 + 1) * T - m && y > r.y0 * T + m && y < (r.y1 + 1) * T - m;
 /** Random open floor point inside a room, optionally away from the player. */

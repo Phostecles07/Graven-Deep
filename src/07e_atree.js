@@ -57,7 +57,7 @@ const packsIn = n => Math.max(1, share((n + (atl('stair') && chance(0.4) ? 1 : 0
 function secondKeeper() { if (!atl('second') || fated(1) >= 0.1) return null; const l = BOSSES.filter((B, i) => i !== MAPS[run.map.b].boss); return l[Math.floor(fated(2) * l.length)]; }
 /** Something has fallen in a map. */
 function atlasKill(e) {
-  const w = run.mode === 'map' && Save.d.way; if (!w || e.minion || e.boss) return;
+  const w = run.mode === 'map' && Save.d.way; if (!w || e.minion || e.bare || e.boss) return;
   if (e.elite) { if (atl('cutter') && chance(0.1)) dropGem(e.x, e.y); if (atl('last') && !w.last && !foes.some(o => o !== e && !o.dead && o.elite && !o.minion)) { w.last = 1; dropGem(e.x, e.y, 2); toast('The last one standing', ATLAS_BRANCHES.l.col, 2.4); } }
   if (!atl('wick') || (w.wicks || 0) >= 3) return; const l = run.wick = (run.wick || []).filter(t => gameT - t < 20); l.push(gameT); if (l.length < 40 || L.locked) return;
   w.wicks = (w.wicks || 0) + 1; run.wick = []; toast('Someone has seen your light', ATLAS_BRANCHES.l.col, 2.6); Snd.play('warn');

@@ -308,7 +308,7 @@ function syncActors(dt) {
   let n = 0; for (const e of echoes) if (e.t < 1 && n++ < 8) gh(e, e.x, e.y, e.ang, '#3f8fd0', 0.12 + (1 - e.t) * 0.45); n = 0; for (const q of ghosts) if (n++ < 9) gh(q, q.x, q.y, q.face, q.col, q.t / q.m * 0.5); if (P.mark) gh(P.mark, P.mark.x, P.mark.y, P.aim, '#d8b46a', 0.4);
   for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) for (const [i, s] of splitSpots().entries()) { const k = i ? 'splitRig2' : 'splitRig'; P[k] = P[k] || {}; gh(P[k], s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
-  syncProps();
+  syncProps(); syncWalkers(dt);
   for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
   for (const s of shots) if (s.kind === 'anchor') { const r = rigFor(s, 'anchor'); r.place(s.x, s.y, 24, s.a); r.root.scale.setScalar(1.1); }
   sweep();
@@ -316,7 +316,7 @@ function syncActors(dt) {
 const HID = {};
 const inView = (x, y, m = 160) => { const u = (IX(x, y) - IX(Cam.x, Cam.y)) * Cam.zoom, v = (IY(x, y) - IY(Cam.x, Cam.y)) * Cam.zoom; return Math.abs(u) < W / 2 + m && Math.abs(v) < H / 2 + m; };
 function syncProps() {
-  for (const p of L.props) if (p.kind !== 'stairs' && p.kind !== 'door' && inView(p.x, p.y)) { const r = rigFor(p, p.kind); if (p.npc || p.kind === 'npc_wren') { const near = hypot(P.x - p.x, P.y - p.y) < 420; r.material(Mat.std); r.place(p.x, p.y, 0, p.vel ? motion(r, p.x, p.y, p.face, 1 / 60) : p === L.ally ? p.face : near ? angTo(p, P) : 0.785); r.pose({ walk: gameT * 9, move: p.vel || 0, wind: 0, strike: p.hit || 0, t: gameT + p.x, hold: 0.3 }); continue; } r.place(p.x, p.y, 0, p.kind === 'chest' || p.kind === 'openchest' || p.kind === 'rest' || p.kind === 'epi' || p.kind === 'epiread' || p.kind === 'bargain' ? Math.PI / 4 : p.rot !== undefined ? p.rot : (p.seed || 0) * 6); if (p.kind === 'shrine' && !p.spent) { const w = p.w || (p.w = {}); rigFor(w, 'shrinewater').place(p.x, p.y, 0, 0); } }
+  for (const p of L.props) if (p.kind !== 'stairs' && p.kind !== 'door' && inView(p.x, p.y)) { const r = rigFor(p, p.kind); if (p.npc || p.kind === 'npc_wren') { const near = hypot(P.x - p.x, P.y - p.y) < 420; r.material(Mat.std); r.place(p.x, p.y, 0, p.vel ? motion(r, p.x, p.y, p.face, 1 / 60) : p === L.ally ? p.face : near ? angTo(p, P) : 0.785); r.pose({ walk: gameT * 9, move: p.vel || 0, wind: 0, strike: p.hit || 0, t: gameT + p.x, hold: 0.3 }); continue; } r.place(p.x, p.y, 0, p.kind === 'chest' || p.kind === 'openchest' || p.kind === 'rest' || p.kind === 'cache' || p.kind === 'ringstone' || p.kind === 'ringdone' || p.kind === 'epi' || p.kind === 'epiread' || p.kind === 'bargain' ? Math.PI / 4 : p.rot !== undefined ? p.rot : (p.seed || 0) * 6); if (p.kind === 'shrine' && !p.spent) { const w = p.w || (p.w = {}); rigFor(w, 'shrinewater').place(p.x, p.y, 0, 0); } }
   for (const t of L.torches) if (inView(t.x, t.y, 240)) { const r = rigFor(t, t.wall ? 'torch' : 'brazier'); if (t.wall) r.place(t.fx, t.fy - 11, 62, Math.PI / 2); else r.place(t.fx, t.fy, 0, 0); }
   for (const t of L.traps) if (inView(t.x, t.y)) { if (t.kind === 'vent') rigFor(t, 'vent').place(t.x, t.y, 0, t.ang); else if (t.k > 0.02) rigFor(t, 'spikes').place(t.x, t.y, -28 * (1 - t.k), 0); }
 }
@@ -340,6 +340,7 @@ function paintLights() {
   for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
   for (const p of L.props) if (p.node) light(p.x, p.y, 85, (p.node === 'ore' ? ORES : HERBS)[p.t].col, 0.55);
   for (const p of L.props) if (p.kind === 'shrine' && !p.spent) light(p.x, p.y, 220, '#7dff9a', 0.7); else if (p.kind === 'chest') light(p.x, p.y, 150, '#ffe9c0', 0.55); else if (p.kind === 'stairs' || p.kind === 'door') light(p.x, p.y, 270, '#ffd89a', 1); else if (p.kind === 'rest') light(p.x + 20, p.y + 20, 230, '#ffd89a', 0.85); else if (p.kind === 'fallen') light(p.x, p.y, 190, '#9fe8ff', 0.8); else if (p.npc || p.kind === 'epi' || p.kind === 'bargain') light(p.x, p.y, 130, '#ffe9c0', 0.6);
+  lightEvents();
   for (const b of beams) { const x2 = b.fx ? b.x2 : b.x + Math.cos(b.a) * b.len, y2 = b.fx ? b.y2 : b.y + Math.sin(b.a) * b.len; for (let i = 0; i <= 5; i++) light(lerp(b.x || 0, x2 || 0, i / 5), lerp(b.y || 0, y2 || 0, i / 5), 130, b.fx ? b.col : '#ff3b5c', 0.4); }
 }
 function draw3D(t) {
