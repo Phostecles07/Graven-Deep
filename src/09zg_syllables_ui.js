@@ -22,12 +22,12 @@ const sylUse = k => ({ n: MATS['syl_' + k].n, t: `${sylText(k)}. Goes in an empt
 TABS.find(t => t[0] === 'craft')[3].push(['words', 'Syllables']); DEEP.push('words'); Deep.rune = null;
 /** Is there anything here that could become this Word, and what is short. */
 function wordNeeds(w) {
-  const W = WORDS[w], all = forgeItems().filter(f => f.it && WORDS[w].on.includes(f.it.slot) && !wrongClass(f.it) && cleanBase(f.it) && f.it.sock === W.of.length && !(f.it.jew || []).length && wordsLeft(f.it, f.it.syl || []).includes(w)); return all.length ? `You have ${all.length} ${all.length === 1 ? 'item' : 'items'} ready for it.` : 'You have nothing ready for it. A Mason\'s Drill bores sockets.';
+  const W = WORDS[w], all = forgeItems().filter(f => f.it && W.on.includes(f.it.slot) && !wrongClass(f.it) && cleanBase(f.it) && f.it.sock === W.of.length && !(f.it.jew || []).length && wordsLeft(f.it, f.it.syl || []).includes(w)); return all.length ? `You have ${all.length} ${all.length === 1 ? 'item' : 'items'} ready for it.` : 'You have nothing ready for it. A Mason\'s Drill bores sockets.';
 }
 function wordPane(w) {
   const W = WORDS[w], n = W.of.length; return `<h3 style="color:${WORD_COL}">${W.n}</h3><div class="spell">${W.of.map(k => `<button data-act="rune:${k}" class="${sylMat(k) ? '' : 'low'}" style="--c:${SYL_COL[SYLS[k].t]}">${sylArt(k)}<b>${SYLS[k].say}</b><small>${sylMat(k) ? 'You have ' + sylMat(k) : 'None'}</small></button>`).join('')}</div>
     <p class="up1">${W.up}.</p>${W.dn ? `<p class="dn1">${W.dn}.</p>` : ''}<p>${W.st.map(k => STATS[k][0]).join(', ')}, more on a stronger item. The Syllables keep their own powers.</p>
-    <p class="dim">Set them in this order in a Common ${W.on.map(s => s === 'armor' ? 'armour' : s).join(' or ')} with exactly ${n} sockets, no jewels and nothing carved in it. ${wordNeeds(w)}</p><p class="dim">Once it wakes, nothing can change the item. You can wear one True Word at a time, beside an Ultra Unique if you have one.</p>`;
+    <p class="dim">Set them in this order in a Common ${wordPlace(W)} with exactly ${n} sockets, no jewels and nothing carved in it. ${wordNeeds(w)}${W.base ? ' Gear from before bases had names can take it in any.' : ''}</p><p class="dim">Once it wakes, nothing can change the item. You can wear one True Word at a time, beside an Ultra Unique if you have one.</p>`;
 }
 function runePane(k) {
   const S = SYLS[k], bar = forgeBar(k), F = SYL_FORGE[S.t], w = Object.keys(WORDS).filter(q => WORDS[q].of.includes(k)), from = SYL_KEYS.find(q => SYLS[q].to === k);
