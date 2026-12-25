@@ -213,3 +213,9 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .piles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}.leaves{display:flex;gap:10px;margin-top:12px}.leaves .alt{min-height:36px;padding:6px 14px}.leaves .on{border-color:var(--gild,#a8864a);color:#ffe9c0}
 @media(min-width:761px) and (min-height:501px){.stashpage .split:not(.wide){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.p-bag .split>.pane,.p-stash .split>.pane{padding:16px 18px}.p-bag>.body,.p-stash>.body{padding-top:10px;padding-bottom:16px}}
 @media(max-width:760px){.piles{grid-template-columns:1fr}.stashpage>.seg,.tools{padding-inline:12px}.list>.seg{padding-inline:8px}}
+
+/* ---------- Item pictures: 24 pixels, always shown at a whole multiple so they stay sharp ---------- */
+.art,.r .art,.pane .r .art,.cell .art{width:48px;height:48px;flex:none;image-rendering:pixelated}.r .art{margin:0 -4px 0 -6px}.cell .art{max-width:100%;max-height:100%}.niche .art{width:72px;height:72px}
+.art.sm,.abl .art.sm{width:24px;height:24px}.art.mk{width:22px;height:22px;vertical-align:-6px;margin-right:8px}
+.ihead{display:flex;gap:14px;align-items:flex-start}.ihead>div{flex:1;min-width:0}.has{display:flex;align-items:center;gap:8px}.socks .art{vertical-align:-7px;margin-right:6px}
+@media(min-width:761px) and (min-height:501px) and (max-height:660px){.niche .art{width:48px;height:48px}}
