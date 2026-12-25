@@ -35,11 +35,13 @@ function keenHit(o) {
 function givePoise(e, n) { e.poise = e.poiseMax = e.poiseBase = n; e.breaks = 0; }
 /** Story keepers start with less, because their heroes have fewer skills to break it with. */
 const bossPoise = () => run.mode === 'story' ? 60 + 4 * run.area : BOSS_POISE;
+/** Seconds before the same attack or skill can wear down the same foe again, so speed alone cannot keep one staggered. */
+const POISE_GAP = { basic: 0.5, skill: 2.5 };
 /** Poise lost to one hit. Each cast counts once against each foe, however many times it strikes. */
 function hitPoise(e, o, keen) {
   if (!e.poiseMax || srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return;
   const by = e.poiseBy || (e.poiseBy = []), n = P.castN[srcAb]; if (by[srcAb] === n) return;
-  if (!srcAb) { if (e.basicT > gameT) return; e.basicT = gameT + 0.25; } by[srcAb] = n;
+  const at = e.poiseAt || (e.poiseAt = [0, 0, 0, 0]); if (at[srcAb] > gameT) return; at[srcAb] = gameT + (srcAb ? POISE_GAP.skill : POISE_GAP.basic); by[srcAb] = n;
   takePoise(e, POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill'] * (keen ? 2 : 1));
 }
 function takePoise(e, n) {
@@ -59,10 +61,10 @@ function tickPoise(e, dt) {
   if (e.stagger > 0) { if ((e.stagger -= dt) <= 0) { e.stagger = 0; if (e.poiseMax) e.poise = e.poiseMax = e.poiseBase * Math.min(2, 1 + 0.25 * e.breaks); rest(e, 0.6); } return; }
   if (e.poise < e.poiseMax && (e.poiseT -= dt) <= 0) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * dt);
 }
-/** Hold a foe still. Anyone with poise loses some for each new second. A keeper cannot be held, so that is all it loses. */
+/** Hold a foe still. Anyone with poise loses some for each second, then shrugs off more holds for two seconds after. A keeper cannot be held, so poise is all it loses. */
 function holdFoe(e, t, how) {
   if (!e.boss) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
-  const from = Math.max(e.heldT || 0, gameT), more = gameT + t - from; if (more > 0) { e.heldT = gameT + t; takePoise(e, more * POISE_HIT.stun); }
+  if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun);
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');
 
