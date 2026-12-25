@@ -127,6 +127,7 @@ const ITEM_ART = {
   'twist.carbon': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgkei5e4kdbkjha2hlbgfkeie3ie4kefbjha.ahbfekeiei5e2kedbha.2ahbfekeieie3ie2kedbha.2ahbfekei3ei4ekedbha.2ahbfeke3ieie2iekedbha.ahlbfeke3i3e2iekd2bkha2hljbfke5i4ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'twist.redink': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke4i2e4kdbkjha2hlbgfke4i2e4kefbjha.ahbfeke3i4e3kedbha.2ahbfeke2i6e2kedbha.2ahbfeke2i6e2kedbha.2ahbfeke2i6e2kedbha.ahlbfeke3i4e3kd2bkha2hljbfke4i2e4kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'twist.final': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke7i2ekdbkjha2hlbgfke6ieiekefbjha.ahbfeke5ieie2kedbha.2ahbfeke4ieie3kedbha.2ahbfeke3ieie4kedbha.2ahbfeke2i3e5kedbha.ahlbfeke2i2e6kd2bkha2hljbfkeie2i5ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'mirror': '0 19 20 21 22 23 105 106 117 118 119 125 126 127 128|.10ab2a.19abf2ba.16a2bfe2fba.14ab2fehgefba2.11abf2eohgoefb2a.9abfe2o2hgo2ef2ba.7abfe2ohohgo3e2fba.5abfeo2ho2hgo5efba.3abfeo6hgo4n2efba.2abfe3o4hgo3ne3dba.3abfk2e2o2hgo2e2m2dba.4abfk2j2e2hge2m3ldba.4abfej5hgm4ledba.4abfej5hgm3l2edba.4abfej5hgm2l3dba.6abfj5hgml4dba.6abfj5hgl5dba.6abfej3ihgl4dcba.6abfej2i2hgl4dcba.7abfe4hged3cba.8abfd8c3ba.9ab12a.11a12.30',
   'letter': '0 3 9 19 21 22 23 24 25 58|.35a6.13a5d6a.11ad5h6da.9adi2h3g5bhda.8adih2g6bcbda.7adih2g6bcbghda.6adh2g3j2gbcbg2fda.6adhg4j2bcbg4hda.5adhg3jg2jbg5fda.5adhg3jg2jg6fda.4adhg4j4g5fda.5adhg3jg4jg4fda.5adhg3jg4jg4fda.6adhg12fda.7adhg11fda.7adhg10fda.9adhg8f2da.9adhg7f2eda.10adhg2f5d2a.12adhfd5a2.14ad2a5.17a2.37',
   'power.bounce': '0 4 5 6 7 8 9|.3e5.5fa5d.3fa4g2ad.ea5g2a2ceaga7cea2ga3ga2cea3gaga3cea4ga4c.da7b.3da5b.5c5.3',
   'power.critRes': '0 92 93 94 95 96 97|.3e5.5fa5d.3fa3ga3d.ea3g3a3cea3g3a3cea2g5a2ceag7acea4ga4c.da7b.3da5b.5c5.3',
@@ -157,7 +158,7 @@ const artOf = it => `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cl
 /** Every picture the game can ask for, from its own tables, so a new item without one shows up here. */
 function artNeeded() {
   const k = Object.keys, of = (kind, l) => l.map(q => `${kind}.${q}`), W = SLOT_NAMES.weapon;
-  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), 'letter'];
+  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), 'letter', 'mirror'];
 }
 const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 

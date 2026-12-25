@@ -10,7 +10,7 @@ function takeBoon(k) {
   Snd.play('mythic'); Save.write(); if (run.mode === 'map') { run.state = 'play'; UI.hide(); toast(BOONS[k].n, '#ff9ab0', 3); } else chapterCard(camp().a);
 }
 function playerDies(src) {
-  P.dead = true; P.hp = 0; run.state = 'dying'; if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
+  P.dead = true; P.hp = 0; run.state = 'dying'; if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.who ? src.who : src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
   Snd.play('die'); shake(22); slowmo = 1.6; burst(P.x, P.y, CLASSES[P.cls].col, 90, 420, 4, 1.2); burst(P.x, P.y, '#e0304a', 60, 300, 4, 1, 300); flash(P.x, P.y, 420, '#fff', 0.4);
   Save.write(); run.dieT = 1.9;
 }
@@ -53,7 +53,7 @@ function updateRooms() {
 function updateShots(dt) {
   for (const s of shots) {
     srcAb = s.mine && s.ab !== undefined ? s.ab : -1; if (s.dead) continue;
-    if (s.kind === 'flask') { s.t += dt / s.dur; s.x = lerp(s.sx, s.tx, Math.min(1, s.t)); s.y = lerp(s.sy, s.ty, Math.min(1, s.t)); s.z = Math.sin(Math.min(1, s.t) * Math.PI) * 60; if (s.t >= 1) flaskLand(s); continue; }
+    if (s.kind === 'flask') { s.t += dt / s.dur; s.x = lerp(s.sx, s.tx, Math.min(1, s.t)); s.y = lerp(s.sy, s.ty, Math.min(1, s.t)); s.z = Math.sin(Math.min(1, s.t) * Math.PI) * 60; if (s.t >= 1) (s.land || flaskLand)(s); continue; }
     let k = 1;
     if (!s.mine) { for (const z of zones) if (z.type === 'stasis' && hypot(s.x - z.x, s.y - z.y) < z.r) k = 0.18; if (P.over > 0) k *= 0.5; }
     if (s.mine && (s.seek || s.wick)) guide(s, dt);
@@ -75,8 +75,8 @@ function updateShots(dt) {
     } else {
       if (L.walk && woundPilgrims(q => hypot(q.x - s.x, q.y - 10 - s.y) < s.r + 12, s.dmg, s.by)) { s.dead = true; continue; }
       const d = hypot(P.x - s.x, P.y - 6 - s.y); dodgedAt(q => hypot(q.x - s.x, q.y - 6 - s.y) < s.r + P.st.r - 2, s.by);
-      if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + s.dmg; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
-      if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } hurt(s.dmg, null, { by: s.by }); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
+      if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + (s.flat ? 0 : s.dmg); s.on = null; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
+      if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } if (hurt(s.dmg, null, { by: s.by, flat: s.flat }) && s.on) s.on(); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
     }
   }
   srcAb = -1; shots = shots.filter(s => !s.dead); if (shots.length > 420) shots.splice(0, shots.length - 420);
@@ -138,12 +138,12 @@ function step(dt) {
     if (r.fx) { r.t -= dt; r.r = r.max * ease(1 - r.t / r.m); if (r.t <= 0) r.dead = true; continue; }
     r.r += r.spd * dt * (r.src.tm || 1); if (r.r > r.reach || r.src.dead) { r.dead = true; continue; }
     const on = q => Math.abs(hypot(q.x - r.x, q.y - r.y) - r.r) < r.w + 7 && !(r.gap && Math.abs(angDiff(r.ga, Math.atan2(q.y - r.y, q.x - r.x))) < r.gap / 2 + 0.06);
-    if (!r.hit) dodgedAt(on, r.src); if (!r.hit && on(P)) { if (P.dash || P.inv > 0) { r.hit = true; slipped(r.src); } else if (hurt(r.dmg, r.src)) r.hit = true; }
+    if (!r.hit) dodgedAt(on, r.src); if (!r.hit && on(P)) { if (P.dash || P.inv > 0) { r.hit = true; slipped(r.src); } else if (hurt(r.dmg, r.src, { flat: r.flat })) { r.hit = true; if (r.on) r.on(); } }
   } rings = rings.filter(r => !r.dead);
   for (const b of beams) {
     if (b.fx) { b.t -= dt; continue; } const e = b.owner; if (e.dead) { b.t = 0; continue; }
     const k = dt * e.tm; b.t -= k; if (b.warm > 0) { b.warm -= k; b.a += b.spin * k * 0.3; } else { b.a += b.spin * k; Snd.play('laser', 0.35); }
-    b.x = e.x; b.y = e.y - 10; b.len = rayDist(b.x, b.y, b.a, 900); if (!(b.warm > 0) && segDist(P.x, P.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) < b.w + P.st.r - 5) hurt(b.dmg, null, { by: e });
+    b.x = e.x; b.y = e.y - 10; b.len = rayDist(b.x, b.y, b.a, 900); if (!(b.warm > 0) && segDist(P.x, P.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) < b.w + P.st.r - 5) hurt(b.dmg, null, { by: e, flat: b.flat });
   } beams = beams.filter(b => b.t > 0);
   for (const e of echoes) { e.t -= dt * (P.over > 0 ? 1.6 : 1); if (e.t <= 0 && !P.dead) { srcAb = e.ab; chronoCast(e.kind, e.x, e.y, e.ang, e.mul, true); srcAb = -1; } } echoes = echoes.filter(e => e.t > 0);
   const kids = []; for (const p of pets) {

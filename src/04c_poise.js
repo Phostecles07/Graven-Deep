@@ -19,7 +19,7 @@ function dodgedAt(test, src) { if (dodging() && test(P.left)) perfectDodge(src);
 /** An attack met the hero mid-dash and passed through. */
 function slipped(src) { if (dodging() && (P.dash || P.inv > 0)) perfectDodge(src); }
 function perfectDodge(src) {
-  const q = P.left; P.left = null; if (P.dodgeCd > gameT) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
+  if (src && src.plain) return; const q = P.left; P.left = null; if (P.dodgeCd > gameT) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
   P.keen = gameT + KEEN_FOR; P.keenFrom = gameT; P.keenHit = -1; bullet = 0.6; run.dodges = (run.dodges || 0) + 1;
   Snd.play('perfect'); ringFx(q.x, q.y, 74, '#fff2c4', 0.45, 6); flash(P.x, P.y, 190, '#ffe9a8', 0.35); ghosts.push({ x: q.x, y: q.y, t: 0.6, m: 0.6, face: P.aim, col: '#ffe9a8' }); burst(P.x, P.y - 10, '#ffe9a8', 16, 260, 3, 0.5);
   num(P.x, P.y - 18, 'PERFECT', '#ffe9a8', 21); gainSk('agility', 18 * (1 + run.floor * 0.2 + run.tier * 0.3)); teach('keen'); for (const f of ON.dodge) f(src || null);

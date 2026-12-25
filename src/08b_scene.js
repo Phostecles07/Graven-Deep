@@ -235,13 +235,13 @@ function wallH(x, y) {
 function disposeStatic() { for (const m of staticG.children.slice()) { staticG.remove(m); m.geometry.dispose(); if (m.userData.own) m.material.dispose(); } }
 let builtFor = null, hazMat = null;
 function buildLevel() {
-  disposeStatic(); builtFor = L; const tx = biomeTex(L.bi), fl = { p: [], n: [], u: [], c: [] }, hz = { p: [], n: [], u: [], c: [] }, wl = { p: [], n: [], u: [], c: [] };
+  disposeStatic(); builtFor = L; const tx = biomeTex(L.bi), fl = { p: [], n: [], u: [], c: [] }, hz = { p: [], n: [], u: [], c: [] }, bw = { p: [], n: [], u: [], c: [] }, wl = { p: [], n: [], u: [], c: [] };
   const quad = (o, a, b, c, d, n, uv, col) => { for (const i of [0, 1, 2, 0, 2, 3]) { const v = [a, b, c, d][i]; o.p.push(...v); o.n.push(...n); o.u.push(...uv[i]); o.c.push(col[i], col[i], col[i]); } };
   const trims = [], C = '#8d867c', S = T, F8 = 1 / (T * 8), WU = 1 / (T * 2);
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const t = tl(x, y), X = x * T, Z = y * T;
     if (t) {
-      const o = t === 2 ? hz : fl, h = t === 2 ? -10 : 0, ao = (a, b) => { let n = 0; for (const [i, j] of [[a - 1, b - 1], [a, b - 1], [a - 1, b], [a, b]]) if (!isFloor(i, j)) n++; return n ? 0.62 - n * 0.09 : 1; };
+      const o = t === 2 ? hz : inWater(x, y) ? bw : fl, h = t === 2 ? -10 : 0, ao = (a, b) => { let n = 0; for (const [i, j] of [[a - 1, b - 1], [a, b - 1], [a - 1, b], [a, b]]) if (!isFloor(i, j)) n++; return n ? 0.62 - n * 0.09 : 1; };
       quad(o, [X, h, Z], [X, h, Z + S], [X + S, h, Z + S], [X + S, h, Z], [0, 1, 0], [[X * F8, Z * F8], [X * F8, (Z + S) * F8], [(X + S) * F8, (Z + S) * F8], [(X + S) * F8, Z * F8]], [ao(x, y), ao(x, y + 1), ao(x + 1, y + 1), ao(x + 1, y)]);
       if (t === 2) { if (tl(x, y - 1) !== 2) quad(fl, [X, 0, Z], [X, -10, Z], [X + S, -10, Z], [X + S, 0, Z], [0, 0, 1], [[0, 0], [0, .05], [.1, .05], [.1, 0]], [.8, .3, .3, .8]); if (tl(x - 1, y) !== 2) quad(fl, [X, 0, Z + S], [X, -10, Z + S], [X, -10, Z], [X, 0, Z], [1, 0, 0], [[0, 0], [0, .05], [.1, .05], [.1, 0]], [.8, .3, .3, .8]); }
       continue;
@@ -268,6 +268,7 @@ function buildLevel() {
   const mk = (o, mat, own) => { if (!o.p.length) return null; const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); q.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); const m = new THREE.Mesh(q, mat); m.receiveShadow = true; m.frustumCulled = false; m.userData.own = own; staticG.add(m); return m; };
   mk(fl, lamb({ map: tx.floor, vertexColors: true }, { tex: true }), true).renderOrder = 0; hazMat = null;
   if (hz.p.length) { hazMat = new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(L.biome.haz) }, time: U.time }, vertexShader: 'varying vec2 v; void main(){ v = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec2 v; uniform vec3 c; uniform float time; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); } void main(){ vec2 p = v * 0.05; float a = n(p + time * 0.25), b = n(p * 2.3 - time * 0.35 + a * 2.0); float k = a * 0.6 + b * 0.5; float vein = smoothstep(0.10, 0.0, abs(k - 0.52)); gl_FragColor = vec4(c * (0.16 + k * 0.42) + c * vein * 0.75 + vein * 0.12, 1.0); }` }); mk(hz, hazMat, true).renderOrder = 0; }
+  if (bw.p.length) mk(bw, waterMat(), true).renderOrder = 0;
   const w = mk(wl, lamb({ map: tx.wall, vertexColors: true }, { tex: true }), true); w.castShadow = true; w.renderOrder = 2;
   if (trims.length) { const m = new THREE.Mesh(weld(trims), Mat.std); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = 2; staticG.add(m); }
   for (const t of L.torches) { const ty = Math.floor(t.ly / T) - 1, tx2 = Math.floor(t.x / T), hh = wallH(tx2, ty); t.wall = hh >= 74; if (t.wall) { t.fx = t.x; t.fy = (ty + 1) * T + 11; t.fh = 72; } else { t.fx = t.x; t.fy = t.ly + 6; t.fh = 36; } }
@@ -308,7 +309,7 @@ function syncActors(dt) {
   let n = 0; for (const e of echoes) if (e.t < 1 && n++ < 8) gh(e, e.x, e.y, e.ang, '#3f8fd0', 0.12 + (1 - e.t) * 0.45); n = 0; for (const q of ghosts) if (n++ < 9) gh(q, q.x, q.y, q.face, q.col, q.t / q.m * 0.5); if (P.mark) gh(P.mark, P.mark.x, P.mark.y, P.aim, '#d8b46a', 0.4);
   for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) for (const [i, s] of splitSpots().entries()) { const k = i ? 'splitRig2' : 'splitRig'; P[k] = P[k] || {}; gh(P[k], s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
-  syncProps(); syncWalkers(dt);
+  syncProps(); syncWalkers(dt); syncMirror(dt);
   for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
   for (const s of shots) if (s.kind === 'anchor') { const r = rigFor(s, 'anchor'); r.place(s.x, s.y, 24, s.a); r.root.scale.setScalar(1.1); }
   sweep();
@@ -316,7 +317,7 @@ function syncActors(dt) {
 const HID = {};
 const inView = (x, y, m = 160) => { const u = (IX(x, y) - IX(Cam.x, Cam.y)) * Cam.zoom, v = (IY(x, y) - IY(Cam.x, Cam.y)) * Cam.zoom; return Math.abs(u) < W / 2 + m && Math.abs(v) < H / 2 + m; };
 function syncProps() {
-  for (const p of L.props) if (p.kind !== 'stairs' && p.kind !== 'door' && inView(p.x, p.y)) { const r = rigFor(p, p.kind); if (p.npc || p.kind === 'npc_wren') { const near = hypot(P.x - p.x, P.y - p.y) < 420; r.material(Mat.std); r.place(p.x, p.y, 0, p.vel ? motion(r, p.x, p.y, p.face, 1 / 60) : p === L.ally ? p.face : near ? angTo(p, P) : 0.785); r.pose({ walk: gameT * 9, move: p.vel || 0, wind: 0, strike: p.hit || 0, t: gameT + p.x, hold: 0.3 }); continue; } r.place(p.x, p.y, 0, p.kind === 'chest' || p.kind === 'openchest' || p.kind === 'rest' || p.kind === 'cache' || p.kind === 'ringstone' || p.kind === 'ringdone' || p.kind === 'epi' || p.kind === 'epiread' || p.kind === 'bargain' ? Math.PI / 4 : p.rot !== undefined ? p.rot : (p.seed || 0) * 6); if (p.kind === 'shrine' && !p.spent) { const w = p.w || (p.w = {}); rigFor(w, 'shrinewater').place(p.x, p.y, 0, 0); } }
+  for (const p of L.props) if (p.kind !== 'stairs' && p.kind !== 'door' && inView(p.x, p.y)) { const r = rigFor(p, p.kind); if (p.npc || p.kind === 'npc_wren') { const near = hypot(P.x - p.x, P.y - p.y) < 420; r.material(Mat.std); r.place(p.x, p.y, 0, p.vel ? motion(r, p.x, p.y, p.face, 1 / 60) : p === L.ally ? p.face : near ? angTo(p, P) : 0.785); r.pose({ walk: gameT * 9, move: p.vel || 0, wind: 0, strike: p.hit || 0, t: gameT + p.x, hold: 0.3 }); continue; } r.place(p.x, p.y, 0, p.kind === 'chest' || p.kind === 'openchest' || p.kind === 'rest' || p.kind === 'cache' || p.kind === 'ringstone' || p.kind === 'ringdone' || p.kind === 'waterstone' || p.kind === 'epi' || p.kind === 'epiread' || p.kind === 'bargain' ? Math.PI / 4 : p.rot !== undefined ? p.rot : (p.seed || 0) * 6); if (p.kind === 'shrine' && !p.spent) { const w = p.w || (p.w = {}); rigFor(w, 'shrinewater').place(p.x, p.y, 0, 0); } }
   for (const t of L.torches) if (inView(t.x, t.y, 240)) { const r = rigFor(t, t.wall ? 'torch' : 'brazier'); if (t.wall) r.place(t.fx, t.fy - 11, 62, Math.PI / 2); else r.place(t.fx, t.fy, 0, 0); }
   for (const t of L.traps) if (inView(t.x, t.y)) { if (t.kind === 'vent') rigFor(t, 'vent').place(t.x, t.y, 0, t.ang); else if (t.k > 0.02) rigFor(t, 'spikes').place(t.x, t.y, -28 * (1 - t.k), 0); }
 }
@@ -340,7 +341,7 @@ function paintLights() {
   for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
   for (const p of L.props) if (p.node) light(p.x, p.y, 85, (p.node === 'ore' ? ORES : HERBS)[p.t].col, 0.55);
   for (const p of L.props) if (p.kind === 'shrine' && !p.spent) light(p.x, p.y, 220, '#7dff9a', 0.7); else if (p.kind === 'chest') light(p.x, p.y, 150, '#ffe9c0', 0.55); else if (p.kind === 'stairs' || p.kind === 'door') light(p.x, p.y, 270, '#ffd89a', 1); else if (p.kind === 'rest') light(p.x + 20, p.y + 20, 230, '#ffd89a', 0.85); else if (p.kind === 'fallen') light(p.x, p.y, 190, '#9fe8ff', 0.8); else if (p.npc || p.kind === 'epi' || p.kind === 'bargain') light(p.x, p.y, 130, '#ffe9c0', 0.6);
-  lightEvents();
+  lightEvents(); lightWater();
   for (const b of beams) { const x2 = b.fx ? b.x2 : b.x + Math.cos(b.a) * b.len, y2 = b.fx ? b.y2 : b.y + Math.sin(b.a) * b.len; for (let i = 0; i <= 5; i++) light(lerp(b.x || 0, x2 || 0, i / 5), lerp(b.y || 0, y2 || 0, i / 5), 130, b.fx ? b.col : '#ff3b5c', 0.4); }
 }
 function draw3D(t) {

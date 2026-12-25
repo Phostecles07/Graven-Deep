@@ -11,7 +11,7 @@ const twistsOf = (id, h = hero()) => (h.tw && h.tw[id]) || [];
 const ownsRare = id => !!(Save.d.twists && Save.d.twists[id]);
 /** Twists that count at the skill's present rank. Picks are remembered through a refund. */
 const twistsOn = (id, h = hero()) => TWISTS[id] ? twistsOf(id, h).filter((n, i) => n >= 0 && n !== null && TWISTS[id][n] && rankOf(id, h) >= TWIST_AT[i] && (n < 4 || ownsRare(id))) : [];
-function twistBag(h) { const o = {}; for (const id of h.eq) if (id) for (const n of twistsOn(id, h)) o[id + '.' + TWISTS[id][n][0]] = 1; return o; }
+function twistBag(h) { const o = {}; for (const id of h.eq) if (id) for (const n of twistsOn(id, h)) o[id + '.' + TWISTS[id][n][0]] = 1; const j = h.mir; if (j && h.eq.includes(j.s)) o[j.s + '.' + TWISTS[j.s][j.k][0]] = 1; return o; }
 /** Places in the row for rank 5 (0) or rank 10 (1), the rare one last. */
 const twistRow = (id, row) => [row * 2, row * 2 + 1, ...(ownsRare(id) ? [4] : [])];
 const twistPicked = (id, row, h = hero()) => { const n = twistsOf(id, h)[row]; return twistRow(id, row).includes(n) ? n : null; };
@@ -34,7 +34,7 @@ function takeTwist(id) { (Save.d.twists = Save.d.twists || {})[id] = 1; Snd.play
 /** Send one enemy shot back at the nearest foe. */
 function turnShot(s, col = '#ffffff') {
   const n = nearFoe(s.x, s.y, 520), a = n ? angTo(s, n) : Math.atan2(-s.vy, -s.vx), v = Math.max(360, hypot(s.vx, s.vy) * 1.3);
-  Object.assign(s, { mine: true, ab: srcAb, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: 12, hit: new Set(), pierce: 0, life: 1.8, home: 0, kind: 'shard', r: 9, col, by: null }); burst(s.x, s.y, col, 6, 170);
+  Object.assign(s, { mine: true, ab: srcAb, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: 12, hit: new Set(), pierce: 0, life: 1.8, home: 0, on: null, kind: 'shard', r: 9, col, by: null }); burst(s.x, s.y, col, 6, 170);
 }
 /** Enemy shots that pass test(s): break them, or turn them. Returns how many. */
 function stopShots(test, turn, col = '#ffffff') { let n = 0; for (const s of shots) if (!s.mine && !s.dead && test(s)) { n++; if (turn) turnShot(s, col); else { s.dead = true; burst(s.x, s.y, col, 6, 120, 2.5, 0.3); } } if (n) Snd.play(turn ? 'clank' : 'ding', 0.08); return n; }
