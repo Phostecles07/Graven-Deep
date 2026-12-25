@@ -6351,7 +6351,8 @@ function throwFlask(el) {
 function flaskLand(s) {
   const F = FLASK[s.el], r = F.r * AR() * (P.bitter > 0 ? 1.4 : 1); s.dead = true; Snd.play('glass'); burst(s.tx, s.ty, F.col, 14, 260, 3, 0.45);
   ringFx(s.tx, s.ty, r, F.col, 0.25, 4);
-  blast(s.tx, s.ty, r, F.dmg, { col: F.col, proj: true, fn: e => { if (s.el === 'acid') poison(e, 2); else if (s.el === 'fire') e.burn = Math.max(e.burn, 3); else { e.chill = 2.5; } } });
+  const lift = s.el === 'acid' && P.cls === 'blight' ? 1 + 0.5 * clamp((15 - hero(P.cls).lvl) / 10, 0, 1) : 1; // A young Blightcaller has no reactions yet: +50% to level 5, gone by 15.
+  blast(s.tx, s.ty, r, F.dmg * lift, { col: F.col, proj: true, fn: e => { if (s.el === 'acid') poison(e, 2); else if (s.el === 'fire') e.burn = Math.max(e.burn, 3); else { e.chill = 2.5; } } });
   puddle(s.el, s.tx, s.ty, r);
 }
 function poison(e, n) { e.poison = Math.min(25, e.poison + n); e.poisonT = 4; if (P.cls === 'blight') { P.res = Math.min(100, P.res + n * 0.8 * P.st.res); P.idleT = 0; } }
