@@ -2,7 +2,7 @@
    9h. SCENES: short films made from the game's own models, places and palette.
    A film is a list of shots. A shot is either a stage (a small built place with
    figures in it) or a painting (drawn flat, then put through the same pixel pass).
-   Not wired into the story yet: Film.play(name, then) starts one.
+   Film.play(name, then) shows one over everything else; it can always be skipped.
    ===================================================================== */
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const span = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
@@ -130,6 +130,11 @@ function grain(w, h) {
   g.globalCompositeOperation = 'lighter'; g.fillStyle = grainP; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
 }
 
+/** Everything a film needs from the menus: a way out. */
+SCREENS.film = () => '<button class="quiet skip" data-act="skip" data-main>Skip</button>';
+/** Presses in the first moment are left over from the menu before, so they do not count. */
+ACT.skip = () => { if (Film.on && Film.now > 0.6) { Snd.play('ui'); Film.stop(); } };
+
 /* ---------- The projector ---------- */
 const Film = {
   on: null, now: 0, shot: 0, then: null, fired: 0, shots: null, ev: null, len: 0, floor: 'stone', foot: false,
@@ -139,32 +144,37 @@ const Film = {
     for (const s of F.shots) { this.shots.push(Object.assign({ at: t }, s)); for (const [a, fn] of s.ev || []) this.ev.push([t + a, fn]); for (const [a, b, words, who] of s.say || []) this.lines.push([t + a, t + b, words, who]); t += s.d; }
     this.ev.sort((a, b) => a[0] - b[0]); this.len = t; this.title = F.title; return this;
   },
-  play(id, then) { this.load(id); this.on = id; this.then = then || null; this.now = 0; this.fired = 0; Set3.keys = {}; Score.open(); },
-  stop() { const f = this.then; this.on = this.then = null; Score.close(); L = null; if (f) f(); },
+  play(id, then) {
+    this.load(id); this.on = id; this.then = then || null; this.now = 0; this.fired = 0; Set3.keys = {}; if (run) run.state = 'over'; UI.show('film'); Score.open();
+    // bake the textures and slow layers now, behind black, so no cut stutters
+    for (const s of this.shots) if (s.stage) biomeTex(STAGES[s.stage].b); else { g = PIX() ? fxG : mainG; g.save(); s.paint(0, 0); g.restore(); }
+  },
+  /** The film is over, or the player has seen enough. */
+  stop() { const f = this.then; this.on = this.then = null; Score.close(); L = null; for (const k in sheets) delete sheets[k]; if (f) f(); else UI.hide(); },
   step(dt) { this.now += dt; while (this.fired < this.ev.length && this.ev[this.fired][0] <= this.now) this.ev[this.fired++][1](); if (this.now >= this.len) this.stop(); },
   draw() {
-    const now = this.now, s = this.shots.findLast(q => q.at <= now) || this.shots[0], t = now - s.at, k = clamp(t / s.d, 0, 1), base = Cam.zoom; frameNo++; Set3.fx = []; Set3.floor = []; Cam.shake = 0; Cam.sx = Cam.sy = 0;
+    const now = this.now, s = this.shots.findLast(q => q.at <= now) || this.shots[0], t = now - s.at, k = clamp(t / s.d, 0, 1), base = Cam.zoom, fit = Math.min(H / 600, W / 640); frameNo++; Set3.fx = []; Set3.floor = []; Cam.shake = 0; Cam.sx = Cam.sy = 0;
     if (s.stage) {
-      L = stageOf(s.stage); const c = s.cam(t, k); Cam.x = L.ox + c[0]; Cam.y = L.oy + c[1]; Cam.zoom = base / 1.0345 * c[2]; const j = s.jolt ? s.jolt(t) : 0; if (j) { Cam.sx = (Math.round(Math.sin(now * 61)) * j); Cam.sy = Math.round(Math.cos(now * 47)) * j; }
+      L = stageOf(s.stage); const c = s.cam(t, k); Cam.x = L.ox + c[0]; Cam.y = L.oy + c[1]; Cam.zoom = fit * c[2]; const j = s.jolt ? s.jolt(t) : 0; if (j) { Cam.sx = (Math.round(Math.sin(now * 61)) * j); Cam.sy = Math.round(Math.cos(now * 47)) * j; }
       if (builtFor !== L) buildLevel(); beginLights(typeof s.amb === 'function' ? s.amb(t) : s.amb || '#2a2c34'); torchLights(now); s.act(t, k, Set3); syncProps();
     } else { L = L || stageOf('wall'); if (builtFor !== L) buildLevel(); beginLights('#000000'); }
     sweep(); clearOverlay();
     snapCam(() => {
       if (s.stage) { overlayT(); if (!s.dry) motes(now); g.globalCompositeOperation = 'lighter'; for (const q of L.torches) flame(q.fx, q.fy, q.fh, now + q.seed, 1); g.globalCompositeOperation = 'source-over'; for (const f of Set3.fx) f(); }
       const cw = PIX() ? LW : cv.width, ch = PIX() ? LH : cv.height; g = PIX() ? fxG : mainG;
-      if (s.paint) { const q = Math.max(cw / 800, ch / 600); g.setTransform(q, 0, 0, q, (cw - 800 * q) / 2, (ch - 600 * q) / 2); g.imageSmoothingEnabled = false; s.paint(t, k); g.setTransform(1, 0, 0, 1, 0, 0); if (PIX()) grain(cw, ch); }
+      if (s.paint) { const q = Math.max(cw / 800, Math.min(ch, cw) / 600); g.setTransform(q, 0, 0, q, (cw - 800 * q) / 2, (ch - 600 * q) / 2); g.imageSmoothingEnabled = false; s.paint(t, k); g.setTransform(1, 0, 0, 1, 0, 0); if (PIX()) grain(cw, ch); }
       g.setTransform(1, 0, 0, 1, 0, 0); this.frame(s, t, now, cw, ch); beginGround(); for (const f of Set3.floor) f(); draw3D(now);
     });
     Cam.zoom = base;
   },
-  /** Fades, the black bars and the words. */
+  /** Fades, the black bars and the words. Held upright, the picture is a square in the middle. */
   frame(s, t, now, w, h) {
     const m = Math.min(w, h) / 600, inn = s.inn === undefined ? 0.5 : s.inn, out = s.out === undefined ? 0.5 : s.out, dark = Math.max(inn ? 1 - t / inn : 0, out ? 1 - (s.d - t) / out : 0);
     if (dark > 0) { g.globalAlpha = clamp(dark, 0, 1); g.fillStyle = s.tint || '#050509'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
-    const top = Math.round(48 * m), bot = Math.round(96 * m); g.fillStyle = '#050509'; g.fillRect(0, 0, w, top); g.fillRect(0, h - bot, w, bot);
+    const tall = h > w, top = Math.round(tall ? (h - w) / 2 : 48 * m), bot = Math.round(tall ? (h - w) / 2 : 96 * m); g.fillStyle = '#050509'; g.fillRect(0, 0, w, top); g.fillRect(0, h - bot, w, bot);
     if (s.title) this.card(s.title, t, s.d, w, h, m);
     const l = this.lines.find(q => now >= q[0] && now < q[1]); if (!l) return; const p = Math.max(2, Math.round(3 * m)), a = Math.min(span(now, l[0], l[0] + 0.4), 1 - span(now, l[1] - 0.4, l[1])); g.font = `${8 * p}px Tidemark`; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    let rows = wrap(l[2], w * 0.92); for (let q = 0.88; q > 0.4 && rows.length > 1; q -= 0.04) { const r = wrap(l[2], w * q); if (r.length > rows.length) break; rows = r; } const lh = 11 * p, y0 = h - bot / 2 - (rows.length - 1) * lh / 2 + 3 * p; g.globalAlpha = Math.round(a * 4) / 4; g.fillStyle = l[3] || '#f6f2e8'; rows.forEach((q, i) => g.fillText(q, Math.round((w - g.measureText(q).width) / 2), Math.round(y0 + i * lh))); g.globalAlpha = 1;
+    let rows = wrap(l[2], w * 0.92); for (let q = 0.88; q > 0.4 && rows.length > 1; q -= 0.04) { const r = wrap(l[2], w * q); if (r.length > rows.length) break; rows = r; } const lh = 11 * p, y0 = tall ? h - bot + 18 * p : h - bot / 2 - (rows.length - 1) * lh / 2 + 3 * p; g.globalAlpha = Math.round(a * 4) / 4; g.fillStyle = l[3] || '#f6f2e8'; rows.forEach((q, i) => g.fillText(q, Math.round((w - g.measureText(q).width) / 2), Math.round(y0 + i * lh))); g.globalAlpha = 1;
   },
   card([small, big], t, d, w, h, m) {
     const a = Math.min(span(t, 0.7, 1.5), 1 - span(t, d - 0.9, d - 0.3)); if (a <= 0) return; g.globalAlpha = Math.round(a * 5) / 5; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; let p = Math.round((small ? 5 : 8) * m); g.font = `${8 * p}px Tidemark`; while (p > 2 && g.measureText(big).width > w * 0.9) g.font = `${8 * --p}px Tidemark`;

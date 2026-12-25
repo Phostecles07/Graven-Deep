@@ -7,7 +7,7 @@ body.playing{cursor:none}
 /* outside the 800 x 600 picture: dark carved stone */
 body.framed{background:linear-gradient(rgba(8,7,6,.86),rgba(8,7,6,.86)),var(--stone)}body.framed #gl{box-shadow:0 0 0 2px #2c2822,0 0 40px 10px #000}
 #ui{position:fixed;inset:0;display:none;overflow:auto;background:#0e0c0a}
-#ui.on{display:flex}#ui.scr-title{background:none}#ui.scr-boon,#ui.scr-fallen{background:rgba(14,12,10,.9)}
+#ui.on{display:flex}#ui.scr-film{background:none;overflow:hidden}.skip{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(4px,env(safe-area-inset-top));color:var(--mid);text-shadow:0 2px 0 #000}.skip:hover{color:var(--bone)}#ui.scr-title{background:none}#ui.scr-boon,#ui.scr-fallen{background:rgba(14,12,10,.9)}
 h1,h2,h3{font-family:var(--px);font-weight:400;margin:0;text-wrap:balance}
 h1{font-size:96px;line-height:1;color:#e7e0d5;text-shadow:0 6px 0 #594e3e,0 12px 0 #28221a}
 h2{font-size:32px;line-height:1.15}h3{font-size:24px;line-height:1.2;color:var(--c)}h3 small{font-size:16px;color:var(--faint);white-space:nowrap}
