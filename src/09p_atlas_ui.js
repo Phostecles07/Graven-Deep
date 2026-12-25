@@ -70,9 +70,9 @@ SCREENS.atlas = () => {
   }).join('') + LORD_KEYS.map(k => doorMark(LORDS[k], door === LORDS[k])).join('') + midMark(door === LAST); Wall.fresh = null;
   const pane = st ? `<div class="ihead">${artHtml('map.' + a.b)}<div><h3>${esc(a.n)}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[st]}</p></div></div><p>${esc(M.n)}. Kept by ${BOSSES[M.boss].n}.</p>${swayed(i) ? '<p class="sways">Someone whose name was struck out leans on this place. One time in three, something older keeps it instead.</p>' : ''}` : `<h3>A lost name</h3><p class="dim">Tier ${a.t}. Carve the names around it to clear the fog.</p>`;
   const pickd = held.length > 1 ? `<div class="rubs">${held.map((q, k) => row('wmap:' + k, q === m, RARITY[q.r].col, RARITY[q.r].name, q.m.length ? `${q.m.length} ${q.m.length === 1 ? 'line' : 'lines'}` : 'plain')).join('')}</div>` : '';
-  const rest = st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
+  const rest = !inHub() ? '<p class="dim">Tobin opens the ways, in the Sanctuary.</p>' : st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
     : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button>${!m.d && Object.values(pours()).some(n => n > 0) ? '<button class="alt" data-act="topour">Pour a draught</button>' : ''}${waxHeld() ? '<button class="alt" data-act="towax">Press wax</button>' : ''}</div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
-  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${door ? door.lord : i}">${cap(`${n} of ${ATLAS.length} carved`, marksLeft() > 0 ? `<button class="quiet" data-act="page:atree">${marksLeft()} ${marksLeft() === 1 ? 'point' : 'points'} to spend</button>` : '')}${door === LAST ? keyPane() : door ? doorPane(door) : pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${door ? '' : rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Deepest</button></div></div><div id="nodetip" hidden></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" data-seekable viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${door ? door.lord : i}">${cap(`${n} of ${ATLAS.length} carved`, marksLeft() > 0 ? `<button class="quiet" data-act="page:atree">${marksLeft()} ${marksLeft() === 1 ? 'point' : 'points'} to spend</button>` : '')}${door === LAST ? keyPane() : door ? doorPane(door) : pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${door ? '' : rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Recenter</button></div>${seekBox()}</div><div id="nodetip" hidden></div></div>`);
 };
 
 /** Paint the part of the wall that the view shows, exactly under the names. */
@@ -86,7 +86,7 @@ function zoomWall(k, px = Wall.view[0] + Wall.view[2] / 2, py = Wall.view[1] + W
 const spotKey = q => LORDS[q.dataset.spot] ? q.dataset.spot : +q.dataset.spot;
 /** Drag to move, wheel or pinch to zoom, click to pick. */
 function bindWall() {
-  const svg = document.getElementById('wall'); if (!svg) return; putWall(); const pts = new Map(), unit = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()), tip = document.getElementById('nodetip'), hush = () => { tip.hidden = true; }; let drag = null, gap = 0;
+  const svg = document.getElementById('wall'); if (!svg) return; putWall(); const pts = new Map(), unit = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()), tip = document.getElementById('nodetip'), hush = () => { if (tip.hidden) return; tip.hidden = true; wallPath(svg, null); }; let drag = null, gap = 0;
   const grab = (e, far) => { drag = { x: e.clientX, y: e.clientY, v: Wall.view.slice(), k: 1 / svg.getScreenCTM().a, far }; }, spread = () => { const [a, b] = [...pts.values()]; return [hypot(a.clientX - b.clientX, a.clientY - b.clientY), (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2]; };
   svg.addEventListener('wheel', e => { e.preventDefault(); hush(); const p = unit(e.clientX, e.clientY); zoomWall(e.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
   svg.addEventListener('pointerdown', e => { hush(); pts.set(e.pointerId, e); grab(e, pts.size > 1); if (pts.size === 2) gap = spread()[0]; });
@@ -97,21 +97,20 @@ function bindWall() {
       if (drag.far) { Wall.view[0] = clamp(drag.v[0] - dx * drag.k, -1500 - Wall.view[2] * 0.4, 1500 - Wall.view[2] * 0.4); Wall.view[1] = clamp(drag.v[1] - dy * drag.k, -1500 - Wall.view[3] * 0.5, 1500 - Wall.view[3] * 0.5); putWall(); } return;
     }
     const q = !Input.touch && e.target.closest('[data-spot]'); if (!q || LORDS[q.dataset.spot]) return hush(); const a = ATLAS[q.dataset.spot], t = spotState(a.i), r = heldAt(a.i).length;
-    tip.style.setProperty('--c', t === 3 ? '#f0c265' : '#a2947b'); tip.innerHTML = `<h3>${t ? esc(a.n) : 'A lost name'}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[t]}${r ? `. ${r} held` : ''}</p>`; tip.hidden = false;
+    wallPath(svg, a.i); tip.style.setProperty('--c', t === 3 ? '#f0c265' : '#a2947b'); tip.innerHTML = `<h3>${t ? esc(a.n) : 'A lost name'}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[t]}${r ? `. ${r} held` : ''}</p>${wallAway(a.i)}`; tip.hidden = false;
     const b = tip.getBoundingClientRect(), k = e.clientX + 22 + b.width > innerWidth - 12; tip.style.left = (k ? e.clientX - b.width - 18 : e.clientX + 22) + 'px'; tip.style.top = clamp(e.clientY - 20, 12, innerHeight - b.height - 12) + 'px';
   });
   for (const n of ['pointerup', 'pointercancel']) svg.addEventListener(n, e => { pts.delete(e.pointerId); if (pts.size) grab([...pts.values()][0], true); });
   svg.addEventListener('pointerleave', hush);
-  const choose = i => { const same = Wall.on === i; Wall.on = i; Wall.map = 0; Deep.msg = ''; if (!same) { Snd.play('ui'); UI.refresh(); } if (Input.usingPad) focusSpot(i); };
+  const choose = i => { const same = Wall.on === i; Wall.on = i; Wall.map = 0; Deep.msg = ''; if (!same) { Snd.play('ui'); UI.refresh(); } };
   svg.addEventListener('click', e => { const far = drag && drag.far; drag = null; if (far) return; const q = e.target.closest('[data-spot]'); if (q) choose(spotKey(q)); });
-  svg.addEventListener('keydown', e => { const q = e.target.closest('[data-spot]'); if (q && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); choose(spotKey(q)); } });
+  bindWallKeys(svg);
 }
-const focusSpot = i => { const f = uiEl.querySelector(`[data-spot="${i}"]`); if (f) f.focus({ preventScroll: true }); };
 addEventListener('resize', () => { if (UI.open === 'atlas') putWall(); });
 Object.assign(ACT, {
   wmap(k) { Wall.map = +k; Snd.play('ui'); UI.refresh(); },
   wopen() { const h = heldAt(Wall.on); openHeld(h[Wall.map] || h[0]); },
-  wbuy() { const m = buyMap(Wall.on); if (!m) return; Wall.map = heldAt(Wall.on).indexOf(m); Deep.msg = ''; changed('buy'); },
+  wbuy() { if (!inHub()) return no(); const m = buyMap(Wall.on); if (!m) return; Wall.map = heldAt(Wall.on).indexOf(m); Deep.msg = ''; changed('buy'); },
   wzoom(d) { Snd.play('ui'); zoomWall(d === 'in' ? 1 / 1.35 : 1.35); },
   wview(k) { if (k === 'home') { Wall.on = wallHome(); Wall.map = 0; } Wall.view = k === 'all' ? wallAll() : wallView(Wall.on); Snd.play('ui'); UI.refresh(); },
   onwall(i) { Wall.on = +i; Wall.map = 0; Wall.view = wallView(+i); ACT.page('atlas'); }

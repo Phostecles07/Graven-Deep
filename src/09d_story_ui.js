@@ -47,4 +47,4 @@ Object.assign(ACT, {
 });
 /** Tobin never sends anyone away with nothing. */
 function freeMap() { if (!Save.d.maps.length && !Save.d.way) giveMap(makeMap(1, 0)); }
-function openHeld(m) { if (!m || !inHub()) return; openMap(m); Deep.msg = ''; Snd.play('mythic'); UI.hide(); ringFx(L.start.px, L.start.py + 3.8 * T, 160, '#ffd89a', 0.8, 8); toast('The way is open', '#ffd89a', 3); }
+function openHeld(m) { if (!m || !inHub() || askPast()) return; openMap(m); Deep.msg = ''; Snd.play('mythic'); UI.hide(); ringFx(L.start.px, L.start.py + 3.8 * T, 160, '#ffd89a', 0.8, 8); toast('The way is open', '#ffd89a', 3); }

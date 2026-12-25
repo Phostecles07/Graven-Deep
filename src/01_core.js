@@ -104,7 +104,7 @@ const Save = {
 };
 /* ---------- Input (keyboard, mouse, gamepad) with a short press buffer ---------- */
 const Input = {
-  down: {}, buf: {}, mx: 0, my: 0, pad: null, padAim: null, touch: false, stick: null, tAim: null, usingPad: false, padPrev: [],
+  down: {}, buf: {}, mx: 0, my: 0, pad: null, padAim: null, touch: false, stick: null, tAim: null, usingPad: false, keys: false, padPrev: [],
   press(code) { this.down[code] = true; this.buf[code] = 0.16; },
   release(code) { this.down[code] = false; if (code === 'KeyF') grabEnd(); },
   /** True once per press; presses stay valid for 160 ms so inputs never get eaten. */
@@ -122,14 +122,14 @@ const Input = {
       const was = this.padPrev[i], now = b.pressed || b.value > 0.4;
       if (now !== !!was) {
         if (now) { Touch.set(false); this.usingPad = true; }
-        if (now && UI.open && UI.padNav(i)) { /* handled by a menu */ }
+        if (now && UI.open && menuPad(i)) { /* handled by a menu */ }
         else if (this.PADMAP[i]) {
           if (now) { if (!onKeyAction(this.PADMAP[i])) this.press(this.PADMAP[i]); } else this.release(this.PADMAP[i]);
         }
       }
       this.padPrev[i] = now;
     });
-    const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
+    if (UI.open) menuStick(p); const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
     if (hypot(rx, ry) > 0.3) { this.padAim = screenAng(rx, ry); this.usingPad = true; }
     if (hypot(p.axes[0] || 0, p.axes[1] || 0) > 0.3) this.usingPad = true;
   },

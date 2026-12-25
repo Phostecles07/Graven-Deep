@@ -22,7 +22,7 @@ SCREENS.files = () => {
 /** Title screen: go on with the open file, or start the first one. */
 const beginText = () => Save.live ? Save.files.filter((q, n) => Save.used(Save.file(n))).length > 1 ? `Continue file ${Save.i + 1}` : 'Continue' : Save.any() ? 'Choose a file' : 'Begin';
 /** Forget what the menus had picked: it belonged to another game. */
-function leaveGame() { run = null; Cloud.settleWaiting(); Object.assign(Deep, { sel: null, node: null, look: null, tonic: null, school: null, view: null, quest: null, msg: '', map: 0, ab: 0, slot: 0, more: false }); Tips.q.length = 0; Files.sure = null; }
+function leaveGame() { run = null; Cloud.settleWaiting(); Object.assign(Deep, { sel: null, node: null, look: null, tonic: null, school: null, view: null, quest: null, msg: '', map: 0, ab: 0, slot: 0, more: false }); Tips.q.length = 0; Files.sure = null; UI.last = {}; Undo.clear(); unpick(); }
 Object.assign(ACT, {
   files() { Files.from = UI.open; Files.on = Save.i; Files.sure = null; Snd.play('ui'); UI.show('files'); },
   unfiles() { Snd.play('ui'); if (Files.sure) return ACT.filesure(); UI.show(Save.live ? Files.from : 'title'); },
