@@ -18,7 +18,7 @@ const lordMap = (m = run && run.map) => m && m.lord && LORDS[m.lord] || null;
 const quarterLord = m => LORD_KEYS[ATLAS[m.s].q];
 const scrapOdds = m => m.t < SCRAP.from || m.t > SCRAP.to ? 0 : Math.min(1, (SCRAP.odds + atl('scrap') + (atl('loose') ? SCRAP.loose : 0)) * (atl('kings') ? SCRAP.kings : 1));
 function rollScrap(e, m) {
-  if (!chance(scrapOdds(m))) return; const k = quarterLord(m), B = LORD_BITS[k]; addTo('scraps', k, 1); const n = scraps(k); burst(e.x, e.y, B.col, 34, 260, 4, 1); ringFx(e.x, e.y, 130, B.col, 0.7, 7); Snd.play('scratch');
+  const p = scrapOdds(m); if (!p || !chance(p)) return; const k = quarterLord(m), B = LORD_BITS[k]; addTo('scraps', k, 1); const n = scraps(k); burst(e.x, e.y, B.col, 34, 260, 4, 1); ringFx(e.x, e.y, 130, B.col, 0.7, 7); Snd.play('scratch');
   toast(n % SCRAP.need ? `${B.scrap}: ${n % SCRAP.need} of ${SCRAP.need}` : `${B.scrap}: a corner door can be opened`, B.col, 4.5); teach('scrap');
 }
 
