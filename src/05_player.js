@@ -10,20 +10,21 @@ const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.
 /** Slot a skill is worn in right now, or -1. */
 const slotOf = id => P.kit.indexOf(id);
 function setCd(i, base) {
+  if (i > 0 && i < 4 && ul('clapper')) return clapCd(i);
   const c = i === 0 ? base / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (i && i < 4 ? 1 - RANK_CD * (P.rank[i] - 1) : 1);
   const h = gem('haste', i); P.cd[i] = P.cdm[i] = i && uq('mirror') && chance(0.12) ? 0.15 : c / (1 + h / 100);
 }
 /** Try to fire the ability in slot i. Every class routes through here. P.k is what this one cast is worth. */
 function tryAbility(i) {
   const deny = t => { if (!(P.denyT > gameT)) { P.denyT = gameT + 0.8; Snd.play('deny', 0.3); num(P.x, P.y, t, '#ffb06b', 13); } return false; };
-  if (P.cd[i] > 0 || P.zip || (P.dash && i !== 4)) return false; if (cutOff(i)) return deny('locked');
+  if (P.cd[i] > 0 || P.zip || dazed() || (P.dash && (i !== 4 || ul('sword')))) return false; if (cutOff(i)) return deny('locked');
   const id = P.kit[i]; if (!id) return deny(skillPoints(hero(P.cls)) > 0 ? 'learn a skill' : 'no skill here');
   const A = ABIL[id], cost = costOf(id);
   if (cost && P.res < cost) return deny(P.cls === 'warden' ? 'no charge' : 'not enough ' + CLASSES[P.cls].res.toLowerCase());
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
-  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; const ok = CAST[id](A) !== false;
+  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; if (i === 2) P.lesser = false; const ok = CAST[id](A) !== false;
   if (ok) {
-    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) { gainSk('agility', 7); markDash(); }
+    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); }
     const t = gem('twin', i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
   }
   srcAb = -1; return ok;
@@ -213,7 +214,7 @@ function updatePlayer(dt) {
   }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
   if (ks('host') || ks('lone')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
-  tickKit(dt); tickFuse(dt);
+  tickKit(dt); tickFuse(dt); tickUltra(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }
   else if (Input.usingPad) {
@@ -221,7 +222,7 @@ function updatePlayer(dt) {
     const n = nearFoe(P.x + Math.cos(P.aim) * 200, P.y + Math.sin(P.aim) * 200, 190), d = n ? dist(P, n) : 240; P.ax = P.x + Math.cos(P.aim) * d; P.ay = P.y + Math.sin(P.aim) * d;
   } else { const w = screenToWorld(Input.mx, Input.my); P.ax = w.x; P.ay = w.y; P.aim = Math.atan2(P.ay - P.y, P.ax - P.x); }
   // Movement
-  const m = Input.move();
+  const m = dazed() ? { x: 0, y: 0 } : Input.move();
   if (P.zip) {
     const z = P.zip, d = hypot(z.x - P.x, z.y - P.y), step = Math.min(d, 1500 * dt), a = Math.atan2(z.y - P.y, z.x - P.x); P.inv = Math.max(P.inv, 0.05);
     const ox = P.x, oy = P.y; moveBody(P, Math.cos(a) * step, Math.sin(a) * step, P.st.r); z.t -= dt;
@@ -232,7 +233,7 @@ function updatePlayer(dt) {
     if (D.ram) for (const e of foes) if (!e.dead && !D.ram.has(e) && dist(e, P) < 44 + e.r) { D.ram.add(e); hitFoe(e, 16, { kb: 520, col: '#ffb06b' }); shake(4); }
     if (D.drip !== undefined && (D.drip -= dt) <= 0) { D.drip = 0.055; if (P.cls === 'lamp') zones.push({ type: 'puddle', el: 'fire', x: P.x, y: P.y, r: 32 * P.st.area, t: 2.5, age: 0, seed: rand(99), tick: 0 }); else puddle('acid', P.x, P.y, 42 * AR()); }
     if (D.cut) D.cut();
-    if (D.t <= 0) { P.dash = null; quake(); }
+    if (D.t <= 0) { P.dash = null; quake(); wayCast(); }
   } else {
     let sp = P.st.move * nameSpeed() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
@@ -246,7 +247,7 @@ function updatePlayer(dt) {
   if (Input.down.M0 || Input.take('M0')) tryAbility(0);
   if (Input.down.M2 || Input.buf.M2 > 0) { if (tryAbility(1)) Input.buf.M2 = 0; }
   for (const [k, i] of [['KeyQ', 2], ['KeyE', 3], ['Space', 4]]) if (Input.buf[k] > 0 && P.cd[i] <= 0) { Input.buf[k] = 0; tryAbility(i); }
-  if (Input.take('KeyR')) { if (P.potions > 0 && P.hp < P.st.maxHp) { P.potions--; if (!ks('under')) heal(P.st.maxHp * 0.42); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
+  if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
   // Boon: orbiting blades and storm
   if (bn('blades')) for (let i = 0; i < 3; i++) {
     const a = gameT * 3.1 + i * TAU / 3, x = P.x + Math.cos(a) * 86 * AR(), y = P.y + Math.sin(a) * 86 * AR();

@@ -254,6 +254,9 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}
 .mirs .line{flex-wrap:wrap}.mirs .line>div{flex:1 1 170px}.mirs .line>button{margin-left:62px}
 .chisel .line{padding:5px 0}.chisel .line>button{min-height:36px;padding:4px 12px}.chisel .ihead{margin:10px 0 4px}
+.cell.ultra{animation:beat 1.3s infinite}@keyframes beat{0%,60%,100%{box-shadow:0 0 0 1px #ff4256}20%{box-shadow:0 0 0 3px #ff4256,0 0 16px #ff4256}}
+.cell.unlit canvas{filter:brightness(0) opacity(.55)}.ultras{display:grid;grid-template-columns:repeat(5,64px);gap:8px;margin:0 0 12px}.ultrasay{margin:0 0 14px;max-width:460px}.ultra p.ultra,.ultrasay p.ultra{color:#ffd9a0}.gear.ultra{border-left:3px solid #ff4256;padding-left:10px}
+.sway{fill:none;stroke:#ff4256;stroke-width:6}.sways{color:#ff8a96}@media(prefers-reduced-motion:reduce){.cell.ultra{animation:none;box-shadow:0 0 0 2px #ff4256}}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -4670,7 +4673,7 @@ const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
 const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
 const newGame = opt => ({
   ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, wall: {}, atree: [], way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
-  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], tonics: {}, sip: null, task: null,
+  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, tonics: {}, sip: null, task: null,
   opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
 });
 const Save = {
@@ -4690,7 +4693,7 @@ const Save = {
   /** Fill the current game from a stored one, tolerating old or partial ones. */
   take(s) {
     const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
-    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps']) if (!Array.isArray(d[k])) d[k] = [];
+    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null;
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
     this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
     if (!s.wall || typeof s.wall !== 'object') creditWall(); mendMarks(); placeMaps();
@@ -5730,9 +5733,9 @@ const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
 /**
  * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
  * over: Over-Carving. chisel: Name Chisels. epitaph: Epitaph rubbings.
- * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments. ultra: Ultra Uniques.
+ * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments.
  */
-const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'wax', 'scrap', 'ultra']);
+const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'rift', 'pit', 'wax', 'scrap']);
 /**
  * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
  * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.
@@ -5757,7 +5760,7 @@ const ATLAS_BRANCHES = {
     { n: 'The Keeper\'s Share', k: 'keep', add: 2, t: v => `+${v}% loot from map guardians`, notes: [['second', 'Second Keeper', '10% chance that a map has two guardians at once'], ['grudge', 'Old Grudge', 'A guardian whose name you hold at depth 5 drops one more item']],
       keys: [['deep', 'The Overcrowded Deep', 'Each map guardian drops a jewel or a rare crafting material', 'Map guardians have 50% more health and poise'], ['kings', 'Nothing but Kings', 'Maps are only the guardian\'s hall', 'A map gives one entry']] },
     { n: 'Scraps', k: 'scrap', add: 1, need: 'scrap', t: v => `+${v}% chance of a Lord's Scrap`, notes: [['loose', 'Loose Scraps', '+10% chance of a Lord\'s Scrap'], ['marked', 'Marked Stones', '4 maps are influenced at a time instead of 3'], ['seal', 'Broken Seal', 'Erased Lords have a 15% chance to drop a second Fragment']] },
-    { n: 'Wax', k: 'wax', add: 1, need: 'wax', t: v => `+${v}% chance of Atlas currency`, notes: [['merchant', 'Wax Merchant', 'Map guardians have a 10% chance to drop Atlas currency'], ['trophy', 'Trophy Shelf', 'Ultra Uniques are 25% more likely', 'ultra']] }] },
+    { n: 'Wax', k: 'wax', add: 1, need: 'wax', t: v => `+${v}% chance of Atlas currency`, notes: [['merchant', 'Wax Merchant', 'Map guardians have a 10% chance to drop Atlas currency'], ['trophy', 'Trophy Shelf', 'Ultra Uniques are 25% more likely']] }] },
   h: { n: 'Hollow', t: 'risk', col: '#b18cff', ic: 'delving', deg: 225, limbs: [
     { n: 'Small Print', k: 'boon', add: 2, t: v => `+${v}% loot while you hold a bargain`, notes: [['bad', 'Bad Bargain', 'Start every map with a random bargain, drawback included'], ['stain', 'Deep Stain', 'A Nameless Seal can also give an item a second special power, or every affix at its maximum. Ruin is 5 points more likely'],
       ['toss', 'Double or Nothing', 'Once per map, toss a coin for what is in a coffer: double or empty'], ['heavy', 'Heavy Hand on the Stone', 'Weight of Names gives 25% more reward', 'weight']], keys: [['dark', 'The Dark Road', 'All loot is increased by 60%', 'Maps have no Namestones', 'stone']] },
@@ -5780,6 +5783,44 @@ const ATREE = (() => {
 })();
 /** The marks that can be seen and bought. */
 const markShown = id => !!ATREE[id] && !ATLAS_SOON.has(ATREE[id].need);
+/* =====================================================================
+   2j. ATLAS GUARDIANS AND ULTRA UNIQUES: who they are and what they say
+   ===================================================================== */
+/**
+ * Guardians stand in for the usual keeper of an influenced map. They have the shape of BOSSES, but a list of their own because saves point into BOSSES by number.
+ * An average keeper has 964 health here, so the Ink-Drinker has twice that, the Bell-Ringer 1.8 and the Ore-Golem 1.5. key: what it rules by. ult: what it drops.
+ */
+const GUARDS = {
+  ink: { key: 'ink', n: 'The Ink-Drinker', art: 'ink', hp: 1928, r: 42, spd: 64, dmg: 13, ult: 'cup', atk: [['gulp', 'gulp', 'pools', 'cone', 'radial'], ['gulp', 'gulp', 'pools', 'spiral', 'cone'], ['gulp', 'gulp', 'spiral', 'blink', 'radial']] },
+  ringer: { key: 'ringer', n: 'The Hollow Bell-Ringer', art: 'ringer', hp: 1735, r: 40, spd: 70, dmg: 12, ult: 'clapper', atk: [['toll', 'toll', 'toll', 'radial'], ['toll', 'toll', 'toll', 'ringgap'], ['toll', 'toll', 'toll', 'ringgap', 'radial']] },
+  ore: { key: 'ore', n: 'The Ore-Golem', art: 'ore', hp: 1446, r: 48, spd: 56, dmg: 13, ult: 'vein', atk: [['slam', 'cone', 'charge'], ['slam', 'charge', 'meteors', 'cone'], ['slam', 'charge', 'meteors', 'lines']] }
+};
+/** Guardians can stand in maps of these tiers, once a name of the first of them is carved. */
+const SWAY_FROM = 11, SWAY_TO = 15, SWAY_MAPS = 3, GUARD_ODDS = 1 / 3;
+
+/** One for each great keeper. boss: a place in BOSSES. guard: a key of GUARDS. up is what it does and dn what it costs. Saves hold these keys, so never rename one. */
+const ULTRAS = {
+  sword: { n: 'The Sword That Knows the Way', slot: 'weapon', boss: 8, up: 'Your dash has no cooldown and casts your second worn skill where it ends', dn: 'Each dash costs 6% of your health, and that cast deals 60% damage', say: 'It was never lost. He was.' },
+  record: { n: 'Struck From the Record', slot: 'helm', boss: 4, up: 'Packs never notice you until you strike, and your first hit on a foe that has not noticed you deals four times the damage', dn: 'You have no healing draughts', say: 'There was a king. There was not a king.' },
+  cup: { n: 'The Drunk Cup', slot: 'relic', guard: 'ink', up: 'Slaying an elite gives you its affix as a small name for 20 seconds, up to three at once', dn: 'Bargains and tonics do nothing for you', say: 'Somebody else\'s name, still warm.' },
+  clapper: { n: 'The Silent Clapper', slot: 'ring', guard: 'ringer', up: 'Your skills have no cooldowns of their own. A Perfect Dodge makes them all ready at once', dn: 'Without one, they only come back together, 10 seconds after the first', say: 'You will know when. That is the whole trick.' },
+  vein: { n: 'Heart of the Vein', slot: 'armor', guard: 'ore', up: 'A shell as strong as your health takes every hit first, and is whole again 4 seconds after the last one', dn: 'When it breaks you are stunned for 1.5 seconds. Only draughts and Namestones heal you', say: 'Still warm. Still digging.' }
+};
+const ULTRA_COL = '#ff4256';
+const ultraBoss = u => u.guard ? GUARDS[u.guard] : BOSSES[u.boss];
+/** The colour an item is shown in, and the word for how rare it is. */
+const hue = it => it.ult ? ULTRA_COL : RARITY[it.rar].col, rareName = it => it.ult ? 'Ultra' : RARITY[it.rar].name;
+/** Chance from one kill: 3% from a Guardian, and from a story boss 0.5% at tier 11 rising to 1% at tier 16. */
+const ultraOdds = (u, t) => u.guard ? 0.03 : t < 11 ? 0 : 0.005 * (1 + Math.min(1, (t - 11) / 5));
+/** Chance of this kill when x is how far bad luck has come, from 0 to 1. It creeps up first and climbs steeply at the end. */
+const ultraNow = (p, x) => x >= 1 ? 1 : p + (1 - p) * Math.pow(x, 6);
+Object.assign(LESSONS, {
+  sway: { t: 'Something leans on the wall', art: 'boss_ink', p: () => ['Three places between tier 11 and 15 now answer to someone whose name has been struck out. They are marked in red on the Atlas.', 'Each has a one in three chance that something older stands where the usual keeper should. When you clear one, the mark moves elsewhere.'], go: ['To the Atlas', 'atlas'] },
+  g_ink: { t: 'The Ink-Drinker', art: 'boss_ink', p: () => ['It drinks whatever your skills have put on you, and spits each thing back as a slow shot.', 'Step out of its reach, or give it something you do not need. A Perfect Dodge as it swallows makes it choke.'] },
+  g_ringer: { t: 'The Hollow Bell-Ringer', art: 'boss_ringer', p: () => ['It puts out the lights. Count the bell instead: one toll is a sweep around it, two is a blow where you stand, three is a charge. Pale rings show each toll.', 'Three Perfect Dodges in a row light the hall for ten seconds, and it takes half as much again while they last. Being hit starts the count again.'] },
+  g_ore: { t: 'The Ore-Golem', art: 'boss_ore', p: () => ['Four plates turn most of your damage away. Stagger it to knock one off. It gets quicker each time.', 'A broken plate can be mined where it lies, even in the middle of the fight, if you can find the time.'] },
+  ultra: { t: 'An Ultra Unique', art: 'npc_hessel', p: () => ['It changes a rule of the game, and asks something for it. You can wear only one at a time. It cannot be corrupted.', 'Each great keeper holds one. Every kill without it brings it closer. The Uniques tab of your stash keeps a place for each.'], go: ['To the stash', 'stash'] }
+});
 /* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
@@ -6010,7 +6051,7 @@ const Cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, zoom: 1 };
 let acting = null;                  // foe whose code is running, credited for its projectiles
 let hitstop = 0, hitstopCd = 0, gameT = 0, slowmo = 0, redFlash = 0;
 
-const bn = id => (run && run.boons[id]) || 0;
+const bn = id => (run && !ul('cup') && run.boons[id]) || 0;
 const uq = id => P.uniq[id] || 0;
 
 function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = []; beams = []; parts = []; nums = []; items = []; orbs = []; corpses = []; pets = []; ghosts = []; echoes = []; sched = []; flashes = []; bullet = 0; }
@@ -6018,8 +6059,8 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 /* ---------- Derived stats from class, Sanctuary, items and boons ---------- */
 function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
-  P.uniq = {};
-  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; }
+  P.uniq = {}; P.ult = null;
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; }
   deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
@@ -6055,8 +6096,8 @@ function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb }); }
 /* ---------- Damaging foes ---------- */
 function hitFoe(e, dmg, o = {}) {
   if (e.glass && !glassHit(e, o)) return 0;
-  if (e.calm) rouse(e); e.spite = gameT + 4; if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
-  let d = dmg * P.st.dmg; if (!o.proc || o.dot) d *= deepMult(e, o);
+  const sly = slyHit(e, o); if (e.calm) rouse(e); e.spite = gameT + 4; if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
+  let d = dmg * P.st.dmg * sly; if (P.lesser && srcAb === 2) d *= WAY_SHARE; if (!o.proc || o.dot) d *= deepMult(e, o);
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2; if (e.stagger > 0) d *= STAGGER_DMG; const keen = keenHit(o); if (keen) d *= KEEN_DMG;
   d *= nameMult(e); if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
@@ -6068,7 +6109,7 @@ function hitFoe(e, dmg, o = {}) {
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
-  if (e.linked) d *= 0.6; if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
+  if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
   d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
@@ -6118,7 +6159,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  deepKill(e); fuseKill(e); twistKill(e); dropNames(e); atlasKill(e);
+  deepKill(e); fuseKill(e); twistKill(e); dropNames(e); atlasKill(e); cupFill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -6155,10 +6196,10 @@ function hurt(amt, src, o = {}) {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
-  if (P.stand > 0) d *= 0.6; d = wardTakes(twistTakes(d * nameTough()));
+  if (P.stand > 0) d *= 0.6; d = shellTakes(wardTakes(twistTakes(d * nameTough())));
   P.hp -= d; run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
   if (!o.dot) {
-    P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
+    guardStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
     burst(P.x, P.y - 10, '#e0304a', 12, 260, 3.5, 0.5, 300); num(P.x, P.y, '-' + Math.round(d), '#ff5a6e', 20);
     if (bn('frenzy')) P.frenzy = 0;
     if (uq('nova')) { ringFx(P.x, P.y, 150, CLASSES[P.cls].col); blast(P.x, P.y, 150, 22, { proc: true, kb: 260 }); }
@@ -6169,7 +6210,8 @@ function hurt(amt, src, o = {}) {
   }
   return true;
 }
-function heal(v, quiet) { if (P.dead) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.min(P.st.maxHp, P.hp + v); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
+/** drink: from a draught, the only healing that Heart of the Vein lets through. */
+function heal(v, quiet, drink) { if (P.dead || (ul('vein') && !drink)) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.max(b, Math.min(healCap(), P.hp + v)); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
 /** How much of its resource a hero can hold. */
 const resMax = () => P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 100;
 /** What a skill costs this hero. Borrowed skills are paid for in the hero's own resource, as a share of the whole. */
@@ -6219,7 +6261,7 @@ function makeItem(rar, slot = pick(SLOTS)) {
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + pick(names) : pick(ITEM_PRE) + ' ' + pick(names) + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + powersOf(it).length * 38) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0)) * 38) : 0;
 function dropItem(x, y, min = 0) {
   const it = makeItem(rollRarity(min)); if (atl('uncarved') && it.rar < 3) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
@@ -6229,9 +6271,9 @@ function dropItem(x, y, min = 0) {
 function equip(g) {
   P.gear[g.it.slot] = g.it; lift(g);
   const b = P.st.maxHp; computeStats(); if (P.st.maxHp > b) P.hp += P.st.maxHp - b;
-  Snd.play('equip'); burst(P.x, P.y - 10, RARITY[g.it.rar].col, 16, 180); toast(g.it.name, RARITY[g.it.rar].col);
+  Snd.play('equip'); burst(P.x, P.y - 10, hue(g.it), 16, 180); toast(g.it.name, hue(g.it));
 }
-function salvage(g) { items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, RARITY[g.it.rar].col, 18, 220); }
+function salvage(g) { if (g.it.ult) { Snd.play('deny', 0.3); num(g.x, g.y, 'not that one', ULTRA_COL, 14); return; } items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, hue(g.it), 18, 220); }
 /** Shards earned. In a map that is not finished they are only carried. */
 function bank(v) { const w = onWay(); if (w && !w.done) w.carry = (w.carry || 0) + v; else Save.d.shards += v; run.shards += v; }
 /* =====================================================================
@@ -6338,11 +6380,13 @@ function dropMat(x, y, n = 1) {
   const ks = Object.keys(MATS).filter(k => MATS[k].w), tot = ks.reduce((s, k) => s + MATS[k].w, 0);
   for (let i = 0; i < n; i++) { let q = rand(tot), k = ks[0]; for (const c of ks) if ((q -= MATS[c].w) <= 0) { k = c; break; } orbs.push({ kind: 'mat', id: k, x, y, vx: rand(-130, 130), vy: rand(-130, 130), t: 120, v: 1 }); }
 }
+/** A material by its id. Ores have a list of their own. */
+const matOf = id => MATS[id] || ORES[+id.slice(3)];
 function takeOrb(o) {
   if (o.kind === 'twist') return takeTwist(o.id); if (o.kind === 'letter') return takeLetter(); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
   if (o.kind === 'gem') { addGem(o.id, o.r); gainSk('runecutting', 14 * o.r); num(P.x, P.y - 14, `${GEMS[o.id].n} ${RANKS[o.r - 1]}`, GEMS[o.id].col, 15); Snd.play('drop'); }
   else if (o.kind === 'jewel') { addJewel(o.id, o.q); num(P.x, P.y - 14, `${JEWEL_Q[o.q]} ${JEWELS[o.id].n}`, JEWELS[o.id].col, 15); Snd.play('drop'); }
-  else { const n = uq('wealth') ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + MATS[o.id].n, MATS[o.id].col, 13); Snd.play('drop', 0.1); }
+  else { const n = uq('wealth') ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + matOf(o.id).n, matOf(o.id).col, 13); Snd.play('drop', 0.1); }
 }
 
 /* ---------- Passive tree ---------- */
@@ -6393,7 +6437,7 @@ const CRAFT = {
   kindle: { can: it => it.rar < 3, fn(it) { it.rar++; addAffix(it, sm()); if (it.rar === 3 && !it.uniq) it.uniq = pick(Object.keys(UNIQUES)); } },
   dust: { can: it => it.stats.length > 1, fn(it) { for (const a of it.stats) if (isAff(a)) a[2] = roll(sm()); } },
   drill: { can: it => (it.sock || 0) < 3, need: it => (it.sock || 0) + 1, fn(it) { it.sock = (it.sock || 0) + 1; } },
-  sigil: { can: () => true, fn(it) {
+  sigil: { can: it => !it.ult, fn(it) {
     it.cor = 1; const r = Math.random();
     if (atlNow('stain')) return stainSeal(it, r);
     if (r < 0.28) { it.boost = 1.25; return 'Every value rose by a quarter'; }
@@ -6511,7 +6555,7 @@ function tickWork(dt) {
 /** Add gear, tree and tonic values into the shared stat bag. */
 function deepBag(s) {
   P.ks = {}; const h = hero(P.cls); for (const id of h.tree) { const n = TREE[id]; if (!n) continue; if (n.ks) P.ks[n.ks] = 1; for (const k in n.st) s[k] += n.st[k]; }
-  if (P.tonic) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
+  if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   P.kit = kitOf(P.cls); P.rank = P.kit.map(id => id ? rankOf(id, h) : 0);
   P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = h.mir ? h.mir.s : null; P.nm = Object.assign({}, carved(P.cls));
@@ -6643,7 +6687,7 @@ function toBag(it, fresh = true) { const l = hero().pack; if (l.length >= BAG_MA
 function toStash(it) { const d = Save.d, l = it.rar === 3 && d.golds.length < GOLD_MAX ? d.golds : d.stash; if (l === d.stash && l.length >= STASH_MAX) return false; delete it.nw; l.push(it); return true; }
 /** Put on an item from the bag or stash. What was worn takes its place, so nothing can be lost. */
 function wearFrom(key) {
-  const q = itemAt(key); if (!q || q.w || wrongClass(q.it) || !canSwap()) return false; const G = hero().gear, old = G[q.it.slot]; q.list.splice(q.i, 1);
+  const q = itemAt(key); if (!q || q.w || wrongClass(q.it) || ultraClash(q.it) || !canSwap()) return false; const G = hero().gear, old = G[q.it.slot]; q.list.splice(q.i, 1);
   if (old) { if (key[0] === 'b') q.list.splice(q.i, 0, old); else if (!toStash(old) && !toBag(old, false)) { q.list.splice(q.i, 0, q.it); return false; } }
   delete q.it.nw; G[q.it.slot] = q.it; return true;
 }
@@ -6668,12 +6712,79 @@ function grabTick() { if (grabbed() < 1) return; const g = Grab.g; Grab = null; 
 /** With no room the item stays where it is, and the map remembers where. */
 function noRoom(g) { g.left = true; Snd.play('deny', 0.3); num(P.x, P.y, 'bag full, marked on the map', '#ff9aa6', 14); return false; }
 function bagItem(g) {
-  if (!toBag(g.it)) return noRoom(g); lift(g); Snd.play('equip'); num(g.x, g.y, `in the bag, ${hero().pack.length} of ${BAG_MAX}`, RARITY[g.it.rar].col, 14); teach('bag'); return true;
+  if (!toBag(g.it)) return noRoom(g); lift(g); Snd.play('equip'); num(g.x, g.y, `in the bag, ${hero().pack.length} of ${BAG_MAX}`, hue(g.it), 14); teach('bag'); return true;
 }
 function wearGround(g) {
   const old = P.gear[g.it.slot];
-  if (wrongClass(g.it) || (old && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
+  if (wrongClass(g.it) || ultraClash(g.it) || (old && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : ultraClash(g.it) ? 'one Ultra at a time' : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
   if (old && !toBag(old, false)) return noRoom(g); equip(g);
+}
+/* =====================================================================
+   4e. ULTRA UNIQUES: how they drop, and the rules each one changes
+   P.ult is the one the hero wears. Words and odds are in 02j.
+   ===================================================================== */
+const CUP_FOR = 20, CUP_MAX = 3, CUP_DEPTH = 5, CLAP_FOR = 10, CLAP_LEAST = 6, SHELL_REST = 4, SHELL_DAZE = 1.5, WAY_COST = 0.06, WAY_OWED = 2, WAY_SHARE = 0.6, SLY = 4;
+/** Is the hero wearing this one? */
+const ul = id => !!P && P.ult === id;
+
+/* ---------- Finding them ---------- */
+/** Which one this keeper can drop here, or null. */
+function ultraOf(e) { if (run.mode !== 'map' || run.map.t < SWAY_FROM) return null; const i = BOSSES.indexOf(e.boss); return Object.keys(ULTRAS).find(k => ULTRAS[k].guard ? ULTRAS[k].guard === e.guard : ULTRAS[k].boss === i) || null; }
+const ultraRate = k => ultraOdds(ULTRAS[k], run.map.t) * (atl('trophy') ? 1.25 : 1);
+function rollUltra(e) {
+  const k = ultraOf(e); if (!k) return; const luck = Save.d.luck, p = ultraRate(k), x = luck[k] || 0;
+  if (Math.random() >= ultraNow(p, x)) { luck[k] = Math.min(1, x + p / 3); if (luck[k] > 0.999) luck[k] = 1; return; }
+  luck[k] = 0; Save.d.ultras[k] = 1; const it = makeUltra(k); items.push({ it, x: e.x, y: e.y + 24, vx: 0, vy: 90, z: 0, vz: 320, seed: rand(9) });
+  Snd.play('mythic'); shake(16); flash(e.x, e.y, 700, ULTRA_COL, 1); ringFx(e.x, e.y, 320, ULTRA_COL, 1.1, 12); toast(it.name, ULTRA_COL, 5); teach('ultra');
+}
+/** It is marked as a favourite from the start, so nobody breaks one by mistake. */
+function makeUltra(id) { const U = ULTRAS[id], it = makeItem(3, U.slot); delete it.uniq; delete it.uniq2; delete it.cls; it.ult = id; it.name = U.n; it.fav = 1; return recalc(it); }
+/** Another one is already worn somewhere else. */
+const ultraClash = it => !!it.ult && SLOTS.some(s => s !== it.slot && hero().gear[s] && hero().gear[s].ult);
+
+/* ---------- The Drunk Cup ---------- */
+function cupFill(e) {
+  if (!ul('cup') || !e.elite) return; const C = P.cup || (P.cup = {});
+  for (const k of e.elite) { if (!(C[k] > gameT) && cupHeld().length >= CUP_MAX) delete C[cupHeld().reduce((a, b) => C[b] < C[a] ? b : a)]; C[k] = gameT + CUP_FOR; num(P.x, P.y - 24, ELITE[k].n, ELITE[k].col, 17); } Snd.play('ward', 0.2);
+}
+const cupHeld = () => ul('cup') && P.cup ? Object.keys(P.cup).filter(k => P.cup[k] > gameT) : [];
+const cupHas = k => ul('cup') && !!P.cup && P.cup[k] > gameT;
+
+/* ---------- The Silent Clapper ---------- */
+const clapFull = () => Math.max(CLAP_LEAST, CLAP_FOR * P.st.cdr);
+/** Skills share one clock, started by the first one used. */
+function clapCd(i) { const m = clapFull(); if (!(P.clap > 0)) P.clap = m; P.cd[i] = P.clap; P.cdm[i] = m; }
+ON.dodge.push(() => { if (!ul('clapper')) return; P.clap = 0; for (let i = 1; i < 4; i++) P.cd[i] = 0; Snd.play('gong', 0.2); ringFx(P.x, P.y, 130, '#e8dcc0', 0.5, 5); });
+
+/* ---------- Heart of the Vein ---------- */
+/** What the shell leaves of a blow. The one that breaks it goes no further. */
+function shellTakes(d) {
+  if (!ul('vein')) return d; P.shellT = gameT + SHELL_REST; if (!(P.shell > 0) || !(d > 0)) return d;
+  P.shell -= d; if (P.shell > 0) { if (d > 2) Snd.play('clank', 0.1); return 0; }
+  P.shell = 0; P.daze = SHELL_DAZE; P.dash = P.zip = null; P.vx = P.vy = 0; Snd.play('stagger'); shake(12); ringFx(P.x, P.y, 120, '#ff8420', 0.5, 9); burst(P.x, P.y - 10, '#ff8420', 34, 360, 4, 0.6, 200); num(P.x, P.y - 24, 'BROKEN', '#ffb45a', 22); return 0;
+}
+const dazed = () => P.daze > 0;
+
+/* ---------- The Sword That Knows the Way ---------- */
+/** After any dash with it: the price is paid, and what was paid cannot be healed for a while. */
+function wayPaid() { const v = P.st.maxHp * WAY_COST; P.hp = Math.max(1, P.hp - v); P.cd[4] = 0; P.cdm[4] = 0.15; (P.owed || (P.owed = [])).push([gameT + WAY_OWED, v]); }
+/** The most health a hero can be healed to right now. */
+function healCap() { if (!P.owed || !P.owed.length) return P.st.maxHp; P.owed = P.owed.filter(q => q[0] > gameT); return Math.max(1, P.st.maxHp - P.owed.reduce((s, q) => s + q[1], 0)); }
+/** Where the dash ends: the second worn skill, for nothing, at part of its strength. hitFoe reads P.lesser. */
+function wayCast() {
+  const i = 2, id = P.kit[i]; if (!ul('sword') || !id || P.dead || cutOff(i) || P.zip) return; const c = P.cd.slice(), m = P.cdm.slice(), r = P.res;
+  P.k = 1; P.lesser = true; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; CAST[id](ABIL[id]); srcAb = -1; P.cd = c; P.cdm = m; P.res = Math.max(P.res, r);
+}
+
+/* ---------- Struck From the Record ---------- */
+/** The first blow on a foe that has noticed nothing. Everyone caught by the same blow counts. Ask before the foe is roused. */
+function slyHit(e, o) { if (!ul('record') || o.dot || e.sly || firm(e) || !(e.calm || e.woke === gameT)) return 1; e.sly = 1; num(e.x, e.y - 20, 'STRUCK', ULTRA_COL, 16); return SLY; }
+/** Healing draughts the hero can still drink. */
+const draughts = () => ul('record') ? 0 : P.potions;
+
+function tickUltra(dt) {
+  if (P.daze > 0) P.daze -= dt; if (P.clap > 0) P.clap -= dt;
+  if (ul('vein')) { const m = P.st.maxHp; if (P.shell === undefined) P.shell = m; if (P.shell > m) P.shell = m; if (P.shell < m && !(P.shellT > gameT)) { P.shell = m; Snd.play('ward', 0.3); ringFx(P.x, P.y, 60, '#ffb45a'); } } else P.shell = undefined;
 }
 /* =====================================================================
    5. PLAYER: movement and the three class kits
@@ -6687,20 +6798,21 @@ const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.
 /** Slot a skill is worn in right now, or -1. */
 const slotOf = id => P.kit.indexOf(id);
 function setCd(i, base) {
+  if (i > 0 && i < 4 && ul('clapper')) return clapCd(i);
   const c = i === 0 ? base / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (i && i < 4 ? 1 - RANK_CD * (P.rank[i] - 1) : 1);
   const h = gem('haste', i); P.cd[i] = P.cdm[i] = i && uq('mirror') && chance(0.12) ? 0.15 : c / (1 + h / 100);
 }
 /** Try to fire the ability in slot i. Every class routes through here. P.k is what this one cast is worth. */
 function tryAbility(i) {
   const deny = t => { if (!(P.denyT > gameT)) { P.denyT = gameT + 0.8; Snd.play('deny', 0.3); num(P.x, P.y, t, '#ffb06b', 13); } return false; };
-  if (P.cd[i] > 0 || P.zip || (P.dash && i !== 4)) return false; if (cutOff(i)) return deny('locked');
+  if (P.cd[i] > 0 || P.zip || dazed() || (P.dash && (i !== 4 || ul('sword')))) return false; if (cutOff(i)) return deny('locked');
   const id = P.kit[i]; if (!id) return deny(skillPoints(hero(P.cls)) > 0 ? 'learn a skill' : 'no skill here');
   const A = ABIL[id], cost = costOf(id);
   if (cost && P.res < cost) return deny(P.cls === 'warden' ? 'no charge' : 'not enough ' + CLASSES[P.cls].res.toLowerCase());
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
-  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; const ok = CAST[id](A) !== false;
+  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; if (i === 2) P.lesser = false; const ok = CAST[id](A) !== false;
   if (ok) {
-    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) { gainSk('agility', 7); markDash(); }
+    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); }
     const t = gem('twin', i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
   }
   srcAb = -1; return ok;
@@ -6890,7 +7002,7 @@ function updatePlayer(dt) {
   }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
   if (ks('host') || ks('lone')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
-  tickKit(dt); tickFuse(dt);
+  tickKit(dt); tickFuse(dt); tickUltra(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }
   else if (Input.usingPad) {
@@ -6898,7 +7010,7 @@ function updatePlayer(dt) {
     const n = nearFoe(P.x + Math.cos(P.aim) * 200, P.y + Math.sin(P.aim) * 200, 190), d = n ? dist(P, n) : 240; P.ax = P.x + Math.cos(P.aim) * d; P.ay = P.y + Math.sin(P.aim) * d;
   } else { const w = screenToWorld(Input.mx, Input.my); P.ax = w.x; P.ay = w.y; P.aim = Math.atan2(P.ay - P.y, P.ax - P.x); }
   // Movement
-  const m = Input.move();
+  const m = dazed() ? { x: 0, y: 0 } : Input.move();
   if (P.zip) {
     const z = P.zip, d = hypot(z.x - P.x, z.y - P.y), step = Math.min(d, 1500 * dt), a = Math.atan2(z.y - P.y, z.x - P.x); P.inv = Math.max(P.inv, 0.05);
     const ox = P.x, oy = P.y; moveBody(P, Math.cos(a) * step, Math.sin(a) * step, P.st.r); z.t -= dt;
@@ -6909,7 +7021,7 @@ function updatePlayer(dt) {
     if (D.ram) for (const e of foes) if (!e.dead && !D.ram.has(e) && dist(e, P) < 44 + e.r) { D.ram.add(e); hitFoe(e, 16, { kb: 520, col: '#ffb06b' }); shake(4); }
     if (D.drip !== undefined && (D.drip -= dt) <= 0) { D.drip = 0.055; if (P.cls === 'lamp') zones.push({ type: 'puddle', el: 'fire', x: P.x, y: P.y, r: 32 * P.st.area, t: 2.5, age: 0, seed: rand(99), tick: 0 }); else puddle('acid', P.x, P.y, 42 * AR()); }
     if (D.cut) D.cut();
-    if (D.t <= 0) { P.dash = null; quake(); }
+    if (D.t <= 0) { P.dash = null; quake(); wayCast(); }
   } else {
     let sp = P.st.move * nameSpeed() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
@@ -6923,7 +7035,7 @@ function updatePlayer(dt) {
   if (Input.down.M0 || Input.take('M0')) tryAbility(0);
   if (Input.down.M2 || Input.buf.M2 > 0) { if (tryAbility(1)) Input.buf.M2 = 0; }
   for (const [k, i] of [['KeyQ', 2], ['KeyE', 3], ['Space', 4]]) if (Input.buf[k] > 0 && P.cd[i] <= 0) { Input.buf[k] = 0; tryAbility(i); }
-  if (Input.take('KeyR')) { if (P.potions > 0 && P.hp < P.st.maxHp) { P.potions--; if (!ks('under')) heal(P.st.maxHp * 0.42); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
+  if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
   // Boon: orbiting blades and storm
   if (bn('blades')) for (let i = 0; i < 3; i++) {
     const a = gameT * 3.1 + i * TAU / 3, x = P.x + Math.cos(a) * 86 * AR(), y = P.y + Math.sin(a) * 86 * AR();
@@ -7323,13 +7435,15 @@ function carved(cls = Save.d.cls) {
 const namesFixed = () => !!onWay();
 function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = 0; return true; }
 
-const has = k => P.nm.g === k || P.nm.l === k;
-/** Force of the great name, and of the small one. */
-const nameK = () => nameForce(P.nm.gd), smallK = () => nameForce(P.nm.ld);
+const has = k => P.nm.g === k || P.nm.l === k || cupHas(k);
+/** How deep a small name is cut. One from the Drunk Cup is as deep as they go. */
+const smallD = k => cupHas(k) ? CUP_DEPTH : P.nm.ld;
+/** Force of the great name, and of a small one. */
+const nameK = () => nameForce(P.nm.gd), smallK = k => nameForce(smallD(k));
 const doorUp = () => P.nm.g === 'halloran' && P.moveT < -0.35 && !P.dash && !P.zip;
 /** A shot the door turns back: only from the front. */
 const doorTurns = s => doorUp() && Math.abs(angDiff(P.aim, Math.atan2(s.y - P.y, s.x - P.x))) < 1;
-const nameSpeed = () => P.quick > 0 && P.nm.l === 'hasted' ? 1 + nameHaste(P.nm.ld) : 1;
+const nameSpeed = () => P.quick > 0 && has('hasted') ? 1 + nameHaste(smallD('hasted')) : 1;
 const nameMult = e => P.listed === e && P.nm.g === 'quill' ? 1 + nameList(P.nm.gd) : 1;
 const nameTough = () => doorUp() ? 1 - nameDoor(P.nm.gd) : 1;
 /** What the ward takes from a blow. Returns what is left. */
@@ -7353,7 +7467,7 @@ function nameCast(i, aim) {
 const wispAt = j => { const a = gameT * 2.2 + j * TAU / Math.max(1, P.wisps); return { x: P.x + Math.cos(a) * 46, y: P.y + Math.sin(a) * 46 }; };
 /** After any real hit by the hero. */
 function nameHit(e, d, crit) {
-  if (has('vampiric')) heal(Math.min(d * nameSip(P.nm.ld), P.st.maxHp * 0.015), true);
+  if (has('vampiric')) heal(Math.min(d * nameSip(smallD('vampiric')), P.st.maxHp * 0.015), true);
   if (crit && has('brannoc') && offCd('slag', 1.4)) { const x = e.x, y = e.y, k = nameK(), keep = srcAb; srcAb = -1; zones.push({ type: 'slag', x, y, r: 84, t: 0.45, m: 0.45, age: 0 }); after(0.45, () => { pop(x, y, 88, 40 * k, '#ff8a4a', { kb: 120, fn: lit(2) }); embers(x, y, 46, 2.5); }); srcAb = keep; }
 }
 function nameKill(e) {
@@ -7362,16 +7476,16 @@ function nameKill(e) {
   if (has('ysolde')) P.wisps = Math.min(6, (P.wisps || 0) + (e.elite || e.boss ? 3 : 1));
   if (P.listed === e) { P.listed = null; if (has('quill')) { for (let i = 1; i < 5; i++) P.cd[i] = Math.max(0, P.cd[i] - 1.5); num(P.x, P.y, 'struck off', '#c9adff', 14); Snd.play('scratch'); } }
   if (has('hasted')) P.quick = 3;
-  if (has('splitting') && !e.boss && chance(0.4)) for (let i = 0; i < 3; i++) seeker(e.x, e.y, 13 * smallK(), { col: '#8dff9a', kind: 'shard', r: 8, life: 1.6 });
+  if (has('splitting') && !e.boss && chance(0.4)) for (let i = 0; i < 3; i++) seeker(e.x, e.y, 13 * smallK('splitting'), { col: '#8dff9a', kind: 'shard', r: 8, life: 1.6 });
   srcAb = keep;
 }
 function tickNames(dt) {
   srcAb = -1; if (P.quick > 0) P.quick -= dt; if (P.doorHit > 0) P.doorHit -= dt; P.nakedT = (P.nakedT || 0) + dt; const fight = foes.some(e => awake(e) && !e.calm && dist(e, P) < 460), k = nameK();
   if (has('osmer') && fight) { P.kingT = ((P.kingT || 0) + dt) % 9; if (P.kingT < 4) { if (offCd('king', 0.2)) { const cut = new Set(); for (const [x2, y2] of kingBeams()) for (const e of foes) if (awake(e) && segDist(e.x, e.y, P.x, P.y, x2, y2) < 13 + e.r) cut.add(e); for (const e of cut) hitFoe(e, 12 * k, { proc: true, col: '#ffe0a0', ang: angTo(P, e) }); } Snd.play('laser', 0.6); } } else if (P.kingT < 4) P.kingT = 0;
   if (has('quill')) { if (offCd('list', 0.6)) { const c = foes.filter(e => awake(e) && !e.calm && dist(e, P) < 520).sort((a, b) => b.hp - a.hp)[0] || null; if (!P.listed || P.listed.dead || dist(P.listed, P) > 700) P.listed = c; } } else P.listed = null;
-  if (has('molten') && P.dash && offCd('molten', 0.04)) embers(P.x, P.y, 34, 2 + 0.4 * P.nm.ld);
-  if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(P.nm.ld); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT)) P.nward = 0;
-  if (has('mortar') && fight && offCd('mortar', 4)) { const got = shuffle(foes.filter(e => awake(e) && !e.calm && dist(e, P) < 430)).slice(0, 3); for (let i = 0; got.length && i < 3; i++) { const e = got[i % got.length], x = e.x + (i < got.length ? 0 : rand(-40, 40)), y = e.y + (i < got.length ? 0 : rand(-40, 40)); after(i * 0.16, () => { zones.push({ type: 'slag', x, y, r: 58, t: 0.4, m: 0.4, age: 0, col: '#d58bff' }); after(0.4, () => pop(x, y, 66, 27 * smallK(), '#d58bff')); }); } }
+  if (has('molten') && P.dash && offCd('molten', 0.04)) embers(P.x, P.y, 34, 2 + 0.4 * smallD('molten'));
+  if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(smallD('shielding')); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT)) P.nward = 0;
+  if (has('mortar') && fight && offCd('mortar', 4)) { const got = shuffle(foes.filter(e => awake(e) && !e.calm && dist(e, P) < 430)).slice(0, 3); for (let i = 0; got.length && i < 3; i++) { const e = got[i % got.length], x = e.x + (i < got.length ? 0 : rand(-40, 40)), y = e.y + (i < got.length ? 0 : rand(-40, 40)); after(i * 0.16, () => { zones.push({ type: 'slag', x, y, r: 58, t: 0.4, m: 0.4, age: 0, col: '#d58bff' }); after(0.4, () => pop(x, y, 66, 27 * smallK('mortar'), '#d58bff')); }); } }
 }
 /** Ends of the king's two beams. */
 const kingBeams = () => [0, Math.PI].map(o => { const a = gameT * 1.7 + o, d = rayDist(P.x, P.y, a, 290); return [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d]; });
@@ -7950,7 +8064,7 @@ function populate() {
   for (const r of L.rooms) {
     if (r.state !== 'idle' || calm(r)) continue;
     const c = run.mode === 'story' && camp(), stand = r.type === 'boss' && c && run.area === 6 && c.f.truth;
-    if (r.type === 'boss' && !stand) { const two = run.mode === 'map' && secondKeeper(), a = spawnBoss(r); if (two) { const b = spawnBoss(r, two); a.x -= 100; b.x += 100; for (const e of [a, b]) e.max = e.hp *= 0.7; } continue; }
+    if (r.type === 'boss' && !stand) { const own = guardHere(), two = run.mode === 'map' && !own && secondKeeper(), a = spawnBoss(r, own); if (two) { const b = spawnBoss(r, two); a.x -= 100; b.x += 100; for (const e of [a, b]) e.max = e.hp *= 0.7; } continue; }
     if (stand) { L.ally = { kind: 'npc_edrin', npc: 'edrin', x: r.px, y: r.py, r: 12, hp: 1e9, room: r, seed: 0, cd: 0, face: 0 }; L.props.push(L.ally); }
     const n = r.script ? 0 : stand ? 4 : packsIn(r.type === 'elite' ? 3 : pick([2, 2, 3])), packs = r.script ? r.script.map(parseWave) : Array.from({ length: n }, (_, i) => rollPack(r, i % 3 + 1, i === n - 1, atl('rank'))), at = foes.filter(e => e.past && inRoom(r, e.x, e.y));   // the others keep clear of a Remnant
     for (const k of packs) { let best = null, bd = -1; for (let i = 0; i < 14; i++) { const p = roomPoint(r), d = Math.min(...at.map(q => dist(p, q)), stand ? hypot(p.x - r.px, p.y - r.py) : 420); if (d > bd) { bd = d; best = p; } } at.push(best); setPack(k, best, r); }
@@ -7962,12 +8076,12 @@ function populate() {
 /** Rouse a foe and everyone standing with it. */
 function rouse(e) {
   if (!e.calm) return; const all = e.pack ? foes.filter(o => o.pack === e.pack && o.calm && !o.dead) : [e];
-  for (const o of all) { o.calm = false; o.t = rand(0.25, 0.8); o.lost = 0; o.alert = 0.8; } if (run.state === 'play') { Snd.play('rouse', 0.4); teach('fight'); }
+  for (const o of all) { o.calm = false; o.woke = gameT; o.t = rand(0.25, 0.8); o.lost = 0; o.alert = 0.8; } if (run.state === 'play') { Snd.play('rouse', 0.4); teach('fight'); }
 }
 /** Unaware foes shuffle about their spot. Returns true while they stay that way. */
 function dozing(e, dt) {
   const d = dist(e, P); if (d > 900) return true;
-  if (!P.dead && !(e.past && (L.locked || L.ring || L.duel)) && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
+  if (!P.dead && (e.past || !ul('record')) && !(e.past && (L.locked || L.ring || L.duel)) && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
   if ((e.idle -= dt) <= 0) { e.idle = rand(1.5, 5); e.go = e.spd && chance(0.6) ? besideOf(e.home, 4, 56) : null; if (!e.go) e.face += rand(-1.2, 1.2); }
   if (e.go) { const a = Math.atan2(e.go.y - e.y, e.go.x - e.x); e.face += angDiff(e.face, a) * Math.min(1, dt * 5); steer(e, a, e.spd * 0.32, dt); if (hypot(e.go.x - e.x, e.go.y - e.y) < 8) e.go = null; } return true;
 }
@@ -8114,11 +8228,11 @@ const AI = {
 const keeperHp = B => B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1) * (atl('deep') ? 1.5 : 1);
 function spawnBoss(room, other) {
   const B = other || BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
-  e.max = e.hp = keeperHp(B); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
+  if (B.key) guardBorn(e); e.max = e.hp = keeperHp(B); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
   return e;
 }
 function bossAI(e, dt, edt, d) {
-  if (e.spin) e.wob += dt * 2; e.wob += dt;
+  if (e.spin) e.wob += dt * 2; e.wob += dt; if (e.gulp) tickGulp(e, edt);
   const want = e.hp < e.max * 0.33 ? 2 : e.hp < e.max * 0.66 ? 1 : 0;
   if (want > e.phase) { // phase change: brief immunity, room-wide knockback, bullets cleared
     e.phase = want; e.inv = 1.5; e.st = 'wind'; e.t = 14; teles.forEach(t => { if (t.owner === e) t.dead = true; }); sched = sched.filter(s => s.owner !== e); beams = beams.filter(b => b.owner !== e); shots = shots.filter(s => s.mine);
@@ -8305,6 +8419,74 @@ Object.assign(LESSONS, {
   echo: { t: 'An Echoing Fragment', art: 'npc_hessel', p: () => ['It remembers one affix from what your Remnant wore. Hessel can set it into another item of the same kind.', 'Open the Forge, pick an item, then Craft.'], go: ['To the Forge', 'forge'] }
 });
 /* =====================================================================
+   6c. ATLAS GUARDIANS: the rule each one fights by
+   They are keepers with e.guard set. Who they are is in 02j, how they look in 8g and 8n.
+   ===================================================================== */
+const GULP_FOR = 1.5, GULP_AIM = 0.4, CHOKE = 25, TOLL_GAP = 0.36, TOLL_WAIT = 0.8, TOLL_SEEN = 0.32, LIT_FOR = 10, LIT_NEED = 3, PLATES = 4;
+/** The Guardian the hero is fighting, by its rule, or null. */
+const guardian = k => foes.find(e => e.guard === k && !e.dead && !e.wait) || null;
+function guardBorn(e) { e.guard = e.boss.key; if (e.guard === 'ore') { e.plates = PLATES; givePoise(e, e.poiseMax * 0.75); e.pace = 0.95; } if (e.guard === 'ringer') e.streak = 0; }
+
+/* ---------- The Ink-Drinker ---------- */
+/** What it can drink: field on the hero, and the colour it comes back in. */
+const DRINKS = { split: '#b9a5ff', stand: '#ffb06b', bitter: '#c4ff5e', night: '#5fe8b0', carbon: '#b18cff', red: '#e0304a', orbit: '#ffe07a', spin: '#ff9d4d', bulwark: '#ffd9a8', over: '#6fe0ff', nward: '#7fc6ff', frenzyT: '#ff9ab0' };
+const spit = (e, a, o) => foeShot(e.x, e.y - 14, a, 165, e.dmg, Object.assign({ kind: 'ink', col: '#7a6ad0', r: 11, home: 0.9, life: 5 }, o));
+ATK.gulp = e => {
+  const t = tele('cone', { x: e.x, y: e.y, a: angTo(e, P), half: 0.42, r: 430 }, GULP_FOR, () => {
+    e.gulp = null; dodgedAt(q => inTele(t, q.x, q.y, P.st.r), e); if (e.choked) return; const got = [];
+    if (inTele(t, P.x, P.y, P.st.r) && !(P.dash || P.inv > 0)) { for (const k in DRINKS) if (P[k] > 0) { got.push(DRINKS[k]); P[k] = k === 'over' ? 0.01 : 0; } if (!got.length) P.res = Math.max(0, P.res - resMax() * 0.35); num(P.x, P.y - 22, got.length ? 'drunk' : 'drained', '#b9a5ff', 17); burst(P.x, P.y - 10, got[0] || '#7a6ad0', 24, 260, 4); }
+    Snd.play('toss'); const n = 2 + e.phase, a = angTo(e, P); got.forEach((col, i) => after(0.35 + i * 0.3, () => { spit(e, angTo(e, P), { col, r: 15, dmg: e.dmg * 1.15, home: 1.2 }); Snd.play('eshot'); }, e));
+    after(0.35 + got.length * 0.3, () => { for (let i = 0; i < n; i++) spit(e, angTo(e, P) + (i - (n - 1) / 2) * 0.36); Snd.play('eshot'); done(e, 1.8); }, e);
+  }, e);
+  e.gulp = t; e.choked = false; Snd.play('raise', 0.1);
+};
+function tickGulp(e, dt) { const t = e.gulp; if (!t) return; if (t.dead) { e.gulp = null; return; } if (t.dur - t.t > GULP_AIM) { t.a += clamp(angDiff(t.a, angTo(e, P)), -2.2 * dt, 2.2 * dt); e.face = t.a; } }
+function choke(e) {
+  const t = e.gulp; e.gulp = null; e.choked = true; if (t) t.dead = true; Snd.play('steam'); burst(e.x, e.y - 40, '#7a6ad0', 40, 380, 4, 0.7, 260); num(e.x, e.y - 40, 'CHOKES', '#b9a5ff', 22); takePoise(e, CHOKE); if (!(e.stagger > 0)) rest(e, 1.6);
+}
+
+/* ---------- The Hollow Bell-Ringer ---------- */
+/** Is the hall dark? */
+const hallDark = () => { const e = guardian('ringer'); return !!e && !(e.lit > gameT); };
+const TOLLS = [
+  (e, warn, end) => { const a = angTo(e, P); e.face = a; tele('cone', { x: e.x, y: e.y, a, half: 1.05, r: 320 }, warn, t => { Snd.play('swing'); spray(e.x, e.y, a, 1, '#e8dcc0', 40, 620, 4, 0.5); strike(t, e.dmg * 1.1, e); end(); }, e); },
+  (e, warn, end) => { const x = P.x, y = P.y; tele('circle', { x, y, r: 125 }, warn, t => { Snd.play('slam'); shake(11); ringFx(x, y, 130, '#ff5a6e'); burst(x, y, '#d9cdb8', 30, 380, 4, 0.5, 200); strike(t, e.dmg * 1.2, e); end(); }, e); },
+  (e, warn) => { const a = angTo(e, P), len = rayDist(e.x, e.y, a, 620); e.face = a; tele('line', { x: e.x, y: e.y, a, len, w: e.r }, warn, () => { e.st = 'rush'; e.la = a; e.t = len / 760; Snd.play('dash'); }, e); }
+];
+/** It rings once, twice or three times, waits, and does what it said. What it means to hit is only shown at the last moment, unless the hall is lit. */
+ATK.toll = e => {
+  const go = more => {
+    const n = 1 + Math.floor(Math.random() * (more ? 2 : 3)), at = (n - 1) * TOLL_GAP + TOLL_WAIT, warn = e.lit > gameT ? TOLL_WAIT : TOLL_SEEN; e.tolls = 0;
+    for (let i = 0; i < n; i++) after(i * TOLL_GAP, () => { e.tolls = i + 1; e.tollAt = gameT; Snd.play('gong'); ringFx(e.x, e.y, 90 + i * 45, '#e8dcc0', 0.55, 6); }, e);
+    after(at - warn, () => TOLLS[n - 1](e, warn, () => more ? after(0.55, () => go(false), e) : done(e, 1.5)), e);
+  }; go(e.phase > 0 && chance(0.35 + e.phase * 0.2));
+};
+function relight(e) { e.streak = 0; e.lit = gameT + LIT_FOR; Snd.play('light'); Snd.play('clear'); flash(e.x, e.y, 800, '#ffe2a0', 0.8); toast('The hall is lit', '#ffe2a0', 2.6); }
+
+/* ---------- The Ore-Golem ---------- */
+/** How much of a hit gets through, by how many plates are left. None of them help while it reels. In a lit hall the Bell-Ringer has nowhere to stand, and takes half as much again. */
+const PLATE_LETS = [1, 0.9, 0.75, 0.5, 0.2], guardTakes = e => e.guard === 'ore' && !(e.stagger > 0) ? PLATE_LETS[e.plates] : e.lit > gameT ? 1.5 : 1;
+/** A plate falls off and lies there to be mined: the best kind the hero can work, or the plainest. */
+function dropPlate(e) {
+  e.plates--; e.pace = 0.95 + 0.1 * (PLATES - e.plates); const c = besideOf(e, 80, 130), t = Math.max(0, TIER_REQ.filter(q => q <= skill('mining')).length - 1);
+  L.props.push({ kind: 'ore' + (t + 1), node: 'ore', t, plate: 1, twice: 1, x: c.x, y: c.y, r: 15, hp: 1e9, room: e.room, seed: Math.random(), use: `Mine the broken plate, ${ORES[t].n}` });
+  Snd.play('shatter'); burst(c.x, c.y, ORES[t].col, 30, 320, 4, 0.7, 260); num(e.x, e.y - 58, 'PLATE BROKEN', '#ffb45a', 18);
+}
+
+/* ---------- What all three share ---------- */
+ON.dodge.push(() => { const i = guardian('ink'), r = guardian('ringer'); if (i && i.gulp) choke(i); if (r && !(r.lit > gameT)) { if (++r.streak >= LIT_NEED) relight(r); else { Snd.play('ding'); num(P.x, P.y - 40, `${r.streak} of ${LIT_NEED}`, '#ffe2a0', 16); } } });
+/** Every stagger also shakes loose something to heal with, so whoever fights by the rule can outlast it. */
+ON.stagger.push(e => { if (!e.guard) return; e.gulp = null; orbs.push({ kind: 'hp', x: e.x, y: e.y, vx: rand(-200, 200), vy: rand(-200, 200), t: 20, v: 0.3 }); if (e.guard === 'ore' && e.plates > 0) dropPlate(e); });
+/** The hero has been hit. */
+function guardStruck() { const r = guardian('ringer'); if (r) r.streak = 0; }
+/** What a Guardian leaves besides a keeper's usual loot: something in keeping with it, and one time in 33 or so its Ultra Unique. */
+function guardLoot(e) {
+  if (atl('flood')) return; const drop = o => orbs.push(Object.assign({ x: e.x, y: e.y, vx: rand(-140, 140), vy: rand(-140, 140), t: 120, v: 1 }, o));
+  if (e.guard === 'ink') drop({ kind: 'gem', id: pick(Object.keys(GEMS)), r: chance(0.3) ? 3 : 2 });
+  if (e.guard === 'ringer') drop({ kind: 'jewel', id: pick(Object.keys(JEWELS)), q: randi(2, 4) });
+  if (e.guard === 'ore') { for (const id of ['kindle', 'dust', 'drill']) drop({ kind: 'mat', id }); for (const id of ['ore3', 'ore3', 'ore4', 'ore4']) drop({ kind: 'mat', id }); }
+}
+/* =====================================================================
    7. WORLD: runs, rooms, projectiles, zones and the simulation step
    ===================================================================== */
 const toasts = [];
@@ -8322,10 +8504,10 @@ function playerDies(src) {
 }
 function bossDown(e) {
   const other = foes.find(o => o !== e && o.boss && !o.dead && o.room === e.room);
-  if (other) { run.boss = other; beams = beams.filter(b => b.owner !== e); keeperLoot(e); toast('There is still the other one', '#ffd66b', 3); Save.write(); return; }
+  if (other) { run.boss = other; beams = beams.filter(b => b.owner !== e); keeperLoot(e); if (!atl('flood')) rollUltra(e); toast('There is still the other one', '#ffd66b', 3); Save.write(); return; }
   run.boss = null; for (const o of foes.slice()) if (o !== e && !o.dead && o.room === e.room) { o.minion = true; o.hp = 0; killFoe(o); }
   shots = shots.filter(s => s.mine); teles = []; beams = beams.filter(b => b.fx); rings = rings.filter(r => r.fx); zones = zones.filter(z => z.type !== 'hot'); sched = sched.filter(s => !s.owner);
-  keeperLoot(e); if (run.mode === 'story' && run.area === AREAS.length - 1) soon(1.2, () => say(LAST_WORDS));
+  keeperLoot(e); if (e.guard) guardLoot(e); if (!atl('flood')) rollUltra(e); if (run.mode === 'story' && run.area === AREAS.length - 1) soon(1.2, () => say(LAST_WORDS));
   heal(P.st.maxHp * 0.35); toast(run.mode === 'story' ? 'It is quiet now' : 'The keeper is gone', '#ffd66b', 3); if (run.mode === 'map') mapBossDown(e);
   Save.write();
 }
@@ -8337,7 +8519,7 @@ function lockRoom(r) {
   if (P.mark && !inRoom(r, P.mark.x, P.mark.y)) { P.mark.x = P.x; P.mark.y = P.y; }
   const c = run.mode === 'story' && camp(), first = c && !c.f['met' + run.area]; if (c) { c.f['met' + run.area] = 1; Save.write(); }
   if (L.ally) { if (first) say(EDRIN_STAND); return; }
-  for (const e of foes.filter(q => q.wait)) { teach('poise'); e.wait = false; e.spawn = 0.9; run.boss = run.boss || e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
+  for (const e of foes.filter(q => q.wait)) { teach('poise'); if (e.guard) teach('g_' + e.guard); e.wait = false; e.spawn = 0.9; run.boss = run.boss || e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
 }
 function clearRoom(r) {
   r.state = 'clear'; Snd.play('clear'); gainSk('delving', (r.type === 'boss' ? 50 : 13) * (1 + run.floor * 0.2 + run.tier * 0.3));
@@ -8489,7 +8671,7 @@ function focus() {
   if (!b) for (const p of L.props) if (p.use && !p.sealed) { const d = dist(p, P); if (d < bd + 4) { bd = d; b = { prop: p }; if (p.gate) p.use = barred(p) ? 'Barred from the other side' : 'Unbar the gate'; } }
   return b;
 }
-function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) grabStart(f.item); else if (L.locked || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }
+function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) grabStart(f.item); else if ((L.locked && !f.prop.plate) || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }
 /* =====================================================================
    7b. JOURNEY: the campaign, the walkable Sanctuary, and maps
    ===================================================================== */
@@ -8506,7 +8688,7 @@ const inHub = () => !!run && run.mode === 'hub';
 /** Saved state of the place the hero stands in, or null in the Sanctuary. */
 const place = () => run.mode === 'story' ? camp().st : run.mode === 'map' && Save.d.way ? Save.d.way.st : null;
 const mm = id => !!(run && run.mods && run.mods[id]);
-const bounty = () => (run.q || 0) + (Object.keys(run.boons).length ? atl('boon') : 0) + 0.6 * atl('dark');
+const bounty = () => (run.q || 0) + (Object.keys(run.boons).length && !ul('cup') ? atl('boon') : 0) + 0.6 * atl('dark');
 
 function newRun(mode, o = {}) {
   Tips.q.length = 0; const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
@@ -8662,7 +8844,7 @@ function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, 
 /** The way keeps the Atlas Tree as it is now, so changing the tree changes the next map and not this one. */
 function openMap(m) {
   const tree = Save.d.atree.slice(), boons = tree.includes('bad') ? { [pick(Object.keys(BOONS).filter(k => k !== 'vault'))]: 1 } : {};
-  closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor();
+  closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); rollGuard(Save.d.way); Save.d.runs++; Save.write(); openDoor();
 }
 function enterMap() {
   const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1;
@@ -8671,7 +8853,7 @@ function enterMap() {
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
-  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; swayMoves(m.s); Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
   const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
   if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
 }
@@ -9367,6 +9549,23 @@ Object.assign(LESSONS, {
   duel: { t: 'A stone-cutter', art: 'npc_crowther', p: () => ['He duels with chisels. Your damage does nothing to him, so do not hurry. Dash at the last moment to take a letter off his name, or wear down the thin bar over his head to take three.', 'If you win, he cuts one line on something you are wearing: deeper, or into another.'] }
 });
 /* =====================================================================
+   7j. INFLUENCE: places on the Atlas that answer to a struck-out Lord
+   Save.d.sway lists their spots. A map opened on one keeps the Guardian it rolled in way.guard, so coming back finds the same one.
+   ===================================================================== */
+const swayable = a => a.t >= SWAY_FROM && a.t <= SWAY_TO, swayOn = () => ATLAS.some(a => a.t >= SWAY_FROM && isCarved(a.i)), swayed = i => (Save.d.sway || []).includes(i);
+/** Keep as many places marked as there should be: open ones first, and in different quarters where that works. not: a spot it has just left. */
+function tendSway(not = -1) {
+  const d = Save.d, had = (d.sway || []).length; d.sway = (d.sway || []).filter((i, n, l) => ATLAS[i] && swayable(ATLAS[i]) && l.indexOf(i) === n); if (!swayOn()) { d.sway = []; return; }
+  while (d.sway.length < SWAY_MAPS + atlNow('marked')) { const quarters = d.sway.map(i => ATLAS[i].q), all = shuffle(ATLAS.filter(a => swayable(a) && a.i !== not && !d.sway.includes(a.i))), rank = a => (spotOpen(a.i) ? 2 : 0) + (quarters.includes(a.q) ? 0 : 1); d.sway.push(all.reduce((x, a) => rank(a) > rank(x) ? a : x).i); }
+  if (!had) teach('sway');
+}
+/** A way has been opened: does a Guardian stand in it? */
+function rollGuard(w) { tendSway(); if (swayed(w.m.s) && Math.random() < GUARD_ODDS) w.guard = pick(Object.keys(GUARDS)); }
+/** The Guardian of the map the hero is in, or null. */
+const guardHere = () => run.mode === 'map' && Save.d.way && GUARDS[Save.d.way.guard] || null;
+/** The keeper of a marked place is down, so the mark moves on. */
+function swayMoves(i) { if (swayed(i)) Save.d.sway = Save.d.sway.filter(k => k !== i); tendSway(i); }
+/* =====================================================================
    8a. MODELS: every figure and prop is modelled in code, then posed per frame
    Models face +X, +Y is up, +Z is the figure's right hand.
    Each part writes vertex colour plus "aM": 0 cloth .. 1 polished metal, 2 glowing.
@@ -9974,7 +10173,7 @@ function syncActors(dt) {
   for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) for (const [i, s] of splitSpots().entries()) { const k = i ? 'splitRig2' : 'splitRig'; P[k] = P[k] || {}; gh(P[k], s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
   syncProps(); syncWalkers(dt); syncMirror(dt);
-  for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
+  for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(hue(i.it)) : Mat.std); r.root.scale.setScalar(1.15); }
   for (const s of shots) if (s.kind === 'anchor') { const r = rigFor(s, 'anchor'); r.place(s.x, s.y, 24, s.a); r.root.scale.setScalar(1.1); }
   sweep();
 }
@@ -9997,12 +10196,12 @@ function beginLights(amb) { lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalComposit
 function torchLights(t0) { for (const t of L.torches) if (Math.abs(t.lx - Cam.x) < LMW / 2 + 330 && Math.abs(t.ly - Cam.y) < LMW / 2 + 330) polyLight(t.poly, t.lx, t.ly, 330 * (0.95 + Math.sin(t0 * 9 + t.seed) * 0.03 + Math.sin(t0 * 23 + t.seed) * 0.02), L.biome.torch, 0.9); }
 function paintLights() {
   const C = CLASSES[P.cls], A = parseInt(L.biome.amb.slice(1), 16), am = `rgb(${(A >> 16) * 0.62 | 0},${(A >> 8 & 255) * 0.62 | 0},${(A & 255) * 0.62 | 0})`; beginLights(am);
-  const lr = (bn('dark') ? 380 : 620) * (mm('dim') ? 0.65 : 1) * (1 + Math.sin(gameT * 3) * 0.012), poly1 = castLight(P.x, P.y, lr, 150, true); polyLight(poly1, P.x, P.y, lr, '#fff0d8', 1); polyLight(poly1, P.x, P.y, lr, '#ffe8c8', 0.3); polyLight(poly1, P.x, P.y, lr * 0.55, C.col, 0.13);
-  torchLights(gameT);
+  const dim = gloom(), lr = (bn('dark') ? 380 : 620) * dim * (mm('dim') ? 0.65 : 1) * (1 + Math.sin(gameT * 3) * 0.012), poly1 = castLight(P.x, P.y, lr, 150, true); polyLight(poly1, P.x, P.y, lr, '#fff0d8', 1); polyLight(poly1, P.x, P.y, lr, '#ffe8c8', 0.3); polyLight(poly1, P.x, P.y, lr * 0.55, C.col, 0.13);
+  if (dim > 0.7) torchLights(gameT);
   for (let ty = Math.max(0, Math.floor((Cam.y - 800) / T)); ty <= Math.min(MH - 1, (Cam.y + 800) / T); ty++) for (let tx = Math.max(0, Math.floor((Cam.x - 800) / T)); tx <= Math.min(MW - 1, (Cam.x + 800) / T); tx++) if (L.tile[ty * MW + tx] === 2) light((tx + .5) * T, (ty + .5) * T, 95, L.biome.haz, 0.3);
   for (const e of foes) if (inView(e.x, e.y)) { light(e.x, e.y, e.r * 4 + 40, e.elite ? ELITE[e.elite[0]].col : '#b9b2a8', e.boss ? 0.8 : 0.55); if (e.boss) light(e.x, e.y, 220, '#fff0e0', 0.7); }
   for (const s of shots) light(s.x, s.y, 95, s.mine ? s.col : '#ff4a66', 0.6); for (const q of zones) light(q.x, q.y, q.r * 1.7, q.type === 'puddle' ? FLASK[q.el].col : q.type === 'stasis' ? '#6fe0ff' : q.type === 'well' ? '#ff9d4d' : q.type === 'hot' ? '#ff3b4e' : ZCOL[q.type] || '#8a94a0', 0.45);
-  for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
+  for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, hue(i.it), 0.5);
   for (const p of L.props) if (p.node) light(p.x, p.y, 85, (p.node === 'ore' ? ORES : HERBS)[p.t].col, 0.55);
   for (const p of L.props) if (p.kind === 'shrine' && !p.spent) light(p.x, p.y, 220, '#7dff9a', 0.7); else if (p.kind === 'chest') light(p.x, p.y, 150, '#ffe9c0', 0.55); else if (p.kind === 'stairs' || p.kind === 'door') light(p.x, p.y, 270, '#ffd89a', 1); else if (p.kind === 'rest') light(p.x + 20, p.y + 20, 230, '#ffd89a', 0.85); else if (p.kind === 'fallen') light(p.x, p.y, 190, '#9fe8ff', 0.8); else if (p.npc || p.kind === 'epi' || p.kind === 'bargain') light(p.x, p.y, 130, '#ffe9c0', 0.6);
   lightEvents(); lightWater();
@@ -10101,8 +10300,8 @@ function wrap(txt, w) { const out = []; let l = ''; for (const s of txt.split(' 
 
 /** Loot at your feet: only what would change if you put it on. */
 function comparePanel(it, vw, vh) {
-  const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = RARITY[it.rar].col, tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
-  const notes = [...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
+  const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = hue(it), tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
+  const notes = [...(it.ult ? [[ULTRAS[it.ult].up, '#ffd9a0'], [ULTRAS[it.ult].dn, '#c9a0a0']].flatMap(q => wrap(q[0], w - 32).map(l => [l, q[1]])) : []), ...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
   g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 86).slice(0, 2), h = 50 + Math.max(2, name.length) * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); artAt(artOf(it), x + 38, y + 34, 48); if (it.uniq) artAt('power.' + it.uniq, x + 25, y + 21, 22); let yy = y + 26; for (const l of name) { label(l, x + 70, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, against yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 70, yy, 12, '#a79f8f'); yy += name.length > 1 ? 24 : 43;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
@@ -10141,7 +10340,7 @@ function paintGround() {
   for (const t of teles) drawTele(t);
   for (const r of rings) if (r.fx) { const a = r.t / r.m; g.strokeStyle = rgba(r.col, a); g.lineWidth = r.w * a + 1.5; g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke(); } else { const a0 = r.gap ? r.ga + r.gap / 2 : 0, a1 = r.gap ? r.ga - r.gap / 2 + TAU : TAU; g.lineCap = 'butt'; for (const [c, w] of [['#0a0908', r.w * 2 + 5], ['#ff3b3a', r.w * 1.8], ['#ffd6c0', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(r.x, r.y, r.r, a0, a1); g.stroke(); } }
   if (L.locked) for (const q of L.locked.doors) { const x = q[0] * T, y = q[1] * T; g.fillStyle = 'rgba(255,60,40,.2)'; g.fillRect(x, y, T, T); }
-  for (const i of items) if (see(i) && i.it.rar) { g.fillStyle = rgba(RARITY[i.it.rar].col, 0.22); g.beginPath(); g.arc(i.x, i.y, 20, 0, TAU); g.fill(); g.strokeStyle = rgba(RARITY[i.it.rar].col, 0.8); g.lineWidth = 2; g.stroke(); }
+  for (const i of items) if (see(i) && i.it.rar) { g.fillStyle = rgba(hue(i.it), 0.22); g.beginPath(); g.arc(i.x, i.y, 20, 0, TAU); g.fill(); g.strokeStyle = rgba(hue(i.it), 0.8); g.lineWidth = 2; g.stroke(); }
   if (!P.dead) { // resource ring at the hero's feet
     const f = resFrac(), C = CLASSES[P.cls]; g.lineCap = 'butt'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,11,9,.55)'; g.beginPath(); g.arc(P.x, P.y, 25, 0, TAU); g.stroke(); g.strokeStyle = C.resCol;
     if (P.cls === 'warden') for (let i = 0; i < P.st.maxCharge; i++) { const q = clamp(P.res - i, 0, 1); if (q > 0) { g.globalAlpha = q >= 1 ? 1 : 0.4; const s = TAU / P.st.maxCharge; g.beginPath(); g.arc(P.x, P.y, 25, i * s + 0.12, i * s + 0.12 + (s - 0.24) * q); g.stroke(); } } else { g.beginPath(); g.arc(P.x, P.y, 25, 0.785 - Math.PI, 0.785 - Math.PI + TAU * f); g.stroke(); } g.globalAlpha = 1;
@@ -10153,7 +10352,7 @@ function paintGround() {
 function planeAt(h, fn) { const m = g.getTransform(); g.transform(R2, R2 * 0.5, -R2, R2 * 0.5, 0, -h * 0.866); fn(); g.setTransform(m); }
 function drawShot(s) {
   if (s.kind === 'anchor') { const n = Math.max(3, Math.ceil(hypot(s.x - P.x, s.y - P.y) / 13)); for (let i = 0; i < n; i++) { const k = i / n, x = lerp(P.x, s.x, k), y = lerp(P.y, s.y, k), X = IX(x, y), Y = IY(x, y, lerp(30, 24, k)), a = Math.atan2(IY(s.x, s.y) - IY(P.x, P.y), IX(s.x, s.y) - IX(P.x, P.y)); oval(X, Y, 5.4, i % 2 ? 1.6 : 3, i % 2 ? '#6d7078' : '#aeaca8', 1.4, INK, a); } return; }
-  if (kitShot(s) || mirrorShot(s)) return;
+  if (kitShot(s) || mirrorShot(s) || inkShot(s)) return;
   if (s.kind === 'flask') { const X = IX(s.x, s.y), Y = IY(s.x, s.y, 26 + s.z * 1.1); glow(X, Y, 22, s.col, 0.6); g.save(); g.translate(X, Y); g.rotate(s.t * 9); oval(0, 0, 5.5, 6.4, s.col, 1.6, '#f3ffe0'); line([0, -6, 0, -10], '#d8cba6', 3.4); g.restore(); return; }
   const X = IX(s.x, s.y), Y = IY(s.x, s.y, 22), a = Math.atan2((Math.cos(s.a) + Math.sin(s.a)) * 0.5, Math.cos(s.a) - Math.sin(s.a)); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(X, IY(s.x, s.y), 6, 3, 0, 0, TAU); g.fill();
   g.globalCompositeOperation = 'lighter'; glow(X, Y, s.mine ? 26 : 22, s.mine ? s.col : '#ff3a2a', 0.7); g.globalCompositeOperation = 'source-over'; g.save(); g.translate(X, Y); g.rotate(a);
@@ -10172,7 +10371,7 @@ function foeOverlay(e) {
 /** Loot names lie on the floor in rarity colours, stacked so they never overlap. */
 function lootLabels(F) {
   const used = [], k = Input.touch ? Math.max(1, 0.95 / Cam.zoom) : 1; for (const i of items.slice().sort((a, b) => IY(b.x, b.y) - IY(a.x, a.y))) if (i.z <= 0 && lootShown(i) && inView(i.x, i.y)) {
-    const c = RARITY[i.it.rar].col, on = F && F.item === i; g.font = `${fitSize(13 * k)}px ${SERIF}`; const up = i.it.score - itemScore(P.gear[i.it.slot]), txt = i.it.name.replace(/ of .*/, i.it.rar === 3 ? '$&' : ''), w = g.measureText(txt).width + 30 * k, X = IX(i.x, i.y); let Y = IY(i.x, i.y) - 28 * k;
+    const c = hue(i.it), on = F && F.item === i; g.font = `${fitSize(13 * k)}px ${SERIF}`; const up = i.it.score - itemScore(P.gear[i.it.slot]), txt = i.it.name.replace(/ of .*/, i.it.rar === 3 ? '$&' : ''), w = g.measureText(txt).width + 30 * k, X = IX(i.x, i.y); let Y = IY(i.x, i.y) - 28 * k;
     for (let n = 0; n < 8 && used.some(u => Math.abs(u[0] - X) < (u[2] + w) / 2 && Math.abs(u[1] - Y) < 19 * k); n++) Y -= 19 * k; used.push([X, Y, w]); g.fillStyle = on ? 'rgba(62,58,52,.94)' : 'rgba(19,16,12,.85)'; g.fillRect(X - w / 2, Y - 9 * k, w, 18 * k); if (on) { g.strokeStyle = c; g.lineWidth = 1.5; g.strokeRect(X - w / 2, Y - 9 * k, w, 18 * k); }
     label(txt, X - 7 * k, Y + 4.5 * k, 13 * k, c, 'center'); if (!i.old) label(up > 0 ? '▲' : '▼', X + w / 2 - 10 * k, Y + 4.5 * k, 13 * k, up > 0 ? '#7dff9a' : '#8d8478', 'center');
   }
@@ -10187,13 +10386,13 @@ function render() {
 function paintOver() {
   overlayT(); motes(gameT); const F = UI.open ? null : focus();
   if (L.locked) sealDoors();
-  for (const i of items) if (i.it.rar > 0 && inView(i.x, i.y)) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), h = [0, 70, 130, 220][i.it.rar], c = RARITY[i.it.rar].col, q = g.createLinearGradient(0, Y, 0, Y - h); q.addColorStop(0, rgba(c, 0.6)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(X - 1 - i.it.rar, Y - h, 2 + i.it.rar * 2, h); }
-  for (const o of orbs) { const X = IX(o.x, o.y), Y = IY(o.x, o.y, 9 + Math.sin(gameT * 4 + o.x) * 2); if (o.kind === 'hp') { glow(X, Y, 26, '#ff3a3a', 0.6); oval(X, Y, 7.5, 7.5, '#b0141c', 1.8, '#ffd0b0'); oval(X - 2.4, Y - 2.6, 2, 1.6, '#ffc0b0', 0); } else if (o.kind !== 'shard') { const D = o.kind === 'gem' ? GEMS[o.id] : o.kind === 'map' ? { col: RARITY[o.m.r].col } : o.kind === 'twist' ? { col: '#ffb3e6' } : o.kind === 'jewel' ? JEWELS[o.id] : o.kind === 'letter' ? { col: '#ffe9c0' } : MATS[o.id]; glow(X, Y - 4, 28, D.col, 0.7); artAt(orbArt(o), X, Y - 4); } else { const s = 4 + Math.min(4, o.v); glow(X, Y, 15, '#6fd0ff', 0.5); poly([X, Y - s, X + s * 0.6, Y, X, Y + s, X - s * 0.6, Y], '#9fe8ff', 1.2, '#eafcff'); } }
+  for (const i of items) if (i.it.ult && inView(i.x, i.y)) ultraBeam(i); else if (i.it.rar > 0 && inView(i.x, i.y)) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), h = [0, 70, 130, 220][i.it.rar], c = hue(i.it), q = g.createLinearGradient(0, Y, 0, Y - h); q.addColorStop(0, rgba(c, 0.6)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(X - 1 - i.it.rar, Y - h, 2 + i.it.rar * 2, h); }
+  for (const o of orbs) { const X = IX(o.x, o.y), Y = IY(o.x, o.y, 9 + Math.sin(gameT * 4 + o.x) * 2); if (o.kind === 'hp') { glow(X, Y, 26, '#ff3a3a', 0.6); oval(X, Y, 7.5, 7.5, '#b0141c', 1.8, '#ffd0b0'); oval(X - 2.4, Y - 2.6, 2, 1.6, '#ffc0b0', 0); } else if (o.kind !== 'shard') { const D = o.kind === 'gem' ? GEMS[o.id] : o.kind === 'map' ? { col: RARITY[o.m.r].col } : o.kind === 'twist' ? { col: '#ffb3e6' } : o.kind === 'jewel' ? JEWELS[o.id] : o.kind === 'letter' ? { col: '#ffe9c0' } : matOf(o.id); glow(X, Y - 4, 28, D.col, 0.7); artAt(orbArt(o), X, Y - 4); } else { const s = 4 + Math.min(4, o.v); glow(X, Y, 15, '#6fd0ff', 0.5); poly([X, Y - s, X + s * 0.6, Y, X, Y + s, X - s * 0.6, Y], '#9fe8ff', 1.2, '#eafcff'); } }
   if (P.swing) { const s = P.swing, k = 1 - s.t / s.m, a0 = s.aim - s.half * s.dir, sp = s.half * 2 * s.dir, a = a0 + sp * ease(k); planeAt(24, () => { for (let i = 0; i < 9; i++) { const q = a - sp * 0.05 * i; g.lineCap = 'butt'; g.strokeStyle = rgba(s.third ? '#ffe0b8' : '#e8d8c0', (1 - i / 9) * 0.5); g.lineWidth = 20 - i * 2; g.beginPath(); g.arc(P.x, P.y, s.r - 14, Math.min(q, q - sp * 0.06), Math.max(q, q - sp * 0.06)); g.stroke(); } }); const x = P.x + Math.cos(a) * (s.r - 12), y = P.y + Math.sin(a) * (s.r - 12), n = 8; for (let i = 2; i < n; i++) { const q = i / n; oval(IX(lerp(P.x, x, q), lerp(P.y, y, q)), IY(lerp(P.x, x, q), lerp(P.y, y, q), 26), 3.6, 2.4, i % 2 ? '#6d7078' : '#aeaca8', 1.2); } oval(IX(x, y), IY(x, y, 24), 9, 9, '#95938f', 2); oval(IX(x, y) - 3, IY(x, y, 24) - 3, 3, 2.4, '#ebe9e7', 0); }
   if (bn('blades')) for (let i = 0; i < 3; i++) { const a = gameT * 3.1 + i * TAU / 3, r = 86 * P.st.area, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; glow(IX(x, y), IY(x, y, 22), 24, '#e5d7c2', 0.6); planeAt(22, () => { g.save(); g.translate(x, y); g.rotate(a + 1.9); poly([0, -22, 6, 5, 0, 14, -6, 5], '#f6f1e9', 1.5, '#b4a48b'); g.restore(); }); }
   if (!P.dead) { const X = IX(P.x, P.y), Y = IY(P.x, P.y, 32); if (P.bulwark > 0) { g.strokeStyle = 'rgba(255,217,168,.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(X, Y, 36, 42 + Math.sin(gameT * 14) * 2, 0, 0, TAU); g.stroke(); g.fillStyle = 'rgba(255,157,77,.14)'; g.fill(); } if (uq('ward') && P.wardT <= 0) { g.strokeStyle = 'rgba(217,243,255,.55)'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(X, Y, 28, 37, 0, 0, TAU); g.stroke(); } }
   if (Input.tAim && Input.tAim.show) { const q = [IX(P.x, P.y), IY(P.x, P.y, 6), IX(P.ax, P.ay), IY(P.ax, P.ay)]; g.setLineDash([9, 7]); line(q, CLASSES[P.cls].col, 3); g.setLineDash([]); g.strokeStyle = CLASSES[P.cls].col; g.lineWidth = 3; g.beginPath(); g.ellipse(q[2], q[3], 26, 13, 0, 0, TAU); g.stroke(); }
-  if (!P.dead) kitOver(); poiseOver();
+  if (!P.dead) kitOver(); poiseOver(); guardOver();
   for (const s of shots) if (inView(s.x, s.y)) drawShot(s);
   for (const b of beams) { const x2 = b.fx ? b.x2 : b.x + Math.cos(b.a) * b.len, y2 = b.fx ? b.y2 : b.y + Math.sin(b.a) * b.len; if (b.x === undefined || isNaN(x2)) continue; const p = [IX(b.x, b.y), IY(b.x, b.y, 22), IX(x2, y2), IY(x2, y2, 22)], w = b.w * 0.8; if (b.fx) { const a = b.t / b.m; line(p, rgba(b.col, a * 0.45), w * 2 * a); line(p, rgba('#ffffff', a), w * 0.6 * a); } else if (b.warm > 0) { g.setLineDash([12, 9]); line(p, '#ff5a4a', 2.5); g.setLineDash([]); } else { line(p, INK, w * 2 + 5); line(p, '#ff2f28', w * 2); line(p, '#ffe9d6', w * 0.8 + Math.sin(gameT * 40) * 2); } }
   g.globalCompositeOperation = 'lighter';
@@ -10258,10 +10457,11 @@ function windowLight(k, x, y, f, c1, c2, steps) {
 const shardLine = () => Save.d.shards + (carrying() ? `, carrying ${carrying()}` : '');
 /** Automap, turned to match the view. */
 function drawMap(mx, my, ms) {
+  if (hallDark()) return;
   g.save(); g.globalAlpha = 0.92; g.translate(mx + MH * R2 * ms, my); g.transform(R2 * ms, R2 * ms * 0.5, -R2 * ms, R2 * ms * 0.5, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(L.map, 0, 0); g.imageSmoothingEnabled = true; g.restore(); const mp = (x, y) => [mx + (MH + x - y) * R2 * ms, my + (x + y) * R2 * ms * 0.5];
   for (const r of L.rooms) if (L.seen[r.cy * MW + r.cx]) { const [x, y] = mp(r.cx + .5, r.cy + .5), has = k => L.props.some(p => p.room === r && p.kind === k && p.use); if (r.type === 'boss' && r.state !== 'clear') oval(x, y, 5, 5, '#ff3b2e', 1.5); else if (has('chest')) poly([x - 4, y - 3, x + 4, y - 3, x + 4, y + 3, x - 4, y + 3], '#c7b9a3', 1); else if (has('door')) oval(x, y, 4, 4, '#ffd89a', 1); else if (has('rest')) poly([x - 3, y + 5, x - 3, y - 4, x + 3, y - 4, x + 3, y + 5], '#ffd89a', 1); else if (has('epi')) poly([x - 2, y + 3, x - 2, y - 3, x + 2, y - 3, x + 2, y + 3], '#ffffff', 1); else if (has('shrine')) oval(x, y, 3.6, 3.6, '#7dff9a', 1); else if (has('stairs')) poly([x, y + 5, x + 5, y - 3, x - 5, y - 3], '#c7b9a3', 1); else if (r.type === 'elite' && r.state !== 'clear') poly([x, y - 5, x + 4.5, y, x, y + 5, x - 4.5, y], '#d58bff', 1); }
   for (const p of L.props) if (p.node && !p.sealed && L.seen[p.room.cy * MW + p.room.cx]) { const [x, y] = mp(p.x / T, p.y / T); g.fillStyle = (p.node === 'ore' ? ORES : HERBS)[p.t].col; g.fillRect(x - 1.8, y - 1.8, 3.6, 3.6); }
-  for (const i of items) if (i.left && lootShown(i)) { const [x, y] = mp(i.x / T, i.y / T); poly([x, y - 5, x + 4, y, x, y + 5, x - 4, y], RARITY[i.it.rar].col, 1.5, '#ffffff'); }
+  for (const i of items) if (i.left && lootShown(i)) { const [x, y] = mp(i.x / T, i.y / T); poly([x, y - 5, x + 4, y, x, y + 5, x - 4, y], hue(i.it), 1.5, '#ffffff'); }
   eventMap(mp); { const p = remnantHere(); if (p) { const [x, y] = mp(p.x / T, p.y / T); poly([x, y - 6, x + 4, y, x, y + 6, x - 4, y], '#9fe8ff', 1.5, '#ffffff'); } }
   for (const e of foes) if (!(e.spawn > 0) && !e.calm) { const [x, y] = mp(e.x / T, e.y / T); g.fillStyle = '#ff5a4a'; g.fillRect(x - 1.3, y - 1.3, 2.6, 2.6); } { const [x, y] = mp(P.x / T, P.y / T); line([x - 4, y, x + 4, y], '#ffffff', 2); line([x, y - 4, x, y + 4], '#ffffff', 2); }
 }
@@ -10289,7 +10489,7 @@ function hud(F) {
     if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
   });
   comboLinks(cx, vh - 64);
-  { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = P.potions ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(P.potions, x + 18, yy + 18, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
+  { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = draughts() ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(draughts(), x + 18, yy + 18, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
   // automap, turned to match the view
   const ms = PIX() ? 1.18 : 1.26, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 14, my = 12; drawMap(mx, my, ms);
   const at = whereAmI(), bk = Object.keys(run.boons); bk.forEach((k, i) => { label(BOONS[k].ic, 28 + i * 26, 34, 17, '#ff9ab0', 'center', '"Segoe UI Symbol",' + SANS, 400); if (run.boons[k] > 1) label(run.boons[k], 38 + i * 26, 42, 10, '#fff', 'center'); });
@@ -10303,7 +10503,7 @@ function hud(F) {
   if (!inFight()) { const q = followed(); label(q[0], vw - 16, my + mh + 20, 13, '#ffd89a', 'right'); label(q[1], vw - 16, my + mh + 37, 13, '#cdc8c1', 'right'); }
   if (Save.d.opt.xp) run.feed.slice(-4).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 16, my + mh + 60 + i * 18, 13, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;
   // boss bar
-  if (run.boss && !run.boss.dead) foes.filter(b => b === run.boss || (b.boss && !b.wait && !b.dead)).forEach((b, i) => { const w = Math.min(420, vw * 0.46), x = cx - w / 2, y = 44 + i * 56; label(b.boss.n, cx, y - 10, 16, '#efece8', 'center', SERIF); g.fillStyle = '#0a0908'; g.fillRect(x - 3, y - 3, w + 6, 17); b.lag = lerp(b.lag === undefined ? 1 : b.lag, b.hp / b.max, 0.06); g.fillStyle = '#d9d1c6'; g.fillRect(x, y, w * clamp(b.lag, 0, 1), 11); g.fillStyle = b.inv > 0 ? '#aaa49a' : '#d42a44'; g.fillRect(x, y, w * clamp(b.hp / b.max, 0, 1), 11); g.fillStyle = '#0a0908'; g.fillRect(x + w * 0.33 - 1, y, 2.5, 11); g.fillRect(x + w * 0.66 - 1, y, 2.5, 11); poiseBar(b, x, y + 17, w); });
+  if (run.boss && !run.boss.dead) foes.filter(b => b === run.boss || (b.boss && !b.wait && !b.dead)).forEach((b, i) => { const w = Math.min(420, vw * 0.46), x = cx - w / 2, y = 44 + i * 56; label(b.boss.n, cx, y - 10, 16, '#efece8', 'center', SERIF); g.fillStyle = '#0a0908'; g.fillRect(x - 3, y - 3, w + 6, 17); b.lag = lerp(b.lag === undefined ? 1 : b.lag, b.hp / b.max, 0.06); g.fillStyle = '#d9d1c6'; g.fillRect(x, y, w * clamp(b.lag, 0, 1), 11); g.fillStyle = b.inv > 0 ? '#aaa49a' : '#d42a44'; g.fillRect(x, y, w * clamp(b.hp / b.max, 0, 1), 11); g.fillStyle = '#0a0908'; g.fillRect(x + w * 0.33 - 1, y, 2.5, 11); g.fillRect(x + w * 0.66 - 1, y, 2.5, 11); poiseBar(b, x, y + 17, w); if (b.guard) guardPips(b, x, y, w); });
   eventHud(cx, 40, Math.min(300, vw * 0.4));
   // banners
   toasts.forEach((t, i) => { g.globalAlpha = Math.min(1, t.t * 2.5, (t.m - t.t) * 8); label(t.txt, cx, (run.intro > 0 ? vh * 0.27 + 72 : 118) + i * 28, 20, t.col, 'center', SERIF); }); g.globalAlpha = 1;
@@ -10529,6 +10729,127 @@ function comboLinks(cx, y) {
   for (const c of wornCombos(P.kit)) { const [i, j] = c.of.map(slotOf).sort((a, b) => a - b), Y = j - i > 1 ? y - 4 : y, a = cx + SLOT_X(i) + (j - i > 1 ? 6 : 10), b = cx + SLOT_X(j) - (j - i > 1 ? 6 : 10), on = P.shoutT && P.shoutT[c.id] > gameT + 5; line([a, Y, b, Y], on ? '#ffffff' : '#ffd66b', on ? 4 : 2); for (const x of [a, b]) line([x, Y, x, y + 3], on ? '#ffffff' : '#ffd66b', 2); }
 }
 /* =====================================================================
+   8g. ART for the endgame keepers: three Atlas Guardians, four Erased Lords,
+   the Unwritten in both forms and Hale's ghost riders. Models only. The
+   Guardians' rules are in 6c. Nothing spawns the others yet.
+   ===================================================================== */
+const VEIN = '#ff8420', RAIN = '#5aa6d8', RAIN2 = '#8fdff0', FROST = '#cfe6ee', FROST2 = '#8fb4c8', VOID = '#0b0a10', RED = '#ff4a5e';
+/** A ring facing +X, or part of one. */
+const hoop = (x, y, z, r, w, col, m = 0, n = 24, from = 0, to = 1) => Array.from({ length: Math.round(n * (to - from)) }, (_, i) => { const a = (from + i / n) * TAU, b = (from + (i + 1) / n) * TAU; return limb([x, y + Math.cos(a) * r, z + Math.sin(a) * r], [x, y + Math.cos(b) * r, z + Math.sin(b) * r], w, w, col, m, 5); });
+/** Strokes that read as writing but spell nothing. */
+const glyph = (x, y, z, s, col, seed, m = 2) => [0, 1, 2, 3].map(i => { const a = hash2(seed, i) * 4 | 0, u = (hash2(seed + 3, i) - 0.5) * s, v = (hash2(seed + 7, i) - 0.5) * s; return a < 2 ? slab([x, y + u, z], [0.7, s * 0.16, s * 0.8], col, m) : slab([x, y, z + v], [0.7, s, s * 0.16], col, m, a === 3 ? Q(0.5, 0, 0) : null); });
+const icicles = (r, y, len, n, col = FROST, seed = 0) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + seed, l = len * (0.5 + hash2(i, seed + 5) * 0.7); return limb([Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(a) * r * 1.03, y - l, Math.sin(a) * r * 1.03], 1.5, 0.05, col, 0.9, 5); });
+
+/** A horse facing +X, standing on y = 0. The rain one runs off at the hooves. */
+const steed = (c1, c2, m) => [
+  ball([0, 37, 0], [21, 10.5, 9.4], c1, m), ball([15, 39, 0], [10, 12, 9], c1, m), ball([-17, 39, 0], [10, 11, 9.4], c1, m),
+  chainOf([[18, 42, 0], [28, 55, 0], [33, 64, 0]], 8.4, 4.8, c1, m), limb([32, 65, 0], [46, 55, 0], 5, 2.9, c1, m, 7), ball([33, 65, 0], [5.4, 5, 4.4], c1, m),
+  mirror(s => [limb([31, 68, s * 2.6], [30, 75, s * 3.4], 1.6, 0.2, c1, m, 4), ball([38, 64, s * 3.7], [1.3, 1.1, 0.8], '#ffffff', 2)]),
+  Array.from({ length: 9 }, (_, i) => { const k = i / 8, x = lerp(31, 13, k), y = lerp(70, 48, k); return limb([x, y, 0], [x - 13 - (i % 3) * 4, y - 2 - (i % 2) * 7, (i % 2 ? 1 : -1) * 4], 2.4, 0.1, c2, 2, 4); }),
+  [-3, -1, 1, 3].map(i => chainOf([[-25, 43, i * 0.6], [-37, 38, i * 1.8], [-44 - Math.abs(i) * 2, 20, i * 3]], 2.8, 0.1, c2, 2)),
+  [[16, 5, 13, 24, 9], [14, -5, 19, 26, 14], [-16, 5, -25, 19, -20], [-18, -5, -13, 18, -12]].map(l => [limb([l[0], 34, l[1]], [l[2], l[3], l[1]], 5, 3, c1, m), limb([l[2], l[3], l[1]], [l[4], 5, l[1]], 3, 2, c1, m), [0, 1, 2].map(i => limb([l[4] + i * 2 - 2, 6, l[1] + i - 1], [l[4] - 5 + i * 4, 0, l[1] + (i - 1) * 3], 1.4, 0.2, c2, 2, 4))])
+];
+const rider = (o = {}) => human({
+  scale: o.scale || 1.5, dim: { hip: 46, leg: 13, shin: 14, sw: 10, hw: 9.4 },
+  leg: (s, l) => [limb([0, 1, 0], [5, -l, s * 1.5], 4.6, 3.8, o.plate, 0.7)], shin: (s, l) => [limb([5, 1, s * 1.5], [2, -l, s * 1.5], 3.8, 3, o.plate2, 0.7), ball([5, 0, s * 1.5], 4, o.plate, 0.8), slab([4.5, -l, s * 1.5], [9, 2.6, 4.4], o.plate2, 0.7)],
+  body: [ball([0, 4, 0], [8.4, 8, 9], o.plate2, 0.6), ball([1, 13, 0], [9.6, 9, 11], o.plate, 0.8), robe([[12, -9], [10, -2], [8.4, 3]], o.cloth, 0, 6, 0.24), limb([0, 2, 0], [0, 4, 0], 9, 9, LEATH2, 0, 12), limb([9.2, 18, -4], [10.2, 7, 4], 0.9, 0.5, o.glow, 2, 4),
+    [-3, -2, -1, 0, 1, 2, 3].map(i => chainOf([[-6, 19, i * 3], [-17, 8 + Math.abs(i), i * 4.4], [-30 - (i & 1) * 5, 0 - (i & 1) * 4, i * 5.4]], 3.6, 0.6, i % 2 ? o.cloth : o.cloth2))],
+  head: [limb([0, -1, 0], [0, 7, 0], 5.6, 5.8, o.plate, 0.8, 9), ball([0, 7.4, 0], [5.8, 5.4, 5.6], o.plate, 0.8), slab([5.2, 5.6, 0], [2, 1.7, 7.6], VOID), slab([5.7, 5.6, 0], [1.8, 0.9, 6.4], o.glow, 2), limb([5.8, 9.6, -2.4], [6, 1.4, 2.4], 0.6, 0.4, o.glow, 2, 4), Array.from({ length: 6 }, (_, i) => limb([-1 - i, 12.4 - i * 0.7, 0], [-9 - i * 2, 18 - i * 3.4, (i % 2 ? 2 : -2)], 1.8, 0.1, o.crest, 0.2, 4))],
+  arm: (s, l) => [ball([0, 1, s * 1.6], [6, 5.2, 6], o.plate, 0.8), limb([0, 0, 0], [0, -l, 0], 3.8, 3.2, o.plate2, 0.6)], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 3.4, 3.8, o.plate, 0.8), ball([0, -l - 0.6, 0], 2.8, o.plate2, 0.6)],
+  right: [limb([-20, -12, 0], [44, -12, 0], 1.7, 1.3, WOOD), limb([4, -12, 0], [9, -12, 0], 5.6, 2, o.plate, 0.8, 9), limb([44, -12, 0], [60, -12, 0], 3.6, 0.05, o.tip, 1.7, 4), [0, 1, 2].map(i => limb([40 - i * 5, -12, 0], [30 - i * 5, -17 - i, (i - 1) * 3], 1.4, 0.1, o.glow, 1.8, 4))],
+  extra: [J('horse', null, [0, 0, 0], o.horse)]
+});
+
+/** Pages, or what is left of them, drifting round a body. */
+const drift = (n, r0, r1, y0, y1, seed, col) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + seed, r = lerp(r0, r1, hash2(i, seed + 1)), s = 0.6 + hash2(i, seed + 4) * 0.8; return slab([Math.cos(a) * r, lerp(y0, y1, hash2(i, seed + 9)), Math.sin(a) * r], [0.7, 9 * s, 7 * s], col(i), 0.1, Q(hash2(i, 3) * 2, a, hash2(i, 5) * 2)); });
+const nameless = (o) => human({
+  scale: o.scale, noLegs: true, dim: { hip: 44, sw: 14, ch: 28, arm: 17, fore: 19, hx: 4 },
+  body: [robe([[2, -34], [8, -24], [6, -15], [12, -5], [9.6, 6], [12.6, 16], [13, 22], [5, 29]], o.skin, 0.12, 5, 0.3, 26), Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, y = -20 + i * 2.9, r = 11 + (i % 3) * 1.4; return slab([Math.cos(a) * r, y, Math.sin(a) * r], [0.9, 10, 7], i % 4 ? o.skin : o.skin2, 0.1, Q(0, -a, 0.3)); }),
+    ball([9.6, 12, 0], [5, 10, 6], VOID), o.heart, Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU; return limb([12, 12 + Math.cos(a) * 9.6, Math.sin(a) * 6], [15.4, 12 + Math.cos(a) * (4 + i % 3), Math.sin(a) * 3], 1.4, 0.1, o.skin, 0.1, 4); }),
+    mirror(s => [chainOf([[-4, 20, s * 10], [-12, 34, s * 27], [-2, 40, s * 40], [9, 30, s * 47]], 3.8, 1.8, o.skin2, 0.1), [-1, 0, 1].map(k => limb([9, 30, s * 47], [17, 22 + k, s * 47 + k * 4], 1.1, 0.1, o.skin2, 0.1, 4)), chainOf([[-4, 9, s * 9], [-10, 10, s * 25], [2, 1, s * 35], [13, -5, s * 33]], 3.2, 1.5, o.skin2, 0.1), [-1, 0, 1].map(k => limb([13, -5, s * 33], [20, -11, s * 33 + k * 3.6], 1, 0.1, o.skin2, 0.1, 4))])],
+  head: o.head, arm: (s, l) => [ball([0, 0, 0], [5.4, 5, 5.4], o.skin, 0.1), limb([0, 0, 0], [0, -l, 0], 3.6, 2.6, o.skin, 0.1)], fore: (s, l) => [ball([0, 0, 0], 3, o.skin2, 0.1), limb([0, 0, 0], [0, -l, 0], 2.6, 2, o.skin, 0.1), fingers(l, o.skin, 11, 0.1)],
+  extra: [J('orbit', null, [0, 46, 0], o.orbit), ...(o.halo ? [J('halo', 'body', [-16, 20, 0], o.halo)] : [])]
+});
+
+Object.assign(MODEL, {
+  /* ---- Atlas Guardians ---- */
+  // The Ink-Drinker: a throat with a belly under it. What it has swallowed still shines through the glass.
+  boss_ink: () => human({
+    scale: 1.95, dim: { hip: 21, leg: 9, shin: 12, arm: 15, fore: 17, sw: 14, hw: 8, ch: 29, hx: 2 }, ...bootLeg('#2b2540', '#1c182a', 5),
+    body: [ball([3, 7, 0], [18, 17, 18], '#3f3a68', 1), ball([-2, 22, 0], [11, 9, 13], '#2b2540'), robe([[17, -8], [18.4, -3], [18, 1]], '#1c182a', 0.3, 9, 0.16), [[17, 10, 7, 5, '#ff8a3c'], [19.6, 3, -3, 5.6, '#8fdff0'], [13, 14, -10, 4.4, '#a8e04a'], [15.4, 0, 9, 3.6, '#e8566e'], [19, 12.6, -2, 3.2, '#ecca78']].map(b => [ball([b[0], b[1], b[2]], b[3], b[4], 2), ball([b[0] + b[3] * 0.62, b[1] + b[3] * 0.5, b[2]], b[3] * 0.28, '#ffffff', 2)]),
+      [-0.9, 0, 0.9].map(a => chainOf([[-6, 26, Math.sin(a) * 14], [12, 21, Math.sin(a) * 18], [20 * Math.cos(a) + 3, 9, Math.sin(a) * 21], [12, -8, Math.sin(a) * 15]], 1.1, 1.1, BRONZE, 0.9)), Array.from({ length: 9 }, (_, i) => limb([-9, 24, (i - 4) * 2.6], [-22 + Math.abs(i - 4) * 1.6, 41 - Math.abs(i - 4) * 3, (i - 4) * 6], 0.9, 2.4, i % 2 ? '#6d6860' : CHALK, 0, 4))],
+    head: [limb([-1, -5, 0], [1, 4, 0], 6, 7, '#2b2540'), limb([1, 3, 0], [6, 17, 0], 7, 13, '#3b3054', 0.2, 14), limb([6, 16.6, 0], [6.4, 17.8, 0], 13.4, 13.4, BRONZE, 0.9, 16), limb([6.2, 17, 0], [6.6, 18.4, 0], 11.4, 11.4, VOID, 0, 16), ball([6.8, 17.6, 0], [7.6, 1.8, 7.6], '#5a4a9a', 1.7), Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU; return limb([6.4 + Math.cos(a) * 12, 17.6, Math.sin(a) * 12], [6.6 + Math.cos(a) * 8, 22, Math.sin(a) * 8], 1.2, 0.1, CHALK, 0.1, 4); }), mask(7, 5.4, 5, '#9a7cd0'), [-7, -3, 4, 8].map((z, i) => limb([17, 16, z], [18, 6 - (i % 2) * 6, z * 1.05], 1.7, 0.5, '#1c182a', 0.8, 5))],
+    arm: (s, l) => [ball([0, 0, s], [6, 5.4, 6], '#2b2540'), limb([0, 0, 0], [0, -l, 0], 4, 3, '#2b2540')], fore: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.2, 2.6, '#3b3054'), limb([0, -l * 0.5, 0], [0, -l, 0], 3.4, 3, '#14111c', 0.9), fingers(l, '#14111c', 9, 0.9)],
+    right: [limb([-4, -18, 0], [22, -18, 0], 1.2, 1.2, BRONZE, 0.9), limb([25, -24, 0], [25, -16, 0], 4, 7, BRONZE, 0.9, 10), limb([25, -16.4, 0], [25, -15.6, 0], 6, 6, '#9a7cd0', 1.9, 10)]
+  }),
+  // The Hollow Bell-Ringer: the bell is the body. The hood above it is empty.
+  boss_ringer: () => human({
+    scale: 2, dim: { hip: 25, leg: 12, shin: 13, arm: 15, fore: 14, sw: 13, hw: 5, ch: 27, hx: 0 }, ...bootLeg('#33291f', '#221c16', 3),
+    body: [robe([[19, -12], [17.4, -9], [14.4, -2], [12.6, 8], [11.4, 17], [7, 23], [1, 25]], BRONZE, 0.95, 1, 0, 28), [[18.8, -11], [15, -3], [12.6, 11], [11.4, 17]].map(r => limb([0, r[1], 0], [0, r[1] + 1.2, 0], r[0] + 0.7, r[0] + 0.4, '#6b4f26', 0.8, 26)), chainOf([[17.6, -11, -9.4], [15.2, -4, -6.6], [13, 1, -8.6], [12.6, 8, -5]], 1.1, 0.4, '#ffb45a', 2), limb([0, -4, 0], [0, -19, 0], 1.4, 1.8, IRON2, 0.8), ball([0, -21, 0], 5, IRON, 0.9),
+      Array.from({ length: 8 }, (_, i) => { const a = (i - 3.5) * 0.3; return glyph(Math.cos(a) * 14 + 0.6, 4, Math.sin(a) * 14, 3.4, '#4d3a1c', i, 0.2); }), robe([[16, 15], [12.6, 20], [7, 26]], '#33291f', 0, 7, 0.2), tatter(14.6, 16, 14, '#2a221a', 12), limb([-9, 14, 0], [-13, 50, 0], 1.8, 1.6, WOOD), limb([-13, 48, -21], [-13, 48, 21], 1.7, 1.7, WOOD), [-18, 0, 18].map(z => [limb([-13, 48, z], [-13, 45, z], 0.5, 0.5, IRON, 0.8, 4), bellAt(-13, 45, z, z ? 5 : 3.6)])],
+    head: [part(tube(0.62, 12), [0, 5, 0], null, [8.4, 13, 8], '#3a2f25'), limb([-2, 10, 0], [-9, 14, 0], 5, 0.4, '#3a2f25'), ball([3.6, 4.6, 0], [4.6, 5.6, 5], VOID), hoop(6.4, 4.8, 0, 5.8, 1.2, '#4d3d2f', 0, 14), ball([8, 6, 0], [0.7, 0.7, 0.7], '#ffb45a', 2)],
+    arm: (s, l) => [ball([0, 1, s], [5.4, 4.8, 5.4], '#33291f'), limb([0, 0, 0], [0, -l, 0], 3.6, 3, '#33291f'), limb([0, -l + 2, 0], [0, -l - 1, 0], 4.4, 5, '#2a221a')], fore: (s, l) => [limb([0, 1, 0], [0, -l, 0], 2, 1.8, BONE2), fingers(l, BONE, 5), limb([0, -l + 3, 0], [0, -l + 1, 0], 2.8, 2.8, BRONZE, 0.9)],
+    right: [limb([-20, -15, 0], [32, -15, 0], 1.6, 1.6, WOOD), limb([32, -15, -11], [32, -15, 11], 6.6, 6.6, WOOD, 0, 10), [-11, 9].map(z => limb([32, -15, z], [32, -15, z + 2], 7.4, 7.4, BRONZE, 0.9, 10))], left: [limb([0, -15, 0], [0, -21, 0], 0.7, 0.7, IRON, 0.8, 4), bellAt(0, -20, 0, 8.4)]
+  }),
+  // The Ore-Golem: a seam that stood up, wearing the plates that were meant to hold it down
+  boss_ore: () => human({
+    scale: 2.1, dim: { hip: 25, leg: 11, shin: 14, arm: 15, fore: 16, sw: 19, hw: 8, ch: 25, hx: 7 },
+    leg: (s, l) => [rock([0, -4, 0], [8, 9, 8], '#544d47'), rock([4, -7, s], [3, 4, 3], VEIN, 1.7)], shin: (s, l) => [rock([0, -5, 0], [7, 9, 7], '#4a4540'), slab([5.6, -4, 0], [2.4, 11, 9], IRON2, 0.9), rock([2, -l + 2, 0], [10, 4.4, 8], '#3e3a36')],
+    body: [rock([0, 3, 0], [12, 10, 12], '#4a4540'), rock([1, 16, 0], [16, 13, 19], '#5c554e'), rock([-7, 25, 5], [11, 9, 12], '#4a4540'), rock([-5, 24, -10], [9, 8, 9], '#544d47'),
+      slab([13.6, 17, 0], [4, 17, 20], IRON, 0.95, Q(0, 0, 0.12)), slab([12, 3, 0], [3.4, 9, 15], IRON2, 0.9, Q(0, 0, -0.14)), [[-8, 24], [8, 24], [-8, 10.6], [8, 10.6]].map(p => ball([15.4 + (p[1] > 20 ? -1 : 0.6), p[1], p[0]], 1.3, GOLD, 0.9)), chainOf([[16, 25, 3], [16.4, 19, -2], [17, 14, 3], [16.6, 9, 0]], 1, 0.6, VEIN, 2),
+      Array.from({ length: 13 }, (_, i) => { const a = i * 1.9 + 0.6, c = Math.cos(a), s = Math.sin(a), y = 8 + (i * 7) % 24; return limb([c * 11, y, s * 14], [c * 19, y + 9, s * 24], 3, 0.2, i % 3 ? VEIN : '#ecca78', 1.75, 5); }), limb([-10, 26, -8], [-24, 48, -16], 1.6, 1.6, WOOD), chainOf([[-31, 41, -26], [-24, 48, -16], [-15, 48, -4]], 1.2, 2.2, IRON, 1), limb([-9, 31, 9], [-9, 40, 9], 0.8, 0.8, IRON2, 0.8, 4)],
+    head: [rock([0, 3, 0], [7.4, 7, 7], '#544d47'), slab([5, 6.4, 0], [4, 5, 11], IRON2, 0.9), mask(5.4, 1.4, 4.4, VEIN), limb([4, 9, 0], [8, 9.4, 0], 3.4, 3.4, IRON, 0.9, 8), limb([8, 9.4, 0], [9, 9.5, 0], 2.7, 2.7, '#ffcf7a', 2, 8)],
+    arm: (s, l) => [rock([0, 2, s * 2], [11, 9.4, 10.6], '#5c554e'), slab([1, 7, s * 4], [14, 3.4, 14], IRON, 0.95, Q(s * 0.35, 0, 0)), rock([0, -9, 0], [6, 8, 6], '#4a4540'), limb([1, 8, s * 6], [2, 18, s * 11], 3.2, 0.2, VEIN, 1.75, 5)],
+    fore: (s, l) => [rock([0, -6, 0], [8, 10, 8], '#5c554e'), slab([6.6, -5, 0], [2.4, 11, 10], IRON2, 0.9), rock([1, -l - 1, 0], [9.4, 8.4, 9.4], '#4a4540'), [[8, -18, 3], [8, -14, -5], [4, -23, 0]].map(p => rock(p, 3, VEIN, 1.8))]
+  }),
+  /* ---- The four Erased Lords ---- */
+  boss_hale: () => rider({ scale: 1.6, plate: '#77838f', plate2: '#3e4a5a', cloth: '#2c3f63', cloth2: '#22304a', glow: RAIN2, crest: '#dcd2b8', tip: '#dff6ff', horse: [steed('#3f6fa0', RAIN2, 1.2), limb([-10, 47, 0], [12, 47, 0], 8.4, 8.4, LEATH2, 0, 8), slab([33, 62, 0], [3, 3, 11], IRON2, 0.8)] }),
+  ghost_rider: () => rider({ scale: 1.15, plate: '#77838f', plate2: '#5a7a90', cloth: '#3f6fa0', cloth2: '#3f6fa0', glow: '#ffffff', crest: RAIN2, tip: '#ffffff', horse: steed('#3f6fa0', RAIN2, 1.1) }),
+  // Lady Corvane, the Late Hour: the clock stands behind her and she carries its hands
+  boss_corvane: () => human({
+    scale: 1.85, noLegs: true, dim: { hip: 34, sw: 7.4, ch: 24, arm: 13, fore: 13 },
+    body: [robe([[19, -33], [15, -24], [10, -12], [5.4, 0], [5, 4], [7, 13], [6.4, 18], [2.6, 23]], '#5a2f45', 0, 9, 0.16, 28), robe([[19.6, -33], [17.6, -29]], GOLD, 0.8, 9, 0.16, 28), slab([7.4, -14, 0], [1.2, 34, 5], '#33202c', 0, Q(0, 0, 0.32)), Array.from({ length: 6 }, (_, i) => ball([5.8 + i * 1.75, 0 - i * 5.4, 0], 1.1, GOLD, 0.9)), robe([[5.8, 1], [6.2, 2.6], [5.8, 4]], GOLD, 0.8, 1, 0), robe([[9.6, 14], [7.4, 18], [6.4, 27]], '#33202c', 0, 8, 0.2), hoop(8, 10, 0, 3.4, 0.7, GOLD, 0.9, 12), limb([8, 10, 0], [8.4, 12.4, 0], 0.5, 0.3, '#ffe9a8', 2, 4), limb([8, 10, 0], [8.4, 9, 2], 0.5, 0.3, '#ffe9a8', 2, 4)],
+    head: [mask(2.4, 4.6, 4.8, '#ff9ab0'), ball([-1.4, 6, 0], [5, 6, 5.2], '#2a1c26'), limb([-2, 10, 0], [-5, 19, 0], 4.6, 5.8, '#2a1c26'), ball([-5, 19, 0], [5.8, 3.4, 5.8], '#2a1c26'), limb([-4, 12, -9], [-4, 17, 9], 0.6, 0.6, GOLD, 0.9, 4), chainOf([[2, 0, 4.6], [1, -8, 6]], 1.4, 0.4, '#2a1c26'), chainOf([[2, 0, -4.6], [1, -8, -6]], 1.4, 0.4, '#2a1c26')],
+    arm: (s, l) => [ball([0, 1, s], [3.8, 4.6, 3.8], '#5a2f45'), limb([0, 0, 0], [0, -l, 0], 2.8, 2.2, '#5a2f45')], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 2.2, 5, '#5a2f45'), limb([0, -l + 2, 0], [0, -l + 1, 0], 5.2, 5.2, GOLD, 0.8), limb([0, -l + 2, 0], [0, -l, 0], 1.3, 1.2, CHALK), ball([0, -l - 1, 0], 1.7, CHALK)],
+    right: [limb([-6, -14, 0], [34, -14, 0], 1, 1, GOLD, 0.95, 5), part(GEO.box, [25, -14, 0], Q(0, 0, 0.785), [6, 6, 1.4], GOLD, 0.95), limb([32, -14, 0], [47, -14, 0], 2.6, 0.05, '#ffe9a8', 1.6, 4)], left: [limb([-5, -14, 0], [15, -14, 0], 1.3, 1.3, GOLD, 0.95, 5), limb([14, -14, 0], [25, -14, 0], 4, 0.05, '#ffe9a8', 1.6, 4)],
+    extra: [J('halo', 'body', [-13, 22, 0], hoop(0, 0, 0, 30, 1.7, GOLD, 0.95, 36, 0, 0.86), hoop(0, 0, 0, 24, 0.8, '#6b4f26', 0.8, 36, 0.04, 0.8), Array.from({ length: 11 }, (_, i) => { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a); return limb([0, c * 23, s * 23], [0, c * (i % 3 ? 28 : 34), s * (i % 3 ? 28 : 34)], i % 3 ? 0.8 : 1.6, i % 3 ? 0.8 : 0.3, i % 3 ? BONE : '#ffe9a8', i % 3 ? 0.3 : 1.8, 4); }), [0.2, 0.5, 0.8].map(k => limb([-1, 0, 0], [-1, Math.cos(k * TAU) * 24, Math.sin(k * TAU) * 24], 0.7, 0.7, '#6b4f26', 0.8, 4)))]
+  }),
+  // Lord Isham, Who Drew the Map: wearing it, and still correcting it
+  boss_isham: () => human({
+    scale: 1.85, dim: { sw: 9, hw: 4, ch: 22 }, ...bootLeg('#3f4a3c', '#2a3029', 3.2),
+    body: [robe([[14, -22], [11, -12], [8, -2], [7.6, 6], [8.8, 14], [7, 19], [3, 22]], PAPER, 0, 7, 0.2), Array.from({ length: 9 }, (_, i) => { const a = (i - 4) * 0.34, c = Math.cos(a), s = Math.sin(a); return chainOf([[c * 13.6, -18, s * 13.6], [c * 11 + 0.6, -8 + (i % 3) * 2, s * 11 + (i % 2 ? 2 : -2)], [c * 9, 4, s * 9]], 0.6, 0.6, i % 3 ? '#54705a' : '#a84e38', 0.2); }), robe([[8.6, 1], [9, 3], [8.6, 5]], '#54705a', 0.1, 1, 0), slab([9, 9, 0], [1.4, 2, 20], '#54705a', 0, Q(0.7, 0, 0)), robe([[15, 9], [11, 15], [4, 21]], '#54705a', 0, 6, 0.16),
+      [[-13, -7, 0.2], [-13, 0, 0.02], [-13, 7, -0.2], [-16, -3.6, 0.1], [-16, 3.6, -0.1]].map((p, i) => { const q = [p[0], 2, p[1]], t = [p[0] - 3, 34 + (i % 3) * 5, p[1] * 1.7]; return [limb(q, t, 2.8, 2.8, i % 2 ? '#c4b898' : PAPER, 0, 8), limb(t, [t[0] - 0.2, t[1] + 1.4, t[2]], 3.4, 3.4, '#a84e38', 0.1, 8)]; }), slab([-14, 12, 0], [11, 3, 20], LEATH2)],
+    head: [mask(2.6, 4.4, 4.8, '#8fe0a0'), ball([-1, 5, 0], [5, 6, 5], '#3a332a'), limb([0, 8, 0], [0, 9.2, 0], 12.6, 11.8, '#54705a', 0, 5), limb([0, 9, 0], [-1, 14.4, 0], 6, 4.6, '#54705a', 0, 9), limb([-0.2, 9.4, 0], [-0.4, 11, 0], 6.2, 5.9, GOLD, 0.8, 9), hoop(7.4, 6, 2.4, 2.3, 0.5, GOLD, 0.9, 10)],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.8, 3.2, PAPER), ball([0, 1, s], [4.8, 4, 4.8], '#54705a')], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 3, 4.6, PAPER), limb([0, -l + 2, 0], [0, -l + 1, 0], 4.8, 4.8, '#a84e38'), ball([0, -l - 0.8, 0], 2.2, '#2a2620')],
+    right: [ball([0, -12, 0], 3.4, GOLD, 0.95), limb([0, -12, 0], [-9, -12, 0], 1.6, 1.1, GOLD, 0.95), limb([0, -12, -2], [33, -12, -9], 2.2, 1.2, GOLD, 0.95, 6), limb([33, -12, -9], [46, -12, -11.6], 1.4, 0.05, '#dfe4e8', 1, 5), limb([0, -12, 2], [33, -12, 9], 2.2, 1.2, GOLD, 0.95, 6), limb([33, -12, 9], [46, -12, 11.6], 1.4, 0.05, '#a84e38', 0.9, 5), limb([19, -12, -6], [19, -12, 6], 0.8, 0.8, GOLD, 0.95, 5)],
+    left: [slab([4, -19, 0], [0.9, 19, 22], PAPER), chainOf([[4.8, -26, -7], [4.8, -20, -3], [4.8, -22, 4], [4.8, -13, 8]], 0.7, 0.7, '#a84e38'), chainOf([[4.8, -12, -8], [4.8, -16, -1], [4.8, -26, 7]], 0.7, 0.7, '#54705a'), mirror(k => limb([4, -19 + k * 9.6, -12], [4, -19 + k * 9.6, 12], 1.3, 1.3, WOOD))],
+    extra: [J('orbit', null, [0, 20, 0], Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU, c = Math.cos(a), s = Math.sin(a), h = (i * 5) % 4 * 7 - 8, q = Q((i % 3 - 1) * 0.16, -a, (i % 2 - 0.5) * 0.3); return [slab([c * 43, h, s * 43], [14, 3.4, 14], '#77838f', 0.1, q), slab([c * 43, h + 2.2, s * 43], [10, 0.8, 10], '#8fe0a0', i % 3 ? 0.4 : 1.7, q)]; }))]
+  }),
+  // Lady Merrow, the Long Winter: she kept the last fire, and it went out in her hands
+  boss_merrow: () => human({
+    scale: 1.95, noLegs: true, dim: { hip: 30, sw: 9, ch: 23, arm: 13, fore: 14, hx: 1 },
+    body: [robe([[24, -29], [17, -23], [12, -12], [7, -1], [6.6, 5], [8.6, 14], [7, 19], [3, 23]], '#8fb4c8', 0.35, 11, 0.2, 32), robe([[25, -29.4], [19, -26]], '#eef8fc', 0.4, 11, 0.24, 32), icicles(13, -9, 13, 14, FROST, 0.2), icicles(8.4, 3, 9, 10, '#eef8fc', 0.5), Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU; return limb([Math.cos(a) * 21, -29, Math.sin(a) * 21], [Math.cos(a) * 31, -29 + 9 + (i * 5) % 11, Math.sin(a) * 31], 3.6, 0.1, i % 2 ? FROST : FROST2, 0.95, 5); }),
+      Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return ball([Math.cos(a) * 9.4 - 1, 18 + (i % 2) * 2, Math.sin(a) * 11], [4.6, 3.8, 4.4], i % 2 ? '#dcd2b8' : '#f2ede0'); }), chainOf([[-5, 18, 0], [-19, 2, 0], [-27, -27, 0]], 9, 13, '#5d7f96', 0.2), ball([8.4, 12, 0], [1.6, 2.4, 1.6], '#ffb45a', 2)],
+    head: [mask(2.6, 4.6, 5, RAIN2, 0.5, '#eef4f4'), ball([-1.6, 5, 0], [5, 6.2, 5.4], '#dfeaf0'), mirror(s => [chainOf([[-1, 4, s * 5], [0, -6, s * 6.6], [2, -17, s * 7]], 2.6, 0.5, '#dfeaf0'), chainOf([[-1, 10, s * 3], [-3, 20, s * 11], [1, 31, s * 14], [6, 38, s * 11]], 1.9, 0.3, FROST, 0.9), limb([-3, 20, s * 11], [-2, 26, s * 21], 1.4, 0.1, FROST, 0.9, 5), limb([1, 31, s * 14], [-5, 38, s * 20], 1.1, 0.1, FROST, 0.9, 5), limb([-2, 15, s * 7], [7, 21, s * 9], 1.2, 0.1, FROST, 0.9, 5)]), limb([0, 9, 0], [0, 10.6, 0], 5.8, 6, '#a9c6d4', 0.9, 10), limb([5, 10, 0], [7, 17, 0], 1.4, 0.1, RAIN2, 1.7, 5)],
+    arm: (s, l) => [ball([0, 1, s], [5, 4.4, 5], '#f2ede0'), limb([0, 0, 0], [0, -l, 0], 3, 2.4, '#8fb4c8', 0.3)], fore: (s, l) => [limb([0, 1, 0], [0, -l + 2, 0], 2.4, 5.4, '#8fb4c8', 0.3), icicles(5, -l + 2, 9, 7, FROST, s), fingers(l - 1, '#5d7f96', 7, 0.6)],
+    right: [limb([-24, -14, 0], [26, -14, 0], 1.5, 1.3, IRON2, 0.8), limb([26, -14, 0], [31, -14, 0], 3, 8, IRON2, 0.8, 8), Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU; return limb([30, -14 + Math.cos(a) * 7, Math.sin(a) * 7], [39, -14 + Math.cos(a) * 9, Math.sin(a) * 9], 1.1, 0.1, IRON, 0.9, 4); }), [0, 1, 2, 3].map(i => limb([30, (i % 2) * 5 - 16.5, (i >> 1) * 5 - 2.5], [41 + i * 3, (i % 2) * 9 - 18.5, (i >> 1) * 9 - 4.5], 3, 0.1, i % 2 ? RAIN2 : FROST, 1.5, 5))]
+  }),
+  /* ---- The end of the ladder ---- */
+  // The Unwritten: a blank page with the names torn out of it. Its face is the only one with no scratch.
+  boss_unwritten: () => nameless({
+    scale: 1.7, skin: '#eee9dc', skin2: '#b9b2a2', heart: glyph(14.4, 12, 0, 6, RED, 4),
+    head: [limb([-3, -5, 0], [0, 2, 0], 3.4, 3.4, '#b9b2a2'), ball([0.6, 9, 0], [7, 11.6, 7.8], '#f6f2e8', 0.3), Array.from({ length: 9 }, (_, i) => { const a = (i - 4) * 0.34; return slab([-7, 13 + Math.cos(a) * 11, Math.sin(a) * 15], [0.8, 12, 6], i % 2 ? '#eee9dc' : '#b9b2a2', 0, Q(-a, 0, 0.2)); })],
+    orbit: [drift(20, 26, 50, -38, 42, 1, i => i % 3 ? '#eee9dc' : '#8f897c'), Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU, r = 32 + (i % 3) * 8; return glyph(Math.cos(a) * r, -32 + (i * 17) % 66, Math.sin(a) * r, 5, '#1a1820', i + 11, 0); })]
+  }),
+  // The Unwritten, fully named: it has read all four Lords and wears what it kept
+  boss_unwritten2: () => nameless({
+    scale: 1.8, skin: '#463c66', skin2: '#6a5f8c', heart: [ball([12, 12, 0], [3.4, 7.4, 4.2], RED, 2), glyph(16, 12, 0, 6, '#ffffff', 4)],
+    head: [limb([-3, -5, 0], [0, 2, 0], 3.4, 3.4, '#6a5f8c'), ball([-0.4, 9, 0], [7, 11.6, 7.8], '#463c66', 0.5), slab([5, 9, 0], [5, 21, 1.6], RED, 2, Q(0.14, 0, 0)), [-6, -2, 3, 7].map((y, i) => slab([5.4, 9 + y, (i % 2 ? 1 : -1) * 2.4], [3.6, 1.2, 4], RED, 2)), mirror(s => [chainOf([[-1, 17, s * 4], [-3, 28, s * 13], [2, 40, s * 16]], 2, 0.3, FROST, 0.9), limb([-3, 28, s * 13], [-2, 34, s * 24], 1.4, 0.1, FROST, 0.9, 5)]), limb([0, 18, 0], [0, 20, 0], 5.8, 6.4, GOLD, 0.9, 10)],
+    halo: [hoop(0, 0, 0, 40, 1.9, GOLD, 0.95, 36, 0.06, 0.92), Array.from({ length: 11 }, (_, i) => { const a = (i + 1) / 12 * TAU; return limb([0, Math.cos(a) * 34, Math.sin(a) * 34], [0, Math.cos(a) * 44, Math.sin(a) * 44], 1.3, 0.4, '#ffe9a8', 1.8, 4); })],
+    orbit: [drift(16, 34, 52, -38, 30, 2, i => i % 3 ? '#24212e' : '#eee9dc'), Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU, r = 34 + (i % 3) * 8; return glyph(Math.cos(a) * r, -32 + (i * 17) % 62, Math.sin(a) * r, 6, i % 4 ? RED : '#ffcf7a', i + 21); }), [0, 1, 2, 3].map(i => { const a = i * 1.57 + 0.5, c = Math.cos(a) * 46, s = Math.sin(a) * 46; return [slab([c, -34, s], [14, 3.4, 14], '#77838f', 0.1, Q(0.1, i, 0.12)), slab([c, -31.8, s], [10, 0.8, 10], '#8fe0a0', 1.7, Q(0.1, i, 0.12))]; }), [[-0.6, 1], [0.6, -1]].map(p => [limb([-10, 34, p[1] * 40], [34, 6, p[1] * 40], 1.7, 1.3, '#3e4a5a', 0.8), limb([34, 6, p[1] * 40], [48, -3, p[1] * 40], 3.4, 0.05, RAIN2, 1.8, 4)])]
+  })
+});
+/* =====================================================================
    8h. ITEM ART: one picture for every kind of item, and how it is shown
    ===================================================================== */
 /** Pictures as number grids, 24 by 24 (11 by 11 for the power marks). Written by art/make_items.js: change art/items.js, not this. */
@@ -10676,7 +10997,12 @@ const ITEM_ART = {
   'power.gemmed': '0 156 157 158 159 160 161 162|.3e5.5fa5d.3fa2g3a2d.ea2g5a2ceagh2g4acea2ghg3a2cea3g3a3cea4ga4c.da7b.3da5b.5c5.3',
   'power.wealth': '0 188 189 190 191 192 193 194|.3e5.5fa5d.3fa6gd.ea2h3a2gaceag6a2ceag5a3cea2g4a3ceaga2ga4c.da7b.3da5b.5c5.3',
   'power.barbs': '0 196 197 198 199 200 201|.3e5.5fa5d.3fa2ga2g2d.ea3gag2a2cea3g3a3cea2g3ag2aceag3aga3cea2g2a5c.dg2a5b.3da5b.5c5.3',
-  'power.mirror': '0 20 21 22 23 24 25 26|.3e5.5fa5d.3fag2a4d.eagh2ga4ceaghg2a4cea2g2ag2a2cea4gh2gacea4ghg2ac.da4g2ab.3da5b.5c5.3'
+  'power.mirror': '0 20 21 22 23 24 25 26|.3e5.5fa5d.3fag2a4d.eagh2ga4ceaghg2a4cea2g2ag2a2cea4gh2gacea4ghg2ac.da4g2ab.3da5b.5c5.3',
+  'ultra.sword': '0 3 7 8 9 56 57 58 59 62 63 64 163 165 166 167 168 169 170 187 191 192 193|.17ab4a.17abe4ba.15abed3cba.14abed2rpcba.13abed2rpdcba.12abed2rpd2cba.12abedrpd2cba.12abedrpd2cba.6a2.4abedrpd2cba.6at2a.2abedrpd2cba.a.4atwvta2bedrpd2cba.aga.3atv3taberpd2cba.aga.4atv4terpdc2ba.aga.6atv4tpdcb2a.2afa.7atvi2vtcba2.3aga.8ailkivta.5aga.7ailkjiv2ta.4aha.4a3ilkjiv4ta4hga.3am4kjiat2v3hg2hfa.4mrsrqmia.a2tvug3a2.5mr3qma.4at2ag2a.6mq3pma.5a2.a2.7amponma.18am3a.18',
+  'ultra.record': '0 19 21 22 23 24 25 91 94 95 96 97 98 147 163 167 168 169 170|.4a.6a2.6a.7aha.4ah2a.4aha.5ahmha.2ahl2ha.2ahkha.4ahmlha2hlk2lha2hkjha.4ahl3h2lk4lh2kj2ha2.3ahlk2l2k6lkj2iho2a.2ahlk11j3o2r2o.2ahb13o2r2qpo.2abg4f7o2rq2p2oa.2abgf4e4o2rq2spo2a.3abgf3e2o3rq2p2o2ba.4abgfn2o2r2q2p2o2edba.4abf2o2r2q2spo2n2edba.4abo2r2q2po3e5dba.3ao2r2q2po2b2fe5dba.2aor2qspo2dba2bfe4dba.2orqp2o2e2dba2bfe4dba.2oqpo2e4dba2bfe3d2ba.2ao2abfe3dba2bfe2d2ba.4a3bfe3dba2be2d2cba.6abfe3dba2bed3cba.7abfd3ba2bedc2ba.9ab4a.2ab4a.11a4.4a4.6',
+  'ultra.cup': '0 140 141 142 143 144 145 147 148 149 150 169 187 190 191 192 193|.8a8.13a3h8a3.9ah3jk2j4ih3a.7ahjk2g3f2e2i2h3a.5ahj2ef4e3dchjih2a.4amhi4c3bi3hjihma.5amh2i9hjiha.6amq2h11i2ha.5amqp3ip2ip4hi2ha.5amqp2ili2pilp2hjiha.5amqp3ip2ip4hjiha.6amqp10hjiha.6amqp10hjiha.7amqp3m2p3ohjiha.8amqpmpompomhi2ha.9amqmo2moma2h2a.11am2o2m2a2hkjha.11amo2ma.ahjiha.10a2mo2ma3hi2ha.9am8a2h2a.9amp7oma3.9ampon7oma.11am10a.13a10.7',
+  'ultra.clapper': '0 19 21 22 23 24 25 26 55 56 57 91 94 95 96 97 98 167 168 169 170|.10ab2a.16a.2abgeba.2a.10a2ra.abgeba.asa2.7ajsa.2abgeba.2asja.5aktra.2ab4a.2as2ja.4ajsa.2abh2g2ba.2asja.4ata.2abh2g2f2ba.2asa.4ara.abg3u2fedba.asa.3asja2lbfgtutrecbla2isa.atra2lq2bf2sredbo2la2sra.a3lq4be2d2bo4la3.4alq3lab4alo3la.5alp3la.a4.aln3la.4alp2la.8aln2la.4alp2la.8aln2la.4alp2la.8aln2la.4alp2la.8aln2la.4alp3la.6aln3la.5alo3la6lm3la.6alo4l6m4la.7alo3n6m3la.9al2on6ml2a.11a2l8a2.14a8.8',
+  'ultra.vein': '0 19 20 21 22 23 24 83 87 88 89 90 95 96 97 98|.7a.8a.12a2ba.6aba2.8a2b2gba.4abfb2a2.5ab2g2f2ba4bfef2b2a.3abg2f3efb4fe4f2ba.abgf4e3f4e7fba2bgfkfe13ledba2bgfke6h2e6jedba.abfeke4hk2he4kedba.2abfe2k2ehkj2khelje2dba.2abfe3k3jp2jk2ie3dba.3abfdehkjp4jkhed2ba.5ab2fhkjp3ojihdb2a.7abfehkp3oihedba.8abfehkpo2nihedba.8abfehkjnmjihedba.8abfehkj4ihedba.8abfe2k2j2ije2dba.8abfe2ihjihje2dba.8abfeke2h2e2jd2ba.8abfeie6jdcba.8abfd9c2ba.9ab12a.11a12.6'
 }; // end of ITEM_ART
 
 /* ---------- Which picture belongs to what ---------- */
@@ -10685,11 +11011,11 @@ function kindOf(it) {
   const l = it.slot === 'weapon' ? SLOT_NAMES.weapon[it.cls] || SLOT_NAMES.weapon.chrono : SLOT_NAMES[it.slot], i = l.findIndex(n => it.name.includes(n)); if (i >= 0) return i;
   let h = 0; for (const c of it.name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % l.length;
 }
-const artOf = it => `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cls : 'chrono') : it.slot}.${kindOf(it)}`;
+const artOf = it => it.ult ? 'ultra.' + it.ult : `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cls : 'chrono') : it.slot}.${kindOf(it)}`;
 /** Every picture the game can ask for, from its own tables, so a new item without one shows up here. */
 function artNeeded() {
   const k = Object.keys, of = (kind, l) => l.map(q => `${kind}.${q}`), W = SLOT_NAMES.weapon;
-  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), 'letter', 'mirror', 'echo'];
+  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon').flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), ...of('ultra', k(ULTRAS)), 'letter', 'mirror', 'echo'];
 }
 const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 
@@ -10721,7 +11047,7 @@ function paintArt(el = uiEl) { el.querySelectorAll('canvas[data-art]').forEach(c
 /** The same picture over the 3D view, centred on x, y. */
 function artAt(key, x, y, s = 24) { const p = artPic(key); if (!p) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(p, Math.round(x - s / 2), Math.round(y - s / 2), s, s); g.imageSmoothingEnabled = sm; }
 /** What an orb on the ground holds. */
-const orbArt = o => o.kind === 'gem' ? 'gem.' + o.id : o.kind === 'map' ? 'map.' + o.m.b : o.kind === 'twist' ? 'twist.' + o.id : o.kind === 'jewel' ? 'jewel.' + o.id : o.kind === 'letter' ? 'letter' : 'mat.' + o.id;
+const orbArt = o => o.kind === 'gem' ? 'gem.' + o.id : o.kind === 'map' ? 'map.' + o.m.b : o.kind === 'twist' ? 'twist.' + o.id : o.kind === 'jewel' ? 'jewel.' + o.id : o.kind === 'letter' ? 'letter' : o.id.startsWith('ore') ? 'ore.' + o.id.slice(3) : 'mat.' + o.id;
 /* =====================================================================
    8i. ART for skill twists
    ===================================================================== */
@@ -10888,6 +11214,36 @@ function cutMark(x, y, S, i) {
   const h = S / 2, t = P.cut[i] - gameT; g.fillStyle = 'rgba(8,6,5,.78)'; g.fillRect(x - h, y - h, S, S); for (const o of [-7, 0, 7]) line([x - h + 7, y + o + 7, x + h - 7, y + o - 7], '#b8b0a0', 2.5); if (t < 1e6) label(Math.ceil(t), x, y + 7, 20, '#fff', 'center', SERIF, 700);
 }
 /* =====================================================================
+   8n. GUARDIAN AND ULTRA ART: ink, bell and plates, and what the hero wears. The models are in 8g.
+   ===================================================================== */
+/** How far the hero sees, and whether torches burn. It fades rather than snapping. */
+let gloomK = 1; const gloom = () => gloomK += ((hallDark() ? 0.4 : 1) - gloomK) * 0.06;
+/** Shots the Ink-Drinker spits, in the colour of what it drank. Returns true when it has drawn one. */
+function inkShot(s) {
+  if (s.kind !== 'ink') return false; const X = IX(s.x, s.y), Y = IY(s.x, s.y, 22), w = Math.sin(gameT * 9 + s.r) * 1.5; g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(X, IY(s.x, s.y), s.r, s.r * 0.5, 0, 0, TAU); g.fill();
+  for (let i = 3; i > 0; i--) { const x = s.x - s.vx * i * 0.05, y = s.y - s.vy * i * 0.05; oval(IX(x, y), IY(x, y, 22), s.r * (0.8 - i * 0.18), s.r * (0.8 - i * 0.18), '#17131f', 0); }
+  glow(X, Y, s.r * 2.6, s.col, 0.7); oval(X, Y, s.r + 1.5 + w, s.r + 1.5 - w, '#0d0a14', 2.5, '#ff5a6e'); oval(X, Y, s.r * 0.62, s.r * 0.62, s.col, 0); oval(X - s.r * 0.25, Y - s.r * 0.25, 2.4, 2, '#ffffff', 0); return true;
+}
+/** Above the figures: what is being drunk, how often the bell has rung, the hero's shell and stun. */
+function guardOver() {
+  for (const e of foes) if (e.guard && !e.dead) {
+    if (e.gulp) { const k = e.gulp.t / e.gulp.dur, X = IX(e.x, e.y), Y = IY(e.x, e.y, 104), near = inTele(e.gulp, P.x, P.y, P.st.r), cols = Object.keys(DRINKS).filter(q => P[q] > 0).map(q => DRINKS[q]); glow(X, Y, 20 + k * 34, '#7a6ad0', 0.8); if (near) for (let i = 0; i < 12; i++) { const q = (gameT * 0.9 + i / 12) % 1, x = lerp(IX(P.x, P.y), X, q), y = lerp(IY(P.x, P.y, 30), Y, q) - Math.sin(q * Math.PI) * 26, r = 5 * (1 - q * 0.5); oval(x, y, r, r, cols.length ? cols[i % cols.length] : '#7a6ad0', 1.5, INK); } }
+    if (e.guard === 'ringer' && gameT - e.tollAt < 1) for (let i = 0; i < e.tolls; i++) { const X = IX(e.x, e.y) + (i - (e.tolls - 1) / 2) * 20, Y = IY(e.x, e.y, 128); glow(X, Y, 20, '#ffe2a0', 0.8); oval(X, Y, 6, 6, '#ffe2a0', 2, INK); }
+  }
+  if (P.dead) return; const X = IX(P.x, P.y), Y = IY(P.x, P.y, 72);
+  if (ul('vein')) { const f = clamp((P.shell || 0) / P.st.maxHp, 0, 1); if (f < 1) { g.fillStyle = '#080506'; g.fillRect(X - 23, Y - 2, 46, 7); g.fillStyle = '#ff9a3a'; g.fillRect(X - 22, Y - 0.5, 44 * f, 4); } if (f > 0) { g.strokeStyle = `rgba(255,154,58,${0.25 + f * 0.35})`; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * TAU + 0.3, x = X + Math.cos(a) * 25, y = Y + 40 + Math.sin(a) * 36; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }
+  if (dazed()) for (let i = 0; i < 4; i++) { const a = gameT * 5 + i / 4 * TAU; oval(X + Math.cos(a) * 20, Y - 8 + Math.sin(a) * 7, 3.4, 3.4, '#ffd66b', 1.5, INK); }
+  if (ul('clapper') && P.clap > 0) { const r = P.clap / clapFull(); g.strokeStyle = 'rgba(232,220,192,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y - 2, 7, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - r)); g.stroke(); }
+  cupHeld().forEach((k, i, l) => { const x = X + (i - (l.length - 1) / 2) * 15, f = (P.cup[k] - gameT) / CUP_FOR; g.fillStyle = INK; g.fillRect(x - 6, Y - 6, 12, 12); g.fillStyle = ELITE[k].col; g.fillRect(x - 4, Y + 4 - 8 * f, 8, 8 * f); });
+}
+/** Beside a Guardian's name: plates it still wears, or Perfect Dodges in a row. */
+function guardPips(b, x, y, w) {
+  const row = (n, all, on) => { for (let i = 0; i < all; i++) { g.fillStyle = '#0a0908'; g.fillRect(x + w - 4 - (all - i) * 15, y - 21, 13, 13); g.fillStyle = i < n ? on : '#3a342b'; g.fillRect(x + w - 2 - (all - i) * 15, y - 19, 9, 9); } };
+  if (b.guard === 'ore') row(b.plates, PLATES, '#ff9a3a'); if (b.guard === 'ringer') row(b.lit > gameT ? LIT_NEED : b.streak, LIT_NEED, '#ffe2a0');
+}
+/** A red beam that beats like a heart over an Ultra Unique on the ground. */
+function ultraBeam(i) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), b = 0.6 + 0.4 * Math.pow(Math.abs(Math.sin(gameT * 2.6)), 3), q = g.createLinearGradient(0, Y, 0, Y - 340); q.addColorStop(0, rgba(ULTRA_COL, 0.8 * b)); q.addColorStop(1, rgba(ULTRA_COL, 0)); g.fillStyle = q; g.fillRect(X - 7 * b, Y - 340, 14 * b, 340); glow(X, Y - 8, 60 * b, ULTRA_COL, 0.7); }
+/* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
    ===================================================================== */
 const uiEl = document.getElementById('ui');
@@ -10924,7 +11280,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
-const itemHtml = (it, slot, tiers) => `<div class="gear" style="--c:${RARITY[it.rar].col}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${RARITY[it.rar].name} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p></div></div><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}</div>`;
+const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p></div></div><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${ultraHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}</div>`;
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 
@@ -11004,7 +11360,7 @@ function deltas(it, old) { const sum = (q, k) => q ? itemStats(q).filter(a => a[
 
 /** The hero, standing, with each worn piece in its own niche and the picked one described beside them. */
 function doll(h, on, held, foot, pane, col, key) {
-  const C = CLASSES[Save.d.cls], niche = k => { const q = h.gear[k]; return `<button class="niche n-${k} ${k === on ? 'on' : ''} ${q ? '' : 'none'}" style="--c:${q ? RARITY[q.rar].col : '#6f6a62'}" data-act="gear:${k}" aria-pressed="${k === on}"><i>${q ? itemArt(q) : `<canvas data-slot="${k}" data-col="#3a342b" width="44" height="44"></canvas>`}</i><b>${q ? shortName(q) : 'Empty'}</b><small>${k}</small></button>`; };
+  const C = CLASSES[Save.d.cls], niche = k => { const q = h.gear[k]; return `<button class="niche n-${k} ${k === on ? 'on' : ''} ${q ? '' : 'none'}" style="--c:${q ? hue(q) : '#6f6a62'}" data-act="gear:${k}" aria-pressed="${k === on}"><i>${q ? itemArt(q) : `<canvas data-slot="${k}" data-col="#3a342b" width="44" height="44"></canvas>`}</i><b>${q ? shortName(q) : 'Empty'}</b><small>${k}</small></button>`; };
   const st = run && P && P.st, facts = st ? [['Health', fmt(st.maxHp)], ['Damage', Math.round(st.dmg * 100) + '%'], ['Armour', Math.round(st.armor * 100) + '%'], ['Crit chance', Math.round(st.crit * 100) + '%']] : [];
   return `<div class="gearpage"><div class="doll" style="--c:${C.col}">${['helm', 'armor'].map(niche).join('')}<div class="stand"><canvas data-face="${Save.d.cls}" data-whole="1" width="420" height="420" role="img" aria-label="${C.name}"></canvas></div>${['weapon', 'ring', 'relic'].map(niche).join('')}</div>
     <div class="pane card2" data-k="${key}" style="--c:${col}">${pane}</div>
@@ -11012,10 +11368,10 @@ function doll(h, on, held, foot, pane, col, key) {
 }
 SCREENS.sheet = () => {
   const h = hero(), s = SLOTS.includes(Deep.gear) ? Deep.gear : SLOTS[0], it = h.gear[s], held = run && run.boons ? Object.keys(run.boons) : [], b = !SLOTS.includes(Deep.gear) && held.includes(Deep.gear) ? BOONS[Deep.gear] : null, map = run && run.mode === 'map' && !inHub();
-  const list = SLOTS.map(k => { const q = h.gear[k]; return row('gear:' + k, !b && k === s, q ? RARITY[q.rar].col : '#6f6a62', q ? shortName(q) : 'Empty', k, q ? itemArt(q) : ''); }).join('') + (held.length ? cap('Bargains') + held.map(k => row('gear:' + k, b === BOONS[k], '#ff9ab0', BOONS[k].n, bn(k) > 1 ? '×' + bn(k) : '')).join('') : '');
+  const list = SLOTS.map(k => { const q = h.gear[k]; return row('gear:' + k, !b && k === s, q ? hue(q) : '#6f6a62', q ? shortName(q) : 'Empty', k, q ? itemArt(q) : ''); }).join('') + (held.length ? cap('Bargains') + held.map(k => row('gear:' + k, b === BOONS[k], '#ff9ab0', BOONS[k].n, bn(k) > 1 ? '×' + bn(k) : '')).join('') : '');
   const pane = b ? `<h3>${b.n}</h3><p class="up1">${b.up}.</p><p class="dn1">${b.dn}.</p>` : it ? itemHtml(it, s) + (s === 'weapon' ? carvedNote() : '') : `<h3>No ${s}</h3><p class="dim">Equip one from loot${!run || inHub() ? ', your bag or the stash' : ' or your bag'}.</p>`;
-  const foot = !run ? '' : `<div class="foot">${inHub() ? '<button class="quiet" data-act="hub">Change hero</button>' : `<button class="quiet" data-act="abandon">Leave for the Sanctuary</button>${map && !Save.d.way.done ? `<small>${Save.d.way.left} ${Save.d.way.left === 1 ? 'entry' : 'entries'} left${carrying() ? `, carrying ${fmt(carrying())} shards` : ''}</small>` : ''}`}</div>`; if (roomy()) return page(doll(h, b ? null : s, held, foot, pane, b ? '#ff9ab0' : it ? RARITY[it.rar].col : '#8b857b', b ? Deep.gear : s));
-  return page(split(list + foot, pane, b ? Deep.gear : s, b ? '#ff9ab0' : it ? RARITY[it.rar].col : undefined));
+  const foot = !run ? '' : `<div class="foot">${inHub() ? '<button class="quiet" data-act="hub">Change hero</button>' : `<button class="quiet" data-act="abandon">Leave for the Sanctuary</button>${map && !Save.d.way.done ? `<small>${Save.d.way.left} ${Save.d.way.left === 1 ? 'entry' : 'entries'} left${carrying() ? `, carrying ${fmt(carrying())} shards` : ''}</small>` : ''}`}</div>`; if (roomy()) return page(doll(h, b ? null : s, held, foot, pane, b ? '#ff9ab0' : it ? hue(it) : '#8b857b', b ? Deep.gear : s));
+  return page(split(list + foot, pane, b ? Deep.gear : s, b ? '#ff9ab0' : it ? hue(it) : undefined));
 };
 SCREENS.stats = () => {
   const s = P.st, C = CLASSES[P.cls], h = hero(), pc = v => Math.round(v * 100) + '%', at = whereAmI().filter(Boolean);
@@ -11114,17 +11470,17 @@ const craftRow = (art, act, col, name, text, have, ok) => `<button class="line" 
 SCREENS.forge = () => {
   const list = forgeItems(), h = hero(); if (!selItem()) { const f = list.find(q => q.it); Deep.sel = f ? f.key : null; }
   const q = selItem(), it = q && q.it; if (it && Deep.aff >= it.stats.length) Deep.aff = 1; const notMine = wrongClass, jw = jewels(), roomy = it && (it.sock || 0) > (it.jew || []).length, mode = !it || (Deep.mode === 'jewel' && !roomy) ? 'item' : Deep.mode;
-  const line = f => f.it ? row('item:' + f.key, Deep.sel === f.key, RARITY[f.it.rar].col, shortName(f.it), notMine(f.it) ? CLASSES[f.it.cls].name : f.it.slot + (!f.w && f.it.score > itemScore(h.gear[f.it.slot]) ? ' <i class="up1">▲</i>' : ''), itemArt(f.it)) : '';
+  const line = f => f.it ? row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), notMine(f.it) ? CLASSES[f.it.cls].name : f.it.slot + (!f.w && f.it.score > itemScore(h.gear[f.it.slot]) ? ' <i class="up1">▲</i>' : ''), itemArt(f.it)) : '';
   let act = '';
   if (it) {
-    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
+    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) || ultraClash(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : ultraClash(it) ? 'One Ultra at a time' : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
     else if (it.cor) act = '<p class="dn1">Corrupted items cannot be changed.</p>';
     else if (mode === 'craft') act = fragRows(it) + Object.keys(CRAFT).map(k => { const M = MATS[k], c = craftCost(k, it), ok = mat(k) >= c && CRAFT[k].can(it); return craftRow('mat.' + k, 'craft:' + k, M.col, M.n, k === 'ash' ? 'Scrapes away the affix picked below.' : M.t, c > 1 ? `${mat(k)} of ${c}` : mat(k), ok) + (k === 'ash' && it.stats.length > 1 ? `<div class="affs">${it.stats.slice(1).map((a, i) => `<button class="${Deep.aff === i + 1 ? 'on' : ''}" data-act="aff:${i + 1}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''); }).join('');
     else if (mode === 'temper') act = `<p class="dim">Tempering raises an item up to +20%. Each blow uses 2 ore and 3 scrap. You have ${mat('scrap')} scrap.</p>` + ORES.map((o, t) => craftRow('ore.' + t, 'temper:' + t, o.col, o.n, skill('smithing') < TIER_REQ[t] ? `Needs Smithing ${TIER_REQ[t]}` : `+${temperGain(t)}%`, mat('ore' + t), canTemper(it, t))).join('');
     else act = Object.keys(JEWELS).flatMap(k => (jw[k] || []).map((n, z) => n ? craftRow('jewel.' + k, `jewel:${k}_${z}`, JEWELS[k].col, `${JEWEL_Q[z]} ${JEWELS[k].n}`, `+${Math.round(JEWELS[k].v * (z + 1))}${STATS[JEWELS[k].s][5] ? '%' : ''} ${STATS[JEWELS[k].s][0]}`, n, true) : '')).join('') || '<p class="dim">No jewels. Ore veins sometimes hold them.</p>';
   }
   const pane = it ? `${itemHtml(it, it.slot, mode === 'craft')}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${chips('mode', mode, [['item', 'Item'], ['craft', 'Craft'], ['temper', 'Temper'], ...(roomy ? [['jewel', 'Jewels']] : [])])}${act}` : '<p class="dim">Nothing to work on yet. Bring back some gear.</p>';
-  return page(split(cap('Worn') + list.slice(0, 5).map(line).join('') + [['b', `Bag ${h.pack.length} / ${BAG_MAX}`], ['u', `Uniques ${Save.d.golds.length} / ${GOLD_MAX}`], ['s', `Stash ${Save.d.stash.length} / ${STASH_MAX}`]].map(([k, t]) => cap(t, junkBtn(k)) + (list.slice(5).filter(f => f.key[0] === k).map(line).join('') || '<p class="dim note">Empty</p>')).join(''), pane, Deep.sel + mode, it ? RARITY[it.rar].col : undefined));
+  return page(split(cap('Worn') + list.slice(0, 5).map(line).join('') + [['b', `Bag ${h.pack.length} / ${BAG_MAX}`], ['u', `Uniques ${Save.d.golds.length} / ${GOLD_MAX}`], ['s', `Stash ${Save.d.stash.length} / ${STASH_MAX}`]].map(([k, t]) => cap(t, junkBtn(k)) + (list.slice(5).filter(f => f.key[0] === k).map(line).join('') || '<p class="dim note">Empty</p>')).join(''), pane, Deep.sel + mode, it ? hue(it) : undefined));
 };
 
 SCREENS.brew = () => {
@@ -11191,7 +11547,7 @@ const Touch = {
   sync(F) {
     if (this.cls !== P.kit.join() || this.dpr !== DPR) this.icons(); const bs = this.bs || (this.bs = [...padEl.querySelectorAll('.tb')]), A = P.kit.map(id => ABIL[id] || {}), lp = skillPoints(hero(P.cls));
     for (let i = 0; i < 5; i++) { const b = bs[i], f = i ? Math.ceil(clamp(P.cd[i] / P.cdm[i], 0, 1) * 40) / 40 || 0 : 0; this.put('f' + i, b, '--f', f); this.put('r' + i, b, 'off', i > 0 && (P.cd[i] > 0 || cutOff(i) || !!(P.kit[i] && P.res < costOf(P.kit[i])))); this.put('t' + i, b.lastElementChild, 'text', cutOff(i) ? P.cut[i] > gameT + 1e6 ? 'X' : String(Math.ceil(P.cut[i] - gameT)) : i && P.cd[i] > 0.9 ? String(Math.ceil(P.cd[i])) : P.kit[i] === 'rewind' && P.mark ? '!' : !P.kit[i] && lp > 0 ? '+' : ''); }
-    for (let i = 1; i < 4; i++) this.put('c' + i, bs[i], 'can', !P.kit[i] && lp > 0); this.put('p', bs[5].lastElementChild, 'text', String(P.potions)); this.put('pe', bs[5], 'off', !P.potions); const n = pointsLeft(hero(P.cls)) + lp + questsToClaim(); this.put('m', bs[6].lastElementChild, 'text', n ? String(n) : '');
+    for (let i = 1; i < 4; i++) this.put('c' + i, bs[i], 'can', !P.kit[i] && lp > 0); this.put('p', bs[5].lastElementChild, 'text', String(draughts())); this.put('pe', bs[5], 'off', !draughts()); const n = pointsLeft(hero(P.cls)) + lp + questsToClaim(); this.put('m', bs[6].lastElementChild, 'text', n ? String(n) : '');
     const list = !F || P.dead ? [] : F.item ? [['Bag', 'KeyG'], [P.gear[F.item.it.slot] ? 'Swap' : 'Equip', 'Wear'], ['Salvage', 'KeyX']] : [[touchVerb(F.prop), 'KeyF']], key = list.join();
     if (key !== this.acts) { this.acts = key; const box = padEl.querySelector('.acts'); box.textContent = ''; for (const [t, code] of list) { const b = document.createElement('button'); b.textContent = t; b.className = code === 'KeyF' || code === 'KeyG' ? 'yes' : ''; b.tabIndex = -1; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); onKeyAction(code); }); box.append(b); } }
   }
@@ -12185,8 +12541,8 @@ const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['mats', 'Materials'], 
 /* ---------- Squares ---------- */
 /** Rarity shows as dots as well as colour. The arrow means better than what is worn. */
 const square = (q, on, act) => {
-  const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${RARITY[it.rar].name} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
-  return `<button class="cell ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${RARITY[it.rar].col}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}" title="${esc(it.name)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
+  const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${rareName(it)} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
+  return `<button class="cell ${it.ult ? 'ultra' : ''} ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${hue(it)}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}" title="${esc(it.name)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
 };
 const squares = (list, room, on, act) => list.map(q => square(q, q.key === on, act)).join('') + '<i class="cell"></i>'.repeat(Math.max(0, room - list.length));
 /** Breaking many things at once asks twice. */
@@ -12196,9 +12552,9 @@ const junkBtn = k => { const n = SHELF[k]().filter(isJunk).length; return n ? `<
 function carryPane(q) {
   if (!q) return `<p class="dim">${hero().pack.length || UI.open === 'stash' ? 'Pick an item to see it beside what you wear.' : 'Your bag is empty. Things you pick up go here.'}</p>`;
   const it = q.it, bad = wrongClass(it), old = hero().gear[it.slot], d = bad ? [] : deltas(it, old), inBag = q.key[0] === 'b', busy = !canSwap();
-  const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">Trash for ${salvageValue(it)}</button>`}</div>`;
+  const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy || ultraClash(it) ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">Trash for ${salvageValue(it)}</button>`}</div>`;
   const change = bad ? `<p class="dim">Only the ${CLASSES[it.cls].name} can use this.</p>` : `${cap(old ? 'If you wear it' : `You wear no ${it.slot}`)}<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('') || '<li class="dim">Nothing changes</li>'}</ul>${old && powersOf(old).some(u => !powersOf(it).includes(u)) ? `<p class="dn1">Loses: ${powersOf(old).filter(u => !powersOf(it).includes(u)).map(u => UNIQUES[u][1]).join('. ')}</p>` : ''}`;
-  return `${itemHtml(it, it.slot)}${acts}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
+  return `${itemHtml(it, it.slot)}${acts}${ultraClash(it) ? '<p class="dn1">You can wear one Ultra Unique at a time.</p>' : ''}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
 }
 const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
 
@@ -12216,7 +12572,7 @@ const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || f
 SCREENS.bag = () => {
   const h = hero(), p = Deep.pocket, q = Deep.carry && Deep.carry[0] === 'b' ? itemAt(Deep.carry) : null, bar = chips('pocket', p, [['items', 'Items'], ...SHELVES.slice(2, 5)]);
   if (p !== 'items') return page(`<div class="one tall" data-k="${p}">${bar}${pile(p, true)}</div>`);
-  return page(split(`${bar}${cap(`${h.pack.length} of ${BAG_MAX}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn('b'))}<div class="grid">${squares(shelfItems('b'), BAG_MAX, Deep.carry, 'carry')}</div>${atStash() && h.pack.length ? '<div class="acts2"><button class="alt" data-act="storeall">Store all</button></div>' : ''}${q ? wornCard(h.gear[q.it.slot]) : ''}`, carryPane(q), Deep.carry || p, q ? RARITY[q.it.rar].col : undefined));
+  return page(split(`${bar}${cap(`${h.pack.length} of ${BAG_MAX}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn('b'))}<div class="grid">${squares(shelfItems('b'), BAG_MAX, Deep.carry, 'carry')}</div>${atStash() && h.pack.length ? '<div class="acts2"><button class="alt" data-act="storeall">Store all</button></div>' : ''}${q ? wornCard(h.gear[q.it.slot]) : ''}`, carryPane(q), Deep.carry || p, q ? hue(q.it) : undefined));
 };
 
 /* ---------- Stash ---------- */
@@ -12224,12 +12580,12 @@ function shelfHtml() {
   const s = Deep.shelf; if (PILES[s]) return pile(s);
   const k = s === 'golds' ? 'u' : 's', room = k === 'u' ? GOLD_MAX : STASH_MAX, by = { slot: (a, b) => SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) || b.it.score - a.it.score, power: (a, b) => b.it.score - a.it.score, rarity: (a, b) => b.it.rar - a.it.rar || b.it.score - a.it.score }[Deep.sort];
   let l = shelfItems(k).filter(q => finds(q.it.name, q.it.slot, q.it.cls ? CLASSES[q.it.cls].name : '')).sort(by); const pages = Math.ceil(room / STASH_PAGE), all = !!Deep.find.trim(), leaf = all ? 0 : Math.min(Deep.leaf, pages - 1); if (!all) l = l.slice(leaf * STASH_PAGE, (leaf + 1) * STASH_PAGE);
-  return `${cap(`${SHELF[k]().length} of ${room}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn(k))}${all && !l.length ? '<p class="dim">Nothing by that name.</p>' : `<div class="grid big">${squares(l, all ? 0 : Math.min(room, STASH_PAGE), Deep.kept, 'keep')}</div>`}${pages > 1 && !all ? `<div class="leaves">${Array.from({ length: pages }, (_, i) => `<button class="alt ${i === leaf ? 'on' : ''}" data-act="leaf:${i}" aria-pressed="${i === leaf}">Page ${i + 1}</button>`).join('')}</div>` : ''}`;
+  return `${k === 'u' && !all ? ultraShelf() : ''}${cap(`${SHELF[k]().length} of ${room}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn(k))}${all && !l.length ? '<p class="dim">Nothing by that name.</p>' : `<div class="grid big">${squares(l, all ? 0 : Math.min(room, STASH_PAGE), Deep.kept, 'keep')}</div>`}${pages > 1 && !all ? `<div class="leaves">${Array.from({ length: pages }, (_, i) => `<button class="alt ${i === leaf ? 'on' : ''}" data-act="leaf:${i}" aria-pressed="${i === leaf}">Page ${i + 1}</button>`).join('')}</div>` : ''}`;
 }
 SCREENS.stash = () => {
   const s = Deep.shelf, gear = !PILES[s], q = gear && Deep.kept ? itemAt(Deep.kept) : null, n = hero().pack.filter(it => !it.fav).length;
   const bar = `${chips('shelf', s, SHELVES)}<div class="tools"><input type="search" data-find placeholder="Find by name" aria-label="Find by name" value="${esc(Deep.find)}" autocomplete="off" spellcheck="false">${gear || s === 'maps' ? `<button class="quiet" data-act="sortby">By ${s === 'maps' ? { slot: 'place', power: 'tier', rarity: 'rarity' }[Deep.sort] : Deep.sort}</button>` : ''}<button class="alt" data-act="storeall" ${n ? '' : 'disabled'}>Store all${n ? ` (${n})` : ''}</button></div>`;
-  return page(`<div class="stashpage">${bar}${gear ? split(`<div id="shelf">${shelfHtml()}</div>`, carryPane(q) + (q ? wornCard(hero().gear[q.it.slot]) : ''), Deep.kept || s, q ? RARITY[q.it.rar].col : undefined) : `<div class="one" data-k="${s}" id="shelf">${shelfHtml()}</div>`}</div>`);
+  return page(`<div class="stashpage">${bar}${gear ? split(`<div id="shelf">${shelfHtml()}</div>`, carryPane(q) + (q ? wornCard(hero().gear[q.it.slot]) : ''), Deep.kept || s, q ? hue(q.it) : undefined) : `<div class="one" data-k="${s}" id="shelf">${shelfHtml()}</div>`}</div>`);
 };
 /** Typing only redraws the shelf, so the field keeps its focus. */
 function bindFind() { const f = uiEl.querySelector('[data-find]'); if (f) f.addEventListener('input', () => { Deep.find = f.value; const el = document.getElementById('shelf'); el.innerHTML = shelfHtml(); UI.acts(el); paintIcons(); }); }
@@ -12327,13 +12683,13 @@ const STATE_TEXT = ['Lost in the fog', 'Not open yet', 'Open', 'Carved'];
 
 SCREENS.atlas = () => {
   if (!Save.d.mapsOpen) return notYet();
-  placeMaps(); freeMap(); if (Wall.on === null || !ATLAS[Wall.on]) Wall.on = wallHome(); if (!Wall.view) Wall.view = wallView(Wall.on);
+  placeMaps(); freeMap(); tendSway(); if (Wall.on === null || !ATLAS[Wall.on]) Wall.on = wallHome(); if (!Wall.view) Wall.view = wallView(Wall.on);
   const s = Save.d, i = Wall.on, a = ATLAS[i], st = spotState(i), M = MAPS[a.b], held = heldAt(i), m = held[Wall.map] || held[0], w = s.way, here = w && w.m.s === i, price = mapPrice(i), n = carvedCount(), full = s.maps.length >= MAPS_MAX;
   const names = ATLAS.map(q => {
     const t = spotState(q.i), h = s.maps.some(k => k.s === q.i), label = t ? `${q.n}, tier ${q.t}, ${STATE_TEXT[t].toLowerCase()}` : `A lost name, tier ${q.t}`;
-    return `<g data-spot="${q.i}" tabindex="${t ? 0 : -1}" role="button" aria-label="${esc(label)}" aria-pressed="${q.i === i}" class="s${t} ${q.i === i ? 'sel' : ''} ${q.i === Wall.fresh ? 'fresh' : ''}" transform="translate(${q.x} ${q.y})"><rect x="-40" y="-40" width="80" height="80"/>${t > 1 ? `<text y="62">${esc(q.n)}</text>${t === 2 ? `<text class="tn" y="84">Tier ${q.t}</text>` : ''}` : ''}${t > 1 && h ? '<path class="held" d="M34-46l12 12-12 12-12-12z"/>' : ''}</g>`;
+    return `<g data-spot="${q.i}" tabindex="${t ? 0 : -1}" role="button" aria-label="${esc(label)}" aria-pressed="${q.i === i}" class="s${t} ${q.i === i ? 'sel' : ''} ${q.i === Wall.fresh ? 'fresh' : ''}" transform="translate(${q.x} ${q.y})"><rect x="-40" y="-40" width="80" height="80"/>${t > 1 ? `<text y="62">${esc(q.n)}</text>${t === 2 ? `<text class="tn" y="84">Tier ${q.t}</text>` : ''}` : ''}${t > 1 && h ? '<path class="held" d="M34-46l12 12-12 12-12-12z"/>' : ''}${t && swayed(q.i) ? '<path class="sway" d="M-46-18v-28h28M46 18v28h-28M-46 18v28h28M18-46h28v28"/>' : ''}</g>`;
   }).join(''); Wall.fresh = null;
-  const pane = st ? `<div class="ihead">${artHtml('map.' + a.b)}<div><h3>${esc(a.n)}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[st]}</p></div></div><p>${esc(M.n)}. Kept by ${BOSSES[M.boss].n}.</p>` : `<h3>A lost name</h3><p class="dim">Tier ${a.t}. Carve the names around it to clear the fog.</p>`;
+  const pane = st ? `<div class="ihead">${artHtml('map.' + a.b)}<div><h3>${esc(a.n)}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[st]}</p></div></div><p>${esc(M.n)}. Kept by ${BOSSES[M.boss].n}.</p>${swayed(i) ? '<p class="sways">Someone whose name was struck out leans on this place. One time in three, something older keeps it instead.</p>' : ''}` : `<h3>A lost name</h3><p class="dim">Tier ${a.t}. Carve the names around it to clear the fog.</p>`;
   const pickd = held.length > 1 ? `<div class="rubs">${held.map((q, k) => row('wmap:' + k, q === m, RARITY[q.r].col, RARITY[q.r].name, q.m.length ? `${q.m.length} ${q.m.length === 1 ? 'line' : 'lines'}` : 'plain')).join('')}</div>` : '';
   const rest = st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
     : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button></div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
@@ -12460,13 +12816,23 @@ ACT.frag = i => { const q = selItem(); if (!q || !setFrag(+i, q.it)) return Snd.
    ===================================================================== */
 SCREENS.chisel = () => {
   const G = hero().gear, worn = SLOTS.filter(s => G[s]); if (!worn.includes(Deep.cutAt)) Deep.cutAt = worn.find(s => cuttable(G[s]) && G[s].stats.some(isAff)) || worn[0]; const it = G[Deep.cutAt], val = a => `+${a[1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}`;
-  const lines = !it ? '<p class="dim">You are not wearing anything he can cut.</p>' : !cuttable(it) ? '<p class="dn1">Corrupted items cannot be changed.</p>' : it.stats.map((a, i) => !isAff(a) ? '' : `<div class="line" style="--c:${RARITY[it.rar].col}"><div><b>${val(a)}, ${affTier(a)}</b><span>${canRaise(it, i) ? `Deeper: ${val(raised(it, i))}` : a[2] >= 1 ? 'As deep as it goes' : 'Already cut deeper three times'}</span></div><button class="alt" data-act="deeper:${i}" ${canRaise(it, i) ? '' : 'disabled'}>Deeper</button><button class="alt" data-act="another:${i}">Another</button></div>`).join('') || '<p class="dim">This has no affix to cut. Pick something else.</p>';
-  return `<div class="wrap narrow chisel"><h2>Pick one line</h2><p class="lead">Deeper raises it by a quarter of its range. Another replaces it with a different affix, picked by chance.</p>${chips('cutAt', Deep.cutAt, worn.map(s => [s, s[0].toUpperCase() + s.slice(1)]))}${it ? `<div class="ihead">${itemArt(it)}<div><h3 style="color:${RARITY[it.rar].col}">${esc(it.name)}</h3></div></div>` : ''}${lines}<footer><button class="quiet" data-act="resume" data-main>Later</button></footer></div>`;
+  const lines = !it ? '<p class="dim">You are not wearing anything he can cut.</p>' : !cuttable(it) ? '<p class="dn1">Corrupted items cannot be changed.</p>' : it.stats.map((a, i) => !isAff(a) ? '' : `<div class="line" style="--c:${hue(it)}"><div><b>${val(a)}, ${affTier(a)}</b><span>${canRaise(it, i) ? `Deeper: ${val(raised(it, i))}` : a[2] >= 1 ? 'As deep as it goes' : 'Already cut deeper three times'}</span></div><button class="alt" data-act="deeper:${i}" ${canRaise(it, i) ? '' : 'disabled'}>Deeper</button><button class="alt" data-act="another:${i}">Another</button></div>`).join('') || '<p class="dim">This has no affix to cut. Pick something else.</p>';
+  return `<div class="wrap narrow chisel"><h2>Pick one line</h2><p class="lead">Deeper raises it by a quarter of its range. Another replaces it with a different affix, picked by chance.</p>${chips('cutAt', Deep.cutAt, worn.map(s => [s, s[0].toUpperCase() + s.slice(1)]))}${it ? `<div class="ihead">${itemArt(it)}<div><h3 style="color:${hue(it)}">${esc(it.name)}</h3></div></div>` : ''}${lines}<footer><button class="quiet" data-act="resume" data-main>Later</button></footer></div>`;
 };
 {
   const cutWith = fn => i => { const it = hero().gear[Deep.cutAt], st = duelBook(); if (!st || !st.prize || !fn(it, +i)) return Snd.play('deny'); const a = it.stats[+i]; spendDuel(); UI.hide(); Snd.play('scratch'); Snd.play('mythic', 0.2); burst(P.x, P.y - 10, '#ffe9c0', 40, 260, 3, 1, -120); toast(`${it.name}: +${a[1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}`, '#ffe9c0', 4); };
   ACT.deeper = cutWith(raiseLine); ACT.another = cutWith(recutLine);
 }
+/* =====================================================================
+   9v. ULTRA UNIQUES UI: their words on an item, and their places on the Uniques shelf
+   ===================================================================== */
+const ultraHtml = it => { const U = ULTRAS[it.ult]; return U ? `<p class="ultra">${U.up}.</p><p class="dn1">${U.dn}.</p><p class="dim">${U.say}</p>` : ''; };
+/** Five places that stay dark until the first time each is found. */
+function ultraShelf() {
+  const got = Save.d.ultras, k = Object.keys(ULTRAS), on = Deep.ultra, U = ULTRAS[on];
+  return `${cap(`Ultra Uniques, ${k.filter(q => got[q]).length} of ${k.length} found`)}<div class="ultras">${k.map(q => `<button class="cell ${got[q] ? 'ultra' : 'unlit'} ${on === q ? 'on' : ''}" style="--c:${got[q] ? ULTRA_COL : '#4a4339'}" data-act="ultra:${q}" aria-pressed="${on === q}" aria-label="${got[q] ? esc(ULTRAS[q].n) : 'Not found yet'}">${artHtml('ultra.' + q)}</button>`).join('')}</div>${U ? got[on] ? `<div class="ultrasay" style="--c:${ULTRA_COL}"><h3>${esc(U.n)}</h3>${ultraHtml({ ult: on })}</div>` : `<div class="ultrasay"><h3>Not found yet</h3><p class="dim">${esc(ultraBoss(U).n)} has it, on the Atlas from tier ${SWAY_FROM}.</p></div>` : ''}`;
+}
+ACT.ultra = k => { Deep.ultra = Deep.ultra === k ? null : k; redraw(); };
 /* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */

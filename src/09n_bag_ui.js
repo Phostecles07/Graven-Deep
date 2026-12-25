@@ -10,8 +10,8 @@ const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['mats', 'Materials'], 
 /* ---------- Squares ---------- */
 /** Rarity shows as dots as well as colour. The arrow means better than what is worn. */
 const square = (q, on, act) => {
-  const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${RARITY[it.rar].name} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
-  return `<button class="cell ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${RARITY[it.rar].col}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}" title="${esc(it.name)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
+  const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${rareName(it)} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
+  return `<button class="cell ${it.ult ? 'ultra' : ''} ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${hue(it)}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}" title="${esc(it.name)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
 };
 const squares = (list, room, on, act) => list.map(q => square(q, q.key === on, act)).join('') + '<i class="cell"></i>'.repeat(Math.max(0, room - list.length));
 /** Breaking many things at once asks twice. */
@@ -21,9 +21,9 @@ const junkBtn = k => { const n = SHELF[k]().filter(isJunk).length; return n ? `<
 function carryPane(q) {
   if (!q) return `<p class="dim">${hero().pack.length || UI.open === 'stash' ? 'Pick an item to see it beside what you wear.' : 'Your bag is empty. Things you pick up go here.'}</p>`;
   const it = q.it, bad = wrongClass(it), old = hero().gear[it.slot], d = bad ? [] : deltas(it, old), inBag = q.key[0] === 'b', busy = !canSwap();
-  const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">Trash for ${salvageValue(it)}</button>`}</div>`;
+  const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy || ultraClash(it) ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">Trash for ${salvageValue(it)}</button>`}</div>`;
   const change = bad ? `<p class="dim">Only the ${CLASSES[it.cls].name} can use this.</p>` : `${cap(old ? 'If you wear it' : `You wear no ${it.slot}`)}<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('') || '<li class="dim">Nothing changes</li>'}</ul>${old && powersOf(old).some(u => !powersOf(it).includes(u)) ? `<p class="dn1">Loses: ${powersOf(old).filter(u => !powersOf(it).includes(u)).map(u => UNIQUES[u][1]).join('. ')}</p>` : ''}`;
-  return `${itemHtml(it, it.slot)}${acts}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
+  return `${itemHtml(it, it.slot)}${acts}${ultraClash(it) ? '<p class="dn1">You can wear one Ultra Unique at a time.</p>' : ''}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
 }
 const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
 
@@ -41,7 +41,7 @@ const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || f
 SCREENS.bag = () => {
   const h = hero(), p = Deep.pocket, q = Deep.carry && Deep.carry[0] === 'b' ? itemAt(Deep.carry) : null, bar = chips('pocket', p, [['items', 'Items'], ...SHELVES.slice(2, 5)]);
   if (p !== 'items') return page(`<div class="one tall" data-k="${p}">${bar}${pile(p, true)}</div>`);
-  return page(split(`${bar}${cap(`${h.pack.length} of ${BAG_MAX}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn('b'))}<div class="grid">${squares(shelfItems('b'), BAG_MAX, Deep.carry, 'carry')}</div>${atStash() && h.pack.length ? '<div class="acts2"><button class="alt" data-act="storeall">Store all</button></div>' : ''}${q ? wornCard(h.gear[q.it.slot]) : ''}`, carryPane(q), Deep.carry || p, q ? RARITY[q.it.rar].col : undefined));
+  return page(split(`${bar}${cap(`${h.pack.length} of ${BAG_MAX}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn('b'))}<div class="grid">${squares(shelfItems('b'), BAG_MAX, Deep.carry, 'carry')}</div>${atStash() && h.pack.length ? '<div class="acts2"><button class="alt" data-act="storeall">Store all</button></div>' : ''}${q ? wornCard(h.gear[q.it.slot]) : ''}`, carryPane(q), Deep.carry || p, q ? hue(q.it) : undefined));
 };
 
 /* ---------- Stash ---------- */
@@ -49,12 +49,12 @@ function shelfHtml() {
   const s = Deep.shelf; if (PILES[s]) return pile(s);
   const k = s === 'golds' ? 'u' : 's', room = k === 'u' ? GOLD_MAX : STASH_MAX, by = { slot: (a, b) => SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) || b.it.score - a.it.score, power: (a, b) => b.it.score - a.it.score, rarity: (a, b) => b.it.rar - a.it.rar || b.it.score - a.it.score }[Deep.sort];
   let l = shelfItems(k).filter(q => finds(q.it.name, q.it.slot, q.it.cls ? CLASSES[q.it.cls].name : '')).sort(by); const pages = Math.ceil(room / STASH_PAGE), all = !!Deep.find.trim(), leaf = all ? 0 : Math.min(Deep.leaf, pages - 1); if (!all) l = l.slice(leaf * STASH_PAGE, (leaf + 1) * STASH_PAGE);
-  return `${cap(`${SHELF[k]().length} of ${room}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn(k))}${all && !l.length ? '<p class="dim">Nothing by that name.</p>' : `<div class="grid big">${squares(l, all ? 0 : Math.min(room, STASH_PAGE), Deep.kept, 'keep')}</div>`}${pages > 1 && !all ? `<div class="leaves">${Array.from({ length: pages }, (_, i) => `<button class="alt ${i === leaf ? 'on' : ''}" data-act="leaf:${i}" aria-pressed="${i === leaf}">Page ${i + 1}</button>`).join('')}</div>` : ''}`;
+  return `${k === 'u' && !all ? ultraShelf() : ''}${cap(`${SHELF[k]().length} of ${room}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn(k))}${all && !l.length ? '<p class="dim">Nothing by that name.</p>' : `<div class="grid big">${squares(l, all ? 0 : Math.min(room, STASH_PAGE), Deep.kept, 'keep')}</div>`}${pages > 1 && !all ? `<div class="leaves">${Array.from({ length: pages }, (_, i) => `<button class="alt ${i === leaf ? 'on' : ''}" data-act="leaf:${i}" aria-pressed="${i === leaf}">Page ${i + 1}</button>`).join('')}</div>` : ''}`;
 }
 SCREENS.stash = () => {
   const s = Deep.shelf, gear = !PILES[s], q = gear && Deep.kept ? itemAt(Deep.kept) : null, n = hero().pack.filter(it => !it.fav).length;
   const bar = `${chips('shelf', s, SHELVES)}<div class="tools"><input type="search" data-find placeholder="Find by name" aria-label="Find by name" value="${esc(Deep.find)}" autocomplete="off" spellcheck="false">${gear || s === 'maps' ? `<button class="quiet" data-act="sortby">By ${s === 'maps' ? { slot: 'place', power: 'tier', rarity: 'rarity' }[Deep.sort] : Deep.sort}</button>` : ''}<button class="alt" data-act="storeall" ${n ? '' : 'disabled'}>Store all${n ? ` (${n})` : ''}</button></div>`;
-  return page(`<div class="stashpage">${bar}${gear ? split(`<div id="shelf">${shelfHtml()}</div>`, carryPane(q) + (q ? wornCard(hero().gear[q.it.slot]) : ''), Deep.kept || s, q ? RARITY[q.it.rar].col : undefined) : `<div class="one" data-k="${s}" id="shelf">${shelfHtml()}</div>`}</div>`);
+  return page(`<div class="stashpage">${bar}${gear ? split(`<div id="shelf">${shelfHtml()}</div>`, carryPane(q) + (q ? wornCard(hero().gear[q.it.slot]) : ''), Deep.kept || s, q ? hue(q.it) : undefined) : `<div class="one" data-k="${s}" id="shelf">${shelfHtml()}</div>`}</div>`);
 };
 /** Typing only redraws the shelf, so the field keeps its focus. */
 function bindFind() { const f = uiEl.querySelector('[data-find]'); if (f) f.addEventListener('input', () => { Deep.find = f.value; const el = document.getElementById('shelf'); el.innerHTML = shelfHtml(); UI.acts(el); paintIcons(); }); }

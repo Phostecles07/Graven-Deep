@@ -8,7 +8,7 @@ const Cam = { x: 0, y: 0, shake: 0, sx: 0, sy: 0, zoom: 1 };
 let acting = null;                  // foe whose code is running, credited for its projectiles
 let hitstop = 0, hitstopCd = 0, gameT = 0, slowmo = 0, redFlash = 0;
 
-const bn = id => (run && run.boons[id]) || 0;
+const bn = id => (run && !ul('cup') && run.boons[id]) || 0;
 const uq = id => P.uniq[id] || 0;
 
 function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = []; beams = []; parts = []; nums = []; items = []; orbs = []; corpses = []; pets = []; ghosts = []; echoes = []; sched = []; flashes = []; bullet = 0; }
@@ -16,8 +16,8 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 /* ---------- Derived stats from class, Sanctuary, items and boons ---------- */
 function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
-  P.uniq = {};
-  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; }
+  P.uniq = {}; P.ult = null;
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; }
   deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
@@ -53,8 +53,8 @@ function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb }); }
 /* ---------- Damaging foes ---------- */
 function hitFoe(e, dmg, o = {}) {
   if (e.glass && !glassHit(e, o)) return 0;
-  if (e.calm) rouse(e); e.spite = gameT + 4; if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
-  let d = dmg * P.st.dmg; if (!o.proc || o.dot) d *= deepMult(e, o);
+  const sly = slyHit(e, o); if (e.calm) rouse(e); e.spite = gameT + 4; if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
+  let d = dmg * P.st.dmg * sly; if (P.lesser && srcAb === 2) d *= WAY_SHARE; if (!o.proc || o.dot) d *= deepMult(e, o);
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2; if (e.stagger > 0) d *= STAGGER_DMG; const keen = keenHit(o); if (keen) d *= KEEN_DMG;
   d *= nameMult(e); if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
@@ -66,7 +66,7 @@ function hitFoe(e, dmg, o = {}) {
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
-  if (e.linked) d *= 0.6; if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
+  if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
   d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
@@ -116,7 +116,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  deepKill(e); fuseKill(e); twistKill(e); dropNames(e); atlasKill(e);
+  deepKill(e); fuseKill(e); twistKill(e); dropNames(e); atlasKill(e); cupFill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -153,10 +153,10 @@ function hurt(amt, src, o = {}) {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
-  if (P.stand > 0) d *= 0.6; d = wardTakes(twistTakes(d * nameTough()));
+  if (P.stand > 0) d *= 0.6; d = shellTakes(wardTakes(twistTakes(d * nameTough())));
   P.hp -= d; run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
   if (!o.dot) {
-    P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
+    guardStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
     burst(P.x, P.y - 10, '#e0304a', 12, 260, 3.5, 0.5, 300); num(P.x, P.y, '-' + Math.round(d), '#ff5a6e', 20);
     if (bn('frenzy')) P.frenzy = 0;
     if (uq('nova')) { ringFx(P.x, P.y, 150, CLASSES[P.cls].col); blast(P.x, P.y, 150, 22, { proc: true, kb: 260 }); }
@@ -167,7 +167,8 @@ function hurt(amt, src, o = {}) {
   }
   return true;
 }
-function heal(v, quiet) { if (P.dead) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.min(P.st.maxHp, P.hp + v); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
+/** drink: from a draught, the only healing that Heart of the Vein lets through. */
+function heal(v, quiet, drink) { if (P.dead || (ul('vein') && !drink)) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.max(b, Math.min(healCap(), P.hp + v)); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
 /** How much of its resource a hero can hold. */
 const resMax = () => P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 100;
 /** What a skill costs this hero. Borrowed skills are paid for in the hero's own resource, as a share of the whole. */
@@ -217,7 +218,7 @@ function makeItem(rar, slot = pick(SLOTS)) {
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + pick(names) : pick(ITEM_PRE) + ' ' + pick(names) + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + powersOf(it).length * 38) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0)) * 38) : 0;
 function dropItem(x, y, min = 0) {
   const it = makeItem(rollRarity(min)); if (atl('uncarved') && it.rar < 3) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
@@ -227,8 +228,8 @@ function dropItem(x, y, min = 0) {
 function equip(g) {
   P.gear[g.it.slot] = g.it; lift(g);
   const b = P.st.maxHp; computeStats(); if (P.st.maxHp > b) P.hp += P.st.maxHp - b;
-  Snd.play('equip'); burst(P.x, P.y - 10, RARITY[g.it.rar].col, 16, 180); toast(g.it.name, RARITY[g.it.rar].col);
+  Snd.play('equip'); burst(P.x, P.y - 10, hue(g.it), 16, 180); toast(g.it.name, hue(g.it));
 }
-function salvage(g) { items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, RARITY[g.it.rar].col, 18, 220); }
+function salvage(g) { if (g.it.ult) { Snd.play('deny', 0.3); num(g.x, g.y, 'not that one', ULTRA_COL, 14); return; } items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, hue(g.it), 18, 220); }
 /** Shards earned. In a map that is not finished they are only carried. */
 function bank(v) { const w = onWay(); if (w && !w.done) w.carry = (w.carry || 0) + v; else Save.d.shards += v; run.shards += v; }

@@ -16,10 +16,10 @@ function playerDies(src) {
 }
 function bossDown(e) {
   const other = foes.find(o => o !== e && o.boss && !o.dead && o.room === e.room);
-  if (other) { run.boss = other; beams = beams.filter(b => b.owner !== e); keeperLoot(e); toast('There is still the other one', '#ffd66b', 3); Save.write(); return; }
+  if (other) { run.boss = other; beams = beams.filter(b => b.owner !== e); keeperLoot(e); if (!atl('flood')) rollUltra(e); toast('There is still the other one', '#ffd66b', 3); Save.write(); return; }
   run.boss = null; for (const o of foes.slice()) if (o !== e && !o.dead && o.room === e.room) { o.minion = true; o.hp = 0; killFoe(o); }
   shots = shots.filter(s => s.mine); teles = []; beams = beams.filter(b => b.fx); rings = rings.filter(r => r.fx); zones = zones.filter(z => z.type !== 'hot'); sched = sched.filter(s => !s.owner);
-  keeperLoot(e); if (run.mode === 'story' && run.area === AREAS.length - 1) soon(1.2, () => say(LAST_WORDS));
+  keeperLoot(e); if (e.guard) guardLoot(e); if (!atl('flood')) rollUltra(e); if (run.mode === 'story' && run.area === AREAS.length - 1) soon(1.2, () => say(LAST_WORDS));
   heal(P.st.maxHp * 0.35); toast(run.mode === 'story' ? 'It is quiet now' : 'The keeper is gone', '#ffd66b', 3); if (run.mode === 'map') mapBossDown(e);
   Save.write();
 }
@@ -31,7 +31,7 @@ function lockRoom(r) {
   if (P.mark && !inRoom(r, P.mark.x, P.mark.y)) { P.mark.x = P.x; P.mark.y = P.y; }
   const c = run.mode === 'story' && camp(), first = c && !c.f['met' + run.area]; if (c) { c.f['met' + run.area] = 1; Save.write(); }
   if (L.ally) { if (first) say(EDRIN_STAND); return; }
-  for (const e of foes.filter(q => q.wait)) { teach('poise'); e.wait = false; e.spawn = 0.9; run.boss = run.boss || e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
+  for (const e of foes.filter(q => q.wait)) { teach('poise'); if (e.guard) teach('g_' + e.guard); e.wait = false; e.spawn = 0.9; run.boss = run.boss || e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
 }
 function clearRoom(r) {
   r.state = 'clear'; Snd.play('clear'); gainSk('delving', (r.type === 'boss' ? 50 : 13) * (1 + run.floor * 0.2 + run.tier * 0.3));
@@ -183,4 +183,4 @@ function focus() {
   if (!b) for (const p of L.props) if (p.use && !p.sealed) { const d = dist(p, P); if (d < bd + 4) { bd = d; b = { prop: p }; if (p.gate) p.use = barred(p) ? 'Barred from the other side' : 'Unbar the gate'; } }
   return b;
 }
-function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) grabStart(f.item); else if (L.locked || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }
+function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) grabStart(f.item); else if ((L.locked && !f.prop.plate) || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }

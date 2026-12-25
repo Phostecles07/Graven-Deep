@@ -310,7 +310,7 @@ function syncActors(dt) {
   for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) for (const [i, s] of splitSpots().entries()) { const k = i ? 'splitRig2' : 'splitRig'; P[k] = P[k] || {}; gh(P[k], s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
   syncProps(); syncWalkers(dt); syncMirror(dt);
-  for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
+  for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(hue(i.it)) : Mat.std); r.root.scale.setScalar(1.15); }
   for (const s of shots) if (s.kind === 'anchor') { const r = rigFor(s, 'anchor'); r.place(s.x, s.y, 24, s.a); r.root.scale.setScalar(1.1); }
   sweep();
 }
@@ -333,12 +333,12 @@ function beginLights(amb) { lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalComposit
 function torchLights(t0) { for (const t of L.torches) if (Math.abs(t.lx - Cam.x) < LMW / 2 + 330 && Math.abs(t.ly - Cam.y) < LMW / 2 + 330) polyLight(t.poly, t.lx, t.ly, 330 * (0.95 + Math.sin(t0 * 9 + t.seed) * 0.03 + Math.sin(t0 * 23 + t.seed) * 0.02), L.biome.torch, 0.9); }
 function paintLights() {
   const C = CLASSES[P.cls], A = parseInt(L.biome.amb.slice(1), 16), am = `rgb(${(A >> 16) * 0.62 | 0},${(A >> 8 & 255) * 0.62 | 0},${(A & 255) * 0.62 | 0})`; beginLights(am);
-  const lr = (bn('dark') ? 380 : 620) * (mm('dim') ? 0.65 : 1) * (1 + Math.sin(gameT * 3) * 0.012), poly1 = castLight(P.x, P.y, lr, 150, true); polyLight(poly1, P.x, P.y, lr, '#fff0d8', 1); polyLight(poly1, P.x, P.y, lr, '#ffe8c8', 0.3); polyLight(poly1, P.x, P.y, lr * 0.55, C.col, 0.13);
-  torchLights(gameT);
+  const dim = gloom(), lr = (bn('dark') ? 380 : 620) * dim * (mm('dim') ? 0.65 : 1) * (1 + Math.sin(gameT * 3) * 0.012), poly1 = castLight(P.x, P.y, lr, 150, true); polyLight(poly1, P.x, P.y, lr, '#fff0d8', 1); polyLight(poly1, P.x, P.y, lr, '#ffe8c8', 0.3); polyLight(poly1, P.x, P.y, lr * 0.55, C.col, 0.13);
+  if (dim > 0.7) torchLights(gameT);
   for (let ty = Math.max(0, Math.floor((Cam.y - 800) / T)); ty <= Math.min(MH - 1, (Cam.y + 800) / T); ty++) for (let tx = Math.max(0, Math.floor((Cam.x - 800) / T)); tx <= Math.min(MW - 1, (Cam.x + 800) / T); tx++) if (L.tile[ty * MW + tx] === 2) light((tx + .5) * T, (ty + .5) * T, 95, L.biome.haz, 0.3);
   for (const e of foes) if (inView(e.x, e.y)) { light(e.x, e.y, e.r * 4 + 40, e.elite ? ELITE[e.elite[0]].col : '#b9b2a8', e.boss ? 0.8 : 0.55); if (e.boss) light(e.x, e.y, 220, '#fff0e0', 0.7); }
   for (const s of shots) light(s.x, s.y, 95, s.mine ? s.col : '#ff4a66', 0.6); for (const q of zones) light(q.x, q.y, q.r * 1.7, q.type === 'puddle' ? FLASK[q.el].col : q.type === 'stasis' ? '#6fe0ff' : q.type === 'well' ? '#ff9d4d' : q.type === 'hot' ? '#ff3b4e' : ZCOL[q.type] || '#8a94a0', 0.45);
-  for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
+  for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, hue(i.it), 0.5);
   for (const p of L.props) if (p.node) light(p.x, p.y, 85, (p.node === 'ore' ? ORES : HERBS)[p.t].col, 0.55);
   for (const p of L.props) if (p.kind === 'shrine' && !p.spent) light(p.x, p.y, 220, '#7dff9a', 0.7); else if (p.kind === 'chest') light(p.x, p.y, 150, '#ffe9c0', 0.55); else if (p.kind === 'stairs' || p.kind === 'door') light(p.x, p.y, 270, '#ffd89a', 1); else if (p.kind === 'rest') light(p.x + 20, p.y + 20, 230, '#ffd89a', 0.85); else if (p.kind === 'fallen') light(p.x, p.y, 190, '#9fe8ff', 0.8); else if (p.npc || p.kind === 'epi' || p.kind === 'bargain') light(p.x, p.y, 130, '#ffe9c0', 0.6);
   lightEvents(); lightWater();
