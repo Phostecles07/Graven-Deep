@@ -210,7 +210,7 @@ function deepHit(e, d, crit, o) {
     gainSk(ABIL[P.kit[srcAb]].cls, worth * 0.065); let v; if (!srcAb && P.sips) gainRes(0.022);
     if ((v = gem('chain'))) { const n = nearFoe(e.x, e.y, 200, [e]); if (n) { bolt(e.x, e.y - 10, n.x, n.y - 10, '#bfe9ff'); hitFoe(n, raw * v / 100, { proc: true, col: '#bfe9ff' }); } }
     if ((v = gem('ignite')) && chance(v / 100)) e.burn = Math.max(e.burn, 3); if ((v = gem('rime')) && chance(v / 100)) e.chill = Math.max(e.chill, 2);
-    if ((v = gem('venom'))) { e.poison = Math.min(25, e.poison + v); e.poisonT = 4; } if ((v = gem('shackle')) && !e.boss && chance(v / 100)) e.stun = Math.max(e.stun, 0.8);
+    if ((v = gem('venom'))) { e.poison = Math.min(25, e.poison + v); e.poisonT = 4; } if ((v = gem('shackle')) && chance(v / 100)) stunFoe(e, 0.8);
     if ((v = gem('siphon'))) heal(Math.min(d * v / 100, P.st.maxHp * 0.04), true); if ((v = gem('expose')) && chance(v / 100)) e.vuln = Math.max(e.vuln, 3);
     if ((v = gem('cull')) && !e.boss && e.hp > 0 && e.hp < e.max * v / 100) { e.hp = 0; num(e.x, e.y - 14, 'culled', '#ff9d6b', 13); }
   }

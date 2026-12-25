@@ -29,7 +29,7 @@ function lockRoom(r) {
   if (P.mark && !inRoom(r, P.mark.x, P.mark.y)) { P.mark.x = P.x; P.mark.y = P.y; }
   const c = run.mode === 'story' && camp(), first = c && !c.f['met' + run.area]; if (c) { c.f['met' + run.area] = 1; Save.write(); }
   if (L.ally) { if (first) say(EDRIN_STAND); return; }
-  const e = foes.find(q => q.wait); if (e) { e.wait = false; e.spawn = 0.9; run.boss = e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
+  const e = foes.find(q => q.wait); if (e) { teach('poise'); e.wait = false; e.spawn = 0.9; run.boss = e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
 }
 function clearRoom(r) {
   r.state = 'clear'; Snd.play('clear'); gainSk('delving', (r.type === 'boss' ? 50 : 13) * (1 + run.floor * 0.2 + run.tier * 0.3));
@@ -70,9 +70,9 @@ function updateShots(dt) {
         else if (s.pierce-- <= 0) s.dead = true;
       }
     } else {
-      const d = hypot(P.x - s.x, P.y - 6 - s.y);
+      const d = hypot(P.x - s.x, P.y - 6 - s.y); dodgedAt(q => hypot(q.x - s.x, q.y - 6 - s.y) < s.r + P.st.r - 2, s.by);
       if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + s.dmg; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
-      if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } hurt(s.dmg, null, { by: s.by }); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
+      if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } hurt(s.dmg, null, { by: s.by }); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
     }
   }
   srcAb = -1; shots = shots.filter(s => !s.dead); if (shots.length > 420) shots.splice(0, shots.length - 420);
@@ -133,7 +133,8 @@ function step(dt) {
   for (const r of rings) {
     if (r.fx) { r.t -= dt; r.r = r.max * ease(1 - r.t / r.m); if (r.t <= 0) r.dead = true; continue; }
     r.r += r.spd * dt * (r.src.tm || 1); if (r.r > r.reach || r.src.dead) { r.dead = true; continue; }
-    const d = hypot(P.x - r.x, P.y - r.y); if (!r.hit && Math.abs(d - r.r) < r.w + 7 && !(r.gap && Math.abs(angDiff(r.ga, Math.atan2(P.y - r.y, P.x - r.x))) < r.gap / 2 + 0.06)) { if (P.dash || P.inv > 0) r.hit = true; else if (hurt(r.dmg, r.src)) r.hit = true; }
+    const on = q => Math.abs(hypot(q.x - r.x, q.y - r.y) - r.r) < r.w + 7 && !(r.gap && Math.abs(angDiff(r.ga, Math.atan2(q.y - r.y, q.x - r.x))) < r.gap / 2 + 0.06);
+    if (!r.hit) dodgedAt(on, r.src); if (!r.hit && on(P)) { if (P.dash || P.inv > 0) { r.hit = true; slipped(r.src); } else if (hurt(r.dmg, r.src)) r.hit = true; }
   } rings = rings.filter(r => !r.dead);
   for (const b of beams) {
     if (b.fx) { b.t -= dt; continue; } const e = b.owner; if (e.dead) { b.t = 0; continue; }
