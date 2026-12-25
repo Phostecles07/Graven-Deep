@@ -237,20 +237,20 @@ function updatePlayer(dt) {
     const ox = P.x, oy = P.y; moveBody(P, Math.cos(a) * step, Math.sin(a) * step, P.st.r); z.t -= dt;
     if (chance(0.6)) burst(P.x, P.y, '#ff9d4d', 2, 80); if (d < 22 || z.t <= 0 || hypot(P.x - ox, P.y - oy) < step * 0.2) zipLand();
   } else if (P.dash) {
-    const D = P.dash, s = Math.min(dt, D.t); moveBody(P, D.vx * s, D.vy * s, P.st.r); D.t -= dt;
+    const D = P.dash, s = Math.min(dt, D.t); if (D.phase) { if (!D.from) D.from = { x: P.x, y: P.y }; P.x += D.vx * s; P.y += D.vy * s; } else moveBody(P, D.vx * s, D.vy * s, P.st.r); D.t -= dt;
     if (P.cls !== 'chrono') ghosts.push({ x: P.x, y: P.y, t: 0.22, m: 0.22, face: P.aim, col: CLASSES[P.cls].col });
     if (D.ram) for (const e of foes) if (!e.dead && !D.ram.has(e) && dist(e, P) < 44 + e.r) { D.ram.add(e); hitFoe(e, 16, { kb: 520, col: '#ffb06b' }); shake(4); }
     if (D.drip !== undefined && (D.drip -= dt) <= 0) { D.drip = 0.055; if (P.cls === 'lamp') zones.push({ type: 'puddle', el: 'fire', x: P.x, y: P.y, r: 32 * P.st.area, t: 2.5, age: 0, seed: rand(99), tick: 0 }); else puddle('acid', P.x, P.y, 42 * AR()); }
     if (D.cut) D.cut();
-    if (D.t <= 0) { P.dash = null; if (D.end) D.end(); quake(); wayCast(); }
+    if (D.t <= 0) { P.dash = null; if (D.phase) landPhase(D); if (D.end) D.end(); quake(); wayCast(); }
   } else {
     let sp = P.st.move * nameSpeed() * gallop() * oathStride() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.door ? DOOR.walk : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
     const ox = P.x, oy = P.y; moveBody(P, P.vx * dt, P.vy * dt, P.st.r); P.walk += hypot(P.vx, P.vy) * dt * 0.05; footfall(ox, oy);
     if (tileAt(P.x, P.y) === 2) { P.hazT = (P.hazT || 0) - dt; if (P.hazT <= 0) { P.hazT = 0.35; hurt(4 + run.floor, null, { env: true, dot: true }); burst(P.x, P.y, L.biome.haz, 6, 120); } }
   }
-  for (const p of L.props) { const d = dist(p, P), r = p.r + P.st.r - 3; if (d < r && d > 0.01) { if (P.dash || P.zip) { if (!p.use) { hitProp(p, 99); continue; } } P.x += (P.x - p.x) / d * (r - d); P.y += (P.y - p.y) / d * (r - d); } }
-  collideTiles(P, P.st.r);
+  for (const p of L.props) { const d = dist(p, P), r = p.r + P.st.r - 3; if (d < r) { if (P.dash || P.zip) { if (!p.use) { hitProp(p, 99); continue; } } if (d < 0.01) { P.y += r; continue; } P.x += (P.x - p.x) / d * (r - d); P.y += (P.y - p.y) / d * (r - d); } }
+  if (!(P.dash && P.dash.phase)) { collideTiles(P, P.st.r); if (settle(P, P.st.r)) { P.vx = P.vy = 0; P.dash = P.zip = null; } }
   if (P.swing && (P.swing.t -= dt) <= 0) P.swing = null;
   // Abilities: LMB and RMB repeat while held, the rest fire once per press
   if (Input.down.M0 || Input.take('M0')) tryAbility(0);
@@ -264,6 +264,6 @@ function updatePlayer(dt) {
   }
   if (bn('storm') && (P.stormT -= dt) <= 0) {
     P.stormT = 1.4 / bn('storm'); const c = foes.filter(e => !e.dead && !(e.spawn > 0) && dist(e, P) < 430);
-    if (c.length) { const e = pick(c); bolt(e.x + rand(-50, 50), e.y - 440, e.x, e.y, '#fff2a8'); flash(e.x, e.y, 110, '#fff2a8'); Snd.play('zap'); hitFoe(e, 20, { proc: true, col: '#fff2a8' }); if (chance(0.16)) tele('circle', { x: P.x, y: P.y, r: 62 }, 0.9, t => { bolt(t.x, t.y - 440, t.x, t.y, '#ff8a9a'); Snd.play('zap'); if (hypot(P.x - t.x, P.y - t.y) < t.r + 8) hurt(12, null, { env: true }); }); }
+    if (c.length) { const e = pick(c); bolt(e.x + rand(-50, 50), e.y - 440, e.x, e.y, '#fff2a8'); flash(e.x, e.y, 110, '#fff2a8'); Snd.play('zap'); hitFoe(e, 20, { proc: true, col: '#fff2a8' }); if (chance(0.16)) tele('circle', { x: P.x, y: P.y, r: 62 }, 0.9, t => { bolt(t.x, t.y - 440, t.x, t.y, '#ff8a9a'); Snd.play('zap'); if (inTele(t, P.x, P.y, edge())) hurt(12, null, { env: true }); }); }
   }
 }

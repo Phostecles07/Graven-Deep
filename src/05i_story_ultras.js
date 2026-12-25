@@ -17,7 +17,7 @@ function gateLeft(inv) {
 /** Nothing changes sides while the gate stands. Each foe and shot keeps to the side it was first seen on. */
 ZONE.realgate = z => {
   const c = Math.cos(z.a), s = Math.sin(z.a), off = o => (o.x - z.x) * c + (o.y - z.y) * s, by = (o, r) => Math.abs((o.y - z.y) * c - (o.x - z.x) * s) < GATE.half + r, sideOf = (o, d) => { let k = z.side.get(o); if (!k) z.side.set(o, k = d < 0 ? -1 : 1); return k; };
-  for (const e of foes) { if (!awake(e)) continue; const d = off(e), k = sideOf(e, d); if (!by(e, e.r * 0.5)) { z.side.set(e, d < 0 ? -1 : 1); continue; } const gap = e.r + 7 - d * k; if (gap > 0) { moveBody(e, c * k * gap, s * k * gap, Math.min(e.r, 22)); e.kx = e.ky = 0; } }
+  for (const e of foes) { if (!awake(e)) continue; const d = off(e), k = sideOf(e, d); if (!by(e, e.r * 0.5)) { z.side.set(e, d < 0 ? -1 : 1); continue; } const gap = e.r + 7 - d * k; if (gap > 0) { moveBody(e, c * k * gap, s * k * gap, feet(e)); e.kx = e.ky = 0; } }
   for (const q of shots) { if (q.mine || q.dead) continue; const d = off(q), k = sideOf(q, d); if (!by(q, 0)) { z.side.set(q, d < 0 ? -1 : 1); continue; } if (d * k < 8 + q.r) { q.dead = true; burst(q.x, q.y, '#cfc8b8', 6, 130, 2.5, 0.3); Snd.play('clank', 0.05); } }
 };
 

@@ -36,7 +36,7 @@ const newGame = opt => ({
 });
 const Save = {
   /** d: the game being played. i: its file. live: false until a file is open. files: every stored file, or null. */
-  d: newGame(), i: 0, live: false, files: Array(FILES).fill(null),
+  d: newGame(), i: 0, live: false, files: Array(FILES).fill(null), healed: new Set(), full: false,
   /** Skill experience only ever grows, so more of it means the save that is further along. */
   score(d) { let s = 0; for (const k in d.sk || {}) s += +d.sk[k] || 0; return s; },
   /** A stored file somebody has played, as opposed to an erased one or untouched defaults. */
@@ -53,15 +53,24 @@ const Save = {
     const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
     for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras', 'pour', 'scraps', 'fragm']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps', 'felled']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null; if (!Array.isArray(d.key)) d.key = null; if (!d.last || typeof d.last !== 'object') d.last = { n: 0, u: 0 };
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
-    this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
+    this.last = this.body(); mendGear(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
     if (!s.wall || typeof s.wall !== 'object') creditWall(); if (!Array.isArray(s.felled)) d.vowed = s.mapsOpen && carvedCount() >= 50 ? 1 : 0; if (!s.last) d.vowed3 = s.mapsOpen && carvedCount() >= 80 ? 1 : 0; mendMarks(); mendFacets(); rubStones(); placeMaps();
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
   load() {
     let cur = 0; try { cur = +localStorage.getItem(SAVE_KEY + '.file') || 0; } catch (e) { /* blocked storage: play with defaults */ }
-    for (let i = 0; i < FILES; i++) try { const s = JSON.parse(localStorage.getItem(fileKey(i)) || 'null'); if (!s || typeof s !== 'object') continue; if (i === cur && s.opt) Object.assign(this.d.opt, s.opt); if (s.gone || this.used(s)) this.files[i] = s; } catch (e) { /* corrupted file: leave it empty */ }
+    for (let i = 0; i < FILES; i++) { const s = this.stored(i); if (!s) continue; if (i === cur && s.opt) Object.assign(this.d.opt, s.opt); if (s.gone || this.used(s)) this.files[i] = s; }
     this.resume(cur);
+  },
+  /**
+   * Read a file from the device. Every save is written twice, first to a second copy and then over the real one, so if the
+   * power went in the middle of one of them the other is still whole. If neither can be read, what is there is kept as .bad.
+   */
+  stored(i) {
+    const read = k => { try { const t = localStorage.getItem(k), s = t && JSON.parse(t); return s && typeof s === 'object' ? s : t ? 'bad' : null; } catch (e) { return 'bad'; } };
+    const a = read(fileKey(i)), b = read(fileKey(i) + '.new'), ok = q => q && q !== 'bad'; if (!ok(b)) { if (a === 'bad') try { localStorage.setItem(fileKey(i) + '.bad', localStorage.getItem(fileKey(i))); } catch (e) { /* no room to keep it */ } return ok(a) ? a : null; } if (!ok(a)) { if (a === 'bad') this.healed.add(i); return b; }
+    return (b.era || 0) === (a.era || 0) && (b.at || 0) > (a.at || 0) ? b : a;
   },
   /** Open the given file, or else the one played last. */
   resume(i = this.i) { if (!this.used(this.files[i])) { i = -1; this.files.forEach((f, n) => { if (this.used(f) && (i < 0 || (f.at || 0) > (this.files[i].at || 0))) i = n; }); } if (i >= 0) this.open(i, true); },
@@ -83,7 +92,11 @@ const Save = {
   /** Accept a copy of a file from another device or window. */
   adopt(i, s) { const on = this.live && i === this.i; if (on) this.live = false; this.files[i] = s; if (on) { if (this.used(s)) this.open(i, true); else this.close(); } this.keep(i); },
   body() { return JSON.stringify(this.d, (k, v) => k === 'at' ? undefined : v); },
-  keep(i = this.i) { try { localStorage.setItem(fileKey(i), JSON.stringify(this.file(i))); } catch (e) { /* private mode */ } },
+  /** Store a file on the device, the second copy first. With no room for two, one has to do. */
+  keep(i = this.i) {
+    const s = JSON.stringify(this.file(i)), k = fileKey(i); try { localStorage.setItem(k + '.new', s); } catch (e) { try { localStorage.removeItem(k + '.new'); } catch (x) { /* private mode */ } }
+    try { localStorage.setItem(k, s); this.full = false; } catch (e) { this.full = true; } return !this.full;
+  },
   write() {
     if (!this.live || Cloud.outdated()) return; const b = this.body(); if (b === this.last) return; this.last = b; this.d.at = Date.now(); this.keep(); Cloud.dirty.add(this.i);
   },
