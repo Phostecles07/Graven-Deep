@@ -6,6 +6,8 @@ const PKG = require('./package.json');
 /** Opens GitHub's own form with a read-only key filled in; the player still picks the repository there. */
 const KEY_PAGE = 'https://github.com/settings/personal-access-tokens/new?name=Graven+Deep+updates&description=Lets+the+game+download+its+own+updates&expires_in=none&contents=read';
 const START_LIMIT = 45000;
+/** How long a start may wait for GitHub. After that the game opens and the check goes on behind it. */
+const PATIENCE = 8000;
 let win = null, up = null, playing = null, watch = null, starting = false;
 
 /** Load the newest build. If a downloaded one never reports that it started, fall back to the one before. */
@@ -63,7 +65,7 @@ else {
     ipcMain.on('started', () => { clearTimeout(watch); starting = false; });
     ipcMain.handle('updates', async (e, act) => { if (Object.hasOwn(ACTS, act)) await ACTS[act](); return view(); });
     up.onChange = () => { if (win && !win.isDestroyed()) win.webContents.send('updates', view()); };
-    if (up.key()) { win.loadFile('splash.html').catch(() => {}); await up.check(); }
+    if (up.key()) { win.loadFile('splash.html').catch(() => {}); await Promise.race([up.check(), new Promise(r => setTimeout(r, PATIENCE))]); }
     if (!win.isDestroyed()) play();
   });
   app.on('window-all-closed', () => app.quit());

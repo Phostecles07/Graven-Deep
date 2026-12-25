@@ -55,14 +55,14 @@ class Updater {
   check(key = this.key()) { return this.job || (this.job = this.run(key).catch(e => { this.set(SAY[e.message] ? e.message : 'broken'); return this.status; }).finally(() => { this.job = null; })); }
   async run(key) {
     if (!key) { this.set('off'); return this.status; }
-    this.set('checking'); let m; const text = await this.get('version.json', key, 6000);
+    this.set('checking'); let m; const text = await this.get('version.json', key, 45000);
     try { m = JSON.parse(text.toString('utf8')); } catch (e) { throw new Error('broken'); }
     if (!Number.isInteger(m.build) || !/^[0-9a-f]{64}$/.test(m.sha256)) throw new Error('broken');
     if (m.build <= this.pick().build) this.set('current');
     else if (m.shell > this.shell) this.set('shell');
     else if (this.state.bad.includes(m.sha256)) this.set('bad');
     else {
-      this.set('loading'); const body = await this.get('graven-deep.html', key, 60000); if (sha(body) !== m.sha256) throw new Error('broken');
+      this.set('loading'); const body = await this.get('graven-deep.html', key, 120000); if (sha(body) !== m.sha256) throw new Error('broken');
       fs.mkdirSync(this.dir, { recursive: true }); const v = { build: m.build, sha256: m.sha256 }; fs.writeFileSync(this.gamePath(v), body);
       const have = [v, ...this.state.have.filter(q => q.build !== v.build)].sort((a, b) => b.build - a.build); // keep one older build to fall back on
       for (const old of have.slice(2)) fs.rmSync(this.gamePath(old), { force: true }); this.state.have = have.slice(0, 2); this.save(); this.set('ready');

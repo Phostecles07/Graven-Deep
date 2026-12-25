@@ -13,11 +13,12 @@ async function update() {
   let a = await launch(), p = await a.firstWindow(); await booted(p);
   ok(await p.isVisible('h1:text-is("Outdated")'), 'the outdated copy starts on Windows');
   await p.evaluate(() => { Save.d.shards = 777; Save.write(); }); await p.click('button:has-text("Turn on updates")'); await p.screenshot({ path: path.join(out, 'updates-off.png') });
-  await a.evaluate(({ clipboard }, k) => clipboard.writeText(k), process.env.GH_KEY); await p.click('button:has-text("Paste key")');
+  const t0 = Date.now(); await a.evaluate(({ clipboard }, k) => clipboard.writeText(k), process.env.GH_KEY); await p.click('button:has-text("Paste key")');
   await p.waitForFunction(() => !Updates.busy && !['off', 'checking', 'loading'].includes(Updates.v.status), null, { timeout: 90000 }).catch(() => {});
+  console.log('the check took', Math.round((Date.now() - t0) / 1000), 's');
   const got = await p.evaluate(() => [Updates.busy, Updates.v.status]); console.log('after pasting the key:', got); ok(got[1] === 'ready', 'the key was accepted and the new version downloaded from GitHub'); await p.screenshot({ path: path.join(out, 'updates-ready.png') });
   await a.close();
-  a = await launch(); p = await a.firstWindow(); await booted(p);
+  a = await launch(); p = await a.firstWindow(); await booted(p); await p.waitForFunction(() => Updates.v.status === 'current', null, { timeout: 60000 }).catch(() => {});
   ok(await p.isVisible('h1:text-is("Graven Deep")'), 'the next start plays the new version'); const s = await p.evaluate(() => [Save.d.shards, Updates.v.build, Updates.v.status]);
   ok(s[0] === 777, 'progress was kept'); ok(s[1] === want && s[2] === 'current', 'build ' + s[1] + ' is current'); await p.screenshot({ path: path.join(out, 'after-update.png') });
   const state = fs.readFileSync(path.join(data, 'updates', 'state.json'), 'utf8'); ok(!state.includes(process.env.GH_KEY), 'the key on disk is encrypted'); await a.close();
