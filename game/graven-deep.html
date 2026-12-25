@@ -96,7 +96,7 @@ footer{display:flex;gap:12px 18px;align-items:center;justify-content:flex-end;ma
 
 /* ---------- Who gets up: the scene shows through, the words sit under it ---------- */
 #ui.scr-hub{background:none}.wake{position:relative;margin:0 auto;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}.framed .wake{width:min(100%,133.4vh)}
-.wake>header{padding:max(16px,env(safe-area-inset-top)) 24px 40px;text-align:center;background:linear-gradient(rgba(8,7,6,.8),transparent);position:relative}.wake>header h2{text-shadow:0 3px 0 #28221a}.wake>header .quiet{position:absolute;right:24px;top:8px}
+.wake>header{padding:max(16px,env(safe-area-inset-top)) 24px 40px;text-align:center;background:linear-gradient(rgba(8,7,6,.8),transparent);position:relative}.wake>header h2{text-shadow:0 3px 0 #28221a}.wake>header .corner{position:absolute;right:24px;top:8px;display:flex;gap:20px}
 .plate{margin-top:auto;padding:12px 28px max(16px,env(safe-area-inset-bottom));scrollbar-width:none;background:linear-gradient(transparent,rgba(11,10,9,.88) 74px,rgba(11,10,9,.96));max-height:66%;overflow:auto}
 .roster{display:flex;justify-content:center;gap:8px;margin-bottom:12px}.roster button{position:relative;border:2px solid #4a4339;opacity:.72;line-height:0}.roster button:hover{opacity:1}.roster .on{border-color:var(--c);opacity:1;transform:translateY(-6px);box-shadow:0 0 18px -4px var(--c)}.roster .face{width:66px;height:66px;border:0}.roster span{position:absolute;right:0;bottom:0;padding:2px 5px;font:400 16px/1 var(--px);background:rgba(11,10,9,.85);color:var(--c)}
 .about{display:grid;grid-template-columns:1.15fr 1fr;gap:8px 32px;align-items:start}.about h1{font-size:48px;color:var(--c);text-shadow:0 3px 0 #28221a}.about .sub{font:400 16px/1.3 var(--px);color:var(--mid);margin:6px 0 10px}.pitch{font-size:17px;margin:0}.about dl{margin:2px 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}.about dl div{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mid)}.about dd{margin:0;display:flex;gap:4px}.about dd i{width:9px;height:9px;background:#37312a}.about dd .on{background:var(--c)}.about .dim{font-size:14px;margin:0}.about .dim b{color:var(--c);font-weight:400}.about .quiet{min-height:36px;padding:0}.side .abil{grid-template-columns:1fr;gap:8px;max-height:200px;overflow:auto}.wake footer{margin-top:8px}
@@ -141,7 +141,7 @@ footer{flex-wrap:wrap}.where{flex:1 1 100%;font-size:14px}footer .go,footer .alt
 .boons,.ends{grid-template-columns:1fr;gap:8px}.boon{padding:14px 16px 12px 60px}.ends .boon{padding-left:16px}.boon .ic{position:absolute;left:16px;top:16px;font-size:28px}.boon strong{font-size:16px;margin-bottom:6px}.boon p{margin:0 0 2px;font-size:15px}
 .sum{gap:26px}.talk p,.card p{font-size:16px}.talk>div{padding:14px 16px 4px}
 .talk .has{gap:14px;padding:12px}.talk .face{width:84px;height:84px}.tip{grid-template-columns:84px minmax(0,1fr);gap:6px 14px;padding:16px}.tip .face{width:84px;height:84px}.tip h2{font-size:20px}
-.tabs button{min-width:0}.plate{max-height:68%;padding-inline:16px}.wake footer{position:sticky;bottom:0;background:#0b0a09;padding:8px 0}.wake .where{display:none}.about{grid-template-columns:1fr}.about h1{font-size:32px}.about .sub{margin:2px 0 6px}.pitch{font-size:15px}.roster{gap:5px}.roster .face{width:50px;height:50px}.side .abil{max-height:none}.nx{top:22%;right:4px}.nx.l{left:4px}.wake>header{padding-bottom:24px}}
+.tabs button{min-width:0}.plate{max-height:68%;padding-inline:16px}.wake footer{position:sticky;bottom:0;background:#0b0a09;padding:8px 0}.wake .where{display:none}.about{grid-template-columns:1fr}.about h1{font-size:32px}.about .sub{margin:2px 0 6px}.pitch{font-size:15px}.roster{gap:5px}.roster .face{width:50px;height:50px}.side .abil{max-height:none}.nx{top:22%;right:4px}.nx.l{left:4px}.wake>header{padding-bottom:24px;padding-inline:16px;text-align:left}.wake>header .corner{right:16px}}
 /* ---------- Phone, sideways: tabs down the left edge ---------- */
 @media(max-height:500px) and (min-width:560px){
 h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}h3{font-size:16px}
@@ -153,6 +153,7 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .talk .face{width:84px;height:84px}.tip{padding:14px 18px 8px}.tip h2{font-size:20px;margin-bottom:6px}.tip p{margin-bottom:6px;font-size:15px}.tip footer{margin-top:2px}
 .plate{max-height:74%;padding-inline:max(16px,env(safe-area-inset-left))}.roster{margin-bottom:4px}.roster .face{width:40px;height:40px}.roster span{font-size:12px;padding:1px 3px}.about h1{font-size:24px}.about .sub{margin:0 0 4px;font-size:14px}.pitch,.about .dim{font-size:13px;line-height:1.35}.about dl{gap:0 16px;margin:0 0 2px}.about .quiet{min-height:30px}.wake>header{padding:8px 16px 16px 76px;text-align:left}.wake footer{margin-top:2px}.wake footer .go,.wake footer .alt{min-height:40px;padding:8px 14px}.nx{top:14%}.side .abil{max-height:90px}}
 .wrap.upd{width:min(640px,100%)}.upd h2{margin-bottom:10px}.upd ol{padding-left:22px;line-height:1.7}.upd footer{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:12px 20px;margin-top:24px}
+.num{font:400 16px/1 var(--px);color:var(--faint);width:14px;flex:none}.scr-files td{padding-left:14px}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -4563,25 +4564,66 @@ function segDist(px, py, x1, y1, x2, y2) {
   return hypot(px - x1 - dx * t, py - y1 - dy * t);
 }
 
-/* ---------- Persistent save ---------- */
-const SAVE_KEY = 'gravenDeep.v1';
+/* ---------- Save files: each one holds a whole game of its own ---------- */
+const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
+/** The first file keeps the key from when there was only one save. */
+const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
+const newGame = opt => ({
+  ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
+  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], tonics: {}, sip: null, task: null,
+  opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
+});
 const Save = {
-  d: {
-    ver: 3, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
-    sk: {}, ch: {}, bag: {}, mat: {}, stash: [], tonics: {}, sip: null, task: null,
-    opt: { sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }
+  /** d: the game being played. i: its file. live: false until a file is open. files: every stored file, or null. */
+  d: newGame(), i: 0, live: false, files: Array(FILES).fill(null),
+  /** Skill experience only ever grows, so more of it means the save that is further along. */
+  score(d) { let s = 0; for (const k in d.sk || {}) s += +d.sk[k] || 0; return s; },
+  /** A stored file somebody has played, as opposed to an erased one or untouched defaults. */
+  used(d) { return !!d && !d.gone && !!(d.made || d.runs > 0 || d.shards > 0 || this.score(d) > 0 || Object.values(d.ch || {}).some(h => h && h.lvl > 1)); },
+  file(i) { return this.live && i === this.i ? this.d : this.files[i]; },
+  any() { return this.files.some((f, i) => this.used(this.file(i))); },
+  /** Whether copy a of a file replaces copy b. Starting over or erasing raises the era, so older progress never comes back. */
+  beats(a, b) {
+    if (!a || !b) return !!a; const e = (a.era || 0) - (b.era || 0); if (e) return e > 0; if (!a.gone !== !b.gone) return !a.gone;
+    const s = this.score(a) - this.score(b); return s ? s > 0 : (a.at || 0) >= (b.at || 0);
   },
-  /** Replace the current progress with a stored save, tolerating old or partial ones. */
+  /** Fill the current game from a stored one, tolerating old or partial ones. */
   take(s) {
-    const opt = Object.assign({}, this.d.opt, s.opt);
-    Object.assign(this.d, s); this.d.opt = opt; for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics']) if (!this.d[k] || typeof this.d[k] !== 'object') this.d[k] = {}; if (!Array.isArray(this.d.stash)) this.d.stash = []; this.d.up = s.up || {}; if (!Array.isArray(this.d.maps)) this.d.maps = []; if (!this.d.atlas || typeof this.d.atlas !== 'object') this.d.atlas = {}; this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { this.d.ver = 3; if (this.d.way) Object.assign(this.d.way, { left: 3, st: blank(), done: 0 }); }
+    const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
+    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps']) if (!Array.isArray(d[k])) d[k] = [];
+    this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
-  load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && typeof s === 'object') this.take(s); } catch (e) { /* corrupted or blocked storage: play with defaults */ } },
+  load() {
+    let cur = 0; try { cur = +localStorage.getItem(SAVE_KEY + '.file') || 0; } catch (e) { /* blocked storage: play with defaults */ }
+    for (let i = 0; i < FILES; i++) try { const s = JSON.parse(localStorage.getItem(fileKey(i)) || 'null'); if (!s || typeof s !== 'object') continue; if (i === cur && s.opt) Object.assign(this.d.opt, s.opt); if (s.gone || this.used(s)) this.files[i] = s; } catch (e) { /* corrupted file: leave it empty */ }
+    this.resume(cur);
+  },
+  /** Open the given file, or else the one played last. */
+  resume(i = this.i) { if (!this.used(this.files[i])) { i = -1; this.files.forEach((f, n) => { if (this.used(f) && (i < 0 || (f.at || 0) > (this.files[i].at || 0))) i = n; }); } if (i >= 0) this.open(i, true); },
+  /** Put the current game away and pick up another. Sound and picture settings carry over, unless the file's own are asked for. */
+  open(i, own) {
+    if (this.live) { this.write(); this.files[this.i] = this.d; } const s = this.files[i], opt = this.d.opt; this.i = i; this.live = true; this.take(own ? s : Object.assign({}, s, { opt }));
+    try { localStorage.setItem(SAVE_KEY + '.file', i); } catch (e) { /* private mode */ }
+  },
+  /** Begin a file from nothing. What was in it is gone. */
+  start(i) {
+    if (this.live) this.write(); const old = this.file(i), off = this.d.tut && this.d.tut.off, d = Object.assign(newGame(this.d.opt), { era: ((old && old.era) || 0) + (this.used(old) ? 1 : 0), made: 1 }); if (off) d.tut = { off };
+    if (this.live && this.i !== i) this.files[this.i] = this.d; this.live = false; this.files[i] = d; this.open(i); this.last = ''; this.write();
+  },
+  /** Empty a file. A small marker stays behind so other devices empty theirs too. */
+  erase(i) {
+    const old = this.file(i); this.files[i] = { gone: 1, era: ((old && old.era) || 0) + 1, at: Date.now(), opt: this.d.opt }; if (this.live && i === this.i) this.close(); this.keep(i); Cloud.dirty.add(i);
+  },
+  close() { this.live = false; this.d = newGame(this.d.opt); },
+  /** Accept a copy of a file from another device or window. */
+  adopt(i, s) { const on = this.live && i === this.i; if (on) this.live = false; this.files[i] = s; if (on) { if (this.used(s)) this.open(i, true); else this.close(); } this.keep(i); },
   body() { return JSON.stringify(this.d, (k, v) => k === 'at' ? undefined : v); },
-  keep() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.d)); } catch (e) { /* private mode */ } },
-  write() { const b = this.body(); if (b === this.last) return; this.last = b; this.d.at = Date.now(); this.keep(); Cloud.dirty = true; },
+  keep(i = this.i) { try { localStorage.setItem(fileKey(i), JSON.stringify(this.file(i))); } catch (e) { /* private mode */ } },
+  write() {
+    if (!this.live || Cloud.outdated()) return; const b = this.body(); if (b === this.last) return; this.last = b; this.d.at = Date.now(); this.keep(); Cloud.dirty.add(this.i);
+  },
   up(id) { return this.d.up[id] || 0; }
 };
 /* ---------- Input (keyboard, mouse, gamepad) with a short press buffer ---------- */
@@ -4755,39 +4797,54 @@ const SOUNDS = {
   zap: (s, p) => { s.noise(0.13, 7000 * p, 1500, 0.15, 'highpass'); s.tone(1800 * p, 200, 0.1, 'sawtooth', 0.06); }
 };
 /* =====================================================================
-   1b. CLOUD SAVE: when the game runs from its claude.ai link, progress is
-   also kept with the player's account. Everywhere else this stays idle.
+   1b. CLOUD SAVE: when the game runs from its claude.ai link, every save
+   file is also kept with the player's account. Everywhere else this stays idle.
    ===================================================================== */
 const Cloud = {
-  doc: null, state: window.claude && window.claude.use ? 'wait' : 'off', dirty: false, busy: false, next: 0,
-  /** Experience only ever grows, so more of it means the save that is further along. */
-  score(d) { let s = 0; for (const k in d.sk || {}) s += +d.sk[k] || 0; return s; },
+  docs: null, state: window.claude && window.claude.use ? 'wait' : 'off', dirty: new Set(), seen: [], waiting: null, busy: false, next: 0,
   async boot() {
     if (this.state === 'off') return; setTimeout(() => { if (this.state === 'wait') this.settle('late'); }, 9000);
     try {
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]), id = user && await user.id(); if (!db || !id) return this.settle('local');
-      const doc = db.doc('data/users/' + id + '/save'); let snap = null;
-      for (let i = 0; i < 6; i++) { try { snap = await doc.get(); if (!snap.metadata.fromCache) break; } catch (e) { if (e.code !== 'unavailable') throw e; } snap = null; await new Promise(r => setTimeout(r, 1500 + i * 1500)); }
-      if (!snap) return this.settle('local');
-      const body = snap.exists ? snap.data() : null; this.doc = doc; if (body && typeof body.json === 'string') this.found(body.json); else this.dirty = Cloud.score(Save.d) > 0; this.settle('on');
+      const docs = Array.from({ length: FILES }, (_, i) => db.doc(`data/users/${id}/save${i ? i + 1 : ''}`)); let snaps = null;
+      for (let i = 0; i < 6; i++) { try { snaps = await Promise.all(docs.map(d => d.get())); if (!snaps.some(s => s.metadata.fromCache)) break; } catch (e) { if (e.code !== 'unavailable') throw e; } snaps = null; await new Promise(r => setTimeout(r, 1500 + i * 1500)); }
+      if (!snaps) return this.settle('local');
+      this.docs = docs; snaps.forEach((s, i) => { this.seen[i] = performance.now(); const far = this.read(s); if (far) this.found(i, far); else if (Save.file(i)) this.dirty.add(i); });
+      if (!Save.live && !run) Save.resume(); this.settle('on');
     } catch (e) { this.settle('local'); }
   },
-  found(json) {
-    let s = null; try { s = JSON.parse(json); } catch (e) { return; } if (!s || typeof s !== 'object') return;
-    const a = this.score(s), b = this.score(Save.d); if (a > b || (a === b && (s.at || 0) >= (Save.d.at || 0))) { if (run) this.waiting = json; else { Save.take(s); Save.keep(); } } else this.dirty = true;
+  read(snap) { try { const b = snap.exists ? snap.data() : null, s = b && typeof b.json === 'string' ? JSON.parse(b.json) : null; return s && typeof s === 'object' ? s : null; } catch (e) { return null; } },
+  /** Another copy of a file turned up: keep whichever wins. The file in play is only swapped between fights. */
+  found(i, s) {
+    if (!Save.beats(s, Save.file(i))) { this.dirty.add(i); return false; } if (run && Save.live && i === Save.i) this.waiting = { i, s }; else { Save.adopt(i, s); this.dirty.delete(i); } return true;
   },
+  /** The file in play was started over or erased somewhere else, so nothing more should be written to it. */
+  outdated() { const w = this.waiting; return !!w && w.i === Save.i && (w.s.era || 0) > (Save.d.era || 0); },
+  /** Bring in a copy that was held back while its file was in play. */
+  settleWaiting() { const w = this.waiting; if (!w) return false; this.waiting = null; return this.found(w.i, w.s); },
   settle(state) { this.state = state; if (!run && UI.open) UI.refresh(); },
   /** Called every frame: at most one write in flight and one every eight seconds. */
   tick(now) {
-    if (this.waiting && run && inHub() && !UI.open) { run = null; const j = this.waiting; this.waiting = null; this.found(j); enterHub(); } if (this.waiting && !run) { const j = this.waiting; this.waiting = null; this.found(j); if (UI.open) UI.refresh(); }
-    if (this.dirty && now > this.next) this.push(now);
+    if (this.waiting && (!run || (inHub() && !UI.open))) {
+      const hub = !!run; run = null; const swapped = this.settleWaiting();
+      if (!Save.live) UI.show('title'); else if (hub) { enterHub(); if (swapped) toast('Picked up from your other device', '#ffd89a', 3); } else if (UI.open) UI.refresh();
+    }
+    if (this.dirty.size && now > this.next) this.push(now);
   },
   async push(now = performance.now()) {
-    if (!this.doc || this.busy || this.waiting) return; this.busy = true; this.dirty = false; this.next = now + 8000;
-    try { await this.doc.set({ json: JSON.stringify(Save.d), at: Save.d.at || 0 }); if (this.state !== 'on') this.state = 'on'; } catch (e) { this.dirty = true; this.next = performance.now() + 30000; this.state = 'local'; } this.busy = false;
+    if (!this.docs || this.busy) return; const i = [...this.dirty].find(n => !this.waiting || this.waiting.i !== n); if (i === undefined) return; this.busy = true; this.dirty.delete(i); this.next = now + 8000;
+    try {
+      // After a pause another device may have moved on, so look before writing over it
+      let ahead = false; if (performance.now() - (this.seen[i] || -1e9) > 45000) { const snap = await this.docs[i].get(); if (snap.metadata.fromCache) throw new Error('offline'); const far = this.read(snap), own = Save.file(i); if (far && far.at !== (own && own.at) && Save.beats(far, own)) ahead = this.found(i, far); }
+      if (!ahead) { const d = Save.file(i); await this.docs[i].set({ json: JSON.stringify(d), at: d.at || 0 }); } this.seen[i] = performance.now(); this.state = 'on';
+    } catch (e) { this.dirty.add(i); this.next = performance.now() + 30000; this.state = 'local'; } this.busy = false;
   },
   note() { return { on: 'Progress is saved to your Claude account.', wait: 'Loading your progress…', late: 'Still loading your saved progress…', local: 'Progress is saved on this device only.' }[this.state] || ''; }
 };
+/** The same game open in another window saved a file. */
+addEventListener('storage', e => {
+  for (let i = 0; i < FILES; i++) if (e.key === fileKey(i) && e.newValue) try { const s = JSON.parse(e.newValue); if (s && (s.era || 0) > ((Save.file(i) || {}).era || 0)) { Cloud.found(i, s); if (!run && UI.open) UI.show(Save.live || UI.open === 'files' ? UI.open : 'title'); } } catch (x) { /* not a save */ }
+});
 /* =====================================================================
    2. DATA: classes, loot, boons, upgrades, biomes, enemies
    ===================================================================== */
@@ -8281,7 +8338,7 @@ const UI = {
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
     const list = [...uiEl.querySelectorAll('button:not([disabled]),[data-node]')]; if (!list.length) return false; const cur = document.activeElement;
-    if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'talk') ACT.say(); else if (this.open === 'tip') ACT.tipok(); return true; }
+    if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'files') ACT.unfiles(); else if (this.open === 'talk') ACT.say(); else if (this.open === 'tip') ACT.tipok(); return true; }
     if (i >= 12 && i <= 15) { const r = list.includes(cur) ? cur.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = [[0, -1], [0, 1], [-1, 0], [1, 0]][i - 12]; let b = null, bs = 1e9; for (const q of list) { if (q === cur) continue; const s = q.getBoundingClientRect(), dx = s.left + s.width / 2 - cx, dy = s.top + s.height / 2 - cy, f = dx * d[0] + dy * d[1], o = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (f > 6 && f + o * 2 < bs) { bs = f + o * 2; b = q; } } if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } return true; }
     return i !== 8 && i !== 9;
   }
@@ -8302,15 +8359,15 @@ const storyNote = () => { const c = camp(), e = epiCount(c); return `${!c.began 
 /** Toughness, speed, reach and difficulty out of five, for the hero screen. */
 const HEROFACTS = { chrono: [2, 4, 5, 3], warden: [5, 2, 2, 1], blight: [3, 3, 4, 3], bell: [4, 3, 3, 5], lamp: [3, 4, 4, 4], scriv: [3, 5, 2, 4] };
 const SCREENS = {
-  title: () => `<div class="titlebox"><h1>Graven Deep</h1><p>Every name in Varrow was cut into the Deep. Then someone began to scrape them out.</p><button class="go" data-act="hub" data-main ${Cloud.state === 'wait' ? 'disabled' : ''}>${Cloud.state === 'wait' ? 'Loading progress…' : 'Begin'}</button>${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}${Updates.link()}<claude-share></claude-share></div>`,
+  title: () => `<div class="titlebox"><h1>Graven Deep</h1><p>Every name in Varrow was cut into the Deep. Then someone began to scrape them out.</p><button class="go" data-act="hub" data-main ${Cloud.state === 'wait' ? 'disabled' : ''}>${Cloud.state === 'wait' ? 'Loading progress…' : beginText()}</button>${Cloud.state !== 'wait' && Save.any() ? '<button class="quiet" data-act="files">Save files</button>' : ''}${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}${Updates.link()}<claude-share></claude-share></div>`,
   hub() {
     const s = Save.d, C = CLASSES[s.cls];
     const M = HEROFACTS[s.cls], c0 = camp(), pips = (t, n) => `<div><dt>${t}</dt><dd aria-label="${n} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</dd></div>`;
-    return `<div class="wake" style="--c:${C.col}"><header><h2>Who gets up?</h2>${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}</header>
+    return `<div class="wake" style="--c:${C.col}"><header><h2>Who gets up?</h2><div class="corner"><button class="quiet" data-act="files">Save files</button>${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}</div></header>
     <button class="nx l" data-act="turn:-1" aria-label="Previous hero"></button><button class="nx" data-act="turn:1" aria-label="Next hero"></button>
     <div class="plate"><div class="roster" role="group" aria-label="Heroes">${Object.keys(CLASSES).map(k => `<button class="${s.cls === k ? 'on' : ''}" style="--c:${CLASSES[k].col}" data-act="cls:${k}" aria-pressed="${s.cls === k}" aria-label="${CLASSES[k].name}, level ${hero(k).lvl}">${face(k)}<span>${hero(k).lvl}</span></button>`).join('')}</div>
     <div class="about"><div><h1>${C.name}</h1><p class="sub">${C.title}, level ${hero().lvl}</p><p class="pitch">${C.pitch}</p></div><div class="side">${Deep.more ? `<div class="abil">${POOL[s.cls].map(id => `<div><canvas data-ab="${id}" width="68" height="68"></canvas><p><b>${ABIL[id].n}</b> ${ABIL[id].t}</p></div>`).join('')}</div>` : `<dl>${pips('Toughness', M[0])}${pips('Speed', M[1])}${pips('Reach', M[2])}${pips('Difficulty', M[3])}</dl><p class="dim"><b>${C.res}.</b> ${C.resText}</p>`}<button class="quiet" data-act="more">${Deep.more ? 'Hide skills' : 'See every skill'}</button></div></div>
-    <footer><p class="where dim">${storyNote()}</p><button class="quiet" data-act="page:learn">Skills and gear</button><button class="alt" data-act="sanctuary">Sanctuary</button><button class="go" data-act="story" data-main>${!c0.began ? 'Get up' : c0.a >= AREAS.length ? 'Walk it again' : 'Continue'}</button></footer></div></div>`;
+    <footer><p class="where dim">File ${Save.i + 1}. ${storyNote()}</p><button class="quiet" data-act="page:learn">Skills and gear</button><button class="alt" data-act="sanctuary">Sanctuary</button><button class="go" data-act="story" data-main>${!c0.began ? 'Get up' : c0.a >= AREAS.length ? 'Walk it again' : 'Continue'}</button></footer></div></div>`;
   },
   shrine() {
     const groups = [...new Set(UPGRADES.map(u => u.g))], heroes = Object.values(CLASSES).map(c => c.name), tabs = [...groups.filter(q => !heroes.includes(q)), 'Heroes'], on = tabs.includes(Deep.basin) ? Deep.basin : tabs[0], show = on === 'Heroes' ? groups.filter(q => heroes.includes(q)).sort((a, b) => (b === CLASSES[Save.d.cls].name) - (a === CLASSES[Save.d.cls].name)) : [on];
@@ -8380,7 +8437,7 @@ SCREENS.stats = () => {
 };
 SCREENS.options = () => {
   const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, equip, mine, gather'], ['X  G', 'Salvage or stash loot'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['P  K', 'Passives, levels'], ['L', 'Quests']];
-  return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2"><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table>`}</section></div></div>`);
+  return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2"><button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table>`}</section></div></div>`);
 };
 
 SCREENS.skills = () => {
@@ -8693,12 +8750,47 @@ Object.assign(ACT, {
   tutorial() { Save.d.tut = {}; Tips.q.length = 0; Save.write(); Snd.play('ui'); toast('Tips will appear again as you play', '#ffd89a', 3); UI.refresh(); }
 });
 /* =====================================================================
+   9g. SAVE FILES: pick one, start one, start it over, or erase it
+   ===================================================================== */
+const Files = { on: 0, sure: null, from: 'title' };
+/** What a stored file holds, read without opening it. */
+function fileFacts(d) {
+  const cls = CLASSES[d.cls] ? d.cls : 'chrono', ch = d.ch || {}, c = (ch[cls] || {}).camp, lvl = k => (ch[k] && ch[k].lvl) || 1, others = Object.keys(CLASSES).filter(k => k !== cls && lvl(k) > 1);
+  return {
+    cls, lvl: lvl(cls), skills: Object.keys(SKILLS).reduce((s, k) => s + levelOf(+(d.sk || {})[k] || 0), 0), others: others.map(k => `${CLASSES[k].name} ${lvl(k)}`).join(', '), shards: d.shards || 0,
+    story: !c || !c.began ? c && c.done ? 'Finished' : 'Not begun' : c.a >= AREAS.length ? 'Finished' : AREAS[c.a].n, at: d.at ? new Date(d.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
+  };
+}
+SCREENS.files = () => {
+  const i = Files.on, d = Save.file(i), has = Save.used(d), f = has && fileFacts(d), here = Save.live && i === Save.i, name = `File ${i + 1}`;
+  const list = Array.from({ length: FILES }, (_, n) => { const q = Save.file(n), u = Save.used(q), t = u && fileFacts(q); return row('file:' + n, n === i, u ? CLASSES[t.cls].col : '#8b857b', u ? `${CLASSES[t.cls].name}, level ${t.lvl}` : 'Empty', Save.live && n === Save.i ? 'playing' : '', `<b class="num">${n + 1}</b>`, u ? '' : 'low'); }).join('');
+  const facts = has && [['Story', esc(f.story)], ['Skill levels, total', fmt(f.skills)], ['Soul Shards', fmt(f.shards)], ...(f.others ? [['Other heroes', f.others]] : []), ...(f.at ? [['Last played', f.at]] : [])];
+  const pane = !has ? `<h3>${name}</h3><p>Empty. A new game starts with every hero and every skill at level 1, and no gear.</p><div class="acts2"><button class="go" data-act="filenew" data-main>Start a new game</button></div>`
+    : Files.sure ? `<h3>${Files.sure === 'over' ? `Start file ${i + 1} over?` : `Erase file ${i + 1}?`}</h3><p>${CLASSES[f.cls].name}, level ${f.lvl}${f.others ? `, and ${f.others}` : ''}. All hero levels, skill levels, gear, quests and story in this file will be lost. This cannot be undone.</p><p class="dim">Your other files stay as they are.</p><div class="acts2"><button class="alt" data-act="filesure" data-main>Keep it</button><button class="go" data-act="${Files.sure === 'over' ? 'filenew' : 'filegone'}">${Files.sure === 'over' ? 'Start over' : 'Erase'}</button></div>`
+    : `<div class="asker">${face(f.cls)}<div><h3>${CLASSES[f.cls].name}</h3><p class="dim">${name}, level ${f.lvl}</p></div></div><div class="acts2"><button class="go" data-act="fileplay" data-main>${here ? 'Keep playing' : 'Play this file'}</button><button class="alt" data-act="filesure:over">Start over</button><button class="quiet" data-act="filesure:gone">Erase</button></div><table>${facts.map(q => `<tr><th>${q[0]}</th><td>${q[1]}</td></tr>`).join('')}</table>`;
+  return shell('solo', '<div class="tabs"><h2>Save files</h2></div>', '<span class="dim">Each file is a separate game.</span>', split(list, pane, i + (Files.sure || ''), has ? CLASSES[f.cls].col : undefined), 'unfiles');
+};
+/** Title screen: go on with the open file, or start the first one. */
+const beginText = () => Save.live ? Save.files.filter((q, n) => Save.used(Save.file(n))).length > 1 ? `Continue file ${Save.i + 1}` : 'Continue' : Save.any() ? 'Choose a file' : 'Begin';
+/** Forget what the menus had picked: it belonged to another game. */
+function leaveGame() { run = null; Cloud.settleWaiting(); Object.assign(Deep, { sel: null, node: null, look: null, tonic: null, school: null, view: null, quest: null, msg: '', map: 0, ab: 0, slot: 0, more: false }); Tips.q.length = 0; Files.sure = null; }
+Object.assign(ACT, {
+  files() { Files.from = UI.open; Files.on = Save.i; Files.sure = null; Snd.play('ui'); UI.show('files'); },
+  unfiles() { Snd.play('ui'); if (Files.sure) return ACT.filesure(); UI.show(Save.live ? Files.from : 'title'); },
+  file(i) { Files.on = +i; Files.sure = null; Snd.play('ui'); UI.refresh(); },
+  filesure(k) { Files.sure = k || null; Snd.play('ui'); UI.refresh(); },
+  fileplay() { if (Save.live && Files.on === Save.i) { if (run) { Snd.play('ui'); return UI.hide(); } return ACT.hub(); } Save.write(); leaveGame(); if (!Save.used(Save.file(Files.on))) return UI.refresh(); Save.open(Files.on); Snd.vol(); ACT.hub(); },
+  filenew() { leaveGame(); Save.start(Files.on); Snd.play('raise'); UI.show('hub'); },
+  filegone() { if (Save.live && Files.on === Save.i) leaveGame(); Files.sure = null; Save.erase(Files.on); Snd.play('shatter'); UI.refresh(); }
+});
+{ const hub = ACT.hub; ACT.hub = () => { if (!Save.live) { if (Save.any()) return ACT.files(); Save.start(0); } hub(); }; }
+/* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
 /** Keys that act immediately instead of being buffered for the player update. */
 function onKeyAction(code) {
   const playing = run && !UI.open && run.state === 'play';
-  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'talk') ACT.say(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
+  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'files') ACT.unfiles(); else if (UI.open === 'talk') ACT.say(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
   if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) { if (!Talk.pick[0].fn) return false; ACT.pick(0); return true; } ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
   if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }
@@ -8723,7 +8815,7 @@ cv.addEventListener('mousedown', e => { Snd.init(); e.preventDefault(); if (UI.o
 addEventListener('mouseup', e => Input.release('M' + e.button));
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', resize);
-function autoPause() { Input.clear(); Touch.release(); Save.write(); if (Cloud.dirty) Cloud.push(); if (run && !UI.open && run.state === 'play') UI.show('sheet'); if (Snd.ac && document.hidden) Snd.ac.suspend(); }
+function autoPause() { Input.clear(); Touch.release(); Save.write(); if (Cloud.dirty.size) Cloud.push(); if (run && !UI.open && run.state === 'play') UI.show('sheet'); if (Snd.ac && document.hidden) Snd.ac.suspend(); }
 addEventListener('blur', () => { if (!Input.touch) autoPause(); }); addEventListener('pagehide', autoPause);
 addEventListener('orientationchange', () => setTimeout(resize, 350)); if (window.ResizeObserver) new ResizeObserver(() => { if (innerWidth !== Frame.iw || innerHeight !== Frame.ih) resize(); }).observe(document.documentElement);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); else if (Snd.ac) Snd.ac.resume(); });

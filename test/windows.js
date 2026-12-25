@@ -12,7 +12,7 @@ const launch = async () => { const a = await _electron.launch({ executablePath: 
 async function update() {
   let a = await launch(), p = await a.firstWindow(); await booted(p);
   ok(await p.isVisible('h1:text-is("Outdated")'), 'the outdated copy starts on Windows');
-  await p.evaluate(() => { Save.d.shards = 777; Save.write(); }); await p.click('button:has-text("Turn on updates")'); await p.screenshot({ path: path.join(out, 'updates-off.png') });
+  await p.evaluate(() => { if (!Save.live) Save.start(0); Save.d.shards = 777; Save.write(); }); await p.click('button:has-text("Turn on updates")'); await p.screenshot({ path: path.join(out, 'updates-off.png') });
   const t0 = Date.now(); await a.evaluate(({ clipboard }, k) => clipboard.writeText(k), process.env.GH_KEY); await p.click('button:has-text("Paste key")');
   await p.waitForFunction(() => !Updates.busy && !['off', 'checking', 'loading'].includes(Updates.v.status), null, { timeout: 90000 }).catch(() => {});
   console.log('the check took', Math.round((Date.now() - t0) / 1000), 's');
