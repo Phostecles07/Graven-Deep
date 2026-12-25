@@ -1,0 +1,190 @@
+/* =====================================================================
+   6. FOES: spawning, AI, elites and multi-phase bosses
+   ===================================================================== */
+/** The story is one long climb with rests, so it presses harder than a single map of the same depth. */
+const press = (a, b) => run.mode === 'story' ? (a + b * run.area) * (1 - 0.07 * (camp().st.fell || 0)) : 1;   // each death in an area wears its dead down a little
+const hpScale = () => 1.45 * press(1.15, 0.07) * (1 + (run.floor - 1) * 0.72 + Math.pow(run.floor - 1, 2) * 0.09) * Math.pow(1.62, run.tier) * (mm('thick') ? 1.3 : 1) * Math.pow(1.12, bn('blades'));
+const dmgScale = () => press(1.65, 0.15) * (1.3 + (run.floor - 1) * 0.42);
+const foeSpeed = () => (mm('swift') ? 1.15 : 1) * (1 + 0.15 * bn('volatile'));
+
+function baseFoe(x, y, r) {
+  return { x, y, r, face: 0, kx: 0, ky: 0, flash: 0, poison: 0, poisonT: 0, burn: 0, chill: 0, freeze: 0, stun: 0, vuln: 0, spawn: 0, inv: 0, st: 'chase', t: rand(0.3, 1), wob: rand(9), tm: 1, dotTick: rand(0.3), seed: rand(99), strafe: chance(0.5) ? 1 : -1 };
+}
+function spawnFoe(type, x, y, o = {}) {
+  const F = FOES[type], e = Object.assign(baseFoe(x, y, F.r), { type, heavy: F.heavy, spd: F.spd * rand(0.92, 1.08), dmg: F.dmg * dmgScale() });
+  e.max = e.hp = F.hp * hpScale(); e.spawn = o.quick ? 0.25 : 0.85;
+  if (o.elite) {
+    const n = mm('twice') ? 2 : 1; e.elite = shuffle(Object.keys(ELITE)).slice(0, n); e.r *= 1.28; e.max = e.hp = e.hp * 3.1; e.dmg *= 1.25;
+    if (e.elite.includes('hasted')) e.spd *= 1.3; if (e.elite.includes('shielding')) e.wardHp = e.wardMax = e.max * 0.35;
+  }
+  foes.push(e); return e;
+}
+/* ---------- Telegraphs: every dangerous attack is drawn before it lands ---------- */
+function tele(type, o, dur, cb, owner) { const t = Object.assign({ type, t: 0, dur, cb, owner }, o); t.follow = owner && !owner.boss && owner.x === t.x && owner.y === t.y; teles.push(t); return t; }
+function inTele(t, x, y, r) {
+  if (t.type === 'circle') return hypot(x - t.x, y - t.y) < t.r + r * 0.6;
+  if (t.type === 'cone') { const d = hypot(x - t.x, y - t.y); return d < t.r + r * 0.6 && (d < 24 || Math.abs(angDiff(t.a, Math.atan2(y - t.y, x - t.x))) < t.half + 0.08); }
+  return segDist(x, y, t.x, t.y, t.x + Math.cos(t.a) * t.len, t.y + Math.sin(t.a) * t.len) < t.w + r * 0.6;
+}
+const strike = (t, dmg, src) => { if (inTele(t, P.x, P.y, P.st.r)) return hurt(dmg, src); for (const p of pets) if (inTele(t, p.x, p.y, 8)) p.t = 0; return false; };
+function foeShot(x, y, a, spd, dmg, o = {}) { shots.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, dmg, r: 8, life: 4.5, kind: 'orb', by: acting }, o)); }
+
+/* ---------- Status effects and shared movement ---------- */
+function foeStatus(e, dt) {
+  // time multiplier: slows stretch a foe's attacks as well as its feet
+  let tm = 1; e.inStasis = false; e.slowed = false;
+  for (const z of zones) if (z.type === 'stasis' && hypot(e.x - z.x, e.y - z.y) < z.r + e.r * 0.5) e.inStasis = true;
+  if (e.inStasis) tm *= e.boss ? 0.7 : 0.35;
+  if (P.over > 0) tm *= e.boss ? 0.75 : 0.5;
+  if (e.chill > 0) { e.chill -= dt; tm *= e.boss ? 0.8 : 0.5; }
+  e.slowed = tm < 0.95;
+  if (e.freeze > 0) { e.freeze -= dt; tm *= 0.02; e.slowed = true; }
+  if (e.stun > 0) { e.stun -= dt; if (!e.boss) { tm *= 0.02; if (e.st === 'wind') { e.st = 'chase'; e.t = 0.6; teles.forEach(t => { if (t.owner === e) t.dead = true; }); } } }
+  e.tm = tm;
+  for (const k of ['flash', 'vuln', 'inv']) if (e[k] > 0) e[k] -= dt;
+  if (e.poisonT > 0) e.poisonT -= dt; else if (e.poison > 0) e.poison = Math.max(0, e.poison - dt * 8);
+  if (e.burn > 0) e.burn -= dt;
+  if ((e.dotTick -= dt) <= 0) {
+    e.dotTick = 0.3;
+    if (e.poison > 0) hitFoe(e, e.poison * 0.85 * 0.3, { dot: true, proc: true });
+    if (!e.dead && e.burn > 0) { hitFoe(e, 11 * 0.3, { dot: true, proc: true, col: '#ffb03a' }); burst(e.x, e.y - 14, '#ffb03a', 2, 60, 3, 0.5, -120); }
+  }
+}
+function steer(e, a, spd, dt) {
+  // avoid walking into terrain hazards: fall back to the flow field
+  const nx = e.x + Math.cos(a) * 34, ny = e.y + Math.sin(a) * 34;
+  if (tileAt(nx, ny) === 2 && tileAt(e.x, e.y) !== 2) a = flowDir(e);
+  moveBody(e, Math.cos(a) * spd * dt * e.tm, Math.sin(a) * spd * dt * e.tm, Math.min(e.r, 22));
+  e.wob += dt * e.tm * spd * 0.06;
+}
+function updateFoe(e, dt) {
+  acting = e;
+  if (e.spawn > 0) { e.spawn -= dt; if (e.spawn <= 0) burst(e.x, e.y, '#ff4a5e', 8, 160); return; }
+  foeStatus(e, dt); if (e.dead) return;
+  if (e.pull) { const p = e.pull, k = Math.min(1, dt / Math.max(p.t, 0.001)); moveBody(e, (p.x - e.x) * k, (p.y - e.y) * k, Math.min(e.r, 22)); if ((p.t -= dt) <= 0) e.pull = null; }
+  if (e.kx || e.ky) { moveBody(e, e.kx * dt, e.ky * dt, Math.min(e.r, 22)); const f = Math.exp(-dt * 8); e.kx *= f; e.ky *= f; if (Math.abs(e.kx) + Math.abs(e.ky) < 4) e.kx = e.ky = 0; }
+  if (tileAt(e.x, e.y) === 2 && !e.boss && e.type !== 'wraith') { if ((e.hazT = (e.hazT || 0) - dt) <= 0) { e.hazT = 0.4; hitFoe(e, 6 + run.floor * 2, { dot: true, proc: true, col: L.biome.haz }); if (e.dead) return; } }
+  if (e.elite) eliteTick(e, dt);
+  const edt = dt * e.tm * foeSpeed(); e.t -= edt;
+  if (e.st === 'wind' && e.t <= 0) rest(e, 0.5); // failsafe: no foe can stay stuck in a wind-up
+  const d = dist(e, P), see = d < 640 && canSee(e, P);
+  if (e.boss) bossAI(e, dt, edt, d); else AI[e.type](e, dt, d, see, angTo(e, P));
+  // separation keeps packs readable
+  for (const o of foes) if (o !== e && !o.dead && !(o.spawn > 0)) { const dx = e.x - o.x, dy = e.y - o.y, m = (e.r + o.r) * 0.92, q = dx * dx + dy * dy; if (q < m * m && q > 0.01) { const l = Math.sqrt(q), s = (m - l) * 0.35 * (e.boss || e.type === 'pod' ? 0 : 1); e.x += dx / l * s; e.y += dy / l * s; } }
+  if (!e.boss) for (const p of L.props) { const pd = dist(p, e), r = p.r + e.r - 4; if (pd < r && pd > 0.01) { if (e.heavy && !p.use) { hitProp(p, 99); break; } e.x += (e.x - p.x) / pd * (r - pd); e.y += (e.y - p.y) / pd * (r - pd); } }
+  collideTiles(e, Math.min(e.r, 22));
+  if (L.locked && !inRoom(L.locked, e.x, e.y, -8)) { const p = roomPoint(L.locked); e.x = p.x; e.y = p.y; e.pull = null; }
+}
+function eliteTick(e, dt) {
+  e.et = (e.et || rand(1, 3)) - dt * e.tm; const has = k => e.elite.includes(k);
+  if (has('vampiric')) e.hp = Math.min(e.max, e.hp + e.max * 0.012 * dt);
+  if (has('molten') && (e.mt = (e.mt || 0) - dt * e.tm) <= 0) { e.mt = 0.45; zones.push({ type: 'hot', x: e.x, y: e.y, r: 27, t: 3.2, age: 0, seed: rand(99), dmg: 5 * dmgScale() }); }
+  if (e.et <= 0) {
+    e.et = 4.2;
+    if (has('mortar')) for (let i = 0; i < 3; i++) after(i * 0.25, () => { const x = P.x + rand(-70, 70), y = P.y + rand(-70, 70); tele('circle', { x, y, r: 58 }, 1, t => { ringFx(x, y, 58, '#ff5a6e'); Snd.play('slam', 0.06); strike(t, e.dmg, e); }, e); }, e);
+    if (has('shielding')) for (const o of foes) if (o !== e && !o.dead && dist(o, e) < 260) { o.wardHp = o.wardMax = o.max * 0.25; bolt(e.x, e.y, o.x, o.y, '#7fc6ff'); }
+  }
+}
+const windup = (e, t = 0) => { e.st = 'wind'; e.t = t + 9; };
+function rest(e, t) { e.st = 'chase'; e.t = t; }
+function approach(e, a, see, dt, k = 1) { e.face = a; steer(e, see ? a : flowDir(e), e.spd * foeSpeed() * k, dt); }
+
+/* ---------- Foe behaviours ---------- */
+const AI = {
+  ghoul(e, dt, d, see, a) {
+    if (e.st === 'wind') return;
+    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 470 * dt * e.tm, Math.sin(e.la) * 470 * dt * e.tm, e.r); if (dist(e, P) < e.r + P.st.r + 6 && hurt(e.dmg, e)) rest(e, 0.7); if (e.t <= 0) rest(e, 0.7); return; }
+    if (d < 120 && see && e.t <= 0) { windup(e); e.face = a; tele('line', { x: e.x, y: e.y, a, len: 125, w: 14 }, 0.42, () => { e.st = 'lunge'; e.la = a; e.t = 0.24; Snd.play('swing', 0.08); }, e); return; }
+    if (d > e.r + P.st.r) approach(e, a, see, dt, e.t > 0 && d < 90 ? 0.35 : 1);
+  },
+  mite(e, dt, d, see, a) {
+    approach(e, a + Math.sin(e.wob * 1.3 + e.seed) * 0.75, see, dt); e.face = a;
+    if (d < e.r + P.st.r + 5 && e.t <= 0) { if (hurt(e.dmg, e)) { e.kx = -Math.cos(a) * 260; e.ky = -Math.sin(a) * 260; } e.t = 0.8; }
+  },
+  archer(e, dt, d, see, a) {
+    if (e.st === 'wind') return; e.face = a;
+    if (see && d < 460 && e.t <= 0) { windup(e); tele('line', { x: e.x, y: e.y, a, len: Math.min(560, rayDist(e.x, e.y, a, 560)), w: 5, thin: true }, 0.68, () => { foeShot(e.x, e.y - 6, a, 560, e.dmg, { kind: 'arrow', r: 7 }); Snd.play('eshot'); rest(e, rand(1.5, 2.2)); }, e); return; }
+    if (d < 190 && see) steer(e, a + Math.PI + e.strafe * 0.5, e.spd * foeSpeed(), dt); else if (d > 340 || !see) approach(e, a, see, dt); else steer(e, a + e.strafe * 1.57, e.spd * 0.5, dt);
+    if (chance(dt * 0.4)) e.strafe *= -1;
+  },
+  brute(e, dt, d, see, a) {
+    if (e.st === 'wind') return;
+    if (d < 125 && e.t <= 0) { windup(e); e.face = a; const x = e.x + Math.cos(a) * 58, y = e.y + Math.sin(a) * 58; tele('circle', { x, y, r: 88 }, 0.85, t => { ringFx(x, y, 95, '#ff5a6e', 0.3, 8); Snd.play('slam'); shake(8); burst(x, y, '#c9b7a0', 22, 300, 4, 0.5, 300); strike(t, e.dmg, e); rest(e, 1.2); }, e); return; }
+    if (d > 60) approach(e, a, see, dt, e.t > 0.6 ? 0.5 : 1);
+  },
+  cultist(e, dt, d, see, a) {
+    if (e.st === 'wind') { if (e.t <= 9) { e.st = 'chase'; } return; } e.face = a;
+    if (d < 130 && (e.bl || 0) < gameT) { e.bl = gameT + 4; const r = L.locked || L.rooms.find(r => inRoom(r, e.x, e.y)); if (r) { burst(e.x, e.y, '#d58bff', 16, 220); const p = roomPoint(r, 230); e.x = p.x; e.y = p.y; burst(e.x, e.y, '#d58bff', 16, 220); } return; }
+    if (see && d < 440 && e.t <= 0) { windup(e, 0.75); Snd.play('warn'); for (let i = 0; i < 3; i++) after(0.4 + i * 0.16, () => { foeShot(e.x, e.y - 14, angTo(e, P) + (i - 1) * 0.35, 215, e.dmg, { home: 1.5, r: 9, life: 3.4 }); Snd.play('eshot'); if (i === 2) rest(e, rand(2.2, 3)); }, e); return; }
+    if (d > 330 || !see) approach(e, a, see, dt); else steer(e, a + e.strafe * 1.5, e.spd * 0.6, dt);
+  },
+  bloat(e, dt, d, see, a) {
+    if (e.st === 'wind') return;
+    if (d < 66) { windup(e); tele('circle', { x: e.x, y: e.y, r: 102 }, 0.75, t => { if (e.dead) return; Snd.play('boom'); shake(9); ringFx(e.x, e.y, 105, '#ff7a5e', 0.35, 9); burst(e.x, e.y, '#ff9b52', 34, 380, 4); strike(t, e.dmg, e); for (const o of foes) if (o !== e && !o.dead && dist(o, e) < 100) hitFoe(o, 18, { proc: true }); e.hp = 0; killFoe(e); }, e); return; }
+    approach(e, a, see, dt, 1.05);
+  },
+  shield(e, dt, d, see, a) {
+    if (e.st === 'wind') return;
+    e.face += clamp(angDiff(e.face, a), -2.3 * dt * e.tm, 2.3 * dt * e.tm);
+    if (d < 88 && e.t <= 0 && Math.abs(angDiff(e.face, a)) < 0.6) { windup(e); const f = e.face; tele('cone', { x: e.x, y: e.y, a: f, half: 0.62, r: 100 }, 0.6, t => { Snd.play('clank'); spray(e.x, e.y, f, 0.6, '#ffd0b0', 12, 380); strike(t, e.dmg, e); rest(e, 1.3); }, e); return; }
+    if (d > 44) steer(e, see ? a : flowDir(e), e.spd * foeSpeed(), dt);
+  },
+  pod(e, dt, d, see, a) {
+    e.face = a; if (e.st === 'wind') return;
+    if (see && d < 520 && e.t <= 0) { windup(e); Snd.play('warn'); const n = 8 + Math.min(4, run.floor), o = rand(TAU); tele('circle', { x: e.x, y: e.y, r: 34, soft: true }, 0.6, () => { for (let i = 0; i < n; i++) foeShot(e.x, e.y - 8, o + i / n * TAU, 170, e.dmg, { r: 8 }); Snd.play('eshot'); rest(e, rand(2, 2.8)); }, e); }
+  },
+  wraith(e, dt, d, see, a) {
+    e.fade = lerp(e.fade === undefined ? 1 : e.fade, e.st === 'chase' && e.t > 0 && d > 130 ? 0.38 : 1, dt * 6);
+    if (e.st === 'wind') return;
+    if (e.st === 'lunge') { moveBody(e, Math.cos(e.la) * 780 * dt * e.tm, Math.sin(e.la) * 780 * dt * e.tm, e.r); if (dist(e, P) < e.r + P.st.r + 10) hurt(e.dmg, e); if (e.t <= 0) rest(e, rand(1.3, 2)); return; }
+    if (d < 260 && see && e.t <= 0) { windup(e); e.face = a; tele('line', { x: e.x, y: e.y, a, len: 270, w: 20 }, 0.62, () => { e.st = 'lunge'; e.la = a; e.t = 0.32; Snd.play('dash'); }, e); return; }
+    if (e.t > 0 && d < 170) steer(e, a + e.strafe * 1.7, e.spd * 1.1, dt); else approach(e, a, see, dt); e.face = a;
+  },
+  necro(e, dt, d, see, a) {
+    e.face = a; if (e.st === 'wind') return;
+    for (const o of foes) o.linked = o.linked && o.linked !== e ? o.linked : (o !== e && !o.boss && dist(o, e) < 210 ? e : null);
+    if (e.t <= 0 && foes.length < 22) { windup(e); Snd.play('warn'); tele('circle', { x: e.x, y: e.y, r: 46, soft: true }, 0.9, () => { Snd.play('raise'); for (let i = 0; i < 3; i++) { const m = spawnFoe('mite', e.x + rand(-60, 60), e.y + rand(-60, 60), { quick: true }); collideTiles(m, m.r); m.minion = true; m.room = e.room; } rest(e, 5); }, e); return; }
+    if (d < 260) steer(e, a + Math.PI + e.strafe * 0.7, e.spd, dt); else if (d > 420 || !see) approach(e, a, see, dt);
+  }
+};
+
+/* ---------- Bosses ---------- */
+function spawnBoss(room) {
+  const B = BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
+  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1); e.spawn = 1.6; e.t = 1.4; foes.push(e); run.boss = e; Snd.play('roar'); shake(14); 
+  return e;
+}
+function bossAI(e, dt, edt, d) {
+  if (e.spin) e.wob += dt * 2; e.wob += dt;
+  const want = e.hp < e.max * 0.33 ? 2 : e.hp < e.max * 0.66 ? 1 : 0;
+  if (want > e.phase) { // phase change: brief immunity, room-wide knockback, bullets cleared
+    e.phase = want; e.inv = 1.5; e.st = 'wind'; e.t = 14; teles.forEach(t => { if (t.owner === e) t.dead = true; }); sched = sched.filter(s => s.owner !== e); beams = beams.filter(b => b.owner !== e); shots = shots.filter(s => s.mine);
+    Snd.play('roar'); shake(18); stop(0.18); flash(e.x, e.y, 600, '#ff5a6e', 0.5); ringFx(e.x, e.y, 420, '#ff5a6e', 0.7, 12); toast(want === 2 ? 'It does not want to go' : 'It remembers you now', '#ff8a7a');
+    if (d < 260) { const a = angTo(e, P); moveBody(P, Math.cos(a) * 110, Math.sin(a) * 110, P.st.r); }
+    if (!bn('blood')) orbs.push({ kind: 'hp', x: e.x, y: e.y, vx: rand(-200, 200), vy: rand(-200, 200), t: 20, v: 0.15 });
+    after(1.5, () => rest(e, 0.4), e); return;
+  }
+  if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); if (dist(e, P) < e.r + P.st.r + 8) hurt(e.dmg * 1.2, e); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
+  if (e.st === 'wind') return;
+  e.face = angTo(e, P); if (d > 120) steer(e, canSee(e, P) ? e.face : flowDir(e), e.spd * (1 + e.phase * 0.18), dt);
+  if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.length > 9)); const a = e.lastAtk = pick(list); e.st = 'wind'; e.t = 14; ATK[a](e); }
+}
+/** Recovery between boss attacks shrinks with phase and map modifiers. */
+const done = (e, t) => rest(e, t * (1 - e.phase * 0.16) * (mm('warder') ? 0.75 : 1));
+function ringShots(e, n, spd, off = rand(TAU), o = {}) { for (let i = 0; i < n; i++) foeShot(e.x, e.y - 10, off + i / n * TAU, spd, e.dmg * 0.75, o); Snd.play('eshot'); }
+const ATK = {
+  slam(e) { const n = 1 + (e.phase > 1 ? 1 : 0); for (let i = 0; i <= n - 1; i++) after(i * 1, () => tele('circle', { x: e.x, y: e.y, r: 150 }, 0.9, t => { Snd.play('slam'); shake(14); burst(e.x, e.y, '#d9cdb8', 40, 460, 4, 0.6, 200); strike(t, e.dmg * 1.3, e); shockRing(e, 0); if (i === n - 1) done(e, 1.3); }, e), e); },
+  cone(e) { const a = angTo(e, P); tele('cone', { x: e.x, y: e.y, a, half: 0.75, r: 300 }, 0.85, t => { Snd.play('slam'); Snd.play('swing'); shake(9); spray(e.x, e.y, a, 0.7, L.biome.torch, 50, 700, 4, 0.5); strike(t, e.dmg * 1.2, e); if (e.phase > 0) for (let i = -2; i <= 2; i++) foeShot(e.x, e.y, a + i * 0.26, 290, e.dmg * 0.7); done(e, 1.1); }, e); },
+  charge(e) { const reps = e.phase > 1 ? 2 : 1; let k = 0; const go = () => { const a = angTo(e, P), len = rayDist(e.x, e.y, a, 620); e.face = a; tele('line', { x: e.x, y: e.y, a, len, w: e.r }, 0.75, () => { e.st = 'rush'; e.la = a; e.t = len / 760; Snd.play('dash'); }, e); }; go(); if (reps > 1) after(1.9, () => { if (e.st !== 'rush') { e.st = 'wind'; e.t = 14; go(); } }, e); },
+  radial(e) { tele('circle', { x: e.x, y: e.y, r: 70, soft: true }, 0.6, () => { const n = 14 + e.phase * 4, w = 2 + e.phase; for (let i = 0; i < w; i++) after(i * 0.42, () => { ringShots(e, n, 200 + i * 15, i * 0.12); if (i === w - 1) done(e, 1.2); }, e); }, e); },
+  spiral(e) { tele('circle', { x: e.x, y: e.y, r: 70, soft: true }, 0.7, () => { const n = 34 + e.phase * 10, arms = 2 + (e.phase > 1 ? 1 : 0), dir = pick([1, -1]); for (let i = 0; i < n; i++) after(i * 0.075, () => { for (let k = 0; k < arms; k++) foeShot(e.x, e.y - 10, dir * i * 0.27 + k / arms * TAU, 195, e.dmg * 0.7); if (i % 3 === 0) Snd.play('eshot'); if (i === n - 1) done(e, 1); }, e); }, e); },
+  meteors(e) { const n = 8 + e.phase * 4; for (let i = 0; i < n; i++) after(i * 0.19, () => { const near = i % 3 === 0, p = near ? { x: P.x + P.vx * 0.3, y: P.y + P.vy * 0.3 } : roomPoint(e.room); tele('circle', { x: p.x, y: p.y, r: 66, fall: true }, 1, t => { Snd.play('boom', 0.07); shake(5); flash(p.x, p.y, 150, L.biome.torch); burst(p.x, p.y, L.biome.torch, 18, 320, 4); strike(t, e.dmg, e); if (L.bi === 3) zones.push({ type: 'hot', x: p.x, y: p.y, r: 44, t: 3, age: 0, seed: rand(99), dmg: e.dmg * 0.35 }); }, e); if (i === n - 1) done(e, 1.5); }, e); },
+  lines(e) { const w = 2 + e.phase; for (let k = 0; k < w; k++) after(k * 0.7, () => { const a = angTo(e, P) + (k % 2 ? 0.25 : 0), n = 5 + e.phase; for (let i = 0; i < n; i++) { const b = a + i / n * TAU; tele('line', { x: e.x, y: e.y, a: b, len: 620, w: 17 }, 0.8, t => { beams.push({ fx: true, x: t.x, y: t.y, x2: t.x + Math.cos(b) * t.len, y2: t.y + Math.sin(b) * t.len, w: 17, col: '#ff5a7a', t: 0.25, m: 0.25 }); if (!i) { Snd.play('lance'); shake(6); } strike(t, e.dmg, e); }, e); } if (k === w - 1) done(e, 1.7); }, e); },
+  blink(e) { const n = 2 + e.phase; for (let i = 0; i < n; i++) after(i * 1, () => { burst(e.x, e.y, '#9fd8ff', 30, 300); const a = rand(TAU), o = { x: P.x, y: P.y }; moveBody(o, Math.cos(a) * 60, Math.sin(a) * 60, 30); e.x = o.x; e.y = o.y; collideTiles(e, 30); Snd.play('dash'); tele('circle', { x: e.x, y: e.y, r: 118 }, 0.72, t => { Snd.play('slam'); shake(8); ringFx(e.x, e.y, 120, '#ff5a6e'); strike(t, e.dmg * 1.1, e); if (i === n - 1) { ringShots(e, 12, 190); done(e, 1.3); } }, e); }, e); },
+  broodcall(e) { tele('circle', { x: e.x, y: e.y, r: 90, soft: true }, 0.9, () => { Snd.play('raise'); for (let i = 0; i < 4 + e.phase; i++) { const p = roomPoint(e.room, 120), m = spawnFoe('mite', p.x, p.y); m.minion = true; m.room = e.room; } done(e, 1.4); }, e); },
+  pools(e) { const n = 5 + e.phase * 2; for (let i = 0; i < n; i++) { const p = i < 2 ? { x: P.x + rand(-90, 90), y: P.y + rand(-90, 90) } : roomPoint(e.room); tele('circle', { x: p.x, y: p.y, r: 60 }, 1, t => { strike(t, e.dmg * 0.7, e); Snd.play('steam', 0.2); zones.push({ type: 'hot', x: p.x, y: p.y, r: 58, t: 6, age: 0, seed: rand(99), dmg: e.dmg * 0.35 }); }, e); } done(e, 1.8); },
+  ringgap(e) { const n = 2 + e.phase; for (let i = 0; i < n; i++) after(0.6 + i * 0.75, () => { shockRing(e, 1); if (i === n - 1) done(e, 1.6); }, e); tele('circle', { x: e.x, y: e.y, r: 60 }, 0.6, () => { }, e); },
+  beams(e) { const n = 2 + e.phase, a = angTo(e, P) + Math.PI / n, dir = pick([1, -1]); for (let i = 0; i < n; i++) beams.push({ owner: e, a: a + i / n * TAU, spin: dir * (0.42 + e.phase * 0.09), warm: 1.1, t: 5, w: 13, dmg: e.dmg * 0.9 }); Snd.play('warn'); after(3, () => ringShots(e, 10, 165), e); after(5.2, () => done(e, 1.1), e); }
+};
+/** Expanding hostile ring. With gap set there is a safe slice; otherwise dash through it. */
+function shockRing(e, gap) { Snd.play('slam', 0.1); rings.push({ x: e.x, y: e.y, r: 30, max: 620, spd: gap ? 235 : 300, w: 9, dmg: e.dmg * 0.9, src: e, gap: gap ? 0.75 : 0, ga: angTo(e, P) + rand(-1.3, 1.3), hit: false, reach: gap ? 620 : 330 }); }

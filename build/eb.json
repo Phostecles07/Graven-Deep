@@ -1,0 +1,9 @@
+{
+  "appId": "game.gravendeep.app",
+  "productName": "Graven Deep",
+  "electronVersion": "45.8.2",
+  "directories": { "output": "dist", "app": "stage" },
+  "win": { "target": "portable", "icon": "icon.ico" },
+  "portable": { "artifactName": "Graven-Deep.exe", "unpackDirName": "GravenDeep-2" },
+  "compression": "normal"
+}
