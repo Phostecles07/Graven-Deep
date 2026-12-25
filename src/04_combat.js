@@ -14,7 +14,7 @@ let hitstop = 0, hitstopCd = 0, gameT = 0, slowmo = 0, redFlash = 0;
 const bn = id => (run && !ul('cup') && run.boons[id]) || 0;
 const uq = id => P.uniq[id] || 0;
 
-function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = []; beams = []; parts = []; nums = []; items = []; orbs = []; corpses = []; pets = []; ghosts = []; echoes = []; sched = []; flashes = []; bullet = 0; }
+function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = []; beams = []; parts = []; nums = []; items = []; orbs = []; corpses = []; pets = []; ghosts = []; echoes = []; sched = []; flashes = []; tallies = []; bullet = 0; }
 
 /* ---------- Derived stats from class, Sanctuary, items and boons ---------- */
 function computeStats() {
@@ -47,7 +47,8 @@ function spray(x, y, ang, spread, col, n, spd = 300, size = 3, life = 0.4) {
   for (let i = 0; i < n; i++) { const a = ang + rand(-spread, spread), v = spd * rand(0.3, 1); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, col, size: size * rand(0.5, 1.3), t: life * rand(0.5, 1), m: life, grav: 0 }); }
 }
 function flash(x, y, r, col, t = 0.18) { flashes.push({ x, y, r, col, t, m: t }); }
-function num(x, y, txt, col, size = 15) { if (!Save.d.opt.numbers || nums.length > 70) return; nums.push({ x: x + rand(-10, 10), y: y - 26, txt, col, size, t: 0.8, vx: rand(-30, 30), vy: -95 }); }
+/** A word or a number that floats off. The same word is not said twice in one place. Damage to foes goes through tally() instead. */
+function num(x, y, txt, col, size = 15) { if (!Save.d.opt.numbers || nums.length > 40 || nums.some(n => n.txt === txt && n.t > 0.25 && hypot(n.x - x, n.y - y) < 170)) return; nums.push({ x: x + rand(-10, 10), y: y - 26, txt, col, size, t: 0.8, vx: rand(-30, 30), vy: -95 }); }
 function ringFx(x, y, r, col, t = 0.35, w = 5) { rings.push({ fx: true, x, y, r: 6, max: r, col, t, m: t, w }); }
 function bolt(x1, y1, x2, y2, col) { flashes.push({ line: true, x: x1, y: y1, x2, y2, col, t: 0.16, m: 0.16, seed: rand(99) }); }
 /** Run something later. The ability that scheduled it stays credited when it lands. */
@@ -77,11 +78,11 @@ function hitFoe(e, dmg, o = {}) {
     const a = o.ang === undefined ? angTo(P, e) : o.ang;
     if (o.kb && !e.heavy && !e.boss) { e.kx += Math.cos(a) * o.kb; e.ky += Math.sin(a) * o.kb; }
     spray(e.x, e.y - 8, a, 0.7, crit ? '#fff3c0' : (o.col || '#ffffff'), crit ? 9 : 4, crit ? 420 : 260, crit ? 3.4 : 2.4, 0.32);
-    if (!e.duel && !(e.lord && !d)) num(e.x, e.y, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd84a' : '#f4f1e8', crit ? 25 : 15);
+    if (!e.duel && !(e.lord && !d)) tally(e, d, crit);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
     if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); jewelHit(e, crit); if (e.borne) borneStruck(e); }
-  } else if (d >= 1) { e.dotN = (e.dotN || 0) + d; if (!(e.dotT > gameT)) { num(e.x, e.y + 8, Math.round(e.dotN), o.col || '#b5ef5c', 12); e.dotN = 0; e.dotT = gameT + 0.45; } }
+  } else if (d > 0) tally(e, d, false, o.col || '#b5ef5c');
   if (uq('execute') && !firm(e) && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
   return d;
