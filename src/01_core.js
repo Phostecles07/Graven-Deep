@@ -111,8 +111,7 @@ const Input = {
   take(code) { if (this.buf[code] > 0) { this.buf[code] = 0; return true; } return false; },
   tick(dt) { if (this.tAim && (this.tAim.t -= dt) <= 0) this.tAim = null; for (const k in this.buf) if (this.buf[k] > 0) this.buf[k] -= dt; },
   clear() { Grab = null; this.down = {}; this.buf = {}; this.tAim = null; },
-  /** Pad buttons are mapped onto the same virtual keys the keyboard uses. */
-  PADMAP: { 0: 'Space', 1: 'KeyE', 2: 'KeyQ', 3: 'KeyF', 4: 'KeyR', 5: 'KeyX', 6: 'M2', 7: 'M0', 8: 'Tab', 9: 'Escape', 10: 'KeyZ', 11: 'KeyV' },
+  /** Pad buttons stand for the same actions as the keys: see Binds. */
   pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let p = null; for (const q of pads) if (q && q.connected) { p = q; break; }
@@ -122,14 +121,14 @@ const Input = {
       const was = this.padPrev[i], now = b.pressed || b.value > 0.4;
       if (now !== !!was) {
         if (now) { Touch.set(false); this.usingPad = true; }
-        if (now && UI.open && menuPad(i)) { /* handled by a menu */ }
-        else if (this.PADMAP[i]) {
-          if (now) { if (!onKeyAction(this.PADMAP[i])) this.press(this.PADMAP[i]); } else this.release(this.PADMAP[i]);
-        }
+        const a = Binds.pad(i);
+        if (now && bindWaits()) { if (i === 9 || Binds.wait.way !== 'p') bindStop(); else if (i < 16) bindTo(i); }
+        else if (now && UI.open) { if (!menuPad(i)) onKeyAction(i === 9 ? 'Escape' : 'Tab'); }
+        else if (a) { if (!now) this.release(a); else if (!onKeyAction(a)) this.press(a); }
       }
       this.padPrev[i] = now;
     });
-    if (UI.open) menuStick(p); const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
+    if (UI.open && !bindWaits()) menuStick(p); const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
     if (hypot(rx, ry) > 0.3) { this.padAim = screenAng(rx, ry); this.usingPad = true; }
     if (hypot(p.axes[0] || 0, p.axes[1] || 0) > 0.3) this.usingPad = true;
   },
