@@ -3,7 +3,7 @@
    ===================================================================== */
 const padEl = document.getElementById('pad');
 padEl.innerHTML = `<div class="zone"><i class="ring"><b></b></i></div>${[0, 1, 2, 3, 4].map(i => `<button class="tb a${i}" data-i="${i}" tabindex="-1"><canvas></canvas><u></u><em></em></button>`).join('')}
-<button class="tb pot" tabindex="-1" aria-label="Healing draught"><canvas></canvas><em></em></button><button class="tb menu" tabindex="-1" aria-label="Menu"><s></s><s></s><s></s><em></em></button><div class="acts"></div>`;
+<button class="tb pot" tabindex="-1" aria-label="Healing draught"><canvas></canvas><em></em></button><button class="tb menu" tabindex="-1" aria-label="Menu"><s></s><s></s><s></s><em></em></button>${[5, 6].map(i => `<button class="tb a${i}" data-i="${i}" tabindex="-1" hidden><canvas></canvas><u></u><em></em></button>`).join('')}<div class="acts"></div>`;
 /** Short label for a thumb-sized button. */
 const touchVerb = p => p.kind === 'door' ? 'Enter the map' : p.npc && p.go ? 'Talk' : p.kind === 'duelstone' ? 'Choose' : p.kind === 'ringstone' ? 'Touch' : p.kind === 'cache' ? 'Open' : p.kind === 'shrine' ? 'Drink' : p.kind === 'bargain' ? 'Bargain' : p.use.replace(/:.*/, '');
 const Touch = {
@@ -12,16 +12,19 @@ const Touch = {
   size() { this.scale = clamp(Math.min(W, H) / 400, 0.85, 1.45); padEl.style.setProperty('--s', this.scale); padEl.classList.toggle('tall', H > W); this.dpr = 0; },
   icons() {
     this.cls = P.kit.join() + maskOn(); this.dpr = DPR; const keep = g, C = CLASSES[P.cls]; padEl.style.setProperty('--c', C.col);
-    padEl.querySelectorAll('.tb canvas').forEach((c, i) => { const n = Math.round((i === 0 ? 76 : i === 5 ? 46 : 56) * this.scale * DPR); c.width = c.height = n; g = c.getContext('2d'); g.translate(n / 2, n / 2); const k = n / (i === 0 ? 46 : 42); g.scale(k, k); if (i < 5) { if (maskIcon(i)) { /* drawn */ } else if (P.kit[i]) abilityIcon(P.kit[i], CLASSES[ABIL[P.kit[i]].cls].col); } else { poly([-2.6, -11, 2.6, -11, 2.6, -5, 7.5, 5, 6, 12, -6, 12, -7.5, 5, -2.6, -5], '#e0303a', 1.6, '#ffd8d0'); oval(-2.5, 5, 1.6, 3, '#ff9a88', 0); } });
-    g = keep; padEl.querySelectorAll('.tb').forEach((b, i) => { if (i < 5) { const id = P.kit[i]; b.setAttribute('aria-label', id ? ABIL[id].n : 'Empty skill slot'); b.classList.toggle('none', !id); } });
+    padEl.querySelectorAll('.tb canvas').forEach((c, i) => { const n = Math.round((i === 0 ? 76 : i > 4 ? 46 : 56) * this.scale * DPR); c.width = c.height = n; g = c.getContext('2d'); g.translate(n / 2, n / 2); const k = n / (i === 0 ? 46 : 42); g.scale(k, k); if (i < 5) { if (maskIcon(i)) { /* drawn */ } else if (P.kit[i]) abilityIcon(P.kit[i], CLASSES[ABIL[P.kit[i]].cls].col); } else { poly([-2.6, -11, 2.6, -11, 2.6, -5, 7.5, 5, 6, 12, -6, 12, -7.5, 5, -2.6, -5], '#e0303a', 1.6, '#ffd8d0'); oval(-2.5, 5, 1.6, 3, '#ff9a88', 0); } });
+    g = keep; this.extras(); padEl.querySelectorAll('.tb').forEach((b, i) => { if (i < 5) { const id = P.kit[i]; b.setAttribute('aria-label', id ? ABIL[id].n : 'Empty skill slot'); b.classList.toggle('none', !id); } });
   },
+  /** The two buttons that the Unused Page adds. They sit after the draught and the menu. */
+  extras() { [5, 6].forEach(i => { const b = padEl.querySelector('.a' + i), c = b.firstElementChild, id = P.kit[i]; b.hidden = !id; if (!id) return; const x = c.getContext('2d'), was = g; g = x; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.translate(c.width / 2, c.height / 2); x.scale(c.width / 42, c.width / 42); abilityIcon(id, CLASSES[ABIL[id].cls].col); g = was; b.setAttribute('aria-label', ABIL[id].n); }); },
+  syncExtras() { for (const i of [5, 6]) { if (!P.kit[i]) continue; const b = padEl.querySelector('.a' + i); this.put('f' + i, b, '--f', Math.ceil(clamp(P.cd[i] / P.cdm[i], 0, 1) * 40) / 40 || 0); this.put('r' + i, b, 'off', P.cd[i] > 0 || cutOff(i) || P.res < costOf(P.kit[i])); this.put('t' + i, b.lastElementChild, 'text', cutOff(i) ? String(Math.ceil(Math.min(99, P.cut[i] - gameT))) : P.cd[i] > 0.9 ? String(Math.ceil(P.cd[i])) : ''); } },
   put(k, el, prop, v) { if (this.memo[k] === v) return; this.memo[k] = v; if (prop === 'text') el.textContent = v; else if (prop[0] === '-') el.style.setProperty(prop, v); else el.classList.toggle(prop, v); },
   /** Mirror cooldowns, charges and nearby loot onto the buttons. */
   sync(F) {
     if (this.cls !== P.kit.join() + maskOn() || this.dpr !== DPR) this.icons(); const bs = this.bs || (this.bs = [...padEl.querySelectorAll('.tb')]), A = P.kit.map(id => ABIL[id] || {}), lp = skillPoints(hero(P.cls));
     for (let i = 0; i < 5; i++) { const b = bs[i], f = i ? Math.ceil(clamp(P.cd[i] / P.cdm[i], 0, 1) * 40) / 40 || 0 : 0; this.put('f' + i, b, '--f', f); this.put('r' + i, b, 'off', i > 0 && (P.cd[i] > 0 || cutOff(i) || !!(P.kit[i] && P.res < costOf(P.kit[i])))); this.put('t' + i, b.lastElementChild, 'text', cutOff(i) ? P.cut[i] > gameT + 1e6 ? 'X' : String(Math.ceil(P.cut[i] - gameT)) : i && P.cd[i] > 0.9 ? String(Math.ceil(P.cd[i])) : P.kit[i] === 'rewind' && P.mark ? '!' : !P.kit[i] && lp > 0 ? '+' : ''); }
     for (let i = 1; i < 4; i++) this.put('c' + i, bs[i], 'can', !P.kit[i] && lp > 0); this.put('p', bs[5].lastElementChild, 'text', String(draughts())); this.put('pe', bs[5], 'off', !draughts()); const n = pointsLeft(hero(P.cls)) + lp + questsToClaim(); this.put('m', bs[6].lastElementChild, 'text', n ? String(n) : '');
-    const list = !F || P.dead ? [] : F.item ? [['Bag', 'KeyG'], [P.gear[F.item.it.slot] ? 'Swap' : 'Equip', 'Wear'], ['Salvage', 'KeyX']] : [[touchVerb(F.prop), 'KeyF']], key = list.join();
+    this.syncExtras(); const list = !F || P.dead ? [] : F.item ? [['Bag', 'KeyG'], [P.gear[F.item.it.slot] ? 'Swap' : 'Equip', 'Wear'], ['Salvage', 'KeyX']] : [[touchVerb(F.prop), 'KeyF']], key = list.join();
     if (key !== this.acts) { this.acts = key; const box = padEl.querySelector('.acts'); box.textContent = ''; for (const [t, code] of list) { const b = document.createElement('button'); b.textContent = t; b.className = code === 'KeyF' || code === 'KeyG' ? 'yes' : ''; b.tabIndex = -1; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); onKeyAction(code); }); box.append(b); } }
   }
 };
@@ -32,13 +35,13 @@ const Touch = {
   zone.addEventListener('pointerdown', e => { if (sid !== null) return; hold(zone, e); Snd.init(); sid = e.pointerId; const z = zone.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; ring.style.left = ox - z.left + 'px'; ring.style.top = oy - z.top + 'px'; ring.style.bottom = 'auto'; ring.classList.add('on'); });
   zone.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; const R = 46 * Touch.scale; let x = e.clientX - ox, y = e.clientY - oy; const l = hypot(x, y); if (l > R) { x *= R / l; y *= R / l; } knob.style.transform = `translate(${x}px,${y}px)`; Input.stick = l < R * 0.2 ? null : { x: x / R, y: y / R }; });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(n, e => { if (e.pointerId === sid) drop(); });
-  const CODE = ['M0', 'M2', 'KeyQ', 'KeyE', 'Space'];
+  const CODE = ['M0', 'M2', 'KeyQ', 'KeyE', 'Space', 'KeyZ', 'KeyV'];
   padEl.querySelectorAll('[data-i]').forEach(b => {
     const i = +b.dataset.i; let id = null, x0 = 0, y0 = 0;
     b.addEventListener('pointerdown', e => { if (id !== null) return; hold(b, e); Snd.init(); id = e.pointerId; x0 = e.clientX; y0 = e.clientY; b.classList.add('hit'); Input.tAim = null; if (i === 0) Input.press('M0'); else if (i === 4) { Input.press('Space'); Input.buf.Space = 0.25; } else if (!P.kit[i] && skillPoints(hero(P.cls)) > 0 && run && run.state === 'play') { id = null; b.classList.remove('hit'); onKeyAction('KeyJ'); } });
     // Sliding off a button aims by hand; a plain tap picks the nearest foe
     b.addEventListener('pointermove', e => { if (e.pointerId !== id || i === 4) return; const x = e.clientX - x0, y = e.clientY - y0, l = hypot(x, y), s = Touch.scale; if (l > 16 * s) Input.tAim = { a: screenAng(x, y), d: clamp((l - 10 * s) / (80 * s), 0.15, 1) * 400, t: 9, show: i > 0 }; else if (Input.tAim) Input.tAim = null; });
-    const up = (e, fire) => { if (e.pointerId !== id) return; id = null; b.classList.remove('hit'); if (i === 0) { Input.release('M0'); Input.tAim = null; } else if (i === 4) Input.release('Space'); else if (i < 4) { if (Input.tAim) { Input.tAim.t = fire ? 0.28 : 0; Input.tAim.show = false; } if (fire) Input.buf[CODE[i]] = 0.25; } };
+    const up = (e, fire) => { if (e.pointerId !== id) return; id = null; b.classList.remove('hit'); if (i === 0) { Input.release('M0'); Input.tAim = null; } else if (i === 4) Input.release('Space'); else { if (Input.tAim) { Input.tAim.t = fire ? 0.28 : 0; Input.tAim.show = false; } if (fire) Input.buf[CODE[i]] = 0.25; } };
     b.addEventListener('pointerup', e => up(e, true)); b.addEventListener('pointercancel', e => up(e, false));
   });
   padEl.querySelector('.pot').addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); Input.buf.KeyR = 0.2; });

@@ -3,8 +3,8 @@
    hero().oath holds the key of the Oath a hero has sworn, and hero().vows the notables picked under each one.
    Saves hold these keys, so never rename one.
    ===================================================================== */
-/** Level an Oath opens at, once the Atlas is open too. Names carved into the Atlas that open one notable and another; the one between them opens with the first Erased Lord beaten. */
-const OATH_LEVEL = 40, OATH_AT = [20, 80];
+/** Level an Oath opens at, once the Atlas is open too. Names carved into the Atlas that open the first notable. The second opens with the first Erased Lord beaten, the third with the Unwritten. */
+const OATH_LEVEL = 40, OATH_AT = [20];
 /** Soul Shards for a change after the first, which is free. Each also uses up one Fragment of a Lord. */
 const OATH_COST = 300;
 /** cls: whose it is. ic: its sign, on a 24 unit grid. core: what it does at once. nt: four notables, as [name, words]. */

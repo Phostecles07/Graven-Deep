@@ -18,8 +18,8 @@ function giveSkills(h, cls) {
   h.sk = {}; h.eq = [null, null, null]; skillsOf(cls).slice(0, Math.min(3, h.lvl - 1)).forEach((id, i) => { h.sk[id] = 1; h.eq[i] = id; });
   for (let i = 0; i < 3; i++) if (!h.eq[i]) for (let s = 0; s < 4; s++) { const q = h.gems[i + 1][s]; if (q) { addGem(q[0], q[1]); h.gems[i + 1][s] = null; } }
 }
-/** Ability id per slot: attack, three worn skills, dash. */
-const kitOf = (cls = Save.d.cls) => [POOL[cls][0], ...hero(cls).eq, POOL[cls][7]];
+/** Ability id per slot: attack, three worn skills, dash, and the two that the Unused Page adds. */
+const kitOf = (cls = Save.d.cls) => [POOL[cls][0], ...hero(cls).eq, POOL[cls][7], ...extraOf(hero(cls), cls)];
 const innate = id => { const p = POOL[ABIL[id].cls]; return id === p[0] || id === p[7]; };
 /** Skills belong to the hero who learned them, whichever class they come from. */
 const rankOf = (id, h = hero()) => (h.sk[id] || 0) + (innate(id) ? 1 : 0);
@@ -31,14 +31,14 @@ function wear(cls, slot, id) {
   const h = hero(cls), was = h.eq.indexOf(id); if (id && !(h.sk[id] > 0)) return false;
   if (id && was >= 0 && was !== slot) h.eq[was] = h.eq[slot]; h.eq[slot] = id;
   for (let a = 1; a < 4; a++) for (let s = 0; s < 4; s++) { const q = h.gems[a][s]; if (q && !gemFits(cls, a, q[0])) unsocket(cls, a, s); }
-  if (run && P && P.cls === cls) { computeStats(); for (const s of [slot, was]) if (s >= 0) P.cd[s + 1] = Math.max(P.cd[s + 1], 2), P.cdm[s + 1] = Math.max(P.cd[s + 1], P.cdm[s + 1]); if (!h.eq.includes('rewind')) P.mark = null; }
+  if (run && P && P.cls === cls) { computeStats(); for (const s of [slot, was]) if (s >= 0) P.cd[s + 1] = Math.max(P.cd[s + 1], 2), P.cdm[s + 1] = Math.max(P.cd[s + 1], P.cdm[s + 1]); if (!wornIds(h, cls).includes('rewind')) P.mark = null; }
   return true;
 }
 function learn(id) {
   const cls = Save.d.cls, h = hero(cls); if (!canLearn(id, h)) return false; h.sk[id] = (h.sk[id] || 0) + 1;
   if (!innate(id) && h.sk[id] === 1 && h.eq.includes(null)) wear(cls, h.eq.indexOf(null), id); return true;
 }
-function unlearn(cls) { const h = hero(cls); h.sk = {}; for (let i = 0; i < 3; i++) wear(cls, i, null); }
+function unlearn(cls) { const h = hero(cls); h.sk = {}; delete h.eqx; for (let i = 0; i < 3; i++) wear(cls, i, null); }
 const skill = id => levelOf(Save.d.sk[id] || 0);
 const totalLevel = () => Object.keys(SKILLS).reduce((s, k) => s + skill(k), 0);
 /** Bonus a skill grants right now. Level 1 grants nothing. */
@@ -277,13 +277,13 @@ function tickWork(dt) {
 /* ---------- Stats folded into computeStats ---------- */
 /** Add gear, tree and tonic values into the shared stat bag. */
 function deepBag(s) {
-  P.ks = {}; const h = hero(P.cls); P.nm = Object.assign({}, carved(P.cls)); for (const id of h.tree) { const n = TREE[id]; if (!n) continue; if (n.ks) P.ks[n.ks] = 1; for (const k in n.st) s[k] += n.st[k]; }
+  P.ks = {}; const h = hero(P.cls); P.nm = Object.assign({}, carved(P.cls)); if (ul('own')) P.nm.g = null; for (const id of h.tree) { const n = TREE[id]; if (!n || (ul('page') && farOut(n))) continue; if (n.ks && !ul('own')) P.ks[n.ks] = 1; for (const k in n.st) s[k] += n.st[k]; }
   for (const j of Object.values(h.inset || {})) if (j.c === 'frac') for (const [k, v] of fracLines(j)) s[k] += v;
   if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   if (epiOn('queen') && !P.nm.l && !Object.keys(P.nm.x || {}).some(k => NAMES[k].el)) s.luck += EPI.luck;
   P.kit = kitOf(P.cls); P.rank = P.kit.map((id, i) => id ? rankOf(id, h) + bindRank(h, i, id) : 0);
-  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = (wornCut(h) || {}).s || null; P.oath = oathBag(h);
+  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(wornIds(h))) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = (wornCut(h) || {}).s || null; P.oath = oathBag(h);
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell');
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; });
 }

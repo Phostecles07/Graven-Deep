@@ -2,7 +2,7 @@
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
-  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1], close: 0, cb: {}, tw: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0], onB: [0, 0, 0, 0, 0], oath: null, left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
+  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1, 1, 1], close: 0, cb: {}, tw: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0, 0, 0], onB: [0, 0, 0, 0, 0, 0, 0], oath: null, left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
   computeStats(); P.maxPotions = P.potions = flasks(); P.hp = P.st.maxHp; if (cls === 'warden') P.res = P.st.maxCharge;
 }
 const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.cls === 'bell' ? 1 + P.res * 0.03 : 1) * nameSpeed() * oathHaste();
@@ -11,7 +11,7 @@ const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.
 const slotOf = id => P.kit.indexOf(id);
 function setCd(i, base) {
   if (i > 0 && i < 4 && ul('clapper')) return clapCd(i);
-  const c = i === 0 ? base / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (i && i < 4 ? 1 - RANK_CD * (P.rank[i] - 1) : 1);
+  const c = i === 0 ? base / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (isWorn(i) ? 1 - RANK_CD * (P.rank[i] - 1) : 1);
   const h = gem('haste', i); P.cd[i] = P.cdm[i] = i && uq('mirror') && chance(0.12) ? 0.15 : c / (1 + h / 100);
 }
 /** Try to fire the ability in slot i. Every class routes through here. P.k is what this one cast is worth. */
@@ -201,7 +201,7 @@ function footfall(ox, oy) {
 /* ---------- Per-frame player update ---------- */
 function updatePlayer(dt) {
   if (P.dead) return;
-  for (let i = 0; i < 5; i++) if (P.cd[i] > 0) P.cd[i] -= dt;
+  for (let i = 0; i < P.cd.length; i++) if (P.cd[i] > 0) P.cd[i] -= dt;
   for (const k of ['inv', 'hitInv', 'flash', 'wardT', 'comboT', 'castT', 'slow', 'frenzyT']) if (P[k] > 0) P[k] -= dt;
   tickWork(dt); P.moveT = hypot(P.vx, P.vy) > 70 || P.dash || P.zip ? 0.25 : P.moveT - dt; P.idleT += dt; if (P.st.regen) heal(P.st.regen * dt, true); if (P.frenzyT <= 0) P.frenzy = 0;
   // Resources
@@ -253,7 +253,7 @@ function updatePlayer(dt) {
   // Abilities: LMB and RMB repeat while held, the rest fire once per press
   if (Input.down.M0 || Input.take('M0')) tryAbility(0);
   if (Input.down.M2 || Input.buf.M2 > 0) { if (tryAbility(1)) Input.buf.M2 = 0; }
-  for (const [k, i] of [['KeyQ', 2], ['KeyE', 3], ['Space', 4]]) if (Input.buf[k] > 0 && P.cd[i] <= 0) { Input.buf[k] = 0; tryAbility(i); }
+  for (const [k, i] of [['KeyQ', 2], ['KeyE', 3], ['Space', 4], ['KeyZ', 5], ['KeyV', 6]]) if (Input.buf[k] > 0 && P.cd[i] <= 0 && (i < 5 || P.kit[i])) { Input.buf[k] = 0; tryAbility(i); }
   if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; oathDrink(); bindRinse(); if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
   // Boon: orbiting blades and storm
   if (bn('blades')) for (let i = 0; i < 3; i++) {

@@ -8,7 +8,7 @@ const ul = id => !!P && P.ult === id;
 
 /* ---------- Finding them ---------- */
 /** Which one this keeper can drop here, or null. */
-function ultraOf(e) { if (run.mode !== 'map' || run.map.t < SWAY_FROM) return null; const i = BOSSES.indexOf(e.boss); return Object.keys(ULTRAS).find(k => ULTRAS[k].lord ? ULTRAS[k].lord === e.lord : ULTRAS[k].guard ? ULTRAS[k].guard === e.guard : ULTRAS[k].boss === i) || null; }
+function ultraOf(e) { if (run.mode !== 'map' || run.map.t < SWAY_FROM) return null; const i = BOSSES.indexOf(e.boss); return Object.keys(ULTRAS).find(k => ULTRAS[k].lord ? ULTRAS[k].lord === e.lord && !!ULTRAS[k].uber === !!e.uber : ULTRAS[k].guard ? ULTRAS[k].guard === e.guard : ULTRAS[k].boss === i) || null; }
 const ultraRate = k => ultraOdds(ULTRAS[k], run.map.t) * (atl('trophy') ? 1.25 : 1);
 function rollUltra(e) {
   const k = ultraOf(e); if (!k) return; const luck = Save.d.luck, p = ultraRate(k), x = luck[k] || 0;

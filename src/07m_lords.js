@@ -11,7 +11,7 @@ const scraps = k => (Save.d.scraps || {})[k] || 0, fragsOf = k => (Save.d.fragm 
 const addTo = (field, k, n) => { const o = Save.d[field] || (Save.d[field] = {}); o[k] = (o[k] || 0) + n; };
 const allFrags = () => LORD_KEYS.reduce((s, k) => s + fragsOf(k), 0);
 /** The map being played is a Lord's hall. */
-const lordMap = (m = run && run.map) => m && m.lord && LORDS[m.lord] || null;
+const lordMap = (m = run && run.map) => m && m.lord && (m.uber ? LAST_FULL : LORDS[m.lord]) || null;
 
 /* ---------- Scraps ---------- */
 /** The Lord whose quarter a map lies in. */
@@ -26,14 +26,15 @@ function rollScrap(e, m) {
 const canOpen = k => !!Save.d.mapsOpen && scraps(k) >= SCRAP.need;
 /** Three Scraps, and the way is open. Marks of the Atlas Tree about maps mean nothing in there; the ones about Lords do. */
 function openLord(k) {
-  if (!LORDS[k] || !canOpen(k) || (run && !inHub())) return false; closeWay(); addTo('scraps', k, -SCRAP.need); const s = ATLAS.find(a => a.t === MAP_TIERS && a.q === LORDS[k].q).i;
+  if (!LORD_KEYS.includes(k) || !canOpen(k) || (run && !inHub())) return false; closeWay(); addTo('scraps', k, -SCRAP.need); const s = ATLAS.find(a => a.t === MAP_TIERS && a.q === LORDS[k].q).i;
   Save.d.way = { m: { s, b: LORDS[k].place, t: MAP_TIERS, r: 0, m: [], x: 0, lord: k }, left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['seal', 'trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
 }
 
 /* ---------- When one falls ---------- */
 /** Called in place of what a map's keeper does. */
 function lordDown(e, w) {
+  if (e.lord === 'unwritten') return lastDown(e, w);
   const k = e.lord, first = !lordKnown(k), B = LORD_BITS[k]; w.done = 1; bankCarried(w); questEvent('map'); Save.d.fed = 0; if (first) (Save.d.felled || (Save.d.felled = [])).push(k);
   const n = atl('seal') && chance(SCRAP.seal) ? 2 : 1; addTo('fragm', k, n); dropShards(e.x, e.y, 160); flash(e.x, e.y, 700, B.col, 1); ringFx(e.x, e.y, 320, B.col, 1.1, 12);
-  after(0.9, () => { toast(first ? `The name was ${LORDS[k].full}` : LORDS[k].full, B.col, 5); toast(n > 1 ? `${B.frag}, twice over` : B.frag, B.col, 5); }); teach('fragment');
+  after(0.9, () => { toast(first ? `The name was ${LORDS[k].full}` : LORDS[k].full, B.col, 5); toast(n > 1 ? `${B.frag}, twice over` : B.frag, B.col, 5); }); teach('fragment'); if (canJoin()) teach('lastkey');
 }

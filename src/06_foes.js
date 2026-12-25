@@ -222,7 +222,7 @@ function bossAI(e, dt, edt, d) {
   if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); if (dist(e, P) < e.r + P.st.r + 8) hurt(e.dmg * 1.2, e); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
   if (e.st === 'wind') return;
   e.face = angTo(e, P); if (d > 120 && e.lord !== 'corvane') steer(e, canSee(e, P) ? e.face : flowDir(e), e.spd * (1 + e.phase * 0.18), dt);
-  if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.filter(o => o.room === e.room).length > 9)); const a = e.lastAtk = list.length ? pick(list) : e.lastAtk; e.st = 'wind'; e.t = 14; ATK[a](e); }
+  if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.filter(o => o.room === e.room).length > 9)); const a = e.lastAtk = e.due || (list.length ? pick(list) : e.lastAtk); e.due = null; e.st = 'wind'; e.t = 14; ATK[a](e); }
 }
 /** Recovery between boss attacks shrinks with phase and map modifiers. */
 const done = (e, t) => rest(e, t * (1 - e.phase * 0.16) * (mm('warder') ? 0.75 : 1));

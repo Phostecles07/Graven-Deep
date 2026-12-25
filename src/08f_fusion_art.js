@@ -37,5 +37,5 @@ function fuseOver() {
 }
 /** A line over the skill slots joins two that make a combo. */
 function comboLinks(cx, y) {
-  for (const c of wornCombos(P.kit)) { const [i, j] = c.of.map(slotOf).sort((a, b) => a - b), Y = j - i > 1 ? y - 4 : y, a = cx + SLOT_X(i) + (j - i > 1 ? 6 : 10), b = cx + SLOT_X(j) - (j - i > 1 ? 6 : 10), on = P.shoutT && P.shoutT[c.id] > gameT + 5; line([a, Y, b, Y], on ? '#ffffff' : '#ffd66b', on ? 4 : 2); for (const x of [a, b]) line([x, Y, x, y + 3], on ? '#ffffff' : '#ffd66b', 2); }
+  for (const c of wornCombos(P.kit)) { const [i, j] = c.of.map(slotOf).sort((a, b) => a - b); if (j > 4) continue; const Y = j - i > 1 ? y - 4 : y, a = cx + SLOT_X(i) + (j - i > 1 ? 6 : 10), b = cx + SLOT_X(j) - (j - i > 1 ? 6 : 10), on = P.shoutT && P.shoutT[c.id] > gameT + 5; line([a, Y, b, Y], on ? '#ffffff' : '#ffd66b', on ? 4 : 2); for (const x of [a, b]) line([x, Y, x, y + 3], on ? '#ffffff' : '#ffd66b', 2); }
 }

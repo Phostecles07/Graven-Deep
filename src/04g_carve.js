@@ -40,10 +40,10 @@ function overBar(it) {
 }
 /** Names the hero could add: held, and not already at work. */
 const overPicks = (h = hero()) => { const c = carved(), on = new Set([c.g, c.l, ...SLOTS.map(s => h.gear[s] && h.gear[s].over)]); return namesHeld().filter(k => !on.has(k)); };
-/** One try. Returns hold, crack or blank, or null when it cannot be done. */
-function overCarve(it, k) {
-  if (overBar(it) || !overPicks().includes(k) || mat('chisel') < OVER.cost) return null; const o = overOdds(), r = byFate(() => Math.random()), end = r < o.hold ? 'hold' : r < o.hold + o.crack ? 'crack' : 'blank';
-  addMat('chisel', -OVER.cost); spareMats([['chisel', OVER.cost]]); if (end === 'hold') it.over = k; else if (end === 'crack') it.crk = 1; else { it.blk = 1; it.stats.length = 1; delete it.epi; delete it.epa; }
+/** One try. With First Ink it is sure to hold. Returns hold, crack or blank, or null when it cannot be done. */
+function overCarve(it, k, ink) {
+  if (overBar(it) || !overPicks().includes(k) || mat('chisel') < OVER.cost || (ink && mat('firstink') < 1)) return null; const o = overOdds(), r = ink ? 0 : byFate(() => Math.random()), end = ink || r < o.hold ? 'hold' : r < o.hold + o.crack ? 'crack' : 'blank';
+  if (ink) addMat('firstink', -1); addMat('chisel', -OVER.cost); spareMats([['chisel', OVER.cost]]); if (end === 'hold') it.over = k; else if (end === 'crack') it.crk = 1; else { it.blk = 1; it.stats.length = 1; delete it.epi; delete it.epa; }
   recalc(it); gainSk('smithing', 300); return end;
 }
 

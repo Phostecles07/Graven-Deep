@@ -28,7 +28,7 @@ Object.assign(CAST, {
     blast(c.x, c.y, r, 40, { col: '#e8d39a', fn: e => { got.push(e); if (e.boss) e.chill = Math.max(e.chill, hold); freezeFoe(e, hold); } });
     if (tw('clock.hand')) zones.push({ type: 'hand', ab: srcAb, x: c.x, y: c.y, r, a: P.aim, t: 1, m: 1, age: 0 });
     if (tw('clock.shove')) after(hold, () => { ringFx(c.x, c.y, r * 1.3, '#e8d39a', 0.35, 7); Snd.play('slam', 0.1); for (const e of got) if (!e.dead) { const a = angTo(c, e); if (!e.boss && !e.heavy) { e.freeze = 0; e.kx += Math.cos(a) * 620; e.ky += Math.sin(a) * 620; } hitFoe(e, 6, { col: '#e8d39a', ang: a }); } });
-    if (tw('clock.minutes') && got.length) { const t = Math.min(3, got.length * 0.4); for (let i = 1; i < 4; i++) if (i !== srcAb) P.cd[i] = Math.max(0, P.cd[i] - t); for (const e of got.slice(0, 8)) bolt(e.x, e.y - 8, P.x, P.y - 14, '#e8d39a'); num(P.x, P.y - 18, `${t.toFixed(1)}s back`, '#e8d39a', 15); } addEntropy(14); setCd(srcAb, A.cd);
+    if (tw('clock.minutes') && got.length) { const t = Math.min(3, got.length * 0.4); for (const i of wornSlots()) if (i !== srcAb) P.cd[i] = Math.max(0, P.cd[i] - t); for (const e of got.slice(0, 8)) bolt(e.x, e.y - 8, P.x, P.y - 14, '#e8d39a'); num(P.x, P.y - 18, `${t.toFixed(1)}s back`, '#e8d39a', 15); } addEntropy(14); setCd(srcAb, A.cd);
   },
   split(A) { P.split = 6; Snd.play('overdrive'); ringFx(P.x, P.y, 90, '#b9a5ff', 0.5, 6); addEntropy(8); setCd(srcAb, A.cd); },
   /* ---------- Riftwarden ---------- */
@@ -146,7 +146,7 @@ Object.assign(CAST, {
 function readyCast(i) {
   P.onB[i] = 0;
   if ((P.cls === 'bell' || ABIL[P.kit[i]].cls === 'bell') && onBeat()) { P.k = beatWorth(); P.onB[i] = 1; P.spent = 0; return () => { if (P.cls === 'bell' && !P.spent && (P.tempoT > gameT ? oa('chime.grace') && !P.graced && (P.graced = 1) : !(P.graced = 0))) { P.res = Math.min(8, P.res + P.st.res); P.tempoT = gameT + 0.3; } ringFx(P.x, P.y, 44, '#fff6c8', 0.25, 4); }; }
-  if (P.cls === 'scriv' && i > 0 && i < 4 && P.res >= 100) { P.k = 2; return () => { P.res = Math.max(0, P.res - 100); P.cd[i] *= 0.5; toast('SIGNED', '#c9adff', 1.4); flash(P.x, P.y, 300, '#b18cff', 0.35); Snd.play('mythic', 0.2); }; }
+  if (P.cls === 'scriv' && isWorn(i) && P.res >= 100) { P.k = 2; return () => { P.res = Math.max(0, P.res - 100); P.cd[i] *= 0.5; toast('SIGNED', '#c9adff', 1.4); flash(P.x, P.y, 300, '#b18cff', 0.35); Snd.play('mythic', 0.2); }; }
   return null;
 }
 /** Setting foes alight from a shot. */

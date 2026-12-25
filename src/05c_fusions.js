@@ -149,12 +149,12 @@ function takeName(k, x, y) {
   teach('name'); if (P && P.nm) computeStats();
 }
 function dropNames(e) {
-  if (e.minion || e.bare) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = e.lord || Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k) takeName(k, e.x, e.y); return; }
+  if (e.minion || e.bare) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = e.lord || Object.keys(NAMES).find(q => NAMES[q].boss === i); if (NAMES[k]) takeName(k, e.x, e.y); return; }
   if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.born || e.elite); if (NAMES[k] && (first || chance(epiOn('corin') ? 0.36 : 0.18))) takeName(k, e.x, e.y);
 }
 /** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
 function carved(cls = Save.d.cls) {
-  if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? Math.min(DEPTH_AT.length, nameDepth(g) + (boundOn(h, 'great') ? 1 : 0)) : 1, ld: l ? nameDepth(l) : 1, x: overNames(h, g, l) };
+  if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] && !wearsUlt(h, 'own') ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? Math.min(DEPTH_AT.length, nameDepth(g) + (boundOn(h, 'great') ? 1 : 0)) : 1, ld: l ? nameDepth(l) : 1, x: overNames(h, g, l) };
 }
 const namesFixed = () => !!onWay();
 function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = 0; return true; }
@@ -201,7 +201,7 @@ function nameKill(e) {
   const keep = srcAb; srcAb = -1; const k = nameK('graft');
   if (has('graft') && !e.boss && chance(0.3) && zones.filter(z => z.type === 'root').length < 4) { Snd.play('raise', 0.2); zones.push({ type: 'root', x: e.x, y: e.y, r: 18, t: 6, age: 0, tick: 0.5, k, seed: rand(99) }); }
   if (has('ysolde')) P.wisps = Math.min(6, (P.wisps || 0) + (e.elite || e.boss ? 3 : 1));
-  if (P.listed === e) { P.listed = null; if (has('quill')) { for (let i = 1; i < 5; i++) P.cd[i] = Math.max(0, P.cd[i] - 1.5 * nameShare('quill')); num(P.x, P.y, 'struck off', '#c9adff', 14); Snd.play('scratch'); } }
+  if (P.listed === e) { P.listed = null; if (has('quill')) { for (let i = 1; i < P.cd.length; i++) P.cd[i] = Math.max(0, P.cd[i] - 1.5 * nameShare('quill')); num(P.x, P.y, 'struck off', '#c9adff', 14); Snd.play('scratch'); } }
   if (has('hasted')) P.quick = 3;
   if (has('splitting') && !e.boss && chance(0.4)) for (let i = 0; i < 3; i++) seeker(e.x, e.y, 13 * nameK('splitting'), { col: '#8dff9a', kind: 'shard', r: 8, life: 1.6 });
   srcAb = keep;

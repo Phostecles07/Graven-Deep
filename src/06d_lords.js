@@ -6,13 +6,13 @@
 const lordHere = k => foes.find(e => e.lord && (!k || e.lord === k) && !e.dead && !e.wait) || null;
 /** A hit worth this share of a normal hero's health, before armour. */
 const lordHit = share => share * normalHp() / (1.25 * Math.pow(1.36, run.tier));
-function lordBorn(e) { e.lord = e.boss.lord; e.dmg = lordHit(e.boss.bite); e.age = 0; if (e.lord === 'merrow') lightFires(e); }
+function lordBorn(e) { e.lord = e.boss.lord; e.dmg = lordHit(e.boss.bite); e.age = 0; if (e.lord === 'merrow') lightFires(e); if (e.lord === 'unwritten') pageBorn(e); }
 function lordTick(e, dt) { e.age += dt; LORD_TICK[e.lord](e, dt * e.tm, dt); }
 const lordMoves = (e, dt, d) => LORD_MOVE[e.lord](e, dt * e.tm, d);
 /** What is left of a hit on a Lord. */
 const lordTakes = (e, d) => e.lord === 'corvane' ? clockTakes(e, d) : d;
 /** Take back everything a Lord has put in the hall. */
-function lordClean(e) { zones = zones.filter(z => z.by !== e); if (e.walls) wallsDown(e); e.cells = {}; e.wet = 0; if (e.st === 'ride') rest(e, 0.4); }
+function lordClean(e) { zones = zones.filter(z => z.by !== e); if (e.walls) wallsDown(e); e.cells = {}; e.wet = 0; if (e.st === 'ride') rest(e, 0.4); if (e.lord === 'unwritten') pageClean(e); }
 /** A new part begins. Bars, floors and held blows of the last one go. */
 function lordPhase(e) { if (e.owed > 0) payOwed(e); lordClean(e); toast(e.boss.words[e.phase - 1], '#ff8a7a', 3.2); if (e.lord === 'corvane') { e.hour = 0; e.rung = false; e.hand2 = e.hand + Math.PI; } }
 const hallSpan = e => { const r = e.room; return { x: r.x0 * T, y: r.y0 * T, w: (r.x1 - r.x0 + 1) * T, h: (r.y1 - r.y0 + 1) * T }; };
@@ -31,12 +31,13 @@ function rainWall(e) {
 }
 ZONE.rain = z => { if (z.age > 0.45 && z.t > 0.2 && !P.dead && !P.dash && !P.zip && segDist(P.x, P.y, z.x1, z.y1, z.x2, z.y2) < P.st.r + 6 && hypot(P.x - z.gx, P.y - z.gy) > RIDE.gap) hurt(z.dmg, null, { by: z.by }); };
 /** The company that is still riding, from two sides at once. Every other lane comes from the other wall, and there is room to stand between lanes. */
-ATK.riders = e => {
-  const s = hallSpan(e); for (let k = 0; k < (e.phase > 1 ? 1 : 2); k++) after(k * 1.5, () => {
+function castRiders(e, times) {
+  const s = hallSpan(e); for (let k = 0; k < times; k++) after(k * 1.5, () => {
     const flat = chance(0.5), n = flat ? 6 : 7, len = flat ? s.w : s.h, wide = (flat ? s.h : s.w) / n; Snd.play('gong', 0.2);
     for (let i = 0; i < n; i++) { const back = i % 2, at = (i + 0.5) * wide, x = flat ? s.x + (back ? s.w : 0) : s.x + at, y = flat ? s.y + at : s.y + (back ? s.h : 0), a = (flat ? 0 : Math.PI / 2) + (back ? Math.PI : 0); tele('line', { x, y, a, len, w: 27 }, 1.05, () => zones.push({ type: 'rider', by: e, x, y, a, left: len, r: 26, t: 4, age: 0, dmg: e.dmg * 0.95 }), e); }
-  }, e); done(e, 3.6);
-};
+  }, e);
+}
+ATK.riders = e => { castRiders(e, e.phase > 1 ? 1 : 2); done(e, 3.6); };
 ZONE.rider = (z, dt) => { const v = Math.min(z.left, 660 * dt * (z.by.stagger > 0 ? 1 : z.by.tm || 1)); z.x += Math.cos(z.a) * v; z.y += Math.sin(z.a) * v; if ((z.left -= v) <= 0) z.t = 0; const on = q => hypot(q.x - z.x, q.y - z.y) < z.r + P.st.r; dodgedAt(on, z.by); if (on(P)) hurt(z.dmg, null, { by: z.by }); if (chance(dt * 20)) burst(z.x, z.y, '#8fc4ee', 2, 90, 3, 0.4); };
 /** In the last part only this stops him. */
 ON.dodge.push(src => { const e = src && src.lord === 'hale' ? src : null; if (e && e.phase > 1 && e.st === 'ride' && !e.dead) { num(e.x, e.y - 60, 'UNHORSED', '#8fc4ee', 24); breakPoise(e); } });
@@ -75,9 +76,11 @@ function bounceWay(x, y, a, reach, times) {
 }
 /** Which way something flies on after it has met a wall at x, y. */
 function turnOff(x, y, a) { const bx = x - Math.cos(a) * 12, by = y - Math.sin(a) * 12, sx = solidAt(bx + Math.sign(Math.cos(a)) * 24, by), sy = solidAt(bx, by + Math.sign(Math.sin(a)) * 24); return { x: bx, y: by, a: sx && !sy ? Math.PI - a : sy && !sx ? -a : a + Math.PI }; }
-ATK.drawn = e => {
-  const n = 2 + e.phase, a0 = angTo(e, P); Snd.play('scratch'); for (let i = 0; i < n; i++) { const way = bounceWay(e.x, e.y, a0 + (i - (n - 1) / 2) * 0.42, 1500, DRAW.bounce); way.forEach((q, j) => tele('line', Object.assign({ w: 15 }, q), 1.05, t => { beams.push({ fx: true, x: t.x, y: t.y, x2: t.x + Math.cos(t.a) * t.len, y2: t.y + Math.sin(t.a) * t.len, w: 15, col: '#8fe0a0', t: 0.28, m: 0.28 }); if (!i && !j) { Snd.play('lance'); shake(6); } strike(t, e.dmg * 1.1, e); }, e)); } after(1.1, () => done(e, 1.5), e);
-};
+/** Lines that come back off the walls. */
+function castDrawn(e) {
+  const n = 2 + e.phase, a0 = angTo(e, P); Snd.play('scratch'); for (let i = 0; i < n; i++) { const way = bounceWay(e.x, e.y, a0 + (i - (n - 1) / 2) * 0.42, 1500, DRAW.bounce); way.forEach((q, j) => tele('line', Object.assign({ w: 15 }, q), 1.05, t => { beams.push({ fx: true, x: t.x, y: t.y, x2: t.x + Math.cos(t.a) * t.len, y2: t.y + Math.sin(t.a) * t.len, w: 15, col: '#8fe0a0', t: 0.28, m: 0.28 }); if (!i && !j) { Snd.play('lance'); shake(6); } strike(t, e.dmg * 1.1, e); }, e)); }
+}
+ATK.drawn = e => { castDrawn(e); after(1.1, () => done(e, 1.5), e); };
 /** New walls: shown first, then there. They stop feet and turn shots. */
 function drawWalls(e) {
   wallsDown(e); const r = e.room, l = []; for (let n = 0; n < 3; n++) for (let tries = 0; tries < 12; tries++) {

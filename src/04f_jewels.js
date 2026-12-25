@@ -63,4 +63,4 @@ const facetText = j => j.c === 'cut' ? `${ABIL[j.s].n} deals ${Math.round(MIRROR
 const facetArt = j => j.c === 'cut' ? 'mirror' : 'frac.' + j.l.join('.');
 const facetCol = j => j.c === 'cut' ? '#9fc4e8' : JEWELS[j.l[0]].col;
 /** A Mirror-Cut Jewel does nothing unless its skill is worn. */
-const facetWorks = (j, h = hero()) => j.c !== 'cut' || h.eq.includes(j.s);
+const facetWorks = (j, h = hero()) => j.c !== 'cut' || wornIds(h).includes(j.s);
