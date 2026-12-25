@@ -50,6 +50,7 @@ function advance(raw) {
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - lastT) / 1000; lastT = now;
   Input.pollPad(); Perf.frame(raw); Cloud.tick(now); if (run && now > saveT) { saveT = now + 15000; Save.write(); }
+  Title.sound(now / 1000, !run && !Film.on && ['title', 'files', 'updates'].includes(UI.open));
   if (Film.on) { Film.step(clamp(raw, 0, 0.1)); if (Film.on) Film.draw(); return; }
   if (UI.open) drawFaces(now / 1000);
   if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
@@ -57,4 +58,4 @@ function frame(now) {
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
   Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
-Save.load(); if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();
+Save.load(); if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();
