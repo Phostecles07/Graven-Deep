@@ -62,6 +62,7 @@ kbd{font:400 16px/1.2 var(--px);color:var(--mid)}
 .gear ul{margin:0 0 10px}.gear li{padding:2px 0;max-width:380px}.gear .t{float:right;font-style:normal;color:var(--faint);font-size:13px}.gear h3{margin-bottom:4px}.uq{color:#ffcf7a}.socks{color:#bfe0c8}.socks i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--faint);margin-right:6px}.socks .full{background:var(--c)}
 .pane .seg{margin:14px 0 10px;border-bottom:1px solid var(--line)}.pane>.seg:first-child{margin-top:-8px}.pane .seg button{margin-bottom:-1px}
 .delta li{display:flex;justify-content:space-between;max-width:300px;padding:2px 0}.delta span{color:var(--bone)}
+.binds{display:flex;flex-direction:column;gap:6px;padding:8px 0}.binds button{min-height:40px;padding:8px 12px;background:#26221c;color:var(--mid);font-size:15px;text-align:left}.binds .on{background:#3d2563;color:#fff}
 .affs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.affs button,.slot{min-height:40px;padding:6px 12px;background:#26221c;color:var(--mid);font-size:14px}.affs .on{background:#5a3024;color:#fff}
 .wearon{display:flex;align-items:center;gap:8px;color:var(--mid);font-size:14px}.wearon span{margin-right:6px}.slot{font:400 16px/1.2 var(--px);min-width:52px;text-align:center}.slot.on{background:var(--c);color:#14110c}
 .abl{min-height:56px;padding:4px 12px;display:flex;align-items:center;gap:12px;border-left:3px solid transparent}.abl.sel{background:var(--lift);border-color:var(--c)}.abl>span{flex:1;color:var(--bone)}.abl p{margin:0;display:flex}.sock{width:40px;height:44px;display:grid;place-items:center}.gm{display:inline-block;width:11px;height:11px;transform:rotate(45deg);background:var(--c);margin-right:10px}.sock .gm{width:15px;height:15px;margin:0;border:2px solid #6b655a}.sock.sel .gm{border-color:#fff}
@@ -4807,7 +4808,10 @@ const Snd = {
     const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 80; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
     this.vol();
   },
-  vol() { if (!this.ac) return; const o = Save.d.opt; this.sfx.gain.value = o.sfx * 0.9; this.mus.gain.value = o.music * 0.9; },
+  mute: false,
+  vol() { if (!this.ac) return; const o = Save.d.opt, k = this.mute ? 0 : 0.9; this.sfx.gain.value = o.sfx * k; this.mus.gain.value = o.music * k; },
+  /** In a Silence Zone nothing is heard. The echo of what came before dies away by itself. */
+  quiet(on) { if (this.mute === !!on) return; this.mute = !!on; this.vol(); },
   tone(f, f2, t, type = 'sine', g = 0.2, delay = 0, bus) {
     const ac = this.ac, s = ac.currentTime + delay, o = ac.createOscillator(), a = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(Math.max(20, f), s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), s + t);
@@ -5921,6 +5925,46 @@ Object.assign(LESSONS, {
   bench: { t: 'A Name Chisel', art: 'npc_hessel', p: () => ['This one is for cuts that last. Hessel can put an Epitaph on a helm, armour, a ring or a relic. You need a rubbing of its stone, and to have read it in the story.', 'Three chisels buy a try at Over-Carving: one more name on an item that already carries one. It can also crack the item or wipe it bare.'], go: ['To the bench', 'bench'] }
 });
 /* =====================================================================
+   2m. SOUL-BINDING, MASKS AND SILENCE ZONES: their words and numbers
+   ===================================================================== */
+/** Deep-Touched lines, two made for each slot. Items hold these keys, so never rename one. */
+const BINDS = {
+  sight: { on: 'armor', t: 'You have 0.04 seconds longer to make a Perfect Dodge' },
+  fist: { on: 'weapon', t: 'You deal 20% more poise damage' },
+  first: { on: 'weapon', t: '+1 rank to your first worn skill' },
+  debt: { on: 'relic', t: '+1 rank to all borrowed skills' },
+  knees: { on: 'ring', t: 'Foes stay staggered half a second longer' },
+  rinse: { on: 'helm', t: 'Healing draughts also clear burning, toxin and slows' },
+  great: { on: 'relic', t: 'Your great name counts one depth deeper, up to 5' },
+  nape: { on: 'armor', t: '10% less damage from anything you are not facing' },
+  sip: { on: 'helm', t: 'Tonics last for two entries' },
+  burden: { on: 'ring', t: '15% more damage while you carry 50 Weight or more' }
+};
+const BIND_KEYS = Object.keys(BINDS), BIND = { lv: 60, cost: 200, win: 0.04, poise: 1.2, down: 0.5, back: 0.9, load: 50, dmg: 1.15, col: '#b07bff' };
+
+/** What a foe's face lets you do. a: the basic attack, d: the dash. rate and cd: seconds between them. Kinds of foe without a face have no Mask. */
+const MASKS = {
+  ghoul: { n: 'The Unnamed', col: '#d8cdb8', a: 'Claws, each hit quicker than the last', d: 'Leap at a foe and hold it', rate: 0.36, cd: 1.1 },
+  archer: { n: 'The Wall Archer', col: '#c9d08a', a: 'Long arrows that go through everything', d: 'Leap back and loose three', rate: 0.5, cd: 1.3 },
+  brute: { n: 'The Gravebearer', col: '#b9a18e', a: 'A slow slam that breaks poise', d: 'A stomp nothing can stop', rate: 0.95, cd: 1.7 },
+  cultist: { n: 'The Scrivener', col: '#d58bff', a: 'Ink that seeks its reader', d: 'A short blink that leaves ink behind', rate: 0.48, cd: 1.2 },
+  bloat: { n: 'The Limeburst', col: '#e8ff9a', a: 'Throw lumps of quicklime', d: 'Burst, and come together a step away', rate: 0.7, cd: 1.6 },
+  shield: { n: 'The Doorward', col: '#c98a4e', a: 'Hit them with the door', d: 'Charge behind the door, which stops what it meets', rate: 0.6, cd: 1.5 },
+  wraith: { n: 'The Shroud', col: '#bfe8f4', a: 'A cold touch that slows', d: 'Pass through whole rows of foes', rate: 0.4, cd: 1.1 },
+  necro: { n: 'The Hired Mourner', col: '#6dffa6', a: 'A wail that raises small dead to help you', d: 'Change places with one you raised', rate: 0.75, cd: 1.3 }
+};
+/** cracks: how much a Mask can take. tick: lost each second, struck: lost at each blow. at: health share an elite must be under. shard, epi and top: what each kill banks, and how many count. hold: seconds the dash key is held to break it. slam: poise the Gravebearer's slam wears down. */
+const MASK = { cracks: 100, tick: 0.5, struck: 10, at: 0.15, shard: 0.02, epi: 0.01, top: 50, hold: 0.9, slam: 6 };
+
+/** full: Resonance a zone can give. least: less than this is not worth a wave. blow: poise the wave takes at full. keep: seconds it waits for you outside. */
+const HUSH = { full: 100, least: 10, blow: 60, dmg: 60, r: 260, keep: 60, struck: 20, faint: 0.5, each: 9, elite: 22 };
+
+Object.assign(LESSONS, {
+  bind: { t: 'It wants to stay', art: 'npc_hessel', p: () => ['Hessel can bind an item to your soul with shards. It gains one Deep-Touched line and nothing can ever change it again.', 'Do your other work on the item first. A bound item cannot be tempered, socketed, carved or corrupted.'], go: ['Open the bench', 'bench'] },
+  mask: { t: 'The Borrowed Face', art: 'facemirror', p: w => [`The mirror is awake. Wear an elite down below 15% health, then finish it with your basic attack to take its Mask.`, `A Mask replaces your basic attack and your dash. Your three skills stay. It cracks with time and with every blow you take, and each kill banks more Soul Shards and Epitaph rubbings for the rest of the map.`, `${{ touch: 'Hold the dash button', pad: 'Hold the dash button', keys: 'Hold Space' }[w]} to break it yourself. What you banked is kept.`] },
+  hush: { t: 'A Silence Zone', art: 'husharch', p: () => ['Past the arch there is no sound, and nothing marks where a blow will land. Watch the foes themselves: each one moves in its own way before it strikes.', 'Damage you deal inside builds Resonance. Step out and it breaks loose as a wave that wears down poise. You can carry it for a minute, so it may be worth taking to the guardian.', 'If you want thin outlines inside, turn on Faint outlines in silence under Settings. Resonance then builds at half speed.'] }
+});
+/* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
 const CW = 34, CH = 28, GW = 4, GH = 4, MW = CW * GW, MH = CH * GH;
@@ -6161,8 +6205,8 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 /* ---------- Derived stats from class, Sanctuary, items and boons ---------- */
 function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
-  P.uniq = {}; P.ult = null; P.epi = {};
-  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = 1; }
+  P.uniq = {}; P.ult = null; P.epi = {}; P.bind = {};
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = 1; if (it.bind) P.bind[it.bind] = 1; }
   deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
@@ -6202,7 +6246,7 @@ function hitFoe(e, dmg, o = {}) {
   let d = dmg * P.st.dmg * sly; if (P.lesser && srcAb === 2) d *= WAY_SHARE; if (!o.proc || o.dot) d *= deepMult(e, o);
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2; if (e.stagger > 0) d *= STAGGER_DMG; const keen = keenHit(o); if (keen) d *= KEEN_DMG;
-  d *= nameMult(e) * oathMore(e, o) * castShare; if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
+  d *= nameMult(e) * oathMore(e, o) * castShare * bindDmg(); if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
   if (uq('giant') && (e.elite || firm(e))) d *= 1.35;
   if (o.proj && bn('split')) d *= 0.8;
   const crit = !o.dot && (o.crit || chance(P.st.crit + gem('keen') / 100 + oathCrit(e, o)));
@@ -6212,7 +6256,7 @@ function hitFoe(e, dmg, o = {}) {
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
   if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
-  d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, d, crit, o);
+  d *= rand(0.93, 1.07); d = faceGuard(e, o, d); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); hushHit(e, real); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, d, crit, o);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
     e.flash = 0.09; e.aggro = true;
@@ -6301,10 +6345,10 @@ function hurt(amt, src, o = {}) {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
-  if (P.stand > 0) d *= 0.6; d = epiTakes(d, o.dot); d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough()))); if (P.oath) oathStore(whole - d);
+  if (P.stand > 0) d *= 0.6; d = epiTakes(d, o.dot); d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough() * bindTakes(src || o.by)))); if (P.oath) oathStore(whole - d);
   P.hp -= d; run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
   if (!o.dot) {
-    guardStruck(); oathStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
+    guardStruck(); oathStruck(); maskStruck(); hushStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
     burst(P.x, P.y - 10, '#e0304a', 12, 260, 3.5, 0.5, 300); num(P.x, P.y, '-' + Math.round(d), '#ff5a6e', 20);
     if (bn('frenzy')) P.frenzy = 0;
     if (uq('nova')) { ringFx(P.x, P.y, 150, CLASSES[P.cls].col); blast(P.x, P.y, 150, 22, { proc: true, kb: 260 }); }
@@ -6366,7 +6410,7 @@ function makeItem(rar, slot = pick(SLOTS)) {
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + pick(names) : pick(ITEM_PRE) + ' ' + pick(names) + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0)) * 38) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38) : 0;
 function dropItem(x, y, min = 0) {
   const it = makeItem(rollRarity(min)); if ((atl('uncarved') && it.rar < 3) || melts(it, x, y)) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
@@ -6665,7 +6709,7 @@ function deepBag(s) {
   if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   if (epiOn('queen') && !P.nm.l && !Object.keys(P.nm.x || {}).some(k => NAMES[k].el)) s.luck += EPI.luck;
-  P.kit = kitOf(P.cls); P.rank = P.kit.map(id => id ? rankOf(id, h) : 0);
+  P.kit = kitOf(P.cls); P.rank = P.kit.map((id, i) => id ? rankOf(id, h) + bindRank(h, i, id) : 0);
   P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = (wornCut(h) || {}).s || null; P.oath = oathBag(h);
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell');
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; });
@@ -6697,13 +6741,13 @@ let bullet = 0;                     // real seconds of slowed time left after a 
 /* ---------- Perfect dodge ---------- */
 /** A dash has begun: remember where the hero stood, so a blow that would have landed there counts. */
 function markDash() { P.left = P.hitInv > 0 ? null : { x: P.castAt.x, y: P.castAt.y, t: gameT }; }
-const dodging = () => !!P.left && gameT - P.left.t < DODGE_WIN + 0.008 && !P.dead;
+const dodging = () => !!P.left && gameT - P.left.t < DODGE_WIN + 0.008 + bindWin() && !P.dead;
 /** Would this attack have struck the spot the hero just dashed from? */
 function dodgedAt(test, src) { if (dodging() && test(P.left)) perfectDodge(src); }
 /** An attack met the hero mid-dash and passed through. */
 function slipped(src) { if (dodging() && (P.dash || P.inv > 0)) perfectDodge(src); }
 function perfectDodge(src) {
-  if (src && src.plain) return; const q = P.left; P.left = null; if (P.dodgeCd > gameT) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
+  if (src && src.plain) return; const q = P.left; P.left = null; if (P.dodgeCd > gameT || hushed()) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
   P.keen = gameT + KEEN_FOR; P.keenFrom = gameT; P.keenHit = -1; bullet = 0.6; run.dodges = (run.dodges || 0) + 1;
   Snd.play('perfect'); ringFx(q.x, q.y, 74, '#fff2c4', 0.45, 6); flash(P.x, P.y, 190, '#ffe9a8', 0.35); ghosts.push({ x: q.x, y: q.y, t: 0.6, m: 0.6, face: P.aim, col: '#ffe9a8' }); burst(P.x, P.y - 10, '#ffe9a8', 16, 260, 3, 0.5);
   num(P.x, P.y - 18, 'PERFECT', '#ffe9a8', 21); gainSk('agility', 18 * (1 + run.floor * 0.2 + run.tier * 0.3)); teach('keen'); for (const f of ON.dodge) f(src || null);
@@ -6726,7 +6770,7 @@ function hitPoise(e, o, keen) {
   if (!e.poiseMax || srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return;
   const by = e.poiseBy || (e.poiseBy = []), n = P.castN[srcAb]; if (by[srcAb] === n) return;
   const at = e.poiseAt || (e.poiseAt = [0, 0, 0, 0]); if (at[srcAb] > gameT) return; at[srcAb] = gameT + (srcAb ? POISE_GAP.skill : POISE_GAP.basic); by[srcAb] = n;
-  takePoise(e, POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill'] * (keen ? 2 : 1) * oathPoise());
+  takePoise(e, (!srcAb && maskOn() === 'brute' ? MASK.slam : POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill']) * (keen ? 2 : 1) * oathPoise() * bindPoise());
 }
 function takePoise(e, n) {
   if (!e.poiseMax || e.dead || e.stagger > 0 || e.inv > 0 || e.spawn > 0) return;
@@ -6734,7 +6778,7 @@ function takePoise(e, n) {
 }
 /** Stagger a foe: whatever it was doing stops, and it takes more damage until it recovers. */
 function breakPoise(e, t = STAGGER_FOR) {
-  if (e.dead || e.stagger > 0) return; e.stagger = e.staggerMax = t; e.breaks = (e.breaks || 0) + 1; e.poise = 0; e.st = 'reel'; e.t = 1e9; e.kx = e.ky = 0;
+  if (e.dead || e.stagger > 0) return; if (bound('knees')) t += BIND.down; e.stagger = e.staggerMax = t; e.breaks = (e.breaks || 0) + 1; e.poise = 0; e.st = 'reel'; e.t = 1e9; e.kx = e.ky = 0;
   for (const q of teles) if (q.owner === e) q.dead = true; sched = sched.filter(s => s.owner !== e); beams = beams.filter(b => b.owner !== e);
   Snd.play('stagger'); stop(0.16); shake(14); flash(e.x, e.y, 380, '#ffe2a0', 0.45); ringFx(e.x, e.y, 170, '#ffd66b', 0.55, 10); burst(e.x, e.y - 20, '#ffe2a0', 44, 420, 4, 0.7);
   num(e.x, e.y - 34, 'STAGGERED', '#ffd66b', 25); for (const f of ON.stagger) f(e);
@@ -6750,7 +6794,7 @@ function tickPoise(e, dt) {
 const firm = e => e.boss || e.past || e.duel;
 function holdFoe(e, t, how) {
   if (!firm(e)) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
-  if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun);
+  if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun * bindPoise());
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');
 
@@ -6966,8 +7010,8 @@ const facetWorks = (j, h = hero()) => j.c !== 'cut' || h.eq.includes(j.s);
    In the save: mat.chisel, mat.rub_<key> for rubbings, rubbed for stones that have given theirs, fate and cast for byFate.
    ===================================================================== */
 /** Nothing at the Forge or the bench can change this any more. */
-const locked = it => !!(it.cor || it.crk);
-const lockWord = it => it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
+const locked = it => !!(it.cor || it.crk || it.bind);
+const lockWord = it => it.bind ? 'Soul-bound items cannot be changed.' : it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
 /** Something decided by the save file and not by the moment, so loading the same save again gives the same result. */
 function byFate(fn) { const n = Save.d.cast = (Save.d.cast || 0) + 1; return seeded((Save.d.fate ^ Math.imul(n, 0x9E3779B1)) >>> 0, () => (Math.random(), Math.random(), fn())); }
 
@@ -7029,7 +7073,7 @@ const dropCarve = (e, id) => orbs.push({ kind: 'mat', id, x: e.x, y: e.y, vx: ra
 const someRub = () => { const l = EPI_KEYS.filter(stoneRead); return 'rub_' + pick(l.length ? l : EPI_KEYS); };
 function carveLoot(e) {
   if (run.mode !== 'map') return; const c = CARVE_LOOT;
-  if (chance(e.boss ? c.chisel + (atl('spare') ? c.spare : 0) : c.eChisel)) dropCarve(e, 'chisel'); if (chance(e.boss ? c.rub + (atl('rubbing') ? c.table : 0) : c.eRub)) dropCarve(e, someRub());
+  if (chance(e.boss ? c.chisel + (atl('spare') ? c.spare : 0) : c.eChisel)) dropCarve(e, 'chisel'); if (chance(e.boss ? c.rub + (atl('rubbing') ? c.table : 0) : c.eRub) * maskRub()) dropCarve(e, someRub());
 }
 /* =====================================================================
    4h. MAP DRAUGHTS: brewed at the still, poured on a map before it is opened
@@ -7046,6 +7090,39 @@ const canPour = (id, m) => !!m && !m.d && pours()[id] > 0 && !(id === 'black' &&
 function pour(id, m) { if (!canPour(id, m)) return false; pours()[id]--; m.d = id; return id === 'black' ? byFate(() => MAP_CRAFT.sigil.fn(m, true)) : true; }
 /** Common and Rare gear melts as it drops. The shards are its salvage value twice over, and no bonus touches them. */
 function melts(it, x, y) { if (!poured('greed') || it.rar > 1) return false; scatter(x, y, salvageValue(it) * 2); Snd.play('shard', 0.1); return true; }
+/* =====================================================================
+   4i. SOUL-BINDING: one Deep-Touched line, and nothing can change the item again
+   On an item: bind, a key of BINDS. In the save: sipLeft, a tonic that still has one entry in it.
+   ===================================================================== */
+const bound = k => !!P && !!P.bind && !!P.bind[k];
+/** Worn by a hero, for things worked out before or without the hero's stats. */
+const boundOn = (h, k) => SLOTS.some(s => h.gear[s] && h.gear[s].bind === k);
+const bindCost = it => BIND.cost * (it.rar + 1);
+/** Three lines for an item: the two made for its slot and one that belongs somewhere else. They hang on what the item was made as, so asking again never changes them. */
+function bindOffer(it) {
+  const own = BIND_KEYS.filter(k => BINDS[k].on === it.slot), rest = BIND_KEYS.filter(k => BINDS[k].on !== it.slot); let h = 2166136261;
+  for (const c of `${it.name}|${it.slot}|${it.lvl}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return [...own, rest[(h >>> 0) % rest.length]];
+}
+/** Why this item cannot be bound now. Empty when it can. */
+function bindBar(it) {
+  if (!it) return 'Pick an item.'; if (it.ult) return 'An Ultra Unique has no room for your soul.'; if (it.bind) return 'It is bound already.'; if (locked(it)) return lockWord(it);
+  return skill('smithing') < BIND.lv ? `Needs Smithing ${BIND.lv}.` : Save.d.shards < bindCost(it) ? 'You do not have enough Soul Shards.' : '';
+}
+function soulBind(it, k) { if (bindBar(it) || !bindOffer(it).includes(k)) return false; Save.d.shards -= bindCost(it); it.bind = k; gainSk('smithing', 200); return true; }
+
+/* ---------- What the lines do ---------- */
+const bindWin = () => bound('sight') ? BIND.win : 0;
+const bindDmg = () => bound('burden') && loadHere() >= BIND.load ? BIND.dmg : 1;
+const bindPoise = () => bound('fist') ? BIND.poise : 1;
+/** Ranks on top of what was learned: slot 1 to 3 of the worn skills. */
+const bindRank = (h, i, id) => id && i > 0 && i < 4 ? (i === 1 && boundOn(h, 'first') ? 1 : 0) + (borrowed(id, P.cls) && boundOn(h, 'debt') ? 1 : 0) : 0;
+const bindTakes = by => bound('nape') && by && by.x !== undefined && Math.abs(angDiff(P.aim, angTo(P, by))) > Math.PI / 2 ? BIND.back : 1;
+function bindRinse() { if (!bound('rinse')) return; sched = sched.filter(s => !s.sore); P.slow = 0; }
+/** The tonic for this entry, or null. One with a second entry in it is finished first, and costs nothing. */
+function pourTonic() {
+  const d = Save.d, left = d.sipLeft; if (left) { delete d.sipLeft; if (d.sip === left) return left; }
+  const sip = d.sip; if (!sip || !(d.tonics[sip] > 0)) return null; d.tonics[sip]--; if (boundOn(hero(), 'sip')) d.sipLeft = sip; return sip;
+}
 /* =====================================================================
    5. PLAYER: movement and the three class kits
    ===================================================================== */
@@ -7066,6 +7143,7 @@ function setCd(i, base) {
 function tryAbility(i) {
   const deny = t => { if (!(P.denyT > gameT)) { P.denyT = gameT + 0.8; Snd.play('deny', 0.3); num(P.x, P.y, t, '#ffb06b', 13); } return false; };
   if (P.cd[i] > 0 || P.zip || dazed() || (P.dash && (i !== 4 || ul('sword')))) return false; if (cutOff(i)) return deny('locked');
+  const face = i === 0 || i === 4 ? maskOn() : null; if (face) return maskCast(i, face);
   const id = P.kit[i]; if (!id) return deny(skillPoints(hero(P.cls)) > 0 ? 'learn a skill' : 'no skill here');
   const A = ABIL[id], cost = costOf(id);
   if (cost && P.res < cost) return deny(P.cls === 'warden' ? 'no charge' : 'not enough ' + CLASSES[P.cls].res.toLowerCase());
@@ -7287,7 +7365,7 @@ function updatePlayer(dt) {
     if (D.ram) for (const e of foes) if (!e.dead && !D.ram.has(e) && dist(e, P) < 44 + e.r) { D.ram.add(e); hitFoe(e, 16, { kb: 520, col: '#ffb06b' }); shake(4); }
     if (D.drip !== undefined && (D.drip -= dt) <= 0) { D.drip = 0.055; if (P.cls === 'lamp') zones.push({ type: 'puddle', el: 'fire', x: P.x, y: P.y, r: 32 * P.st.area, t: 2.5, age: 0, seed: rand(99), tick: 0 }); else puddle('acid', P.x, P.y, 42 * AR()); }
     if (D.cut) D.cut();
-    if (D.t <= 0) { P.dash = null; quake(); wayCast(); }
+    if (D.t <= 0) { P.dash = null; if (D.end) D.end(); quake(); wayCast(); }
   } else {
     let sp = P.st.move * nameSpeed() * oathStride() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
@@ -7301,7 +7379,7 @@ function updatePlayer(dt) {
   if (Input.down.M0 || Input.take('M0')) tryAbility(0);
   if (Input.down.M2 || Input.buf.M2 > 0) { if (tryAbility(1)) Input.buf.M2 = 0; }
   for (const [k, i] of [['KeyQ', 2], ['KeyE', 3], ['Space', 4]]) if (Input.buf[k] > 0 && P.cd[i] <= 0) { Input.buf[k] = 0; tryAbility(i); }
-  if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; oathDrink(); if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
+  if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; oathDrink(); bindRinse(); if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
   // Boon: orbiting blades and storm
   if (bn('blades')) for (let i = 0; i < 3; i++) {
     const a = gameT * 3.1 + i * TAU / 3, x = P.x + Math.cos(a) * 86 * AR(), y = P.y + Math.sin(a) * 86 * AR();
@@ -7697,7 +7775,7 @@ function dropNames(e) {
 }
 /** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
 function carved(cls = Save.d.cls) {
-  if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? nameDepth(g) : 1, ld: l ? nameDepth(l) : 1, x: overNames(h, g, l) };
+  if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? Math.min(DEPTH_AT.length, nameDepth(g) + (boundOn(h, 'great') ? 1 : 0)) : 1, ld: l ? nameDepth(l) : 1, x: overNames(h, g, l) };
 }
 const namesFixed = () => !!onWay();
 function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = 0; return true; }
@@ -8751,8 +8829,9 @@ const AI = {
     if (d > e.r + P.st.r) approach(e, a, see, dt, e.t > 0 && d < 90 ? 0.35 : 1);
   },
   mite(e, dt, d, see, a) {
-    approach(e, a + Math.sin(e.wob * 1.3 + e.seed) * 0.75, see, dt); e.face = a;
-    if (d < e.r + P.st.r + 5 && e.t <= 0) { if (hurt(e.dmg, e)) { e.kx = -Math.cos(a) * 260; e.ky = -Math.sin(a) * 260; } e.t = 0.8; }
+    // It rears up before it bites, still creeping closer
+    approach(e, a + Math.sin(e.wob * 1.3 + e.seed) * 0.75, see, dt, e.st === 'wind' ? 0.4 : 1); e.face = a; if (e.st === 'wind') return;
+    if (d < e.r + P.st.r + 8 && e.t <= 0) { windup(e); tele('circle', { x: e.x, y: e.y, r: e.r + P.st.r + 6, nip: true }, 0.28, t => { rest(e, 0.6); if (strike(t, e.dmg, e)) { e.kx = -Math.cos(a) * 260; e.ky = -Math.sin(a) * 260; } }, e); }
   },
   archer(e, dt, d, see, a) {
     if (e.st === 'wind') return; e.face = a;
@@ -9100,7 +9179,7 @@ function takeBoon(k) {
   Snd.play('mythic'); Save.write(); if (run.mode === 'map') { run.state = 'play'; UI.hide(); toast(BOONS[k].n, '#ff9ab0', 3); } else chapterCard(camp().a);
 }
 function playerDies(src) {
-  P.dead = true; P.hp = 0; run.state = 'dying'; if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.who ? src.who : src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
+  P.dead = true; P.hp = 0; run.state = 'dying'; eventsFall(); if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.who ? src.who : src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
   Snd.play('die'); shake(22); slowmo = 1.6; burst(P.x, P.y, CLASSES[P.cls].col, 90, 420, 4, 1.2); burst(P.x, P.y, '#e0304a', 60, 300, 4, 1, 300); flash(P.x, P.y, 420, '#fff', 0.4);
   Save.write(); run.dieT = 1.9;
 }
@@ -9297,7 +9376,7 @@ function newRun(mode, o = {}) {
   if (!Save.d.task) newTask(); newPlayer(cls);
 }
 /** Drink the readied tonic. Tonics are saved for the road, never spent in the Sanctuary. */
-function drinkTonic() { const sip = Save.d.sip; if (!sip || !(Save.d.tonics[sip] > 0)) return; Save.d.tonics[sip]--; P.tonic = sip; computeStats(); P.hp = P.st.maxHp; toast(TONICS[sip].n, '#c4ff5e', 3); }
+function drinkTonic() { const sip = pourTonic(); if (!sip) return; P.tonic = sip; computeStats(); P.hp = P.st.maxHp; toast(TONICS[sip].n, '#c4ff5e', 3); }
 
 /** Build a place, put back what was already done there, and stand the hero in it. */
 function enterLevel(seed, spec) {
@@ -9508,7 +9587,7 @@ function teach(id) { const s = Save.d.tut || (Save.d.tut = {}); if (s[id] || s.o
 function tickTips(dt) {
   if ((Tips.t -= dt) > 0 || !P || P.dead || run.state !== 'play') return; Tips.t = 0.25; const s = Save.d.tut || (Save.d.tut = {}), h = hero(P.cls); questWatch();
   if (!s.off) {
-    if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && handWeight(carved())) teach('weight'); if (mat('chisel')) teach('bench'); }
+    if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && handWeight(carved())) teach('weight'); if (mat('chisel')) teach('bench'); if (skill('smithing') >= BIND.lv && Save.d.mapsOpen) teach('bind'); }
     else {
       if (run.intro < 1.4) teach('move'); if (P.hp < P.st.maxHp * 0.5 && P.potions > 0) teach('hurt');
       if (!inFight()) { if (items.some(i => dist(i, P) < 150)) teach('loot'); if (L.props.some(p => p.node && dist(p, P) < 230)) teach('levels'); if (L.props.some(p => p.kind === 'npc_crowther' && !p.sealed && dist(p, P) < 300)) teach('duel'); if (run.mode === 'map' && L.props.some(p => p.kind === 'rest' && !p.sealed && dist(p, P) < 260)) teach('stone'); }
@@ -9605,7 +9684,7 @@ const share = n => Math.floor(n) + (chance(n % 1) ? 1 : 0);
 /** How much of its worth a pile of shards has. In maps every bonus is added together, and the sum stops at four times. */
 function shardRate(more = 0) {
   const own = Save.up('greed') * 0.12 + P.st.shard, deep = 1 + run.tier * 0.35; if (run.mode !== 'map') return (1 + own) * deep * (1 + bounty()) * (uq('greed') ? 1.5 : 1) * (1 + 0.7 * bn('swarm'));
-  return deep * Math.min(SHARD_CAP, 1 + own + bounty() + (uq('greed') ? 0.5 : 0) + 0.7 * bn('swarm') + weightPay() + more);
+  return deep * Math.min(SHARD_CAP, 1 + own + bounty() + (uq('greed') ? 0.5 : 0) + 0.7 * bn('swarm') + weightPay() + maskShards() + more);
 }
 /** The Uncarved: what foes carry is worth three times as much. */
 const foeMats = () => atl('uncarved') ? 3 : 1, foeShards = () => atl('uncarved') ? 2 : 0;
@@ -9680,7 +9759,7 @@ const tellSafe = v => { if (v > 0) toast(`${fmt(v)} Soul ${v === 1 ? 'Shard is' 
 /** The nearest floor to a point that a hero can safely stand on: not water or lime, not by a trap, and not behind a guardian's door. away: how far from where the hero is now. */
 function fallSpot(x, y, away = 0) {
   const x0 = Math.floor(x / T), y0 = Math.floor(y / T), B = L.boss, shut = B && B.state !== 'clear' ? B : null, seen = new Set([y0 * MW + x0]), q = [[x0, y0]];
-  const open = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.tile[(ty + j) * MW + tx + i] !== 1) return false; const px = (tx + .5) * T, py = (ty + .5) * T; return !(hypot(px - P.x, py - P.y) < away) && !(shut && inRoom(shut, px, py, -2 * T)) && !(L.water && inRoom(L.water.room, px, py, -T)) && !L.traps.some(t => hypot(t.x - px, t.y - py) < (t.kind === 'vent' ? 165 : 60)) && !L.props.some(p => p.use && hypot(p.x - px, p.y - py) < (p.go === 'duel' ? DUEL_R + 40 : 70)); };
+  const open = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.tile[(ty + j) * MW + tx + i] !== 1) return false; const px = (tx + .5) * T, py = (ty + .5) * T; return !(hypot(px - P.x, py - P.y) < away) && !(shut && inRoom(shut, px, py, -2 * T)) && !(L.hush && L.hush.some(r => inRoom(r, px, py, -T))) && !(L.water && inRoom(L.water.room, px, py, -T)) && !L.traps.some(t => hypot(t.x - px, t.y - py) < (t.kind === 'vent' ? 165 : 60)) && !L.props.some(p => p.use && hypot(p.x - px, p.y - py) < (p.go === 'duel' ? DUEL_R + 40 : 70)); };
   for (let i = 0; i < q.length; i++) {
     const [tx, ty] = q[i]; if (open(tx, ty)) return { x: (tx + .5) * T, y: (ty + .5) * T };
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = tx + dx, ny = ty + dy, k = ny * MW + nx; if (nx < 1 || ny < 1 || nx >= MW - 1 || ny >= MH - 1 || seen.has(k) || !L.tile[k]) continue; seen.add(k); q.push([nx, ny]); }
@@ -10158,6 +10237,168 @@ const guardHere = () => run.mode === 'map' && Save.d.way && GUARDS[Save.d.way.gu
 /** The keeper of a marked place is down, so the mark moves on. */
 function swayMoves(i) { if (swayed(i)) Save.d.sway = Save.d.sway.filter(k => k !== i); tendSway(i); }
 /* =====================================================================
+   7k. THE BORROWED FACE: a mirror that lets the hero wear an elite's Mask
+   ev: { on: the mirror is awake, m: whose Mask is worn, c: cracks left in it, n: kills banked, done: no more faces here }
+   A Mask stands in for the basic attack and the dash. It never touches P.kit, so a Remnant remembers what the hero really does.
+   ===================================================================== */
+EVENTS.mask = {
+  from: 3, odds: () => 0.08, words: 'the Borrowed Face',
+  build(lv, ev, from, boss) {
+    const way = new Set(wayTo(from, boss)), l = eventRooms(lv, from, boss), side = l.filter(r => !way.has(r)), r = pick(side.length ? side : l); if (!r) return; clearCircle(lv, r, 60); ev.r = r.id;
+    lv.props.push({ kind: 'facemirror', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, rot: Math.PI / 4, sealed: true, use: ev.on || ev.done ? null : 'Touch the mirror', go: 'face' });
+  },
+  /** There must be faces to take: two elites who have one, away from the mirror. */
+  enter(ev) {
+    if (ev.done || ev.m) return; let n = 2 - foes.filter(faced).length; const l = L.rooms.filter(r => r.state !== 'clear' && (r.type === 'combat' || r.type === 'elite') && r.id !== ev.r), kinds = Object.keys(L.biome.foes).filter(k => MASKS[k]);
+    for (let i = 0; n > 0 && l.length && kinds.length; i++, n--) { const r = l[(i * 3) % l.length]; setPack([[pick(kinds), true]], roomPoint(r, 200), r); }
+  },
+  tick(dt, ev) {
+    if (!ev.m || P.dead) return; if (!Input.down.Space) { P.unmask = 0; P.unmaskOk = true; } else if (P.unmaskOk) P.unmask = (P.unmask || 0) + dt;
+    if ((ev.c -= MASK.tick * dt) <= 0 || P.unmask >= MASK.hold) breakMask();
+  },
+  goal: ev => ev.on && !ev.m && !ev.done ? 'Weaken an elite, then finish it with your basic attack' : null,
+  kill(e, ev) { if (ev.m) ev.n = Math.min(MASK.top, (ev.n || 0) + 1); else if (ev.on && !ev.done && e.loose) wearMask(ev, e.type, e); }
+};
+/** Rooms on the way from one to another, for places still being built. */
+function wayTo(a, b) { const from = new Map([[a, null]]), q = [a]; for (const r of q) for (const n of r.links) if (!from.has(n)) { from.set(n, r); q.push(n); } const l = []; for (let r = b; r; r = from.get(r)) l.unshift(r); return l; }
+/** Elites with a face to take. */
+const faced = e => !!e.elite && !!MASKS[e.type] && !e.dead && !e.minion && !e.bare;
+const maskEv = () => eventHere('mask');
+/** Which Mask the hero wears, or null. */
+const maskOn = () => { const ev = maskEv(); return ev && ev.m || null; };
+/** Kills banked in this map, whether or not the Mask is still whole. */
+const maskBank = () => { const ev = maskEv(); return ev && ev.n || 0; };
+const maskShards = () => maskBank() * MASK.shard, maskRub = () => 1 + maskBank() * MASK.epi;
+GO.face = p => {
+  const ev = maskEv(); if (!ev || ev.on || ev.done) return;
+  say([['', 'A bronze mirror, cracked across. It shows the room behind you, and nobody standing in it. It would like a face. It does not mind whose.']], null, [{ t: 'Touch it', fn: () => {
+    ev.on = 1; p.use = null; Snd.play('mythic', 0.2); flash(p.x, p.y, 260, '#e0b070', 0.5); ringFx(p.x, p.y, 120, '#e0b070', 0.6); teach('mask');
+    if (!foes.some(faced)) { const s = besideOf(p, 90, 160), e = spawnFoe(pick(Object.keys(L.biome.foes).filter(k => MASKS[k])), s.x, s.y, { elite: true }); e.room = null; Snd.play('raise'); toast('Somebody steps out of it', '#e0b070', 3); }
+    Save.write();
+  } }, { t: 'Leave it alone', fn: () => {} }]);
+};
+/**
+ * While the mirror waits, the hero's basic attack cannot kill an elite outright from above the line: it leaves a tenth, so a face is never lost to a lucky hit.
+ * Called with every hit before it lands. e.loose says whether this hit may take the face.
+ */
+function faceGuard(e, o, d) {
+  if (!e.elite || !faced(e)) return d; const ev = maskEv(); if (!ev || !ev.on || ev.m || ev.done) return d;
+  const basic = srcAb === 0 && !o.dot && !o.proc, low = e.hp < e.max * MASK.at; e.loose = basic && (low || uq('execute')); return basic && !low && d >= e.hp ? Math.max(0, e.hp - e.max * 0.1) : d;
+}
+function wearMask(ev, k, e) {
+  Object.assign(ev, { m: k, c: MASK.cracks, n: ev.n || 0 }); P.unmask = 0; P.unmaskOk = false; P.cd[0] = 0; P.cd[4] = 0; P.claw = P.wail = 0; Save.write();
+  Snd.play('mythic'); slowmo = 0.5; flash(e.x, e.y, 300, MASKS[k].col, 0.5); bolt(e.x, e.y - 20, P.x, P.y - 24, MASKS[k].col); ringFx(P.x, P.y, 110, MASKS[k].col, 0.6, 7); toast(`You wear ${MASKS[k].n.replace('The', 'the')}`, MASKS[k].col, 3);
+}
+function breakMask(quiet) {
+  const ev = maskEv(); if (!ev || !ev.m) return; const M = MASKS[ev.m]; delete ev.m; delete ev.c; ev.done = 1; P.unmask = 0; P.cd[0] = Math.min(P.cd[0], 0.2); Save.write(); if (quiet) return;
+  Snd.play('shatter'); shake(6); burst(P.x, P.y - 24, M.col, 34, 320, 4, 0.8, 300); toast(ev.n ? `The Mask breaks. ${Math.round(ev.n * MASK.shard * 100)}% more Soul Shards here` : 'The Mask breaks', M.col, 3);
+}
+/** A blow lands on the hero. */
+function maskStruck() { const ev = maskEv(); if (!ev || !ev.m) return; ev.c -= MASK.struck; burst(P.x, P.y - 26, MASKS[ev.m].col, 8, 180, 3, 0.5, 300); if (ev.c <= 0) breakMask(); }
+
+/* ---------- Using one ---------- */
+/** Do something as the dash, so nothing in it counts as another skill. */
+const asDash = fn => { const was = srcAb; srcAb = 4; fn(); srcAb = was; };
+/** What a masked blow leaves on a foe, by whose hand is under it. The hero's resource goes on filling. */
+function maskMark(e) { if (e.dead) return; if (P.cls === 'blight') poison(e, 1); else if (P.cls === 'lamp') e.burn = Math.max(e.burn, 1.2); else if (P.cls === 'scriv') write(e, 1); }
+function maskFeed(k) {
+  if (P.cls === 'chrono') addEntropy(4.5); else if (P.cls === 'warden') { P.claps = ((P.claps || 0) + 1) % 3; if (!P.claps) refund(1); } else if (P.cls === 'bell' && k > 1) for (const z of bells()) ringBell(z, 9, 105);
+}
+const maskArc = (r, half, col) => zones.push({ type: 'arc', x: P.x, y: P.y, r, a: P.aim, half, t: 0.18, m: 0.18, age: 0, col });
+const maskShot = (v, o) => volley(P.x, P.y - 8, P.aim, a => Object.assign({ vx: Math.cos(a) * v, vy: Math.sin(a) * v, on: maskMark }, o));
+/** Small dead raised by the Mourner's Mask. */
+const wailers = () => pets.filter(p => p.wail && !p.dead);
+const raiseSmall = (x, y) => { pets.push({ x, y, r: 13, t: 12, a: rand(TAU), wob: rand(9), vx: 0, vy: 0, ab: 0, wail: 1, k: 1 }); burst(x, y, '#6dffa6', 14, 180); Snd.play('raise', 0.2); };
+/** a returns the seconds until the next one when that is not the usual. k is what the beat is worth. */
+const MCAST = {
+  ghoul: {
+    a(k) { P.claw = gameT - (P.clawT || -9) < 0.8 ? Math.min(6, (P.claw || 0) + 1) : 0; P.clawT = gameT; Snd.play('swing', 0.06); maskArc(92 * AR(), 0.8, '#e8dcc4'); P.vx += Math.cos(P.aim) * 110; P.vy += Math.sin(P.aim) * 110; cone(92 * AR(), 0.8, 11 * k, { kb: 30, col: '#e8dcc4', fn: maskMark }); return MASKS.ghoul.rate * (1 - 0.08 * P.claw); },
+    d() { const n = nearFoe(P.x + Math.cos(P.aim) * 110, P.y + Math.sin(P.aim) * 110, 130), a = n ? angTo(P, n) : dashDir(); dashAt(a, 0.22, 900, 0.3, { cut() { const e = near(P.x, P.y, 30)[0]; if (!e) return; P.dash.t = 0; P.vx = P.vy = 0; asDash(() => { hitFoe(e, 22, { col: '#e8dcc4' }); if (!e.dead) stunFoe(e, 1); }); Snd.play('hit'); shake(4); } }); }
+  },
+  archer: {
+    a(k) { Snd.play('bolt', 0.05); maskShot(980, { dmg: 22 * k, col: '#e8d6b4', kind: 'long', pierce: 99, r: 7, life: 0.75, kb: 40 }); },
+    d() { const a = P.aim; for (const o of [-0.22, 0, 0.22]) shots.push({ mine: true, ab: 0, x: P.x, y: P.y - 8, vx: Math.cos(a + o) * 980, vy: Math.sin(a + o) * 980, a: a + o, dmg: 15, col: '#e8d6b4', kind: 'long', pierce: 99, r: 7, life: 0.7, hit: new Set(), on: maskMark }); dashAt(a + Math.PI, 0.2, 820, 0.3); }
+  },
+  brute: {
+    a(k) { const r = 92 * AR(); P.castT = 0.3; Snd.play('swing', 0.2); after(0.2, () => { const x = P.x + Math.cos(P.aim) * 54, y = P.y + Math.sin(P.aim) * 54; ringFx(x, y, r, '#c9b7a0', 0.3, 8); Snd.play('slam'); shake(6); burst(x, y, '#c9b7a0', 14, 260, 4, 0.5, 300); blast(x, y, r, 40 * k, { kb: 180, col: '#e0ccb0', fn: maskMark }); }); },
+    d() { dashAt(dashDir(), 0.26, 640, 0.42, { end() { asDash(() => { const r = 105 * P.st.area; ringFx(P.x, P.y, r, '#c9b7a0', 0.35, 9); Snd.play('slam'); shake(9); blast(P.x, P.y, r, 26, { kb: 260, col: '#e0ccb0', fn: e => stunFoe(e, 0.5) }); }); } }); }
+  },
+  cultist: {
+    a(k) { Snd.play('eshot', 0.1); maskShot(420, { dmg: 20 * k, col: '#d58bff', kind: 'ink', pierce: 0, r: 9, life: 1.8, seek: 7 }); },
+    d() { const a = dashDir(), d = Math.max(0, rayDist(P.x, P.y, a, 170) - 16); zones.push({ type: 'spill', ab: 4, x: P.x, y: P.y, r: 78 * P.st.area, t: 3, m: 3, age: 0, tick: 0, seed: rand(99) }); burst(P.x, P.y, '#d58bff', 18, 220); P.x += Math.cos(a) * d; P.y += Math.sin(a) * d; collideTiles(P, P.st.r); P.inv = Math.max(P.inv, 0.25); burst(P.x, P.y, '#d58bff', 18, 220); Snd.play('dash'); quake(); }
+  },
+  bloat: {
+    a(k) { const s = spot(340); Snd.play('toss'); shots.push({ mine: true, kind: 'flask', ab: 0, x: P.x, y: P.y, sx: P.x, sy: P.y, tx: s.x, ty: s.y, t: 0, dur: 0.42, z: 0, r: 6, life: 9, hit: new Set(), col: '#e8ff9a', land: q => { q.dead = true; const r = 76 * AR(); ringFx(q.tx, q.ty, r, '#e8ff9a', 0.3, 6); burst(q.tx, q.ty, '#e8e4d0', 18, 240, 4); Snd.play('boom', 0.1); blast(q.tx, q.ty, r, 29 * k, { kb: 90, col: '#e8ff9a', fn: maskMark }); } }); },
+    d() { const r = 110 * P.st.area; ringFx(P.x, P.y, r, '#e8ff9a', 0.35, 9); burst(P.x, P.y, '#e8ff9a', 30, 360, 4); Snd.play('boom'); shake(7); blast(P.x, P.y, r, 28, { kb: 260, col: '#e8ff9a' }); dashAt(dashDir(), 0.1, 1500, 0.35); }
+  },
+  shield: {
+    a(k) { Snd.play('clank', 0.06); maskArc(104 * AR(), 0.62, '#ffd0a0'); P.vx += Math.cos(P.aim) * 150; P.vy += Math.sin(P.aim) * 150; cone(104 * AR(), 0.62, 26 * k, { kb: 260, col: '#ffd0a0', fn: maskMark }); },
+    d() { const a = dashDir(); dashAt(a, 0.34, 660, 0.42, { ram: new Set(), cut() { for (const s of shots) if (!s.mine && hypot(s.x - P.x, s.y - P.y) < 62 && Math.abs(angDiff(a, Math.atan2(s.y - P.y, s.x - P.x))) < 1.2) { s.dead = true; burst(s.x, s.y, '#ffd0a0', 6, 160); Snd.play('clank', 0.08); } } }); }
+  },
+  wraith: {
+    a(k) { Snd.play('swing', 0.05); maskArc(110 * AR(), 0.5, '#bfe8f4'); cone(110 * AR(), 0.5, 16 * k, { col: '#bfe8f4', fn: e => { e.chill = Math.max(e.chill, 1.6); maskMark(e); } }); },
+    d() { const hit = new Set(); dashAt(dashDir(), 0.26, 980, 0.36, { cut() { asDash(() => { for (const e of near(P.x, P.y, 34)) if (!hit.has(e)) { hit.add(e); hitFoe(e, 18, { col: '#bfe8f4' }); e.chill = Math.max(e.chill, 2); } }); } }); }
+  },
+  necro: {
+    a(k) { const r = 170 * AR(); Snd.play('raise', 0.3); maskArc(r, 0.75, '#6dffa6'); cone(r, 0.75, 19 * k, { kb: 60, col: '#6dffa6', fn: maskMark }); P.wail = ((P.wail || 0) + 1) % 2; if (!P.wail && wailers().length < 4) raiseSmall(P.x + rand(-30, 30), P.y + rand(-30, 30)); },
+    d() {
+      const l = wailers(), x = P.x, y = P.y; Snd.play('dash'); quake();
+      if (l.length) { const w = { x: P.ax, y: P.ay }, p = l.reduce((a, b) => dist(b, w) < dist(a, w) ? b : a); P.x = p.x; P.y = p.y; p.x = x; p.y = y; p.t = Math.max(p.t, 4); } else { const a = dashDir(), d = Math.max(0, rayDist(x, y, a, 140) - 16); P.x += Math.cos(a) * d; P.y += Math.sin(a) * d; raiseSmall(x, y); }
+      collideTiles(P, P.st.r); P.inv = Math.max(P.inv, 0.28); bolt(x, y - 14, P.x, P.y - 14, '#6dffa6'); burst(P.x, P.y, '#6dffa6', 18, 200);
+    }
+  }
+};
+/** The basic attack or the dash, done with a borrowed face. Items and Oaths that change the hero's own have to wait. */
+function maskCast(i, m) {
+  P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = i ? null : readyCast(0), k = P.k; P.boost[i] = 1; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i;
+  const t = MCAST[m][i ? 'd' : 'a'](k); if (!i) maskFeed(k); if (sure) sure(); setCd(i, i ? MASKS[m].cd : t || MASKS[m].rate); if (i) { gainSk('agility', 7); markDash(); } srcAb = -1; return true;
+}
+/** Ink left behind by the Scrivener's blink. */
+ZONE.spill = (z, dt) => { if ((z.tick -= dt) > 0) return; z.tick = 0.4; for (const e of near(z.x, z.y, z.r)) { e.chill = Math.max(e.chill, 0.6); hitFoe(e, 7, { dot: true, proc: true, col: '#d58bff' }); } };
+/* =====================================================================
+   7l. SILENCE ZONES: one or two rooms on the way to the guardian where nothing is heard and no outline is drawn
+   ev: { n: Resonance, 0 to HUSH.full, t: seconds it will still wait outside }
+   Which rooms they are comes from the map's seed. Keepers' halls are never among them.
+   ===================================================================== */
+EVENTS.hush = {
+  from: 5, odds: () => 0.1, words: 'a Silence Zone',
+  build(lv, ev, from, boss) {
+    const way = wayTo(from, boss), fit = eventRooms(lv, from, boss).filter(r => way.includes(r)); if (!fit.length) return; const a = pick(fit), b = way[way.indexOf(a) + 1]; lv.hush = chance(0.5) && fit.includes(b) ? [a, b] : [a];
+    for (const r of lv.hush) { lv.traps = lv.traps.filter(t => !inRoom(r, t.x, t.y, t.kind === 'vent' ? -160 : 0)); for (const s of doorways(r)) lv.props.push({ kind: 'husharch', x: s.x, y: s.y, r: -90, hp: 1e9, room: r, seed: 0, rot: s.rot, sealed: false, use: null }); }
+  },
+  tick(dt, ev) {
+    if (P.dead || !L.hush) return; if (hushed()) { ev.t = HUSH.keep; return; }
+    if (!(gameT < (this.at || 0)) && run.state === 'play') { this.at = gameT + 0.5; if (!inFight() && L.props.some(p => p.kind === 'husharch' && dist(p, P) < 260)) teach('hush'); }
+    // Outside, it waits for somebody with poise to break, and lets go by itself when its time is up
+    if (ev.n > 0 && ev.n < HUSH.least) ev.n = Math.max(0, ev.n - dt * 2);
+    if (ev.n >= HUSH.least && ((ev.t -= dt) <= 0 || foes.some(e => e.poiseMax && !e.dead && !e.calm && !e.wait && !(e.spawn > 0) && !(e.inv > 0) && !(e.stagger > 0) && dist(e, P) < HUSH.r * 0.8 && canSee(e, P)))) loosen(ev);
+  }
+};
+/** The openings of a room: where they are and which way one walks through. */
+function doorways(r) {
+  const l = []; for (const [flat, side] of [[true, r.y0 - 1], [true, r.y1 + 1], [false, r.x0 - 1], [false, r.x1 + 1]]) {
+    const at = r.doors.filter(d => flat ? d[1] === side : d[0] === side).map(d => flat ? d[0] : d[1]).sort((a, b) => a - b); let run = [];
+    for (const v of [...at, 1e9]) { if (run.length && v !== run[run.length - 1] + 1) { const m = ((run[0] + run[run.length - 1]) / 2 + 0.5) * T, s = (side + 0.5) * T; l.push(flat ? { x: m, y: s, rot: Math.PI / 2 } : { x: s, y: m, rot: 0 }); run = []; } run.push(v); }
+  } return l;
+}
+/** Is the hero standing in the silence? */
+const hushed = () => !!L && !!L.hush && !!P && !P.dead && L.hush.some(r => inRoom(r, P.x, P.y));
+/** How to draw a foe's warning: 1 as always, 2 as a thin line, 0 not at all. Keepers are never silent. */
+const warnShown = t => !L.hush || (t.owner && t.owner.boss) || !hushed() ? 1 : Save.d.opt.faint ? 2 : 0;
+/** Damage dealt in the silence. Each foe gives its share once, however it is worn down. */
+function hushHit(e, real) {
+  if (!L.hush || e.minion || e.bare || !hushed()) return; const ev = eventHere('hush'); if (!ev) return; const add = Math.min(1 - (e.rung || 0), real / e.max); if (add <= 0) return;
+  e.rung = (e.rung || 0) + add; ev.n = Math.min(HUSH.full, (ev.n || 0) + add * (e.elite ? HUSH.elite : HUSH.each) * (Save.d.opt.faint ? HUSH.faint : 1));
+}
+function hushStruck() { if (!hushed()) return; const ev = eventHere('hush'); if (ev && ev.n) ev.n = Math.max(0, ev.n - HUSH.struck); }
+/** All that was held breaks out at once. */
+function loosen(ev) {
+  const k = ev.n / HUSH.full; ev.n = 0; Snd.quiet(false); Snd.play('gong'); Snd.play('boom'); shake(8 + 14 * k); stop(0.08); flash(P.x, P.y, 460, '#c4d4ff', 0.5); for (const [m, t] of [[1, 0.5], [0.75, 0.65], [0.5, 0.8]]) ringFx(P.x, P.y, HUSH.r * m, '#c4d4ff', t, 10 * m);
+  num(P.x, P.y - 30, 'RESONANCE', '#c4d4ff', 22); blast(P.x, P.y, HUSH.r, HUSH.dmg * k, { proc: true, kb: 380 * k, col: '#c4d4ff', fn: e => takePoise(e, HUSH.blow * k) });
+}
+/** Falling ends whatever was held or worn. */
+function eventsFall() { breakMask(true); const ev = eventHere('hush'); if (ev) ev.n = 0; }
+/* =====================================================================
    8a. MODELS: every figure and prop is modelled in code, then posed per frame
    Models face +X, +Y is up, +Z is the figure's right hand.
    Each part writes vertex colour plus "aM": 0 cloth .. 1 polished metal, 2 glowing.
@@ -10451,6 +10692,7 @@ class Rig {
     } else if (this.kind === 'pod') { j.stalk.rotation.z = Math.sin(a.t * 1.7) * 0.09 + w * 0.24 - k * 0.3; j.stalk.rotation.x = Math.sin(a.t * 1.3) * 0.08; j.eye.scale.setScalar(1 + w * 0.22); j.base.rotation.y = 0.3; }
     else if (this.kind === 'mass') { j.body.rotation.set(Math.sin(a.t * 1.1) * 0.04, 0, Math.sin(a.t * 1.6) * 0.04 + w * 0.14 - k * 0.15); j.body.scale.y = 1 + Math.sin(a.t * 2) * 0.02 + w * 0.05; for (let i = 0; i < 8; i++) j['tent' + i].rotation.set(Math.sin(a.t * 2 + i) * 0.16, Math.sin(a.t * 1.6 + i * 2) * 0.35, Math.cos(a.t * 2 + i) * 0.16); }
     else if (this.kind === 'eye') { j.body.position.y = 62 + Math.sin(a.t * 1.4) * 5; j.body.rotation.z = -0.12 + w * 0.12; j.iris.scale.setScalar(1 + w * 0.25); j.iris.rotation.set(0, Math.sin(a.t * 0.9) * 0.1, Math.cos(a.t * 1.2) * 0.08); for (let i = 0; i < 10; i++) j['tent' + i].rotation.set(Math.sin(a.t * 1.7 + i) * 0.22, Math.sin(a.t * 1.3 + i * 1.7) * 0.25, Math.cos(a.t * 1.5 + i * 2) * 0.14); }
+    if (WINDS[this.type]) WINDS[this.type](j, a.fallen ? 0 : w);
   }
 }
 /* =====================================================================
@@ -10752,11 +10994,11 @@ function syncActors(dt) {
     r.pose({ walk: r.walk, move: r.vel, wind: r.wind, strike: lunge ? 0.8 : r.strike, t: gameT * (e.freeze > 0 ? 0 : 1) + e.seed, both: e.boss && e.boss.art === 'cinder' }); r.tilt.rotation.z = lunge ? -0.22 : 0; if (e.pull) r.tilt.rotation.z = 0.3; if (e.stagger > 0) r.tilt.rotation.z = 0.3 + Math.sin(gameT * 5) * 0.09;
   }
   // corpses keep their model, topple over, then darken
-  const cs = corpses.slice(-16); for (const c of cs) if (c.type) { const r = rigFor(c, c.type), k = ease(clamp((22 - c.t) / 0.38, 0, 1)); r.material(c.t < 21.4 ? Mat.dead : Mat.std); r.place(c.x, c.y, 0, c.rot); r.root.scale.setScalar(c.elite ? 1.28 : 1); r.pose({ walk: c.rot * 3, move: 0.5, wind: k * 0.6, strike: 0, t: c.rot }); const hs = r.kind === 'human' ? r.def.dim.hip * r.def.scale : 0; r.tilt.rotation.z = (r.kind === 'human' ? 1.46 : 0.5) * k; r.tilt.position.set(hs * k, (r.kind === 'human' ? 7 * r.def.scale : -5) * k - (c.t < 2 ? (2 - c.t) * 12 : 0), 0); }
+  const cs = corpses.slice(-16); for (const c of cs) if (c.type) { const r = rigFor(c, c.type), k = ease(clamp((22 - c.t) / 0.38, 0, 1)); r.material(c.t < 21.4 ? Mat.dead : Mat.std); r.place(c.x, c.y, 0, c.rot); r.root.scale.setScalar(c.elite ? 1.28 : 1); r.pose({ walk: c.rot * 3, move: 0.5, wind: k * 0.6, strike: 0, t: c.rot, fallen: true }); const hs = r.kind === 'human' ? r.def.dim.hip * r.def.scale : 0; r.tilt.rotation.z = (r.kind === 'human' ? 1.46 : 0.5) * k; r.tilt.position.set(hs * k, (r.kind === 'human' ? 7 * r.def.scale : -5) * k - (c.t < 2 ? (2 - c.t) * 12 : 0), 0); }
   if (!P.dead) {
     const r = rigFor(P, P.cls), sw = P.swing, a = motion(r, P.x, P.y, P.aim, dt); r.vel = P.dash ? 0.9 : clamp(hypot(P.vx, P.vy) / 170, 0, 1);
     if (P.castT > 0.1) r.strike = 1; else r.strike = Math.max(0, r.strike - dt * 5); let spin = 0, w = 0, k = r.strike; if (sw) { const q = 1 - sw.t / sw.m; if (sw.third) spin = q * TAU; w = Math.max(0, 0.7 - q * 2.4); k = Math.min(1, q * 2); }
-    r.material(P.flash > 0 ? Mat.flash : Mat.std); r.place(P.x, P.y, 0, a + spin); r.root.scale.setScalar(bn('titan') ? 1.22 : 1); r.pose({ walk: r.walk, move: r.vel, wind: w, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: P.cls === 'chrono' ? 0.35 : 0.5 }); r.root.visible = !(P.hitInv > 0 && !(P.flash > 0) && Math.floor(gameT * 24) % 3 === 0); r.tilt.rotation.z = P.dash ? -0.3 : 0;
+    r.material(P.flash > 0 ? Mat.flash : Mat.std); r.place(P.x, P.y, 0, a + spin); r.root.scale.setScalar(bn('titan') ? 1.22 : 1); r.pose({ walk: r.walk, move: r.vel, wind: w, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: P.cls === 'chrono' ? 0.35 : 0.5 }); r.root.visible = !(P.hitInv > 0 && !(P.flash > 0) && Math.floor(gameT * 24) % 3 === 0); r.tilt.rotation.z = P.dash ? -0.3 : 0; syncFace(r);
     const x = rigFor(HID, P.cls); if (r.j.flail) r.j.flail.visible = x.j.flail.visible = !sw && !shots.some(s => s.kind === 'anchor'); Mat.hidden.color.set(CLASSES[P.cls].col); x.material(Mat.hidden); x.place(P.x, P.y, 0, a + spin); x.root.scale.copy(r.root.scale); x.pose({ walk: r.walk, move: r.vel, wind: w, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: P.cls === 'chrono' ? 0.35 : 0.5 }); x.root.traverse(o => { o.renderOrder = 2.5; });
   }
   for (const p of pets) { const r = rigFor(p, 'pet'), a = motion(r, p.x, p.y, p.a, dt); r.place(p.x, p.y, Math.abs(Math.sin(p.wob)) * 6, a); r.pose({ walk: p.wob, move: 1, wind: 0, strike: 0, t: gameT }); r.material(Mat.std); r.root.scale.setScalar(p.big || 1); }
@@ -10853,7 +11095,7 @@ function flushText() {
 }
 
 function drawTele(t) {
-  const k = clamp(t.t / t.dur, 0, 1), c = '#ff2f48'; if (t.soft) { g.strokeStyle = rgba('#ff8a9a', 0.5 + k * 0.5); g.lineWidth = 3; g.beginPath(); g.arc(t.x, t.y, t.r * (1.4 - k * 0.6), 0, TAU); g.stroke(); return; }
+  const k = clamp(t.t / t.dur, 0, 1), c = '#ff2f48'; if (t.nip) { g.strokeStyle = rgba('#ff5a6e', 0.35 + k * 0.6); g.lineWidth = 2; g.beginPath(); g.arc(t.x, t.y, t.r, 0, TAU); g.stroke(); return; } if (t.soft) { g.strokeStyle = rgba('#ff8a9a', 0.5 + k * 0.5); g.lineWidth = 3; g.beginPath(); g.arc(t.x, t.y, t.r * (1.4 - k * 0.6), 0, TAU); g.stroke(); return; }
   g.lineWidth = 2.5;
   if (t.type === 'circle') {
     g.fillStyle = rgba(c, 0.13); g.beginPath(); g.arc(t.x, t.y, t.r, 0, TAU); g.fill(); g.strokeStyle = rgba('#ff5a6e', 0.95); g.stroke(); g.fillStyle = rgba(c, 0.25); g.beginPath(); g.arc(t.x, t.y, t.r * k, 0, TAU); g.fill();
@@ -10929,7 +11171,7 @@ function paintGround() {
   for (const e of foes) if (e.wait) continue; else if (e.spawn > 0) { const k = clamp(e.spawn / 0.85, 0, 1), r = e.r + 14; g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath(); g.arc(e.x, e.y, r, 0, TAU * (1 - k) + 0.3); g.stroke(); g.fillStyle = 'rgba(255,40,40,.16)'; g.fill(); } else if (e.elite || e.past) { g.strokeStyle = e.past ? '#ff5a6e' : ELITE[e.elite[0]].col; g.lineWidth = 3; g.setLineDash([10, 7]); g.lineDashOffset = -gameT * 26; g.beginPath(); g.arc(e.x, e.y, e.r * 1.6, 0, TAU); g.stroke(); g.setLineDash([]); }
   paintRing(); paintDuel(); paintWater(); if (!P.dead) kitGround();
   if (P.mark) { const m = P.mark; g.strokeStyle = '#e8d39a'; g.lineWidth = 3; g.beginPath(); g.arc(m.x, m.y, 20, 0, TAU); g.stroke(); g.beginPath(); g.arc(m.x, m.y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * m.t / 8); g.stroke(); }
-  for (const t of teles) drawTele(t);
+  for (const t of teles) { const q = warnShown(t); if (q === 1) drawTele(t); else if (q) faintTele(t); }
   for (const r of rings) if (r.fx) { const a = r.t / r.m; g.strokeStyle = rgba(r.col, a); g.lineWidth = r.w * a + 1.5; g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke(); } else { const a0 = r.gap ? r.ga + r.gap / 2 : 0, a1 = r.gap ? r.ga - r.gap / 2 + TAU : TAU; g.lineCap = 'butt'; for (const [c, w] of [['#0a0908', r.w * 2 + 5], ['#ff3b3a', r.w * 1.8], ['#ffd6c0', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(r.x, r.y, r.r, a0, a1); g.stroke(); } }
   if (L.locked) for (const q of L.locked.doors) { const x = q[0] * T, y = q[1] * T; g.fillStyle = 'rgba(255,60,40,.2)'; g.fillRect(x, y, T, T); }
   for (const i of items) if (see(i) && i.it.rar) { g.fillStyle = rgba(hue(i.it), 0.22); g.beginPath(); g.arc(i.x, i.y, 20, 0, TAU); g.fill(); g.strokeStyle = rgba(hue(i.it), 0.8); g.lineWidth = 2; g.stroke(); }
@@ -10944,7 +11186,7 @@ function paintGround() {
 function planeAt(h, fn) { const m = g.getTransform(); g.transform(R2, R2 * 0.5, -R2, R2 * 0.5, 0, -h * 0.866); fn(); g.setTransform(m); }
 function drawShot(s) {
   if (s.kind === 'anchor') { const n = Math.max(3, Math.ceil(hypot(s.x - P.x, s.y - P.y) / 13)); for (let i = 0; i < n; i++) { const k = i / n, x = lerp(P.x, s.x, k), y = lerp(P.y, s.y, k), X = IX(x, y), Y = IY(x, y, lerp(30, 24, k)), a = Math.atan2(IY(s.x, s.y) - IY(P.x, P.y), IX(s.x, s.y) - IX(P.x, P.y)); oval(X, Y, 5.4, i % 2 ? 1.6 : 3, i % 2 ? '#6d7078' : '#aeaca8', 1.4, INK, a); } return; }
-  if (kitShot(s) || mirrorShot(s) || inkShot(s)) return;
+  if (longShot(s) || kitShot(s) || mirrorShot(s) || inkShot(s)) return;
   if (s.kind === 'flask') { const X = IX(s.x, s.y), Y = IY(s.x, s.y, 26 + s.z * 1.1); glow(X, Y, 22, s.col, 0.6); g.save(); g.translate(X, Y); g.rotate(s.t * 9); oval(0, 0, 5.5, 6.4, s.col, 1.6, '#f3ffe0'); line([0, -6, 0, -10], '#d8cba6', 3.4); g.restore(); return; }
   const X = IX(s.x, s.y), Y = IY(s.x, s.y, 22), a = Math.atan2((Math.cos(s.a) + Math.sin(s.a)) * 0.5, Math.cos(s.a) - Math.sin(s.a)); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(X, IY(s.x, s.y), 6, 3, 0, 0, TAU); g.fill();
   g.globalCompositeOperation = 'lighter'; glow(X, Y, s.mine ? 26 : 22, s.mine ? s.col : '#ff3a2a', 0.7); g.globalCompositeOperation = 'source-over'; g.save(); g.translate(X, Y); g.rotate(a);
@@ -10995,7 +11237,7 @@ function paintOver() {
   for (const p of parts) { const a = p.t / p.m, hh = p.grav > 0 ? 26 * a : 20 + (p.grav < 0 ? (1 - a) * 40 : 0), X = IX(p.x, p.y), Y = IY(p.x, p.y, hh); g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = p.col; const vx = IX(p.vx, p.vy), vy = IY(p.vx, p.vy), v = hypot(vx, vy); if (v > 60) { g.save(); g.translate(X, Y); g.rotate(Math.atan2(vy, vx)); g.fillRect(-v * 0.024, -p.size * a * 0.45, v * 0.048, p.size * a * 0.9); g.restore(); } else g.fillRect(X - p.size * a / 2, Y - p.size * a / 2, p.size * a, p.size * a); } g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   for (const f of flashes) if (f.line) { const x1 = IX(f.x, f.y), x2 = IX(f.x2, f.y2), sky = f.y2 - f.y > 380 && Math.abs(f.x2 - f.x) < 60, y2 = IY(f.x2, f.y2, sky ? 0 : 24), X1 = sky ? x2 + (f.x - f.x2) : x1, Y1 = sky ? y2 - 440 : IY(f.x, f.y, 24), p = [X1, Y1], n = 7; for (let i = 1; i < n; i++) { const k = i / n; p.push(lerp(X1, x2, k) + (hash2(i, f.seed | 0) - 0.5) * 30, lerp(Y1, y2, k) + (hash2(f.seed | 0, i) - 0.5) * 30); } p.push(x2, y2); line(p, rgba(f.col, 0.5 * f.t / f.m), 9); line(p, '#fff', 2.5 * f.t / f.m); }
-  for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver();
+  for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver(); faceOver();
   if (!UI.open && !L.duel) lootLabels(F);
   for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 3.5), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
   if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label((Input.usingPad ? '(Y) ' : '[F] ') + o.use, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
@@ -11076,7 +11318,7 @@ function hud(F) {
   const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.forEach((id, i) => {
     const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
-    g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; abilityIcon(id, col); g.globalAlpha = 1; g.restore();
+    g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; if (!maskIcon(i)) abilityIcon(id, col); g.globalAlpha = 1; g.restore();
     if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); if (cutOff(i)) cutMark(x, yy, S, i);
     if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
   });
@@ -11644,19 +11886,19 @@ function fracPic(a, b) {
 }
 /** Runes cut along the foot of anything that carries a name or an Epitaph. */
 const RUNES = ['x.x.xx.x.x.xxx', 'xx.xx..xxx.x.x', 'x.x..x.x.x.xxx'];
-/** Draw a picture with its marks. o: power, a key in UNIQUES. cor, corrupted. runes, a list of colours. blk, gone blank. crk, cracked. drop, the colour of a draught poured on it. */
+/** Draw a picture with its marks. o: power, a key in UNIQUES. cor, corrupted. runes, a list of colours. blk, gone blank. crk, cracked. bind, Deep-Touched. drop, the colour of a draught poured on it. */
 function drawArt(x, key, o = {}) {
-  const p = artPic(key); x.clearRect(0, 0, 24, 24); if (!p) return; x.drawImage(o.blk ? plaster(key) : p, 0, 0); if (o.crk) crack(x, p);
+  const p = artPic(key); x.clearRect(0, 0, 24, 24); if (!p) return; x.drawImage(o.blk ? plaster(key) : p, 0, 0); if (o.crk) crack(x, p); if (o.bind) crack(x, p, ['#3a1470', '#b07bff', '#f0deff']);
   if (o.runes) { x.fillStyle = '#0a0908'; x.fillRect(4, 19, 16, 5); RUNES.forEach((r, j) => [...r].forEach((c, i) => { if (c === 'x') { x.fillStyle = o.runes[Math.floor(i * o.runes.length / 14)]; x.fillRect(5 + i, 20 + j, 1, 1); } })); }
   if (o.cor) { x.fillStyle = '#0a0908'; x.beginPath(); x.moveTo(13, 0); x.lineTo(24, 0); x.lineTo(24, 11); x.fill(); STAIN.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { x.fillStyle = c === 'x' ? '#d0262c' : '#7a1a22'; x.fillRect(15 + i, j, 1, 1); } })); }
-  if (o.power) x.drawImage(artPic('power.' + o.power), 0, 0); if (o.crk) signAt(x, LOCK, 0, 14, { o: '#0a0908', x: '#b9c0cc', y: '#ffd66b' }); if (o.drop) signAt(x, DROP, 15, 13, { o: '#0a0908', x: o.drop, y: '#ffffff' });
+  if (o.power) x.drawImage(artPic('power.' + o.power), 0, 0); if (o.crk) signAt(x, LOCK, 0, 14, { o: '#0a0908', x: '#b9c0cc', y: '#ffd66b' }); if (o.bind) signAt(x, LOCK, 0, 14, { o: '#0a0908', x: '#e8d6ff', y: '#9a5cff' }); if (o.drop) signAt(x, DROP, 15, 13, { o: '#0a0908', x: o.drop, y: '#ffffff' });
 }
 const signAt = (x, rows, X, Y, cols) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (cols[c]) { x.fillStyle = cols[c]; x.fillRect(X + i, Y + j, 1, 1); } }));
 const LOCK = ['..oooo..', '.oxxxxo.', '.oxooxo.', 'oooooooo', 'oyyyyyyo', 'oyyooyyo', 'oyyooyyo', 'oyyyyyyo', 'oooooooo'], DROP = ['...oo...', '..oxxo..', '..oxxo..', '.oxxxxo.', 'oxyxxxxo', 'oxyxxxxo', 'oxxxxxxo', '.oxxxxo.', '..oooo..'];
 /** Two dark cracks right across, only where there is something to crack. */
-function crack(x, p) {
+function crack(x, p, c = ['#0a0908', '#0a0908', '#e9e2d2']) {
   const px = p.getContext('2d').getImageData(0, 0, 24, 24).data, on = (i, j) => i >= 0 && j >= 0 && i < 24 && j < 24 && px[(j * 24 + i) * 4 + 3] > 0, dot = (i, j, c) => { if (on(i, j)) { x.fillStyle = c; x.fillRect(i, j, 1, 1); } }, W = [0, 1, 1, 2, 1, 0, 0, -1, 0, 1, 2, 2, 1, 0, -1, -1, 0, 1, 1, 0, -1, 0, 1, 1];
-  for (let j = 0; j < 24; j++) { const a = 19 - Math.round(j * 0.62) + W[j]; dot(a, j, '#0a0908'); dot(a + 1, j, '#0a0908'); dot(a + 2, j, '#e9e2d2'); if (j > 8) { const b = 6 + Math.round((j - 9) * 0.85) + W[23 - j]; dot(b, j, '#0a0908'); dot(b + 1, j, '#0a0908'); dot(b + 2, j, '#e9e2d2'); } }
+  for (let j = 0; j < 24; j++) { const a = 19 - Math.round(j * 0.62) + W[j]; dot(a, j, c[0]); dot(a + 1, j, c[1]); dot(a + 2, j, c[2]); if (j > 8) { const b = 6 + Math.round((j - 9) * 0.85) + W[23 - j]; dot(b, j, c[0]); dot(b + 1, j, c[1]); dot(b + 2, j, c[2]); } }
 }
 const plasterMemo = {};
 /** The same shape in bare plaster with a bright edge. */
@@ -11671,8 +11913,8 @@ const runesOf = it => { const c = it.slot === 'weapon' && hero().gear.weapon ===
 /** A picture in a menu. Decoration only: the words beside it, or the label of its button, say what it is. */
 const artHtml = (key, cls = '', data = '') => `<canvas class="art ${cls}" data-art="${key}" ${data} width="${key.startsWith('power') ? 11 : 24}" height="${key.startsWith('power') ? 11 : 24}" aria-hidden="true"></canvas>`;
 const mapArt = m => artHtml('map.' + m.b, '', `${m.cor ? 'data-cor="1"' : ''} ${m.d ? `data-drop="${DRAUGHTS[m.d].col}"` : ''}`);
-const itemArt = (it, cls) => { const r = runesOf(it); return artHtml(artOf(it), cls, `${it.uniq ? `data-power="${it.uniq}"` : ''} ${it.cor ? 'data-cor="1"' : ''} ${r ? `data-runes="${r}"` : ''} ${it.blk ? 'data-blk="1"' : ''} ${it.crk ? 'data-crk="1"' : ''}`); };
-function paintArt(el = uiEl) { el.querySelectorAll('canvas[data-art]').forEach(c => { const d = c.dataset; drawArt(c.getContext('2d'), d.art, { power: d.power, cor: d.cor, blk: d.blk, crk: d.crk, drop: d.drop, runes: d.runes && d.runes.split(',') }); }); }
+const itemArt = (it, cls) => { const r = runesOf(it); return artHtml(artOf(it), cls, `${it.uniq ? `data-power="${it.uniq}"` : ''} ${it.cor ? 'data-cor="1"' : ''} ${r ? `data-runes="${r}"` : ''} ${it.blk ? 'data-blk="1"' : ''} ${it.crk ? 'data-crk="1"' : ''} ${it.bind ? 'data-bind="1"' : ''}`); };
+function paintArt(el = uiEl) { el.querySelectorAll('canvas[data-art]').forEach(c => { const d = c.dataset; drawArt(c.getContext('2d'), d.art, { power: d.power, cor: d.cor, blk: d.blk, crk: d.crk, bind: d.bind, drop: d.drop, runes: d.runes && d.runes.split(',') }); }); }
 /** The same picture over the 3D view, centred on x, y. */
 function artAt(key, x, y, s = 24) { const p = artPic(key); if (!p) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(p, Math.round(x - s / 2), Math.round(y - s / 2), s, s); g.imageSmoothingEnabled = sm; }
 /** What an orb on the ground holds. */
@@ -11746,7 +11988,7 @@ FACE_OF.pilgrim = 'npc_pilgrim'; PEOPLE.pilgrim = 'The pilgrims';
 function syncWalkers(dt) {
   for (const p of (L.walk || []).concat(L.home || [])) { const b = bodyOf(p); if (!b || !inView(b.x, b.y)) continue; const r = rigFor(b, p.face ? 'npc_named' : 'npc_pilgrim'); r.material(b.hurt > 0.4 ? Mat.flash : Mat.std); r.place(b.x, b.y, 0, motion(r, b.x, b.y, b.face, dt)); r.pose({ walk: gameT * (p.face ? 9 : 5), move: b.vel, wind: 0, strike: 0, t: gameT + p.n, hold: 0.3 }); }
 }
-function lightEvents() { { const e = remnantHere(); if (e) light(e.x, e.y, 150, '#ff7a86', 0.75); } if (L.duel) { light(L.duel.x, L.duel.y, 420, '#e8dcc0', 0.7); light(L.duel.e.x, L.duel.e.y, 150, '#ffe9c0', 0.5); } for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.go === 'duel') light(p.x, p.y, 210, '#e8dcc0', 0.75); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
+function lightEvents() { { const e = remnantHere(); if (e) light(e.x, e.y, 150, '#ff7a86', 0.75); } if (L.duel) { light(L.duel.x, L.duel.y, 420, '#e8dcc0', 0.7); light(L.duel.e.x, L.duel.e.y, 150, '#ffe9c0', 0.5); } for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.go === 'duel') light(p.x, p.y, 210, '#e8dcc0', 0.75); else if (p.kind === 'facemirror') light(p.x, p.y, 190, '#e0b070', p.use || (maskEv() || {}).on ? 0.85 : 0.3); else if (p.kind === 'husharch') light(p.x, p.y, 170, '#a9bcf0', 0.6); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
 /** The ring on the floor, burning down as the time runs out. */
 function paintRing() {
   const R = L.ring; if (!R) return; g.lineCap = 'butt'; for (const [c, w] of [['rgba(10,8,7,.8)', 13], ['rgba(255,90,50,.45)', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(R.x, R.y, R.r, 0, TAU); g.stroke(); }
@@ -11763,12 +12005,12 @@ function walkerOver() {
 }
 /** Time left in the ring, and how much of the lesson has been earned. */
 function eventHud(cx, y, w) {
-  if (L.duel) return duelHud(cx, y, w); const R = L.ring; if (!R) return; const x = cx - w / 2, f = clamp(R.worth / RING_FULL, 0, 1); label(`${Math.max(0, Math.ceil(R.t))} ${Math.ceil(R.t) === 1 ? 'second' : 'seconds'}`, cx, y - 8, 16, '#ffd0a0', 'center', SERIF);
+  if (L.duel) return duelHud(cx, y, w); maskHud(cx, y, w); const R = L.ring; if (!R) return; const x = cx - w / 2, f = clamp(R.worth / RING_FULL, 0, 1); label(`${Math.max(0, Math.ceil(R.t))} ${Math.ceil(R.t) === 1 ? 'second' : 'seconds'}`, cx, y - 8, 16, '#ffd0a0', 'center', SERIF);
   g.fillStyle = '#0a0908'; g.fillRect(x - 3, y - 3, w + 6, 14); g.fillStyle = '#1d1a14'; g.fillRect(x, y, w, 8); g.fillStyle = f >= 1 ? '#ffd66b' : '#ff9a6a'; g.fillRect(x, y, w * f, 8); label(f >= 1 ? 'The stone has nothing left to teach' : `Lesson ${Math.round(f * 100)}%`, cx, y + 25, 13, '#e6d8c4', 'center');
 }
 /** Marks on the small map: the shrine, the pilgrims and their cache. */
 function eventMap(mp) {
-  for (const p of L.props) if ((p.kind === 'ringstone' || p.kind === 'cache' || p.kind === 'waterstone' || p.go === 'duel') && L.seen[Math.floor(p.y / T) * MW + Math.floor(p.x / T)]) { const [x, y] = mp(p.x / T, p.y / T); oval(x, y, 4, 4, p.kind === 'cache' ? '#ffe9c0' : p.go === 'duel' ? '#cfc8b8' : p.kind === 'waterstone' ? '#9fc4e8' : '#ff9a6a', 1.5, '#ffffff'); }
+  for (const p of L.props) if ((p.kind === 'ringstone' || p.kind === 'cache' || p.kind === 'waterstone' || p.kind === 'facemirror' || p.kind === 'husharch' || p.go === 'duel') && L.seen[Math.floor(p.y / T) * MW + Math.floor(p.x / T)]) { const [x, y] = mp(p.x / T, p.y / T); oval(x, y, 4, 4, p.kind === 'cache' ? '#ffe9c0' : p.kind === 'facemirror' ? '#e0a050' : p.kind === 'husharch' ? '#a9bcf0' : p.go === 'duel' ? '#cfc8b8' : p.kind === 'waterstone' ? '#9fc4e8' : '#ff9a6a', 1.5, '#ffffff'); }
   for (const b of walkers()) { const [x, y] = mp(b.x / T, b.y / T); g.fillStyle = INK; g.fillRect(x - 2.6, y - 2.6, 5.2, 5.2); g.fillStyle = '#ffe9c0'; g.fillRect(x - 1.6, y - 1.6, 3.2, 3.2); }
 }
 /* =====================================================================
@@ -11905,6 +12147,86 @@ function oathHud(cx, vh, by) {
   if (oa('rewind')) { if (!run.turned) { const y1 = Math.round(by - clamp(pastHp() / P.st.maxHp, 0, 1) * WIN_H), x = cx - WIN_X; g.fillStyle = '#0a0706'; g.fillRect(x - WIN_W / 2, y1 - 2, WIN_W, 5); g.fillStyle = '#fff0c0'; g.fillRect(x - WIN_W / 2, y1 - 1, WIN_W, 3); } else if (oa('rewind.twice')) label(`Oath spent, ${5 - (run.told || 0)} elites to go`, cx, y, 13, '#e8d39a', 'center'); else label('Oath spent until you rest', cx, y, 13, '#a79f8f', 'center'); }
 }
 /* =====================================================================
+   8p. WIND-UPS: how each foe's body says what is coming. Every shape is different on its own, because in a Silence Zone the
+   bright outlines are gone. Joints: arms hang down at 0 and point forward at 1.57; the body leans forward below 0.
+   ===================================================================== */
+const WINDS = {
+  // Drops on all fours, arms swept back, about to spring
+  ghoul(j, w) { j.body.position.y -= 7 * w; j.body.rotation.y *= 1 - w; j.body.rotation.z = lerp(j.body.rotation.z, -0.95, w); j.head.rotation.z += 0.8 * w; j.armR.rotation.set(-0.5 * w, 0, lerp(j.armR.rotation.z, -1.5, w)); j.armL.rotation.set(0.5 * w, 0, lerp(j.armL.rotation.z, -1.5, w)); j.foreR.rotation.z = j.foreL.rotation.z = 0.15; j.legR.rotation.z = lerp(j.legR.rotation.z, 1.1, w); j.legL.rotation.z = lerp(j.legL.rotation.z, -0.5, w); j.shinR.rotation.z = lerp(j.shinR.rotation.z, -1.5, w); j.shinL.rotation.z = lerp(j.shinL.rotation.z, -1, w); },
+  // Rears up on its back legs
+  mite(j, w) { j.body.rotation.z += w; j.body.position.y += 13 * w; j.body.scale.setScalar(1 + 0.2 * w); for (const k of ['leg0', 'leg1', 'leg2', 'leg3']) if (j[k]) j[k].rotation.x += (k === 'leg0' || k === 'leg2' ? -1 : 1) * 0.7 * w; },
+  // Stands tall and side-on, bow arm out, string at the ear
+  archer(j, w) { j.body.position.y += 2 * w; j.body.rotation.y = 0.9 * w; j.body.rotation.z += 0.12 * w; j.head.rotation.y = -0.8 * w; },
+  // Both arms and the slab straight up
+  brute(j, w) { j.body.rotation.y *= 1 - w; j.body.rotation.z += 0.3 * w; j.body.position.y += 3 * w; j.armR.rotation.set(-0.1, 0, lerp(j.armR.rotation.z, 2.75, w)); j.armL.rotation.set(0.1, 0, lerp(j.armL.rotation.z, 2.75, w)); j.foreR.rotation.z = lerp(j.foreR.rotation.z, 0.2, w); j.foreL.rotation.z = lerp(j.foreL.rotation.z, 0.2, w); },
+  // Leaves the ground with its arms wide, and the pages fly out
+  cultist(j, w) { j.body.position.y += 13 * w; j.body.rotation.y *= 1 - w; j.armR.rotation.set(-1.45 * w, 0, 0.2); j.armL.rotation.set(1.45 * w, 0, 0.2); j.foreR.rotation.z = j.foreL.rotation.z = 0.2; j.orbit.scale.setScalar(1 + 0.75 * w); },
+  // Swells to half its size again, limbs pushed out
+  bloat(j, w) { j.body.scale.multiplyScalar(1 + 0.3 * w); j.armR.rotation.set(-1.3 * w, 0, 0.3); j.armL.rotation.set(1.3 * w, 0, 0.3); j.head.rotation.z += 0.5 * w; },
+  // Swings the door wide open and draws the spear back past the hip
+  shield(j, w) { j.body.position.y -= 3 * w; j.body.rotation.y = 0.75 * w; j.head.rotation.y = -0.7 * w; j.armL.rotation.set(lerp(j.armL.rotation.x, 1.15, w), 0, lerp(j.armL.rotation.z, 0.5, w)); j.armR.rotation.set(-0.35, 0, lerp(j.armR.rotation.z, -1.05, w)); j.foreR.rotation.z = lerp(j.foreR.rotation.z, 1.15, w); if (j.legR) { j.legR.rotation.z = lerp(j.legR.rotation.z, -0.7, w); j.legL.rotation.z = lerp(j.legL.rotation.z, 0.7, w); } },
+  // The stem leans back and the flower opens to twice its size
+  pod(j, w) { j.stalk.rotation.z += 0.45 * w; j.eye.rotation.z = -0.5 * w; j.eye.scale.setScalar(1 + 0.85 * w); },
+  // Rises, long, with both arms reaching at you
+  wraith(j, w) { j.body.position.y += 11 * w; j.body.rotation.y *= 1 - w; j.body.rotation.z += 0.3 * w; j.body.scale.set(1 - 0.12 * w, 1 + 0.22 * w, 1 - 0.12 * w); j.armR.rotation.set(-0.12, 0, lerp(j.armR.rotation.z, 1.5, w)); j.armL.rotation.set(0.12, 0, lerp(j.armL.rotation.z, 1.5, w)); j.foreR.rotation.z = j.foreL.rotation.z = lerp(0.6, 0.05, w); },
+  // Bows its head and holds the bell out high to one side
+  necro(j, w) { j.body.rotation.y *= 1 - w; j.body.rotation.z -= 0.45 * w; j.head.rotation.z -= 0.4 * w; j.armR.rotation.set(-0.9 * w, 0, lerp(j.armR.rotation.z, 2, w)); j.armL.rotation.set(0.9 * w, 0, lerp(j.armL.rotation.z, 2, w)); j.foreR.rotation.z = lerp(j.foreR.rotation.z, 0.3, w); j.foreL.rotation.z = 0.3; if (j.bell) j.bell.rotation.z = -1.6 * w + (1 - w) * j.bell.rotation.z; }
+};
+/* =====================================================================
+   8q. MASKS AND SILENCE ART: the mirror, a face on the hero, the arch, and what the display says about both
+   ===================================================================== */
+MODEL.facemirror = () => prop(limb([0, 0, 0], [0, 5, 0], 17, 15, '#4a4540', 0, 8), mirror(s => limb([0, 4, s * 17], [0, 58, s * 13], 2.4, 1.8, '#8a5f34', 0.8)), limb([0, 58, -14], [0, 62, 14], 2.2, 2.2, '#8a5f34', 0.8), ball([0, 36, 0], [2.6, 23, 13.6], '#a8743e', 0.9), ball([0.9, 36, 0], [2.4, 20.6, 11.4], '#c9a878', 1.5),
+  chainOf([[3.4, 54, -3], [3.6, 44, 2], [3.7, 37, -2], [3.6, 27, 3], [3.2, 18, 0]], 0.7, 0.5, '#1c1410'), limb([3.6, 40, 0], [3.2, 46, 8], 0.5, 0.3, '#1c1410', 0, 4), limb([3.6, 33, 0], [3.2, 25, -7], 0.5, 0.3, '#1c1410', 0, 4), mirror(s => ball([2, 10, s * 12], [3, 2.4, 3], '#e6e0d2', 0.1)));
+// Two posts of bare slate leaning together over the way in, and a stone tongue that does not move
+MODEL.husharch = () => prop(mirror(s => [slab([0, 5, s * 84], [26, 10, 26], '#3b3f4c', 0.1), slab([0, 44, s * 82], [15, 74, 15], '#4d5262', 0.1, Q(s * -0.05, 0, 0)), slab([0, 90, s * 60], [14, 16, 42], '#4d5262', 0.1, Q(s * 0.62, 0, 0)), [0, 1, 2, 3].map(i => slab([7.8, 26 + i * 13, s * 82], [0.8, 1.6, 9 - (i % 2) * 3], '#a9bcf0', 1.7))]), slab([0, 104, 0], [16, 13, 62], '#5a6074', 0.1), limb([0, 98, 0], [0, 84, 0], 6, 9, '#6c7388', 0.3, 8), ball([0, 82, 0], [2, 3, 2], '#a9bcf0', 1.7));
+/* The eight faces, worn in front of the hero's own */
+{
+  const face = (col, eye, ...more) => () => prop(ball([5, 1, 0], [3, 6.6, 5.4], col, 0.15), ball([7, 1.4, 0], [1.8, 5, 4], col, 0.15), eye ? mirror(s => ball([8.6, 2.6, s * 2], [0.7, 1, 1], eye, 2)) : [], ...more), slit = (y, w, col) => slab([8.8, y, 0], [0.6, 1, w], col, 2);
+  Object.assign(MODEL, {
+    face_ghoul: face('#ddd2bd', null, limb([8.6, 4.6, -1.8], [8.9, -1.4, 1.8], 0.6, 0.4, LAMP, 2, 4)),
+    face_archer: face('#aeb58a', '#e8ff9a', limb([4, 7, 0], [1, 13, 0], 2.2, 0.3, '#565c50'), slab([6, 7, 0], [4, 1.4, 11], '#3f443b')),
+    face_brute: face('#6a6f78', LAMP, slab([4, 9, 0], [6, 8, 13], '#565b64', 0.1), slab([7.4, 9, 0], [0.6, 1.2, 8], '#c9c4b8')),
+    face_cultist: face('#e8dcc4', '#ff6a7a', [0, 1, 2].map(i => slab([8.8, -0.6 - i * 1.6, 0], [0.5, 0.7, 5 - i], '#2a2228')), limb([3, 8, 0], [3, 12, 0], 1.8, 1.6, BONE, 0, 7), ball([3, 13.4, 0], [0.9, 1.7, 0.9], LAMP, 2)),
+    face_bloat: face('#c9c0a4', '#e8ff9a', [[6, 6, 3], [6, -3, -3.4], [4, 1, 5.4], [6, 7, -2]].map(p => ball(p, 1.9, '#f0ffb8', 1.7))),
+    face_shield: face('#6a4c32', null, slit(2.6, 7, '#ffb04a'), [-3, 0, 3].map(z => slab([8.4, 1, z], [0.7, 11, 0.6], '#33261a')), slab([8.6, 6, 0], [1, 1.6, 10], IRON2, 0.8)),
+    face_wraith: face('#a3a49e', null, slit(3, 6, '#bfe8f4'), ball([6.6, 1, 0], [2.6, 4, 3.4], '#0b0c10'), limb([4, 6, 0], [-5, 11, 0], 4, 0.3, '#8c8e8a')),
+    face_necro: face('#26242c', '#6dffa6', limb([8.6, 0.6, -2], [8.6, -6, -2.4], 0.6, 0.4, '#6dffa6', 2, 4), limb([8.6, 0.6, 2], [8.6, -6, 2.4], 0.6, 0.4, '#6dffa6', 2, 4), robe([[7.6, -4], [6.8, 4], [3, 10]], '#1c1b21', 0, 7, 0.14))
+  });
+}
+const FACE_AT = {}, FACE_V = new THREE.Vector3();
+/** Hang the Mask on the head of the hero's figure r. */
+function syncFace(r) {
+  const k = maskOn(); if (!k || P.dead) return; r.root.updateMatrixWorld(true); r.j.head.getWorldPosition(FACE_V); const q = rigFor(FACE_AT, 'face_' + k); q.material(r.mat === Mat.flash ? Mat.flash : Mat.std); q.root.position.copy(FACE_V); q.root.position.y += 3; q.root.rotation.y = r.root.rotation.y; q.root.scale.setScalar(1.22); q.root.visible = r.root.visible;
+}
+/** The Mask's own sign in place of an ability's. False when there is none to draw. */
+function maskIcon(i) {
+  const k = (i === 0 || i === 4) && maskOn(); if (!k) return false; const c = MASKS[k].col, X = i ? 4 : 0;
+  if (i) { line([-13, -6, -7, 0, -13, 6], c, 3); } poly([X - 8, -10, X + 8, -10, X + 9, 1, X + 4, 11, X - 4, 11, X - 9, 1], c, 1.5); g.fillStyle = INK;
+  if (k === 'ghoul') line([X + 4, -7, X - 4, 6], INK, 2.4); else if (k === 'shield' || k === 'wraith') g.fillRect(X - 6, -4, 12, 3); else { g.fillRect(X - 5, -4, 3, 4); g.fillRect(X + 2, -4, 3, 4); }
+  if (k === 'brute') g.fillRect(X - 8, -9, 16, 2); if (k === 'cultist') for (let j = 0; j < 3; j++) g.fillRect(X - 4 + j, 2 + j * 2.4, 8 - j * 2, 1.2); if (k === 'necro') { g.fillRect(X - 4, 1, 1.6, 7); g.fillRect(X + 3, 1, 1.6, 7); } if (k === 'bloat') { oval(X - 4, 5, 2, 2, INK, 0); oval(X + 4, 4, 1.6, 1.6, INK, 0); } if (k === 'archer') line([X, -10, X, -15], c, 2.5);
+  return true;
+}
+ZDRAW.spill = (z, a, inn) => { blob(z.x, z.y, z.r * inn, z.seed, 30, 0.3); g.fillStyle = rgba('#1c1430', 0.75 * a); g.fill(); g.strokeStyle = rgba('#d58bff', 0.8 * a); g.lineWidth = 2.5; g.stroke(); };
+/** The Wall Archer's long arrows. */
+function longShot(s) { if (s.kind !== 'long') return false; const X = IX(s.x, s.y), Y = IY(s.x, s.y, 24), a = Math.atan2((Math.cos(s.a) + Math.sin(s.a)) * 0.5, Math.cos(s.a) - Math.sin(s.a)); glow(X, Y, 18, s.col, 0.5); g.save(); g.translate(X, Y); g.rotate(a); line([-26, 0, 14, 0], INK, 5); line([-26, 0, 14, 0], s.col, 2.4); poly([22, 0, 12, -4.5, 12, 4.5], '#ffffff', 1); line([-26, 0, -32, -4], s.col, 2); line([-26, 0, -32, 4], s.col, 2); g.restore(); return true; }
+/** Over the foes: whose face can be taken now, and how far the hero has got with pulling a Mask off. */
+function faceOver() {
+  const ev = maskEv(); if (ev && ev.on && !ev.m && !ev.done) for (const e of foes) if (faced(e) && !e.calm && e.hp < e.max * MASK.at && inView(e.x, e.y)) { const X = IX(e.x, e.y), Y = IY(e.x, e.y, 62), q = 26 + Math.sin(gameT * 8) * 4, c = MASKS[e.type].col; glow(X, Y, 40, c, 0.6); g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.ellipse(X, Y, q * 0.72, q, 0, 0, TAU); g.stroke(); label('Basic attack', X, Y + 48, 14, '#ffffff', 'center', SERIF); }
+  if (ev && ev.m && P.unmask > 0.15) { const X = IX(P.x, P.y), Y = IY(P.x, P.y, 74); g.strokeStyle = INK; g.lineWidth = 7; g.beginPath(); g.arc(X, Y, 13, 0, TAU); g.stroke(); g.strokeStyle = MASKS[ev.m].col; g.lineWidth = 4; g.beginPath(); g.arc(X, Y, 13, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(P.unmask / MASK.hold, 0, 1)); g.stroke(); }
+}
+/** Only the edge of a warning, for those who asked for it. */
+function faintTele(t) {
+  g.strokeStyle = 'rgba(196,212,255,.5)'; g.lineWidth = 1.5; g.beginPath(); if (t.type === 'circle') g.arc(t.x, t.y, t.r, 0, TAU); else if (t.type === 'cone') { g.moveTo(t.x, t.y); g.arc(t.x, t.y, t.r, t.a - t.half, t.a + t.half); g.closePath(); }
+  else { const c = Math.cos(t.a), s = Math.sin(t.a), p = (l, w) => [t.x + c * l - s * w, t.y + s * l + c * w]; g.moveTo(...p(0, -t.w)); g.lineTo(...p(t.len, -t.w)); g.lineTo(...p(t.len, t.w)); g.lineTo(...p(0, t.w)); g.closePath(); } g.stroke();
+}
+/** Bars at the top: the Mask and its cracks, Resonance and how long it waits. Returns true when it drew one. */
+function maskHud(cx, y, w) {
+  const bar = (f, col, over, under) => { const x = cx - w / 2; label(over, cx, y - 8, 15, col, 'center', SERIF); g.fillStyle = '#0a0908'; g.fillRect(x - 3, y - 3, w + 6, 14); g.fillStyle = '#1d1a14'; g.fillRect(x, y, w, 8); g.fillStyle = col; g.fillRect(x, y, w * clamp(f, 0, 1), 8); label(under, cx, y + 25, 13, '#e6d8c4', 'center'); };
+  const m = maskEv(), h = eventHere('hush'), inn = hushed(); if (inn) { g.fillStyle = 'rgba(96,110,160,.13)'; g.fillRect(-4000, -4000, 9000, 9000); }
+  if (h && (inn || h.n >= 1)) { bar((h.n || 0) / HUSH.full, '#a9bcf0', inn ? 'Silence Zone' : 'It is still ringing', inn ? `Resonance ${Math.floor(h.n || 0)}` : `Resonance ${Math.floor(h.n)}, ${Math.ceil(h.t)} seconds left`); y += 52; }
+  if (m && m.m) bar(m.c / MASK.cracks, MASKS[m.m].col, MASKS[m.m].n, `${m.n || 0} ${m.n === 1 ? 'kill' : 'kills'} banked, ${Math.round((m.n || 0) * MASK.shard * 100)}% more shards`);
+}
+/* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
    ===================================================================== */
 const uiEl = document.getElementById('ui');
@@ -11936,6 +12258,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label>Effects <input type="range" min="0" max="1" step="0.05" data-opt="sfx" value="${o.sfx}"></label>
   <label>Music <input type="range" min="0" max="1" step="0.05" data-opt="music" value="${o.music}"></label>
   <label><input type="checkbox" data-opt="shake" ${o.shake ? 'checked' : ''}> Screen shake</label>
+  <label><input type="checkbox" data-opt="faint" ${o.faint ? 'checked' : ''}> Faint outlines in silence</label>
   <label><input type="checkbox" data-opt="numbers" ${o.numbers ? 'checked' : ''}> Damage numbers</label>
   <label><input type="checkbox" data-opt="xp" ${o.xp ? 'checked' : ''}> Experience gains</label>
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
@@ -12199,14 +12522,14 @@ const Touch = {
   set(on) { if (Input.touch === on) return; Input.touch = on; Input.usingPad = on; Input.stick = Input.tAim = null; document.body.classList.toggle('touch', on); resize(); if (UI.open && UI.open !== 'title') UI.refresh(); },
   size() { this.scale = clamp(Math.min(W, H) / 400, 0.85, 1.45); padEl.style.setProperty('--s', this.scale); padEl.classList.toggle('tall', H > W); this.dpr = 0; },
   icons() {
-    this.cls = P.kit.join(); this.dpr = DPR; const keep = g, C = CLASSES[P.cls]; padEl.style.setProperty('--c', C.col);
-    padEl.querySelectorAll('.tb canvas').forEach((c, i) => { const n = Math.round((i === 0 ? 76 : i === 5 ? 46 : 56) * this.scale * DPR); c.width = c.height = n; g = c.getContext('2d'); g.translate(n / 2, n / 2); const k = n / (i === 0 ? 46 : 42); g.scale(k, k); if (i < 5) { if (P.kit[i]) abilityIcon(P.kit[i], CLASSES[ABIL[P.kit[i]].cls].col); } else { poly([-2.6, -11, 2.6, -11, 2.6, -5, 7.5, 5, 6, 12, -6, 12, -7.5, 5, -2.6, -5], '#e0303a', 1.6, '#ffd8d0'); oval(-2.5, 5, 1.6, 3, '#ff9a88', 0); } });
+    this.cls = P.kit.join() + maskOn(); this.dpr = DPR; const keep = g, C = CLASSES[P.cls]; padEl.style.setProperty('--c', C.col);
+    padEl.querySelectorAll('.tb canvas').forEach((c, i) => { const n = Math.round((i === 0 ? 76 : i === 5 ? 46 : 56) * this.scale * DPR); c.width = c.height = n; g = c.getContext('2d'); g.translate(n / 2, n / 2); const k = n / (i === 0 ? 46 : 42); g.scale(k, k); if (i < 5) { if (maskIcon(i)) { /* drawn */ } else if (P.kit[i]) abilityIcon(P.kit[i], CLASSES[ABIL[P.kit[i]].cls].col); } else { poly([-2.6, -11, 2.6, -11, 2.6, -5, 7.5, 5, 6, 12, -6, 12, -7.5, 5, -2.6, -5], '#e0303a', 1.6, '#ffd8d0'); oval(-2.5, 5, 1.6, 3, '#ff9a88', 0); } });
     g = keep; padEl.querySelectorAll('.tb').forEach((b, i) => { if (i < 5) { const id = P.kit[i]; b.setAttribute('aria-label', id ? ABIL[id].n : 'Empty skill slot'); b.classList.toggle('none', !id); } });
   },
   put(k, el, prop, v) { if (this.memo[k] === v) return; this.memo[k] = v; if (prop === 'text') el.textContent = v; else if (prop[0] === '-') el.style.setProperty(prop, v); else el.classList.toggle(prop, v); },
   /** Mirror cooldowns, charges and nearby loot onto the buttons. */
   sync(F) {
-    if (this.cls !== P.kit.join() || this.dpr !== DPR) this.icons(); const bs = this.bs || (this.bs = [...padEl.querySelectorAll('.tb')]), A = P.kit.map(id => ABIL[id] || {}), lp = skillPoints(hero(P.cls));
+    if (this.cls !== P.kit.join() + maskOn() || this.dpr !== DPR) this.icons(); const bs = this.bs || (this.bs = [...padEl.querySelectorAll('.tb')]), A = P.kit.map(id => ABIL[id] || {}), lp = skillPoints(hero(P.cls));
     for (let i = 0; i < 5; i++) { const b = bs[i], f = i ? Math.ceil(clamp(P.cd[i] / P.cdm[i], 0, 1) * 40) / 40 || 0 : 0; this.put('f' + i, b, '--f', f); this.put('r' + i, b, 'off', i > 0 && (P.cd[i] > 0 || cutOff(i) || !!(P.kit[i] && P.res < costOf(P.kit[i])))); this.put('t' + i, b.lastElementChild, 'text', cutOff(i) ? P.cut[i] > gameT + 1e6 ? 'X' : String(Math.ceil(P.cut[i] - gameT)) : i && P.cd[i] > 0.9 ? String(Math.ceil(P.cd[i])) : P.kit[i] === 'rewind' && P.mark ? '!' : !P.kit[i] && lp > 0 ? '+' : ''); }
     for (let i = 1; i < 4; i++) this.put('c' + i, bs[i], 'can', !P.kit[i] && lp > 0); this.put('p', bs[5].lastElementChild, 'text', String(draughts())); this.put('pe', bs[5], 'off', !draughts()); const n = pointsLeft(hero(P.cls)) + lp + questsToClaim(); this.put('m', bs[6].lastElementChild, 'text', n ? String(n) : '');
     const list = !F || P.dead ? [] : F.item ? [['Bag', 'KeyG'], [P.gear[F.item.it.slot] ? 'Swap' : 'Equip', 'Wear'], ['Salvage', 'KeyX']] : [[touchVerb(F.prop), 'KeyF']], key = list.join();
@@ -12223,10 +12546,10 @@ const Touch = {
   const CODE = ['M0', 'M2', 'KeyQ', 'KeyE', 'Space'];
   padEl.querySelectorAll('[data-i]').forEach(b => {
     const i = +b.dataset.i; let id = null, x0 = 0, y0 = 0;
-    b.addEventListener('pointerdown', e => { if (id !== null) return; hold(b, e); Snd.init(); id = e.pointerId; x0 = e.clientX; y0 = e.clientY; b.classList.add('hit'); Input.tAim = null; if (i === 0) Input.press('M0'); else if (i === 4) Input.buf.Space = 0.25; else if (!P.kit[i] && skillPoints(hero(P.cls)) > 0 && run && run.state === 'play') { id = null; b.classList.remove('hit'); onKeyAction('KeyJ'); } });
+    b.addEventListener('pointerdown', e => { if (id !== null) return; hold(b, e); Snd.init(); id = e.pointerId; x0 = e.clientX; y0 = e.clientY; b.classList.add('hit'); Input.tAim = null; if (i === 0) Input.press('M0'); else if (i === 4) { Input.press('Space'); Input.buf.Space = 0.25; } else if (!P.kit[i] && skillPoints(hero(P.cls)) > 0 && run && run.state === 'play') { id = null; b.classList.remove('hit'); onKeyAction('KeyJ'); } });
     // Sliding off a button aims by hand; a plain tap picks the nearest foe
     b.addEventListener('pointermove', e => { if (e.pointerId !== id || i === 4) return; const x = e.clientX - x0, y = e.clientY - y0, l = hypot(x, y), s = Touch.scale; if (l > 16 * s) Input.tAim = { a: screenAng(x, y), d: clamp((l - 10 * s) / (80 * s), 0.15, 1) * 400, t: 9, show: i > 0 }; else if (Input.tAim) Input.tAim = null; });
-    const up = (e, fire) => { if (e.pointerId !== id) return; id = null; b.classList.remove('hit'); if (i === 0) { Input.release('M0'); Input.tAim = null; } else if (i < 4) { if (Input.tAim) { Input.tAim.t = fire ? 0.28 : 0; Input.tAim.show = false; } if (fire) Input.buf[CODE[i]] = 0.25; } };
+    const up = (e, fire) => { if (e.pointerId !== id) return; id = null; b.classList.remove('hit'); if (i === 0) { Input.release('M0'); Input.tAim = null; } else if (i === 4) Input.release('Space'); else if (i < 4) { if (Input.tAim) { Input.tAim.t = fire ? 0.28 : 0; Input.tAim.show = false; } if (fire) Input.buf[CODE[i]] = 0.25; } };
     b.addEventListener('pointerup', e => up(e, true)); b.addEventListener('pointercancel', e => up(e, false));
   });
   padEl.querySelector('.pot').addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); Input.buf.KeyR = 0.2; });
@@ -13218,7 +13541,7 @@ function carryPane(q) {
   return `${itemHtml(it, it.slot)}${acts}${ultraClash(it) ? '<p class="dn1">You can wear one Ultra Unique at a time.</p>' : ''}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
 }
 /** Epitaphs and extra names that go with the item being replaced. */
-const carveLoss = (old, it) => { const l = [old.epi && old.epi !== it.epi && EPIS[old.epi].n, old.over && old.over !== it.over && NAMES[old.over].n].filter(Boolean); return l.length ? `<p class="dn1">Goes with the old one: ${l.join(', ')}</p>` : ''; };
+const carveLoss = (old, it) => { const l = [old.epi && old.epi !== it.epi && EPIS[old.epi].n, old.over && old.over !== it.over && NAMES[old.over].n, old.bind && old.bind !== it.bind && 'its Deep-Touched line'].filter(Boolean); return l.length ? `<p class="dn1">Goes with the old one: ${l.join(', ')}</p>` : ''; };
 const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
 
 /* ---------- Things that stack: they take no room, so bag and stash show the same piles ---------- */
@@ -13552,8 +13875,9 @@ const overWorks = it => !!(carved().x || {})[it.over];
 /** What the bench has done to an item, for wherever the item is described. */
 const carveHtml = it => (it.blk ? `<p class="dim">Blank. What it was made for is ${Math.round((OVER.base - 1) * 100)}% stronger, and it holds up to three affixes.</p>` : '')
   + (it.epi ? `<p class="uq">${artHtml('epi.' + it.epi, 'sm')}<span><b style="color:${EPIS[it.epi].col}">${EPIS[it.epi].n}.</b> ${it.epi === 'hand' ? it.stats.some(a => isAff(a) && a[0] === it.epa) ? `${STATS[it.epa][0]} counts 50% more` : 'The affix it was cut for is gone, so it does nothing' : EPIS[it.epi].t}</span></p>` : '')
-  + (it.over ? `<p class="uq"><span>Over-Carved with ${inNames(it.over)}, at ${inShare}% strength. ${NAMES[it.over].t(Math.max(1, nameDepth(it.over)))}</span></p>` : '');
-const carveWords = it => `${it.blk ? ', blank' : ''}${it.crk ? ', <span class="dn1">cracked</span>' : ''}`;
+  + (it.over ? `<p class="uq"><span>Over-Carved with ${inNames(it.over)}, at ${inShare}% strength. ${NAMES[it.over].t(Math.max(1, nameDepth(it.over)))}</span></p>` : '')
+  + (it.bind ? `<p class="uq"><span><b style="color:${BIND.col}">Deep-Touched.</b> ${BINDS[it.bind].t}</span></p>` : '');
+const carveWords = it => `${it.blk ? ', blank' : ''}${it.crk ? ', <span class="dn1">cracked</span>' : ''}${it.bind ? `, <span style="color:${BIND.col}">soul-bound</span>` : ''}`;
 
 /* ---------- The bench ---------- */
 const odds100 = v => Math.round(v * 100) + '%';
@@ -13571,17 +13895,26 @@ function overPane(it) {
   return `${bar ? `<p class="${it.over ? 'dim' : 'dn1'}">${bar}</p>` : l.length ? `<div class="affs">${l.map(q => `<button class="${q === k ? 'on' : ''}" data-act="over:${q}">${NAMES[q].n}</button>`).join('')}</div><p>${inNames(k)}, depth ${nameDepth(k)}. ${NAMES[k].t(nameDepth(k))}</p>` : '<p class="dim">You hold no name that is not already at work.</p>'}${chancesHtml}
     ${bar || !l.length ? '' : `<div class="acts2 hold"><button class="go" data-act="overcut:${k}" ${poor ? 'disabled' : ''}>${sure ? `Sure? ${odds100(1 - o.hold)} chance to lose something` : 'Over-Carve'}</button></div>`}<p class="${poor && !bar ? 'dn1' : 'dim'}">Uses ${OVER.cost} Name Chisels, one try for each item. You have ${mat('chisel')}. Two extra names can work at once.</p>`;
 }
+function bindPane(it) {
+  if (it.bind) return '<p class="dim">It is bound to you for good.</p>'; const l = bindOffer(it), k = l.includes(Deep.bind) ? Deep.bind : null, bar = bindBar(it), sure = Deep.sure === 'bind';
+  return `<div class="binds">${l.map(q => `<button class="${q === k ? 'on' : ''}" aria-pressed="${q === k}" data-act="bind:${q}">${BINDS[q].t}</button>`).join('')}</div>${bar ? `<p class="dn1">${bar}</p>` : ''}
+    <div class="acts2"><button class="go" data-act="soulbind" ${bar || !k ? 'disabled' : ''}>${sure ? 'Sure? It can never be changed again' : `Soul-Bind, ${bindCost(it)} shards`}</button></div><p class="dim">Adds the line you pick and locks the item for good. You have ${Save.d.shards} Soul Shards. Two of the same line do not add up.</p>`;
+}
 SCREENS.bench = () => {
   if (!selItem()) { const f = forgeItems().find(q => q.it && !q.w || q.it && q.w !== 'weapon') || forgeItems().find(q => q.it); Deep.sel = f ? f.key : null; }
-  const q = selItem(), it = q && q.it, all = forgeItems().filter(f => f.it), say = f => f.it.crk ? 'Cracked' : f.it.over ? 'Over-Carved' : f.it.epi ? 'Epitaph' : f.it.blk ? 'Blank' : f.w || f.it.slot, line = f => row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), say(f), itemArt(f.it));
+  const q = selItem(), it = q && q.it, all = forgeItems().filter(f => f.it), say = f => f.it.bind ? 'Soul-bound' : f.it.crk ? 'Cracked' : f.it.over ? 'Over-Carved' : f.it.epi ? 'Epitaph' : f.it.blk ? 'Blank' : f.w || f.it.slot, line = f => row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), say(f), itemArt(f.it));
   const group = (k, t) => { const l = all.filter(f => k === 'g' ? f.w : f.key[0] === k); return l.length ? cap(t) + l.map(line).join('') : ''; };
-  const pane = it ? `${itemHtml(it, it.slot)}${Deep.msg ? `<p class="msg ${Deep.bad ? 'dn1' : 'up1'}">${esc(Deep.msg)}</p>` : ''}${chips('bmode', Deep.bmode, [['epi', 'Epitaph'], ['over', 'Over-Carve']])}${Deep.bmode === 'epi' ? locked(it) ? `<p class="dn1">${lockWord(it)}</p>` : epiPane(it) : overPane(it)}` : '<p class="dim">Nothing to cut yet. Bring back some gear.</p>';
+  const pane = it ? `${itemHtml(it, it.slot)}${Deep.msg ? `<p class="msg ${Deep.bad ? 'dn1' : 'up1'}">${esc(Deep.msg)}</p>` : ''}${chips('bmode', Deep.bmode, [['epi', 'Epitaph'], ['over', 'Over-Carve'], ['bind', 'Soul-Bind']])}${Deep.bmode === 'bind' ? bindPane(it) : Deep.bmode === 'epi' ? locked(it) ? `<p class="dn1">${lockWord(it)}</p>` : epiPane(it) : overPane(it)}` : '<p class="dim">Nothing to cut yet. Bring back some gear.</p>';
   return page(split(cap(`Name Chisels ${mat('chisel')}`) + (mat('chisel') ? '' : '<p class="dim note">Map guardians and elites leave them, and Crowther gives one to whoever beats him.</p>') + group('g', 'Worn') + group('b', 'Bag') + group('u', 'Uniques') + group('s', 'Stash'), pane, Deep.sel + Deep.bmode, it ? hue(it) : undefined));
 };
 { const pickItem = ACT.item; ACT.item = k => { Deep.sure = null; pickItem(k); }; }
 const benchPick = o => { Object.assign(Deep, { msg: '', sure: null }, o); redraw(); };
 Object.assign(ACT, {
-  bmode(k) { benchPick({ bmode: k }); }, epi(k) { benchPick({ epi: k }); }, epa(k) { benchPick({ epa: k }); }, over(k) { benchPick({ over: k }); },
+  bmode(k) { benchPick({ bmode: k }); }, epi(k) { benchPick({ epi: k }); }, epa(k) { benchPick({ epa: k }); }, over(k) { benchPick({ over: k }); }, bind(k) { benchPick({ bind: k }); },
+  soulbind() {
+    const q = selItem(), k = Deep.bind; if (!q || bindBar(q.it) || !bindOffer(q.it).includes(k)) return no(); if (Deep.sure !== 'bind') { Deep.sure = 'bind'; Deep.msg = ''; return redraw(); }
+    Deep.sure = null; soulBind(q.it, k); Deep.bad = 0; Deep.msg = 'Bound. It is warmer than it was'; changed('mythic');
+  },
   cutepi() { const q = selItem(), k = Deep.epi; if (!q) return; const affs = q.it.stats.filter(isAff), stat = affs.some(a => a[0] === Deep.epa) ? Deep.epa : affs[0] && affs[0][0]; if (!cutEpi(q.it, k, stat)) return no(); Deep.bad = 0; Deep.msg = 'Cut, and the spacing is good'; changed('scratch'); },
   overcut(k) {
     const q = selItem(); if (!q || overBar(q.it) || mat('chisel') < OVER.cost) return no(); if (Deep.sure !== 'over') { Deep.sure = 'over'; Deep.msg = ''; return redraw(); } Deep.sure = null; const r = overCarve(q.it, k); if (!r) return no();
@@ -13674,7 +14007,7 @@ function frame(now) {
   if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
   else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
-  Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
+  Snd.quiet(run && !UI.open && L && hushed()); Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
 Save.load(); if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();
 </script></body></html>

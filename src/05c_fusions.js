@@ -154,7 +154,7 @@ function dropNames(e) {
 }
 /** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
 function carved(cls = Save.d.cls) {
-  if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? nameDepth(g) : 1, ld: l ? nameDepth(l) : 1, x: overNames(h, g, l) };
+  if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? Math.min(DEPTH_AT.length, nameDepth(g) + (boundOn(h, 'great') ? 1 : 0)) : 1, ld: l ? nameDepth(l) : 1, x: overNames(h, g, l) };
 }
 const namesFixed = () => !!onWay();
 function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = 0; return true; }

@@ -201,19 +201,19 @@ function fracPic(a, b) {
 }
 /** Runes cut along the foot of anything that carries a name or an Epitaph. */
 const RUNES = ['x.x.xx.x.x.xxx', 'xx.xx..xxx.x.x', 'x.x..x.x.x.xxx'];
-/** Draw a picture with its marks. o: power, a key in UNIQUES. cor, corrupted. runes, a list of colours. blk, gone blank. crk, cracked. drop, the colour of a draught poured on it. */
+/** Draw a picture with its marks. o: power, a key in UNIQUES. cor, corrupted. runes, a list of colours. blk, gone blank. crk, cracked. bind, Deep-Touched. drop, the colour of a draught poured on it. */
 function drawArt(x, key, o = {}) {
-  const p = artPic(key); x.clearRect(0, 0, 24, 24); if (!p) return; x.drawImage(o.blk ? plaster(key) : p, 0, 0); if (o.crk) crack(x, p);
+  const p = artPic(key); x.clearRect(0, 0, 24, 24); if (!p) return; x.drawImage(o.blk ? plaster(key) : p, 0, 0); if (o.crk) crack(x, p); if (o.bind) crack(x, p, ['#3a1470', '#b07bff', '#f0deff']);
   if (o.runes) { x.fillStyle = '#0a0908'; x.fillRect(4, 19, 16, 5); RUNES.forEach((r, j) => [...r].forEach((c, i) => { if (c === 'x') { x.fillStyle = o.runes[Math.floor(i * o.runes.length / 14)]; x.fillRect(5 + i, 20 + j, 1, 1); } })); }
   if (o.cor) { x.fillStyle = '#0a0908'; x.beginPath(); x.moveTo(13, 0); x.lineTo(24, 0); x.lineTo(24, 11); x.fill(); STAIN.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { x.fillStyle = c === 'x' ? '#d0262c' : '#7a1a22'; x.fillRect(15 + i, j, 1, 1); } })); }
-  if (o.power) x.drawImage(artPic('power.' + o.power), 0, 0); if (o.crk) signAt(x, LOCK, 0, 14, { o: '#0a0908', x: '#b9c0cc', y: '#ffd66b' }); if (o.drop) signAt(x, DROP, 15, 13, { o: '#0a0908', x: o.drop, y: '#ffffff' });
+  if (o.power) x.drawImage(artPic('power.' + o.power), 0, 0); if (o.crk) signAt(x, LOCK, 0, 14, { o: '#0a0908', x: '#b9c0cc', y: '#ffd66b' }); if (o.bind) signAt(x, LOCK, 0, 14, { o: '#0a0908', x: '#e8d6ff', y: '#9a5cff' }); if (o.drop) signAt(x, DROP, 15, 13, { o: '#0a0908', x: o.drop, y: '#ffffff' });
 }
 const signAt = (x, rows, X, Y, cols) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (cols[c]) { x.fillStyle = cols[c]; x.fillRect(X + i, Y + j, 1, 1); } }));
 const LOCK = ['..oooo..', '.oxxxxo.', '.oxooxo.', 'oooooooo', 'oyyyyyyo', 'oyyooyyo', 'oyyooyyo', 'oyyyyyyo', 'oooooooo'], DROP = ['...oo...', '..oxxo..', '..oxxo..', '.oxxxxo.', 'oxyxxxxo', 'oxyxxxxo', 'oxxxxxxo', '.oxxxxo.', '..oooo..'];
 /** Two dark cracks right across, only where there is something to crack. */
-function crack(x, p) {
+function crack(x, p, c = ['#0a0908', '#0a0908', '#e9e2d2']) {
   const px = p.getContext('2d').getImageData(0, 0, 24, 24).data, on = (i, j) => i >= 0 && j >= 0 && i < 24 && j < 24 && px[(j * 24 + i) * 4 + 3] > 0, dot = (i, j, c) => { if (on(i, j)) { x.fillStyle = c; x.fillRect(i, j, 1, 1); } }, W = [0, 1, 1, 2, 1, 0, 0, -1, 0, 1, 2, 2, 1, 0, -1, -1, 0, 1, 1, 0, -1, 0, 1, 1];
-  for (let j = 0; j < 24; j++) { const a = 19 - Math.round(j * 0.62) + W[j]; dot(a, j, '#0a0908'); dot(a + 1, j, '#0a0908'); dot(a + 2, j, '#e9e2d2'); if (j > 8) { const b = 6 + Math.round((j - 9) * 0.85) + W[23 - j]; dot(b, j, '#0a0908'); dot(b + 1, j, '#0a0908'); dot(b + 2, j, '#e9e2d2'); } }
+  for (let j = 0; j < 24; j++) { const a = 19 - Math.round(j * 0.62) + W[j]; dot(a, j, c[0]); dot(a + 1, j, c[1]); dot(a + 2, j, c[2]); if (j > 8) { const b = 6 + Math.round((j - 9) * 0.85) + W[23 - j]; dot(b, j, c[0]); dot(b + 1, j, c[1]); dot(b + 2, j, c[2]); } }
 }
 const plasterMemo = {};
 /** The same shape in bare plaster with a bright edge. */
@@ -228,8 +228,8 @@ const runesOf = it => { const c = it.slot === 'weapon' && hero().gear.weapon ===
 /** A picture in a menu. Decoration only: the words beside it, or the label of its button, say what it is. */
 const artHtml = (key, cls = '', data = '') => `<canvas class="art ${cls}" data-art="${key}" ${data} width="${key.startsWith('power') ? 11 : 24}" height="${key.startsWith('power') ? 11 : 24}" aria-hidden="true"></canvas>`;
 const mapArt = m => artHtml('map.' + m.b, '', `${m.cor ? 'data-cor="1"' : ''} ${m.d ? `data-drop="${DRAUGHTS[m.d].col}"` : ''}`);
-const itemArt = (it, cls) => { const r = runesOf(it); return artHtml(artOf(it), cls, `${it.uniq ? `data-power="${it.uniq}"` : ''} ${it.cor ? 'data-cor="1"' : ''} ${r ? `data-runes="${r}"` : ''} ${it.blk ? 'data-blk="1"' : ''} ${it.crk ? 'data-crk="1"' : ''}`); };
-function paintArt(el = uiEl) { el.querySelectorAll('canvas[data-art]').forEach(c => { const d = c.dataset; drawArt(c.getContext('2d'), d.art, { power: d.power, cor: d.cor, blk: d.blk, crk: d.crk, drop: d.drop, runes: d.runes && d.runes.split(',') }); }); }
+const itemArt = (it, cls) => { const r = runesOf(it); return artHtml(artOf(it), cls, `${it.uniq ? `data-power="${it.uniq}"` : ''} ${it.cor ? 'data-cor="1"' : ''} ${r ? `data-runes="${r}"` : ''} ${it.blk ? 'data-blk="1"' : ''} ${it.crk ? 'data-crk="1"' : ''} ${it.bind ? 'data-bind="1"' : ''}`); };
+function paintArt(el = uiEl) { el.querySelectorAll('canvas[data-art]').forEach(c => { const d = c.dataset; drawArt(c.getContext('2d'), d.art, { power: d.power, cor: d.cor, blk: d.blk, crk: d.crk, bind: d.bind, drop: d.drop, runes: d.runes && d.runes.split(',') }); }); }
 /** The same picture over the 3D view, centred on x, y. */
 function artAt(key, x, y, s = 24) { const p = artPic(key); if (!p) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(p, Math.round(x - s / 2), Math.round(y - s / 2), s, s); g.imageSmoothingEnabled = sm; }
 /** What an orb on the ground holds. */

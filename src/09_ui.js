@@ -30,6 +30,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label>Effects <input type="range" min="0" max="1" step="0.05" data-opt="sfx" value="${o.sfx}"></label>
   <label>Music <input type="range" min="0" max="1" step="0.05" data-opt="music" value="${o.music}"></label>
   <label><input type="checkbox" data-opt="shake" ${o.shake ? 'checked' : ''}> Screen shake</label>
+  <label><input type="checkbox" data-opt="faint" ${o.faint ? 'checked' : ''}> Faint outlines in silence</label>
   <label><input type="checkbox" data-opt="numbers" ${o.numbers ? 'checked' : ''}> Damage numbers</label>
   <label><input type="checkbox" data-opt="xp" ${o.xp ? 'checked' : ''}> Experience gains</label>
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>

@@ -34,7 +34,7 @@ const share = n => Math.floor(n) + (chance(n % 1) ? 1 : 0);
 /** How much of its worth a pile of shards has. In maps every bonus is added together, and the sum stops at four times. */
 function shardRate(more = 0) {
   const own = Save.up('greed') * 0.12 + P.st.shard, deep = 1 + run.tier * 0.35; if (run.mode !== 'map') return (1 + own) * deep * (1 + bounty()) * (uq('greed') ? 1.5 : 1) * (1 + 0.7 * bn('swarm'));
-  return deep * Math.min(SHARD_CAP, 1 + own + bounty() + (uq('greed') ? 0.5 : 0) + 0.7 * bn('swarm') + weightPay() + more);
+  return deep * Math.min(SHARD_CAP, 1 + own + bounty() + (uq('greed') ? 0.5 : 0) + 0.7 * bn('swarm') + weightPay() + maskShards() + more);
 }
 /** The Uncarved: what foes carry is worth three times as much. */
 const foeMats = () => atl('uncarved') ? 3 : 1, foeShards = () => atl('uncarved') ? 2 : 0;

@@ -21,7 +21,7 @@ function newRun(mode, o = {}) {
   if (!Save.d.task) newTask(); newPlayer(cls);
 }
 /** Drink the readied tonic. Tonics are saved for the road, never spent in the Sanctuary. */
-function drinkTonic() { const sip = Save.d.sip; if (!sip || !(Save.d.tonics[sip] > 0)) return; Save.d.tonics[sip]--; P.tonic = sip; computeStats(); P.hp = P.st.maxHp; toast(TONICS[sip].n, '#c4ff5e', 3); }
+function drinkTonic() { const sip = pourTonic(); if (!sip) return; P.tonic = sip; computeStats(); P.hp = P.st.maxHp; toast(TONICS[sip].n, '#c4ff5e', 3); }
 
 /** Build a place, put back what was already done there, and stand the hero in it. */
 function enterLevel(seed, spec) {

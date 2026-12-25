@@ -4,8 +4,8 @@
    In the save: mat.chisel, mat.rub_<key> for rubbings, rubbed for stones that have given theirs, fate and cast for byFate.
    ===================================================================== */
 /** Nothing at the Forge or the bench can change this any more. */
-const locked = it => !!(it.cor || it.crk);
-const lockWord = it => it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
+const locked = it => !!(it.cor || it.crk || it.bind);
+const lockWord = it => it.bind ? 'Soul-bound items cannot be changed.' : it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
 /** Something decided by the save file and not by the moment, so loading the same save again gives the same result. */
 function byFate(fn) { const n = Save.d.cast = (Save.d.cast || 0) + 1; return seeded((Save.d.fate ^ Math.imul(n, 0x9E3779B1)) >>> 0, () => (Math.random(), Math.random(), fn())); }
 
@@ -67,5 +67,5 @@ const dropCarve = (e, id) => orbs.push({ kind: 'mat', id, x: e.x, y: e.y, vx: ra
 const someRub = () => { const l = EPI_KEYS.filter(stoneRead); return 'rub_' + pick(l.length ? l : EPI_KEYS); };
 function carveLoot(e) {
   if (run.mode !== 'map') return; const c = CARVE_LOOT;
-  if (chance(e.boss ? c.chisel + (atl('spare') ? c.spare : 0) : c.eChisel)) dropCarve(e, 'chisel'); if (chance(e.boss ? c.rub + (atl('rubbing') ? c.table : 0) : c.eRub)) dropCarve(e, someRub());
+  if (chance(e.boss ? c.chisel + (atl('spare') ? c.spare : 0) : c.eChisel)) dropCarve(e, 'chisel'); if (chance(e.boss ? c.rub + (atl('rubbing') ? c.table : 0) : c.eRub) * maskRub()) dropCarve(e, someRub());
 }

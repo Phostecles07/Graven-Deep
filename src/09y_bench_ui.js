@@ -8,8 +8,9 @@ const overWorks = it => !!(carved().x || {})[it.over];
 /** What the bench has done to an item, for wherever the item is described. */
 const carveHtml = it => (it.blk ? `<p class="dim">Blank. What it was made for is ${Math.round((OVER.base - 1) * 100)}% stronger, and it holds up to three affixes.</p>` : '')
   + (it.epi ? `<p class="uq">${artHtml('epi.' + it.epi, 'sm')}<span><b style="color:${EPIS[it.epi].col}">${EPIS[it.epi].n}.</b> ${it.epi === 'hand' ? it.stats.some(a => isAff(a) && a[0] === it.epa) ? `${STATS[it.epa][0]} counts 50% more` : 'The affix it was cut for is gone, so it does nothing' : EPIS[it.epi].t}</span></p>` : '')
-  + (it.over ? `<p class="uq"><span>Over-Carved with ${inNames(it.over)}, at ${inShare}% strength. ${NAMES[it.over].t(Math.max(1, nameDepth(it.over)))}</span></p>` : '');
-const carveWords = it => `${it.blk ? ', blank' : ''}${it.crk ? ', <span class="dn1">cracked</span>' : ''}`;
+  + (it.over ? `<p class="uq"><span>Over-Carved with ${inNames(it.over)}, at ${inShare}% strength. ${NAMES[it.over].t(Math.max(1, nameDepth(it.over)))}</span></p>` : '')
+  + (it.bind ? `<p class="uq"><span><b style="color:${BIND.col}">Deep-Touched.</b> ${BINDS[it.bind].t}</span></p>` : '');
+const carveWords = it => `${it.blk ? ', blank' : ''}${it.crk ? ', <span class="dn1">cracked</span>' : ''}${it.bind ? `, <span style="color:${BIND.col}">soul-bound</span>` : ''}`;
 
 /* ---------- The bench ---------- */
 const odds100 = v => Math.round(v * 100) + '%';
@@ -27,17 +28,26 @@ function overPane(it) {
   return `${bar ? `<p class="${it.over ? 'dim' : 'dn1'}">${bar}</p>` : l.length ? `<div class="affs">${l.map(q => `<button class="${q === k ? 'on' : ''}" data-act="over:${q}">${NAMES[q].n}</button>`).join('')}</div><p>${inNames(k)}, depth ${nameDepth(k)}. ${NAMES[k].t(nameDepth(k))}</p>` : '<p class="dim">You hold no name that is not already at work.</p>'}${chancesHtml}
     ${bar || !l.length ? '' : `<div class="acts2 hold"><button class="go" data-act="overcut:${k}" ${poor ? 'disabled' : ''}>${sure ? `Sure? ${odds100(1 - o.hold)} chance to lose something` : 'Over-Carve'}</button></div>`}<p class="${poor && !bar ? 'dn1' : 'dim'}">Uses ${OVER.cost} Name Chisels, one try for each item. You have ${mat('chisel')}. Two extra names can work at once.</p>`;
 }
+function bindPane(it) {
+  if (it.bind) return '<p class="dim">It is bound to you for good.</p>'; const l = bindOffer(it), k = l.includes(Deep.bind) ? Deep.bind : null, bar = bindBar(it), sure = Deep.sure === 'bind';
+  return `<div class="binds">${l.map(q => `<button class="${q === k ? 'on' : ''}" aria-pressed="${q === k}" data-act="bind:${q}">${BINDS[q].t}</button>`).join('')}</div>${bar ? `<p class="dn1">${bar}</p>` : ''}
+    <div class="acts2"><button class="go" data-act="soulbind" ${bar || !k ? 'disabled' : ''}>${sure ? 'Sure? It can never be changed again' : `Soul-Bind, ${bindCost(it)} shards`}</button></div><p class="dim">Adds the line you pick and locks the item for good. You have ${Save.d.shards} Soul Shards. Two of the same line do not add up.</p>`;
+}
 SCREENS.bench = () => {
   if (!selItem()) { const f = forgeItems().find(q => q.it && !q.w || q.it && q.w !== 'weapon') || forgeItems().find(q => q.it); Deep.sel = f ? f.key : null; }
-  const q = selItem(), it = q && q.it, all = forgeItems().filter(f => f.it), say = f => f.it.crk ? 'Cracked' : f.it.over ? 'Over-Carved' : f.it.epi ? 'Epitaph' : f.it.blk ? 'Blank' : f.w || f.it.slot, line = f => row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), say(f), itemArt(f.it));
+  const q = selItem(), it = q && q.it, all = forgeItems().filter(f => f.it), say = f => f.it.bind ? 'Soul-bound' : f.it.crk ? 'Cracked' : f.it.over ? 'Over-Carved' : f.it.epi ? 'Epitaph' : f.it.blk ? 'Blank' : f.w || f.it.slot, line = f => row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), say(f), itemArt(f.it));
   const group = (k, t) => { const l = all.filter(f => k === 'g' ? f.w : f.key[0] === k); return l.length ? cap(t) + l.map(line).join('') : ''; };
-  const pane = it ? `${itemHtml(it, it.slot)}${Deep.msg ? `<p class="msg ${Deep.bad ? 'dn1' : 'up1'}">${esc(Deep.msg)}</p>` : ''}${chips('bmode', Deep.bmode, [['epi', 'Epitaph'], ['over', 'Over-Carve']])}${Deep.bmode === 'epi' ? locked(it) ? `<p class="dn1">${lockWord(it)}</p>` : epiPane(it) : overPane(it)}` : '<p class="dim">Nothing to cut yet. Bring back some gear.</p>';
+  const pane = it ? `${itemHtml(it, it.slot)}${Deep.msg ? `<p class="msg ${Deep.bad ? 'dn1' : 'up1'}">${esc(Deep.msg)}</p>` : ''}${chips('bmode', Deep.bmode, [['epi', 'Epitaph'], ['over', 'Over-Carve'], ['bind', 'Soul-Bind']])}${Deep.bmode === 'bind' ? bindPane(it) : Deep.bmode === 'epi' ? locked(it) ? `<p class="dn1">${lockWord(it)}</p>` : epiPane(it) : overPane(it)}` : '<p class="dim">Nothing to cut yet. Bring back some gear.</p>';
   return page(split(cap(`Name Chisels ${mat('chisel')}`) + (mat('chisel') ? '' : '<p class="dim note">Map guardians and elites leave them, and Crowther gives one to whoever beats him.</p>') + group('g', 'Worn') + group('b', 'Bag') + group('u', 'Uniques') + group('s', 'Stash'), pane, Deep.sel + Deep.bmode, it ? hue(it) : undefined));
 };
 { const pickItem = ACT.item; ACT.item = k => { Deep.sure = null; pickItem(k); }; }
 const benchPick = o => { Object.assign(Deep, { msg: '', sure: null }, o); redraw(); };
 Object.assign(ACT, {
-  bmode(k) { benchPick({ bmode: k }); }, epi(k) { benchPick({ epi: k }); }, epa(k) { benchPick({ epa: k }); }, over(k) { benchPick({ over: k }); },
+  bmode(k) { benchPick({ bmode: k }); }, epi(k) { benchPick({ epi: k }); }, epa(k) { benchPick({ epa: k }); }, over(k) { benchPick({ over: k }); }, bind(k) { benchPick({ bind: k }); },
+  soulbind() {
+    const q = selItem(), k = Deep.bind; if (!q || bindBar(q.it) || !bindOffer(q.it).includes(k)) return no(); if (Deep.sure !== 'bind') { Deep.sure = 'bind'; Deep.msg = ''; return redraw(); }
+    Deep.sure = null; soulBind(q.it, k); Deep.bad = 0; Deep.msg = 'Bound. It is warmer than it was'; changed('mythic');
+  },
   cutepi() { const q = selItem(), k = Deep.epi; if (!q) return; const affs = q.it.stats.filter(isAff), stat = affs.some(a => a[0] === Deep.epa) ? Deep.epa : affs[0] && affs[0][0]; if (!cutEpi(q.it, k, stat)) return no(); Deep.bad = 0; Deep.msg = 'Cut, and the spacing is good'; changed('scratch'); },
   overcut(k) {
     const q = selItem(); if (!q || overBar(q.it) || mat('chisel') < OVER.cost) return no(); if (Deep.sure !== 'over') { Deep.sure = 'over'; Deep.msg = ''; return redraw(); } Deep.sure = null; const r = overCarve(q.it, k); if (!r) return no();

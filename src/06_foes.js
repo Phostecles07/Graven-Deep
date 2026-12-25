@@ -149,8 +149,9 @@ const AI = {
     if (d > e.r + P.st.r) approach(e, a, see, dt, e.t > 0 && d < 90 ? 0.35 : 1);
   },
   mite(e, dt, d, see, a) {
-    approach(e, a + Math.sin(e.wob * 1.3 + e.seed) * 0.75, see, dt); e.face = a;
-    if (d < e.r + P.st.r + 5 && e.t <= 0) { if (hurt(e.dmg, e)) { e.kx = -Math.cos(a) * 260; e.ky = -Math.sin(a) * 260; } e.t = 0.8; }
+    // It rears up before it bites, still creeping closer
+    approach(e, a + Math.sin(e.wob * 1.3 + e.seed) * 0.75, see, dt, e.st === 'wind' ? 0.4 : 1); e.face = a; if (e.st === 'wind') return;
+    if (d < e.r + P.st.r + 8 && e.t <= 0) { windup(e); tele('circle', { x: e.x, y: e.y, r: e.r + P.st.r + 6, nip: true }, 0.28, t => { rest(e, 0.6); if (strike(t, e.dmg, e)) { e.kx = -Math.cos(a) * 260; e.ky = -Math.sin(a) * 260; } }, e); }
   },
   archer(e, dt, d, see, a) {
     if (e.st === 'wind') return; e.face = a;

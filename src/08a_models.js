@@ -292,5 +292,6 @@ class Rig {
     } else if (this.kind === 'pod') { j.stalk.rotation.z = Math.sin(a.t * 1.7) * 0.09 + w * 0.24 - k * 0.3; j.stalk.rotation.x = Math.sin(a.t * 1.3) * 0.08; j.eye.scale.setScalar(1 + w * 0.22); j.base.rotation.y = 0.3; }
     else if (this.kind === 'mass') { j.body.rotation.set(Math.sin(a.t * 1.1) * 0.04, 0, Math.sin(a.t * 1.6) * 0.04 + w * 0.14 - k * 0.15); j.body.scale.y = 1 + Math.sin(a.t * 2) * 0.02 + w * 0.05; for (let i = 0; i < 8; i++) j['tent' + i].rotation.set(Math.sin(a.t * 2 + i) * 0.16, Math.sin(a.t * 1.6 + i * 2) * 0.35, Math.cos(a.t * 2 + i) * 0.16); }
     else if (this.kind === 'eye') { j.body.position.y = 62 + Math.sin(a.t * 1.4) * 5; j.body.rotation.z = -0.12 + w * 0.12; j.iris.scale.setScalar(1 + w * 0.25); j.iris.rotation.set(0, Math.sin(a.t * 0.9) * 0.1, Math.cos(a.t * 1.2) * 0.08); for (let i = 0; i < 10; i++) j['tent' + i].rotation.set(Math.sin(a.t * 1.7 + i) * 0.22, Math.sin(a.t * 1.3 + i * 1.7) * 0.25, Math.cos(a.t * 1.5 + i * 2) * 0.14); }
+    if (WINDS[this.type]) WINDS[this.type](j, a.fallen ? 0 : w);
   }
 }
