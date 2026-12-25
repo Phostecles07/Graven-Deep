@@ -12,7 +12,7 @@ export LC_ALL=C
 <meta name="claude:search" content="Graven Deep is an action role-playing game in retro pixel art, set in a ruined kingdom where the names of the dead have been scraped from the walls. The player picks one of six heroes, learns skills from any class, joins them into combos, carves the names of fallen bosses into a weapon, follows a ten-area story campaign with three endings, then runs randomized maps from a hub, collecting loot, skills and passive tree points. It plays with touch, mouse and keyboard or a gamepad. Similar to isometric dungeon crawlers and hack and slash games.">
 <meta name="theme-color" content="#0b0a09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="format-detection" content="telephone=no">
 <!--
-  GRAVEN DEEP: a single-file action RPG. No external assets.
+  GRAVEN DEEP: a single-file action RPG. Only the recorded music (music/*.mp3) lives outside this file, and the game plays without it.
 
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
              F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause

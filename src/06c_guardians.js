@@ -2,7 +2,7 @@
    6c. ATLAS GUARDIANS: the rule each one fights by
    They are keepers with e.guard set. Who they are is in 02j, how they look in 8g and 8n.
    ===================================================================== */
-const GULP_FOR = 1.5, GULP_AIM = 0.4, CHOKE = 25, TOLL_GAP = 0.36, TOLL_WAIT = 0.8, TOLL_SEEN = 0.32, LIT_FOR = 10, LIT_NEED = 3, PLATES = 4;
+const GULP_FOR = 1.5, GULP_AIM = 0.4, CHOKE = 25, TOLL_GAP = 0.62, TOLL_WAIT = 0.8, TOLL_SEEN = 0.32, LIT_FOR = 10, LIT_NEED = 3, PLATES = 4;
 /** The Guardian the hero is fighting, by its rule, or null. */
 const guardian = k => foes.find(e => e.guard === k && !e.dead && !e.wait) || null;
 function guardBorn(e) { e.guard = e.boss.key; if (e.guard === 'ore') { e.plates = PLATES; givePoise(e, e.poiseMax * 0.75); e.pace = 0.95; } if (e.guard === 'ringer') e.streak = 0; }
@@ -36,8 +36,8 @@ const TOLLS = [
 /** It rings once, twice or three times, waits, and does what it said. What it means to hit is only shown at the last moment, unless the hall is lit. */
 ATK.toll = e => {
   const go = more => {
-    const n = 1 + Math.floor(Math.random() * (more ? 2 : 3)), at = (n - 1) * TOLL_GAP + TOLL_WAIT, warn = e.lit > gameT ? TOLL_WAIT : TOLL_SEEN; e.tolls = 0;
-    for (let i = 0; i < n; i++) after(i * TOLL_GAP, () => { e.tolls = i + 1; e.tollAt = gameT; Snd.play('gong'); ringFx(e.x, e.y, 90 + i * 45, '#e8dcc0', 0.55, 6); }, e);
+    const n = 1 + Math.floor(Math.random() * (more ? 2 : 3)), at = (n - 1) * TOLL_GAP + TOLL_WAIT, warn = e.lit > gameT ? TOLL_WAIT : TOLL_SEEN; e.tolls = 0; let rung = false; // one recording holds all n strokes, TOLL_GAP apart
+    for (let i = 0; i < n; i++) after(i * TOLL_GAP, () => { e.tolls = i + 1; e.tollAt = gameT; if (!i) rung = Music.sting('toll' + n, { own: e }); if (!rung) Snd.play('gong'); ringFx(e.x, e.y, 90 + i * 45, '#e8dcc0', 0.55, 6); }, e);
     after(at - warn, () => TOLLS[n - 1](e, warn, () => more ? after(0.55, () => go(false), e) : done(e, 1.5)), e);
   }; go(e.phase > 0 && chance(0.35 + e.phase * 0.2));
 };

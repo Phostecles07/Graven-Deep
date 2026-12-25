@@ -40,7 +40,7 @@ function tickDuel(dt) {
 
 /* ---------- His name, and the hero's skills ---------- */
 function chip(n) {
-  const R = L.duel; n = Math.min(n, R.left); for (let i = 0; i < n; i++) { const [x, y] = letterAt(R, CROW.length - R.left + i); burst(x, y, '#e8e2d2', 16, 200, 3, 0.7, 260); } R.left -= n; Snd.play('scratch'); num(R.e.x, R.e.y - 44, n === 1 ? 'a letter' : `${n} letters`, '#ffe9c0', 18); if (!R.left) endDuel(true);
+  const R = L.duel; n = Math.min(n, R.left); for (let i = 0; i < n; i++) { const [x, y] = letterAt(R, CROW.length - R.left + i); burst(x, y, '#e8e2d2', 16, 200, 3, 0.7, 260); } R.left -= n; for (let i = 0; i < n; i++) if (!Music.sting('letter', { wait: i * 0.14 })) Snd.play('scratch'); num(R.e.x, R.e.y - 44, n === 1 ? 'a letter' : `${n} letters`, '#ffe9c0', 18); if (!R.left) endDuel(true);
 }
 /** Where a letter of the name lies on the circle. */
 const letterAt = (R, i) => { const a = -Math.PI / 2 + i / CROW.length * TAU; return [R.x + Math.cos(a) * R.r, R.y + Math.sin(a) * R.r, a]; };
