@@ -2,7 +2,7 @@
    6b. THE REMNANT OF YOUR PAST: whoever falls in a map leaves themself behind
    Kept in the save:
      way.look   the strongest each hero has been in this map, by class. See lookNow
-     way.fell   { x, y, v, t, k, l }: the Remnant standing in the open map. v: Soul Shards it holds. t: tier it fell at.
+     way.fell   { x, y, v, t, k, l, hold }: the Remnant standing in the open map. v: Soul Shards it holds. t: tier it fell at. hold: chase currencies, as in way.hold
                 k: how much of its reward it is worth, 0 to 1. l: the look it wears
      past       the same, for one whose map has closed. It waits in the next map of its tier or above
      fed        1 once a Remnant has had its chance to drop something, until a guardian falls
@@ -30,8 +30,8 @@ const lookWorth = l => clamp((l.s / Math.max(1, l.s, ...(hero(l.c).top || [])) -
 /* ---------- Leaving one behind ---------- */
 /** The hero has fallen in a map. The older Remnant is gone, and whatever it held. */
 function fallInMap() {
-  const w = onWay(); run.dropped = run.lost = 0; if (!w || w.done) return; seeLook(); const old = w.fell || Save.d.past, l = w.look[P.cls];
-  run.lost = old ? old.v : 0; run.dropped = w.carry || 0; w.carry = 0; Save.d.past = null; w.fell = Object.assign(fallSpot(P.x, P.y), { v: run.dropped, t: w.m.t, k: lookWorth(l), l });
+  const w = onWay(); run.dropped = run.lost = 0; run.tookHold = run.lostHold = null; if (w) gatherChase(); if (!w || w.done) return; seeLook(); const old = w.fell || Save.d.past, l = w.look[P.cls];
+  run.lost = old ? old.v : 0; run.dropped = w.carry || 0; w.carry = 0; run.lostHold = old && old.hold; run.tookHold = w.hold; delete w.hold; Save.d.past = null; w.fell = Object.assign(fallSpot(P.x, P.y), { v: run.dropped, t: w.m.t, k: lookWorth(l), l }); if (run.tookHold) w.fell.hold = run.tookHold;
 }
 /** Stand it in the map the hero has just walked into. One from a closed map waits in the first hall. */
 function placeRemnant() {
@@ -147,10 +147,10 @@ function pastClimbs(e) {
 
 /* ---------- What it gives back ---------- */
 function pastDown(e) {
-  if (e.shade) return shadeDown(e); const w = onWay(), f = w && w.fell; mirrorHush(e); if (!f) return; w.fell = null; if (w.done) Save.d.shards += f.v; else w.carry = (w.carry || 0) + f.v;
+  if (e.shade) return shadeDown(e); const w = onWay(), f = w && w.fell; mirrorHush(e); if (!f) return; w.fell = null; if (w.done) Save.d.shards += f.v; else w.carry = (w.carry || 0) + f.v; const back = holdText(f.hold); for (const [k, n] of heldList(f.hold)) gainChase(k, n);
   const more = Math.round(f.v * PAST.bonus * (atl('reckon') ? 1.5 : 1) * f.k), n = Math.min(10, more); for (let i = 0; i < n; i++) { const a = rand(TAU), s = rand(60, 190); orbs.push({ kind: 'shard', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 60, v: Math.floor(more / n) + (i < more % n ? 1 : 0) }); }
   if (!Save.d.fed) { Save.d.fed = 1; if (chance(PAST.echo * f.k)) dropEcho(e, f.l); if (chance(PAST.mat * f.k)) dropPastMat(e, f.l); }
-  Save.write(); Snd.play('mythic', 0.2); flash(e.x, e.y, 340, '#9fe8ff', 0.5); ringFx(e.x, e.y, 150, '#9fe8ff', 0.7, 8); burst(e.x, e.y, '#f0ead8', 50, 320, 4, 0.9, 300); toast(f.v ? `Your ${fmt(f.v)} Soul ${f.v === 1 ? 'Shard is' : 'Shards are'} yours again` : 'You have laid yourself to rest', '#9fe8ff', 3.4);
+  Save.write(); Snd.play('mythic', 0.2); flash(e.x, e.y, 340, '#9fe8ff', 0.5); ringFx(e.x, e.y, 150, '#9fe8ff', 0.7, 8); burst(e.x, e.y, '#f0ead8', 50, 320, 4, 0.9, 300); if (back) { toast(`Yours again: ${back}`, '#ffe2a0', 5); if (!w.done) Snd.play('clear'); } toast(f.v ? `Your ${fmt(f.v)} Soul ${f.v === 1 ? 'Shard is' : 'Shards are'} yours again` : 'You have laid yourself to rest', '#9fe8ff', 3.4);
 }
 const frags = () => Save.d.frags || (Save.d.frags = []);
 function dropEcho(e, l) { const all = Object.keys(l.gear).flatMap(slot => l.gear[slot].map(a => ({ slot, a: a.slice() }))); if (!all.length) return; const q = pick(all); frags().push(q); num(e.x, e.y - 30, `Echoing Fragment, ${STATS[q.a[0]][0]}`, '#9fe8ff', 17); teach('echo'); }
@@ -162,8 +162,8 @@ function dropPastMat(e, l) {
 const fragText = q => `${STATS[q.a[0]][0]}, ${affTier(q.a)}`;
 /** Where a fragment would go on an item: over the same affix if it is weaker, into free room, or over the weakest. -1 when it would do no good. */
 function fragPlace(q, it) {
-  if (!it || locked(it) || it.slot !== q.slot) return -1; const same = it.stats.findIndex(a => a[0] === q.a[0] && isAff(a)); if (same > 0) return it.stats[same][2] < q.a[2] ? same : -1; if (it.stats.length - 1 < affixMax(it)) return it.stats.length;
-  let b = -1; it.stats.forEach((a, i) => { if (isAff(a) && (b < 0 || a[2] < it.stats[b][2])) b = i; }); return b;
+  if (!it || locked(it) || it.slot !== q.slot) return -1; const same = it.stats.findIndex(a => a[0] === q.a[0] && isAff(a)); if (same > 0) return it.stats[same][2] < q.a[2] && !isGilt(it, it.stats[same]) ? same : -1; if (it.stats.length - 1 < affixMax(it)) return it.stats.length;
+  let b = -1; it.stats.forEach((a, i) => { if (isAff(a) && !isGilt(it, a) && (b < 0 || a[2] < it.stats[b][2])) b = i; }); return b;
 }
 function setFrag(i, it) { const q = frags()[i], at = q ? fragPlace(q, it) : -1; if (at < 0) return false; it.stats[at] = q.a.slice(); frags().splice(i, 1); recalc(it); gainSk('smithing', 120); return true; }
 
@@ -173,7 +173,7 @@ function eraseRemnant() {
   Save.d.shards -= c; w.fell = null; const e = remnantHere(); if (e) { mirrorEnd(e); foes = foes.filter(q => q !== e); } Save.write(); Snd.play('scratch'); Snd.play('seal'); toast('It is only you now', '#d9d2c2', 3);
 }
 /** For the pages where a map is opened. */
-const pastNote = () => { const p = Save.d.past; return p ? `<p class="dim">Your Remnant waits in the first hall of the next map you open at tier ${p.t} or above.${p.v ? ` It holds ${fmt(p.v)} Soul ${p.v === 1 ? 'Shard' : 'Shards'}.` : ''}</p>` : ''; };
+const pastNote = () => { const p = Save.d.past; return p ? `<p class="dim">Your Remnant waits in the first hall of the next map you open at tier ${p.t} or above.${p.v ? ` It holds ${fmt(p.v)} Soul ${p.v === 1 ? 'Shard' : 'Shards'}.` : ''}${heldList(p.hold).length ? ` <b class="dn1">It has the ${holdText(p.hold)}.</b>` : ''}</p>` : ''; };
 for (const c in CLASSES) { FOES['remnant_' + c] = { n: 'Remnant', r: 15, cost: 12, sh: 0, heavy: true }; AI['remnant_' + c] = pastThink; }
 Object.assign(LESSONS, {
   remnant: { t: 'Your Remnant', art: 'remnant_warden', p: () => ['When you fall in a map, someone gets up in your place. It holds the Soul Shards you were carrying, and it fights with the best gear, gems, names and skills you had in there.', 'Put it down to take them back, and a few more. While it stands the dead are a little faster. If you fall again it is replaced, and what it held is lost. The Namestone will erase it for a price.'] },

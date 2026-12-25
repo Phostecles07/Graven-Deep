@@ -157,9 +157,9 @@ function step(dt) {
     if ((n && !p.spit && d < n.r + 16) || p.t <= 0) { p.dead = true; const big = p.big || 1; srcAb = p.ab === undefined ? -1 : p.ab; Snd.play('boom', 0.07); shake(4); burst(p.x, p.y, '#c4ff5e', 22, 320, 4); ringFx(p.x, p.y, 78 * big * AR(), '#c4ff5e'); blast(p.x, p.y, 78 * big * AR(), 18 * (p.k || 1), { col: '#c4ff5e', kb: 150, fn: e => poison(e, 3) }); puddle('acid', p.x, p.y, 52 * big * AR()); if (p.own && !p.small && tw('raise.again') && chance(0.5)) kids.push(Object.assign({}, p, { dead: false, small: 1, big: big * 0.65, k: (p.k || 1) * 0.5, t: 5, x: p.x + rand(-20, 20), y: p.y + rand(-20, 20) })); srcAb = -1; }
   } pets = pets.filter(p => !p.dead).concat(kids);
   for (const o of orbs) {
-    o.t -= dt; let towed = false; const d = dist(o, P), pull = o.kind === 'hp' ? 130 : inFight() ? 210 : 640;
+    o.t -= dt; if (o.sure && o.t < 1) o.t = 1; let towed = false; const d = dist(o, P), pull = o.sure && !inFight() ? 1e9 : o.kind === 'hp' ? 130 : inFight() ? 210 : 640;
     if (o.kind === 'hp' && P.hp >= P.st.maxHp) { o.vx *= 0.92; o.vy *= 0.92; }
-    else if (towed = d < pull && o.t < (o.kind === 'hp' ? 19.6 : o.kind === 'shard' ? 59.5 : o.kind === 'letter' ? 599.5 : 119.5)) { const a = angTo(o, P), v = 520; o.vx = lerp(o.vx, Math.cos(a) * v, dt * 9); o.vy = lerp(o.vy, Math.sin(a) * v, dt * 9); if (d < 26) { o.t = 0; if (o.kind === 'hp') { heal(P.st.maxHp * o.v); Snd.play('heal', 0.1); } else if (o.kind !== 'shard') takeOrb(o); else { bank(o.v); Snd.play('shard', 0.03); } } }
+    else if (towed = d < pull && o.t < (o.kind === 'hp' ? 19.6 : o.kind === 'shard' ? 59.5 : o.kind === 'letter' ? 599.5 : o.sure ? 118.4 : 119.5)) { const a = angTo(o, P), v = 520; o.vx = lerp(o.vx, Math.cos(a) * v, dt * 9); o.vy = lerp(o.vy, Math.sin(a) * v, dt * 9); if (d < 26) { o.t = 0; if (o.kind === 'hp') { heal(P.st.maxHp * o.v); Snd.play('heal', 0.1); } else if (o.kind !== 'shard') takeOrb(o); else { bank(o.v); Snd.play('shard', 0.03); } } }
     else { const f = Math.exp(-dt * 5); o.vx *= f; o.vy *= f; }
     if (towed) { o.x += o.vx * dt; o.y += o.vy * dt; } else rollOrb(o, dt);
   } weed(orbs, o => o.t > 0);

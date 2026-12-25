@@ -5,7 +5,7 @@ DEEP.push('bag', 'stash');
 ICON.bag = 'M6 9h12l2 11H4zM9 9V6a3 3 0 0 1 6 0v3M9 14h6';
 TABS.splice(1, 0, ['bag', 'Bag', 'bag', [['bag', 'Bag'], ['stash', 'Stash']]]);
 Object.assign(Deep, { pocket: 'items', carry: null, shelf: 'gear', kept: null, find: '', leaf: 0, sure: null, note: '' });
-const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['mats', 'Materials'], ['herbs', 'Herbs'], ['gems', 'Gems'], ['maps', 'Maps']], POCKETS = ['mats', 'herbs', 'gems'];
+const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['chase', 'Currencies'], ['mats', 'Materials'], ['herbs', 'Herbs'], ['gems', 'Gems'], ['maps', 'Maps']], POCKETS = ['chase', 'mats', 'herbs', 'gems'];
 /** Sorting is only how a shelf is shown, so it never changes a key. Nothing picked: the bag in the order things were found, the stash strongest first. */
 const SORTS = [['rarity', 'Rarity'], ['slot', 'Type'], ['tier', 'Tier']], sorted = () => Save.d.opt.sort || '';
 const BY = { '': (a, b) => b.it.score - a.it.score, slot: (a, b) => SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) || b.it.score - a.it.score, tier: (a, b) => b.it.pl - a.it.pl || b.it.score - a.it.score, rarity: (a, b) => !!b.it.ult - !!a.it.ult || b.it.rar - a.it.rar || b.it.score - a.it.score };
@@ -39,7 +39,7 @@ const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
 
 /* ---------- Things that stack: they take no room, so bag and stash show the same piles ---------- */
 const PILES = {
-  mats: () => [...Object.keys(MATS).map(k => ({ n: MATS[k].n, t: MATS[k].t, art: 'mat.' + k, col: MATS[k].col, c: mat(k) })), ...Object.values(EPIS).map(E => ({ n: `Rubbing of ${E.n}`, t: `${E.t}. For the Chisel Bench.`, art: 'epi.' + E.id, col: E.col, c: mat('rub_' + E.id) })), ...ORES.map((o, i) => ({ n: o.n, t: 'Ore, for tempering.', art: 'ore.' + i, col: o.col, c: mat('ore' + i) }))],
+  mats: () => [...Object.keys(MATS).filter(k => !MATS[k].chase).map(k => ({ n: MATS[k].n, t: MATS[k].t, art: 'mat.' + k, col: MATS[k].col, c: mat(k) })), ...Object.values(EPIS).map(E => ({ n: `Rubbing of ${E.n}`, t: `${E.t}. For the Chisel Bench.`, art: 'epi.' + E.id, col: E.col, c: mat('rub_' + E.id) })), ...ORES.map((o, i) => ({ n: o.n, t: 'Ore, for tempering.', art: 'ore.' + i, col: o.col, c: mat('ore' + i) }))],
   herbs: () => [...Object.keys(TONICS).map(k => ({ n: TONICS[k].n, t: TONICS[k].t(tonicVal(k)), art: 'tonic.' + k, col: HERBS[TONICS[k].h].col, c: Save.d.tonics[k] || 0, btn: `<button class="alt" data-act="sip:${k}">${Save.d.sip === k ? 'Ready' : 'Pack'}</button>` })), ...Object.keys(DRAUGHTS).map(k => ({ n: DRAUGHTS[k].n, t: `${DRAUGHTS[k].t}. Pour it on a map.`, art: 'draught.' + k, col: DRAUGHTS[k].col, c: pours()[k] || 0 })), ...HERBS.map((o, i) => ({ n: o.n, t: 'Herb, for tonics and draughts.', art: 'herb.' + i, col: o.col, c: mat('herb' + i) }))],
   gems: () => [...Object.keys(JEWELS).flatMap(k => (jewels()[k] || []).map((c, z) => { const J = JEWELS[k]; return { n: `${JEWEL_Q[z]} ${J.n}`, t: `Jewel, +${Math.round(J.v * (z + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`, art: 'jewel.' + k, use: `jewel.${k}.${z}`, col: J.col, c }; })), ...Object.keys(GEMS).flatMap(k => (Save.d.bag[k] || []).map((c, r) => ({ n: `${GEMS[k].n} ${RANKS[r]}`, t: GEMS[k].t(GEMS[k].v(r + 1)), art: 'gem.' + k, col: GEMS[k].col, c })))],
   maps: () => {
@@ -51,7 +51,9 @@ const PILES = {
 const finds = (...words) => { return matches(Deep.find, words.join(' ')); };
 /** Every word typed has to be in there somewhere. */
 const matches = (typed, text) => { const l = text.toLowerCase(); return typed.trim().toLowerCase().split(/\s+/).every(w => l.includes(w)); };
-const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || finds(q.n, q.t))); return l.length ? `<div class="piles">${l.map(q => `<div class="line" style="--c:${q.col}">${artHtml(q.art, '', `${q.cor ? 'data-cor="1"' : ''} ${q.drop ? `data-drop="${DRAUGHTS[q.drop].col}"` : ''}`)}<div><b>${esc(q.n)}</b><span>${q.t}</span></div>${q.btn || (atStash() && canUse(q) ? `<button class="alt" data-act="use:${q.use || q.art}">Use</button>` : '')}${q.one ? '' : `<em>${q.c}</em>`}</div>`).join('')}</div>` : `<p class="dim">${Deep.find && !all ? 'Nothing by that name.' : 'None yet.'}</p>`; };
+const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || finds(q.n, q.t))); return l.length ? `<div class="piles">${l.map(q => `<div class="line" style="--c:${q.col}">${artHtml(q.art, '', `${q.cor ? 'data-cor="1"' : ''} ${q.drop ? `data-drop="${DRAUGHTS[q.drop].col}"` : ''}`)}<div><b>${esc(q.n)}</b><span>${q.t}</span></div>${q.btn || (atStash() && !q.away && canUse(q) ? `<button class="alt" data-act="use:${q.use || q.art}">Use</button>` : '')}${q.one ? '' : `<em>${q.c}</em>`}</div>`).join('')}</div>` : `<p class="dim">${Deep.find && !all ? 'Nothing by that name.' : NONE_YET[k] || 'None yet.'}</p>`; };
+/** Words for a shelf with nothing on it, where there is more to say. */
+const NONE_YET = {};
 
 /* ---------- Bag ---------- */
 const bagList = () => { const l = shelfItems('b').filter(q => finds(itemWords(q.it))); return sorted() ? l.sort(BY[sorted()]) : l; };
