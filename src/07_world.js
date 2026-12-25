@@ -170,7 +170,7 @@ function step(dt) {
 /** Purely visual updates keep running through hit-stop. */
 function stepFx(dt) {
   for (const p of parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; const f = Math.exp(-dt * 3.2); p.vx *= f; p.vy = p.vy * f + p.grav * dt; } parts = parts.filter(p => p.t > 0);
-  for (const n of nums) { n.t -= dt; n.x += n.vx * dt; n.y += n.vy * dt; n.vy += 170 * dt; } nums = nums.filter(n => n.t > 0);
+  for (const n of nums) { n.t -= dt; n.x += n.vx * dt; n.y += n.vy * dt; n.vy += 170 * dt; } nums = nums.filter(n => n.t > 0); stepTallies(dt);
   for (const f of flashes) f.t -= dt; flashes = flashes.filter(f => f.t > 0);
   for (const q of ghosts) q.t -= dt; ghosts = ghosts.filter(q => q.t > 0);
   if (run && run.feed) { for (const f of run.feed) f.t -= dt; run.feed = run.feed.filter(f => f.t > 0); }

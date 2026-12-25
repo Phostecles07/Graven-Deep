@@ -124,8 +124,19 @@ function drawShot(s) {
   g.globalCompositeOperation = 'lighter'; glow(X, Y, s.mine ? 26 : 22, s.mine ? s.col : '#ff3a2a', 0.7); g.globalCompositeOperation = 'source-over'; g.save(); g.translate(X, Y); g.rotate(a);
   if (s.mine) poly([14, 0, 0, -4, -17, 0, 0, 4], s.col, 1.2, '#ffffff'); else if (s.kind === 'arrow') { line([-16, 0, 10, 0], INK, 5); line([-16, 0, 10, 0], '#e8d6b4', 2.2); poly([17, 0, 8, -4, 8, 4], '#ff5a4a', 1); } else { oval(0, 0, s.r + 1.5, s.r + 1.5, INK, 0); oval(0, 0, s.r - 0.5, s.r - 0.5, '#ff3b2e', 0); oval(-1, -1, s.r * 0.45, s.r * 0.45, '#ffe9d0', 0); } g.restore();
 }
+/** How high a foe's bar hangs. */
+const headOf = e => e.boss ? 40 + e.r * 1.6 : ({ mite: 24, brute: 92, bloat: 62, pod: 66, ghoul: 56, necro: 88 }[e.type] || 72) * (e.elite ? 1.28 : 1);
+/** Damage adds up over the foe's head: gold when most of it was critical, small when it is only burning or poison. */
+function tallyOver() {
+  for (const t of tallies) {
+    if (!inView(t.x, t.y) || (!t.hit && t.sum < 1)) continue;
+    const k = t.off / TALLY.fade, up = t.own && !t.e.boss ? 24 : 13; g.globalAlpha = 1 - k;
+    label(tallyWord(t.seen > t.sum - 0.5 ? t.sum : t.seen), IX(t.x, t.y), IY(t.x, t.y, headOf(t.e)) - up - t.bump * 3 - k * 14, t.hit ? 14 : 10, !t.hit ? t.col : t.crit > t.sum / 2 ? '#ffd84a' : '#f4f1e8', 'center', SANS, 700);
+  }
+  g.globalAlpha = 1;
+}
 function foeOverlay(e) {
-  if (e.spawn > 0 || e.boss) return; const X = IX(e.x, e.y), tall = { mite: 24, brute: 92, bloat: 62, pod: 66, ghoul: 56, necro: 88 }[e.type] || 72, Y = IY(e.x, e.y, tall * (e.elite ? 1.28 : 1)) - 6;
+  if (e.spawn > 0 || e.boss) return; const X = IX(e.x, e.y), Y = IY(e.x, e.y, headOf(e)) - 6;
   if (e.past) label(e.title, X, Y - 9, 15, '#ff9aa6', 'center', SERIF); if (e.elite) label(e.title || e.elite.map(k => ELITE[k].n).join(' ') + ' ' + FOES[e.type].n, X, Y - 9, 13, ELITE[e.elite[0]].col, 'center', SERIF);
   if (e.alert > 0) label('!', X, Y - (e.elite || e.past ? 24 : 8) - (0.8 - e.alert) * 8, 22, '#ff8a6a', 'center', SERIF);
   if (e.linked) { g.strokeStyle = 'rgba(110,255,166,.5)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X, Y + 24); g.lineTo(IX(e.linked.x, e.linked.y), IY(e.linked.x, e.linked.y, 60)); g.stroke(); }
@@ -171,7 +182,8 @@ function paintOver() {
   for (const f of flashes) if (f.line) { const x1 = IX(f.x, f.y), x2 = IX(f.x2, f.y2), sky = f.y2 - f.y > 380 && Math.abs(f.x2 - f.x) < 60, y2 = IY(f.x2, f.y2, sky ? 0 : 24), X1 = sky ? x2 + (f.x - f.x2) : x1, Y1 = sky ? y2 - 440 : IY(f.x, f.y, 24), p = [X1, Y1], n = 7; for (let i = 1; i < n; i++) { const k = i / n; p.push(lerp(X1, x2, k) + (hash2(i, f.seed | 0) - 0.5) * 30, lerp(Y1, y2, k) + (hash2(f.seed | 0, i) - 0.5) * 30); } p.push(x2, y2); line(p, rgba(f.col, 0.5 * f.t / f.m), 9); line(p, '#fff', 2.5 * f.t / f.m); }
   for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver(); faceOver(); storyOver();
   if (!UI.open && !L.duel) lootLabels(F);
-  for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 3.5), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
+  tallyOver();
+  for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 1.6), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
   if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label((Input.usingPad ? '(Y) ' : '[F] ') + o.use, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
   if (P.work) { const w = P.work, X = IX(w.p.x, w.p.y), Y = IY(w.p.x, w.p.y, 44), D = (w.p.node === 'ore' ? ORES : HERBS)[w.p.t]; g.fillStyle = INK; g.fillRect(X - 32, Y - 4, 64, 9); g.fillStyle = D.col; g.fillRect(X - 30, Y - 2, 60 * clamp(w.t / w.m, 0, 1), 5); }
   if (!UI.open) (Input.touch ? hudTouch : hud)(F);
