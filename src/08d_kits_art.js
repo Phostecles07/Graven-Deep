@@ -54,7 +54,7 @@ function kitGround() {
   if (mine('lamp').length || (cb('vespers') && P.night > 0)) { const w = lampWeb(), n = P.night > 0 ? 1.6 : 1; for (const t of w.tri) { g.beginPath(); for (const q of t) g.lineTo(q.x, q.y); g.closePath(); g.fillStyle = rgba('#5fe8b0', (0.1 + Math.sin(gameT * 5) * 0.02) * n); g.fill(); } for (const [a, b] of w.ln) { line([a.x, a.y, b.x, b.y], rgba('#1f6a50', 0.7), 10); line([a.x, a.y, b.x, b.y], rgba('#5fe8b0', 0.8), 4 * n); for (let i = 0; i < 5; i++) { const q = (gameT * 0.4 + i / 5) % 1; g.fillStyle = '#dcfff0'; g.fillRect(lerp(a.x, b.x, q) - 3, lerp(a.y, b.y, q) - 3, 6, 6); } } }
   if (P.spin > 0) { const r = 130 * P.st.area * spinReach(); circle(P.x, P.y, r, 'rgba(255,217,168,.35)', 3); }
   if (P.red > 0) circle(P.x, P.y, 34, `rgba(224,48,74,${0.5 + Math.sin(gameT * 9) * 0.2})`, 3); if (P.stand > 0) circle(P.x, P.y, 34, 'rgba(255,176,107,.8)', 4); if (P.carbon > 0) circle(P.x, P.y, 40, 'rgba(177,140,255,.6)', 2);
-  fuseGround(); twistGround(); oathGround();
+  fuseGround(); twistGround(); oathGround(); tieGround();
 }
 const NAMES6 = ['MARTEN', 'ALDITH', 'OSWINE', 'HESTER', 'ROWENA', 'TOBIAS', 'EDMUND', 'ISOLDE'];
 /** Things drawn above the 3D figures. */
@@ -64,13 +64,13 @@ function kitOver() {
   if (P.spin > 0) { const r = 126 * P.st.area * spinReach(); for (let k = 0; k < 2; k++) { const a = -gameT * 15 + k * Math.PI; for (let i = 2; i < 9; i++) { const q = i / 9, x = P.x + Math.cos(a) * r * q, y = P.y + Math.sin(a) * r * q; oval(IX(x, y), IY(x, y, 26), 3.6, 2.4, '#aeaca8', 1.2); } const x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; glow(IX(x, y), IY(x, y, 24), 26, '#ff9d4d', 0.6); oval(IX(x, y), IY(x, y, 24), 9, 9, '#95938f', 2); } }
   for (const z of zones) if (z.type === 'note') for (const [a, b] of noteLines(z)) { const w = (z.flare > gameT ? 2.4 : 1) * Math.min(1, z.t * 3) * (5 + Math.sin(gameT * 30) * 1.5), p = [IX(a.x, a.y), IY(a.x, a.y, 24), IX(b.x, b.y), IY(b.x, b.y, 24)]; line(p, 'rgba(160,122,60,.7)', w * 2.4); line(p, '#ffe07a', w * 1.2); line(p, '#fffbe6', w * 0.5); }
   for (const z of zones) if (z.type === 'sand') { const X = IX(z.x, z.y), Y = IY(z.x, z.y), w = 13 * Math.min(1, z.age * 4) * Math.min(1, z.t * 3 + 0.3); g.fillStyle = 'rgba(232,211,154,.55)'; g.fillRect(X - w, Y - 300, w * 2, 300); g.fillStyle = 'rgba(255,244,210,.8)'; g.fillRect(X - w * 0.35, Y - 300, w * 0.7, 300); }
-  fuseOver(); twistOver(); oathOver();
+  fuseOver(); twistOver(); oathOver(); tieOver();
   for (const z of zones) if (z.type === 'spore') for (let i = 0; i < 6; i++) { const a = i * 1.05 + z.seed + gameT * 0.5, x = z.x + Math.cos(a) * z.r * 0.5, y = z.y + Math.sin(a) * z.r * 0.5; glow(IX(x, y), IY(x, y, 22), z.r * 0.45, '#a8f04a', 0.22 * Math.min(1, z.t)); }
 }
 /** Shots with their own shape. Returns true when it has drawn one. */
 function kitShot(s) {
   if (s.kind === 'wave') { const f = clamp(s.life * 4, 0, 1); planeAt(20, () => { g.lineCap = 'butt'; for (let i = 0; i < 3; i++) { g.strokeStyle = rgba(i ? s.col : '#fffbe6', f * (1 - i * 0.3)); g.lineWidth = 5 - i; g.beginPath(); g.arc(s.x - Math.cos(s.a) * (22 + i * 11), s.y - Math.sin(s.a) * (22 + i * 11), 28, s.a - 0.85, s.a + 0.85); g.stroke(); } }); return true; }
-  if (twistShotArt(s)) return true;
+  if (twistShotArt(s) || needleArt(s)) return true;
   if (s.kind === 'moth') { const X = IX(s.x, s.y), Y = IY(s.x, s.y, 26 + Math.sin(gameT * 9 + s.y) * 4), f = Math.abs(Math.sin(gameT * 26 + s.x)) * 5 + 2; glow(X, Y, 20, '#ffb45a', 0.7); poly([X, Y, X - 8, Y - f, X - 7, Y + 3], '#ffe2a0', 1, INK); poly([X, Y, X + 8, Y - f, X + 7, Y + 3], '#ffe2a0', 1, INK); return true; }
   return false;
 }

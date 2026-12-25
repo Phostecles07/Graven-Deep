@@ -11,6 +11,7 @@ function oathGauge() {
   if (oa('rot')) return [(P.rot || 0) / rotMax(), '#a8f04a', P.rot >= 1 ? `Poison ${Math.floor(P.rot)}: ${Math.floor(P.rot) * 4}% more damage` : ''];
   if (oa('maw')) return [n / 10, '#ff9d4d', n ? `${n} pulled: ${n * 4}% more damage` : ''];
   if (oa('ledger.total')) return [n / 10, '#c9adff', n ? `${n} copied: ${n * 3}% more damage` : ''];
+  if (oa('fray')) return P.loose > gameT ? [(P.loose - gameT) / 3, '#ffd3e0', 'No cooldowns'] : [(P.ends || 0) / endsNeeded(), '#ff7fa8', P.ends >= endsNeeded() ? 'Loose Ends: use a skill' : P.ends ? `Loose Ends ${P.ends} of ${endsNeeded()}` : ''];
   if (oa('second.pocket')) return [(P.pocket || 0) / 3, '#b9a5ff', P.pocket ? `Pocketed ${P.pocket * 12}%` : '']; return null;
 }
 function oathGround() {

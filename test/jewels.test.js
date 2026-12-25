@@ -8,7 +8,7 @@ const load = () => vm.runInNewContext(`const TAU = Math.PI * 2; let luck = 1, bu
 const plain = v => JSON.parse(JSON.stringify(v));
 
 test('fourteen new nodes: six sockets and four bridges of two', () => {
-  const { TREE } = load(), all = Object.values(TREE), socks = all.filter(n => n.kind === 'sock'), br = all.filter(n => n.br); assert.equal(all.length, 476); assert.equal(socks.length, 6); assert.equal(br.length, 8); assert.equal(new Set(br.map(n => n.br)).size, 4);
+  const { TREE } = load(), all = Object.values(TREE), socks = all.filter(n => n.kind === 'sock'), br = all.filter(n => n.br); assert.equal(all.length, 477); assert.equal(socks.length, 6); assert.equal(br.length, 8); assert.equal(new Set(br.map(n => n.br)).size, 4);
   for (const n of all) for (const m of all) if (n.id < m.id) assert.ok(Math.hypot(n.x - m.x, n.y - m.y) > 24, `${n.id} and ${m.id} overlap`);
 });
 test('a bridge is crossed for three points', () => { const G = load(); G.h.tree = ['0i', '0j', '1i', '1j']; assert.deepEqual(plain(G.treePath('7j')), ['1B', '7B', '7j']); });

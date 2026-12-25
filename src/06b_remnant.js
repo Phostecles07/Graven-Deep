@@ -51,12 +51,12 @@ const remnantHere = () => foes.find(e => e.past && !e.shade && !e.dead);
 
 /* ---------- How it fights ---------- */
 /** How near it has to be for a skill to matter. Anything not here reaches across a room. */
-const PAST_REACH = { flail: 100, spin: 130, stand: 150, cresc: 180, nib: 180, clock: 195, crash: 205, bulwark: 200, hush: 225, peal: 240, rewind: 260, wick: 300, toll: 360, strike: 390 };
+const PAST_REACH = { flail: 100, snips: 115, stitch: 330, bobbin: 420, spin: 130, stand: 150, cresc: 180, nib: 180, clock: 195, crash: 205, bulwark: 200, hush: 225, peal: 240, rewind: 260, wick: 300, toll: 360, strike: 390 };
 const pastReach = id => PAST_REACH[id] || 460;
 /** How far off each hero likes to stand. */
-const PAST_STAY = { chrono: 270, warden: 80, blight: 240, bell: 200, lamp: 260, scriv: 145 };
+const PAST_STAY = { chrono: 270, warden: 80, blight: 240, bell: 200, lamp: 260, scriv: 145, cutter: 110 };
 /** Some skills are worth nothing until something else has been done. */
-const PAST_WHEN = { snuff: e => mOwn(e, 'mlamp').length > 1, final: e => mLetters(e) > 1, lamp: e => mOwn(e, 'mlamp').length < 4 };
+const PAST_WHEN = { snuff: e => mOwn(e, 'mlamp').length > 1, final: e => mLetters(e) > 1, lamp: e => mOwn(e, 'mlamp').length < 4, unravel: e => mPins(e) > 1 };
 const pastDue = (e, k, t) => { if (e.at[k] > gameT) return false; e.at[k] = gameT + t; return true; };
 function pastThink(e, dt, d, see, a) {
   if (!e.shade && (L.locked || L.ring || L.duel)) { if (dist(e, e.home) > 4 || e.hp < e.max) forget(e); e.calm = true; return; }   // it does not follow through a door that shuts
@@ -134,7 +134,10 @@ const PAST_OATH = {
   moth: { takes: () => 0.9, tick(e) { if (pastDue(e, 'moth', 7)) for (const o of [-0.8, 0.8]) mShot(e, e.x, e.y, angTo(e, P) + o, 230, 0.12, { r: 8, home: 2.1, life: 3.4, kind: 'mmoth' }); } },
   redactor: { tick(e) { pastForce(e, 0.35 * (1 - clamp(P.hp / P.st.maxHp, 0, 1))); } },
   ledger: { struck(e) { if (pastDue(e, 'write', 1.2)) mWrite(e, 1); } },
-  palimpsest: { skill(e) { const x = P.x, y = P.y; after(0.6, () => mSpot(e, x, y, 90, 0.8, 0.14, { col: '#b18cff', snd: 'scratch' }), e); } }
+  palimpsest: { skill(e) { const x = P.x, y = P.y; after(0.6, () => mSpot(e, x, y, 90, 0.8, 0.14, { col: '#b18cff', snd: 'scratch' }), e); } },
+  tailor: { skill(e) { const x = P.x, y = P.y; if (mPins(e)) mSpot(e, x, y, 95, 0.8, 0.14, { col: '#ff7fa8', snd: 'boom', on: sewn(e, 1) }); } },
+  seam: { dash(e) { const x = e.x, y = e.y; ghosts.push({ x, y, t: 1.4, m: 1.4, face: e.face, col: '#ff7fa8' }); for (const t of [0.6, 1.2]) after(t, () => mShot(e, x, y, Math.atan2(P.y - y, P.x - x), 480, 0.12, { r: 7, kind: 'arrow', col: '#ffd3e0', on: sewn(e, 1) }), e); } },
+  fray: { skill(e) { if (pastEvery(e, 'frayN', 5)) { for (let i = 1; i < 4; i++) e.cd[i] = Math.min(e.cd[i], 0.4 + i * 0.5); num(e.x, e.y - 24, 'loose ends', '#ffd3e0', 14); } } }
 };
 const pastParts = l => [...pastNames(l).map(k => PAST_NAME[k]), PAST_OATH[l.o]].filter(Boolean);
 function pastHook(e, on, ...o) { for (const q of pastParts(e.look)) if (q[on]) q[on](e, ...o); }

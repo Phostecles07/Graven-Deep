@@ -6,7 +6,7 @@ const load = () => vm.runInNewContext(`const TAU = Math.PI * 2, clamp = (v, a, b
   ;({ OATHS, OATH_COST, ELITE, h, Save, oathsOf, oathOpen, oathPlaces, oathWaiting, oathPrice, vowsOf, swear, vow, oathBag, oathMore, set: o => { if ('carved' in o) carved = o.carved; if ('wins' in o) wins = o.wins; if ('P' in o) P = o.P; if ('out' in o) { hub = !o.out; run = o.out ? {} : null; } } })`, { Math, console });
 
 test('three Oaths for each hero, each with a rule, a sign and four notables', () => {
-  const G = load(); for (const c of ['chrono', 'warden', 'blight', 'bell', 'lamp', 'scriv']) assert.equal(G.oathsOf(c).length, 3, c); assert.equal(Object.keys(G.OATHS).length, 18);
+  const G = load(); for (const c of ['chrono', 'warden', 'blight', 'bell', 'lamp', 'scriv', 'cutter']) assert.equal(G.oathsOf(c).length, 3, c); assert.equal(Object.keys(G.OATHS).length, 21);
   for (const O of Object.values(G.OATHS)) { assert.ok(O.n && O.core && O.ic, O.id); assert.equal(Object.keys(O.nt).length, 4, O.id); for (const k in O.nt) assert.ok(O.nt[k][0] && O.nt[k][1], `${O.id}.${k}`); }
 });
 test('every notable has a rule, and every rule asks for a notable that exists', () => {

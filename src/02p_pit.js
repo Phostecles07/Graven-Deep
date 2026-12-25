@@ -8,7 +8,8 @@ const RIFT = { t: 90, combos: 5, from: 6, odds: 0.03, packs: 3 };
 /** What a jewel of each class does. */
 const TWISTED_T = {
   chrono: 'Your basic attack echoes once, at 30% damage', warden: 'Each foe close to you gives 2% armour, up to 10%', blight: 'Your worn skills leave a small puddle of acid where they land',
-  bell: 'You hear the beat. Whatever you do on it deals 25% more damage', lamp: 'Every sixth foe you slay leaves a burning lamp for 10 seconds', scriv: 'Critical hits write a letter on a foe. Five letters burst'
+  bell: 'You hear the beat. Whatever you do on it deals 25% more damage', lamp: 'Every sixth foe you slay leaves a burning lamp for 10 seconds', scriv: 'Critical hits write a letter on a foe. Five letters burst',
+  cutter: 'Your basic attacks plant Pins. Hit two pinned foes and a Thread ties them'
 };
 /** What a Rift asks for beyond being cleared. */
 const RIFT_ASK = { clean: 'Do not get hit', combo: `Land ${RIFT.combos} combos` };
