@@ -253,6 +253,7 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 #wall .fresh text{animation:carve 1.6s steps(8)}@keyframes carve{from{opacity:0;fill:#fff}}@media(prefers-reduced-motion:reduce){#wall .fresh text{animation:none}}
 .p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}
 .mirs .line{flex-wrap:wrap}.mirs .line>div{flex:1 1 170px}.mirs .line>button{margin-left:62px}
+.chisel .line{padding:5px 0}.chisel .line>button{min-height:36px;padding:4px 12px}.chisel .ihead{margin:10px 0 4px}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -5277,7 +5278,7 @@ Object.assign(UNIQUES, {
 /**
  * Every area is authored on the four by four room grid: 'x,y type options'.
  * Types: start, fight, elite, boss, treasure, shrine, quiet.
- * Options: r a namestone to rest at, e the epitaph, n:who:talk a person, w:a+b|c the exact waves
+ * Options: r a namestone to rest at, e the epitaph, d the stone-cutter once it is cleared, n:who:talk a person, w:a+b|c the exact waves
  * (a foe name, *count, ! for an elite). Links join neighbours. A gate 'DS' is barred on S's side
  * until it is opened from D, which makes a shortcut back.
  */
@@ -5295,7 +5296,7 @@ const AREAS = [
   { n: 'The Struck Line', ch: 2, boss: 2, links: 'SA AB BC BD DE DF FG FH HI IX HJ', gate: 'JA', rooms: {
     S: '3,3 start r', A: '3,2 fight', B: '2,2 fight w:wraith*4|shield*2+cultist*2', C: '2,3 treasure', D: '1,2 fight', E: '1,3 quiet e', F: '1,1 elite', G: '0,1 shrine', H: '2,1 fight', J: '3,1 quiet n:pim:pim2', I: '2,0 quiet r n:wren:wren3', X: '1,0 boss' } },
   { n: 'The Slaking Yard', ch: 3, boss: 8, links: 'SA AB BC AD DE DF FG FH HX', gate: 'GA', rooms: {
-    S: '0,1 start r', A: '1,1 fight w:bloat*4|bloat*3+ghoul*4', B: '1,0 fight', C: '2,0 quiet e', D: '1,2 elite', E: '0,2 treasure', F: '2,2 fight', G: '2,1 shrine', H: '3,2 quiet r n:hessel:hessel3', X: '3,3 boss' } },
+    S: '0,1 start r', A: '1,1 fight w:bloat*4|bloat*3+ghoul*4', B: '1,0 fight', C: '2,0 quiet e', D: '1,2 elite', E: '0,2 treasure', F: '2,2 fight d', G: '2,1 shrine', H: '3,2 quiet r n:hessel:hessel3', X: '3,3 boss' } },
   { n: 'Kiln Row', ch: 3, boss: 3, links: 'SA AB BC BD DE DF FG FH HI IX', gate: 'GS', rooms: {
     S: '3,0 start r', A: '2,0 fight w:brute*2|shield*3+bloat*2', B: '1,0 fight', C: '0,0 treasure', D: '1,1 fight w:necro+ghoul*4|cultist*2+bloat*4', E: '0,1 quiet e', F: '2,1 elite', G: '3,1 shrine', H: '2,2 fight', I: '2,3 quiet r n:wren:wren4', X: '1,3 boss' } },
   { n: 'The Black Stair', ch: 4, boss: 9, links: 'SA AB BC CD CE CF FG FH GI IX', gate: 'EA', rooms: {
@@ -5323,7 +5324,7 @@ const TALK = {
     choice: [{ t: 'Tell him she is buried here.', flag: 'truth', l: [['you', 'She has a stone, near the gate. Someone cut it by hand. Badly. I think it was you.'], ['edrin', '...'], ['edrin', 'Yes. I could not get the S right.'], ['edrin', 'Give me a moment. Then I am going to write it down properly, all of it, so that it stays.'], ['edrin', 'Thank you. That was a rotten thing to have to say.']] }, { t: 'Tell him she is waiting at home.', flag: 'lie', l: [['you', 'She is waiting. She asked after you.'], ['edrin', 'Ha! I knew it. I knew I would not have underlined it for nothing.'], ['edrin', 'Then I will not be needing the book, will I? Here, look, I am putting it down. I feel lighter already.'], ['edrin', 'Which way is home, did she say?']] }],
     again: { truth: 'Ansa. Two brothers, a crooked tooth, hated plums. See? Still here.', lie: 'I am just resting. Then I will head home to... I will head home.' } },
   wren2: { l: [['wren', 'They planted this tree the day I was born. It was only as high as my knee when... it was small for a long time.'], ['wren', 'She takes people in. She thinks she is helping. Everybody down here thinks they are helping.'], ['wren', 'Do you know what you are called yet?'], ['you', 'No.'], ['wren', 'I know mine. I am not supposed to say it. He says that if anyone says it, someone will write it down.']], again: 'She will not mind you. She will just want to keep you.' },
-  pim1: { l: [['pim', 'Four thousand and eleven. Four thousand and twelve. Do not talk to me, I will lose my place.'], ['pim', 'Four thousand and... oh, you have done it now.'], ['pim', 'I am Pim. I am the ledger boy. I count the struck lines, so that when somebody puts it right they will know how many. It will need doing properly.'], ['pim', 'Mister Quill used to read them out to us, all the names, before the clerks struck them. He got so he could not stop. He is still going. He does not leave gaps any more.']], again: 'One. Two. Three. It is quite all right. I like starting.' },
+  pim1: { l: [['pim', 'Four thousand and eleven. Four thousand and twelve. Do not talk to me, I will lose my place.'], ['pim', 'Four thousand and... oh, you have done it now.'], ['pim', 'I am Pim. I am the ledger boy. I count the struck lines, so that when somebody puts it right they will know how many. It will need doing properly. There are four lords on page nine that I cannot count. That is not Mister Quill\'s hand, and nobody will tell me whose it is.'], ['pim', 'Mister Quill used to read them out to us, all the names, before the clerks struck them. He got so he could not stop. He is still going. He does not leave gaps any more.']], again: 'One. Two. Three. It is quite all right. I like starting.' },
   pim2: { l: [['pim', 'I found the first page. The very first one they struck. I thought it would be the princess.'], ['pim', 'It is not. Her line is not struck at all, there is only a blot, as if someone had put the pen down and could not.'], ['pim', 'The first one says, "Apprentice mason. Refused the king\'s instruction. Struck at once." And the name is scratched right through the paper.'], ['pim', 'It has your chisel in the margin. The same mark, look. By the handle.']], again: 'You could ask Hessel. I would ask Hessel.' },
   wren3: { l: [['wren', 'The six of them wrote me down when I was born, and they were very proud, because they got to use the gold.'], ['wren', 'When I died they had to sit and wait with the pen wet. They waited for days. He never came.'], ['you', 'You are the king\'s daughter.'], ['wren', 'I am a girl who has been wet for eleven years.']], again: 'They used to give me the ends of the sealing wax.' },
   hessel3: { l: [['hessel', 'You have been reading. It is all over your face. That is the trouble with having one.'], ['you', 'I was your apprentice.'], ['hessel', 'You were a dreadful apprentice. You argued.'], ['hessel', 'He came down himself, in his good coat, and told us to leave her stone blank. And you, nineteen years old, said, "Then she will never get to rest." To the king.'], ['hessel', 'Yours was the first name they scraped. I watched them do it. I have been standing on that rim ever since, waiting to see if you would get up.'], ['you', 'What was it? My name.'], ['hessel', 'I do not know any more. That is how it works. I am so sorry.']], again: 'Go on. I will be here. I am always just here.' },
@@ -5620,7 +5621,7 @@ const DEPTH_AT = [1, 2, 4, 7, 11];
 const nameForce = d => 1 + 0.25 * (d - 1), nameHeal = d => 0.3 + 0.07 * d, nameList = d => 0.16 + 0.04 * d, nameDoor = d => 0.3 + 0.04 * d, nameSip = d => 0.01 + 0.004 * d, nameHaste = d => 0.12 + 0.03 * d, nameWard = d => 0.08 + 0.03 * d;
 
 Object.assign(QUESTS, {
-  carry: { n: 'Somebody Should Carry It', who: 'hessel', when: () => namesHeld().length > 0, ask: 'You have a name on your hands. It came away when they fell, did it not? They do that. Cut it into your weapon. A name wants somewhere to be.', goal: 'Carve a name into your weapon', where: 'Open Hero, then Names. Keepers always give up their name, and elites sometimes do.', now: h => h.carve && (h.carve.g || h.carve.l) ? 1 : 0, need: 1, pay: { pp: 1, sh: 40 } },
+  carry: { n: 'Somebody Should Carry It', who: 'hessel', when: () => namesHeld().length > 0, ask: 'You have a name on your hands. It came away when they fell, did it not? They do that. Cut it into your weapon. A name wants somewhere to be. There is a stone on the Steps that was blank before the king ever touched it, and I have never liked standing next to it.', goal: 'Carve a name into your weapon', where: 'Open Hero, then Names. Keepers always give up their name, and elites sometimes do.', now: h => h.carve && (h.carve.g || h.carve.l) ? 1 : 0, need: 1, pay: { pp: 1, sh: 40 } },
   pairs: { n: 'Two Tools at Once', who: 'tobin', when: h => h.lvl >= BORROW_AT + 1, ask: 'A shovel is a shovel and a rope is a rope. But a shovel on a rope, now. You try that with what you know.', goal: 'Wear two skills that make a combo', where: 'Open Skills, then Combos, and pick one.', now: h => Object.values(COMBOS).some(c => c.of.every(id => (h.eq || []).includes(id))) ? 1 : 0, need: 1, pay: { pp: 1, gem: ['brutal', 2] } },
   roll: { n: 'Roll Call', who: 'edrin', when: h => questReady('carry', h) || !!h.qd.carry, ask: 'If you are collecting them, I would like to hear ten. Read them out. It does not matter in what order.', goal: 'Take different names', where: 'Ten keepers and six kinds of elite each have one.', now: () => namesHeld().length, need: 10, pay: { pp: 2, mat: { kindle: 2 } } }
 });
@@ -5902,6 +5903,7 @@ function genLevel(floor, spec = {}) {
     const r = stoneRoom(order[0], boss), p = put(r, 'rest', 0, -1.7, 'Touch the Namestone', { r: 24 }); lv.traps = lv.traps.filter(t => hypot(t.x - p.x, t.y - p.y - T) > 170);
   }
   lv.rooms = order; if (spec.events) buildEvents(lv, order[0], boss);
+  if (A) for (const r of order) if (r.opt && r.opt.includes('d')) duelGround(lv, r, camp().f.duel);
   if (A && A.gate) {
     const from = byKey[A.gate[0]], shut = byKey[A.gate[1]], side = from.gy === shut.gy, G = { from, shut, open: false, tiles: shut.doors.filter(d => side ? d[0] === (from.gx > shut.gx ? shut.x1 + 1 : shut.x0 - 1) : d[1] === (from.gy > shut.gy ? shut.y1 + 1 : shut.y0 - 1)) }; lv.gates.push(G);
     for (const d of G.tiles) { lv.bar[at(d[0], d[1])] = 1; lv.props.push({ kind: 'gate', x: (d[0] + .5) * T, y: (d[1] + .5) * T, r: 1, hp: 1e9, room: shut, rot: side ? 0 : Math.PI / 2, use: 'Unbar the gate', gate: G, pid: 'gate' }); }
@@ -6066,7 +6068,7 @@ function hitFoe(e, dmg, o = {}) {
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
-  if (e.linked) d *= 0.6; if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes;
+  if (e.linked) d *= 0.6; if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
   d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
@@ -6074,7 +6076,7 @@ function hitFoe(e, dmg, o = {}) {
     const a = o.ang === undefined ? angTo(P, e) : o.ang;
     if (o.kb && !e.heavy && !e.boss) { e.kx += Math.cos(a) * o.kb; e.ky += Math.sin(a) * o.kb; }
     spray(e.x, e.y - 8, a, 0.7, crit ? '#fff3c0' : (o.col || '#ffffff'), crit ? 9 : 4, crit ? 420 : 260, crit ? 3.4 : 2.4, 0.32);
-    num(e.x, e.y, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd84a' : '#f4f1e8', crit ? 25 : 15);
+    if (!e.duel) num(e.x, e.y, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd84a' : '#f4f1e8', crit ? 25 : 15);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
     if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); if (e.borne) borneStruck(e); }
@@ -6107,7 +6109,7 @@ function blast(x, y, r, dmg, o = {}) {
   return n;
 }
 function killFoe(e, o = {}) {
-  if (e.dead || (e.past && pastClimbs(e))) return; e.dead = true; run.kills++; Save.d.kills++; P.killT = 0;
+  if (e.duel) { e.hp = e.max; return; } if (e.dead || (e.past && pastClimbs(e))) return; e.dead = true; run.kills++; Save.d.kills++; P.killT = 0;
   const F = e.boss ? null : FOES[e.type];
   burst(e.x, e.y - 6, e.boss ? '#ffcf7a' : e.elite ? ELITE[e.elite[0]].col : L.biome.torch, e.boss ? 120 : e.elite ? 40 : 14, e.boss ? 620 : 300, 4, 0.7);
   burst(e.x, e.y - 6, '#b3203a', e.boss ? 60 : 12, 240, 4, 0.6, 500);
@@ -6143,6 +6145,7 @@ function hurt(amt, src, o = {}) {
   if (!o.dot && !o.env) slipped(src || o.by);
   if (P.dead || P.inv > 0 || run.state !== 'play') return false;
   if (!o.dot && P.hitInv > 0) return false;
+  if (L.duel) return duelHurt(src || o.by, o.dot || o.env);
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
   // flat: the harm is already worked out, so only what the hero does about it can change it
   let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
@@ -6423,8 +6426,8 @@ function setJewel(it, k, q) { it.jew = it.jew || []; if (it.cor || it.jew.length
 
 /* ---------- Tonics ---------- */
 const tonicVal = id => Math.round(TONICS[id].s[1] * (1 + skillVal('alchemy') / 100));
-const canBrew = id => skill('alchemy') >= TONICS[id].lv && mat('herb' + TONICS[id].h) >= 3;
-function brew(id) { if (!canBrew(id)) return false; addMat('herb' + TONICS[id].h, -3); spareMats([['herb' + TONICS[id].h, 3]]); Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); questEvent('brew'); return true; }
+const canBrew = id => skill('alchemy') >= TONICS[id].lv && (freeBrew() || mat('herb' + TONICS[id].h) >= 3);
+function brew(id) { if (!canBrew(id)) return false; if (freeBrew()) camp().f.still = 2; else { addMat('herb' + TONICS[id].h, -3); spareMats([['herb' + TONICS[id].h, 3]]); } Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); questEvent('brew'); return true; }
 
 /* ---------- Slayer tasks ---------- */
 function newTask() {
@@ -6500,7 +6503,7 @@ function tickWork(dt) {
   const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || P.hitInv > 0) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
   w.t += dt; if ((w.k -= dt) <= 0) { w.k = 0.36; Snd.play(ore ? 'clank' : 'toss', 0.1); burst(w.p.x, w.p.y - 8, D.col, 7, 150, 3, 0.4, 300); }
   if (w.t < w.m) return; const s = nodeSkill(w.p), n = (1 + (chance(skillVal(s) / 100) ? 1 : 0)) * (uq('wealth') ? 2 : 1) * (w.p.twice ? 2 : 1); P.work = null; mark(w.p); w.p.use = null; questEvent(ore ? 'ore' : 'herb'); L.props.splice(L.props.indexOf(w.p), 1);
-  addMat((ore ? 'ore' : 'herb') + w.p.t, n * 2); num(w.p.x, w.p.y, `+${n * 2} ${D.n}`, D.col, 16); gainSk(s, 45 * Math.pow(1.85, w.p.t)); Snd.play('clear', 0.1); burst(w.p.x, w.p.y, D.col, 24, 240, 4, 0.6, 300);
+  addMat((ore ? 'ore' : 'herb') + w.p.t, n * 2); num(w.p.x, w.p.y, `+${n * 2} ${D.n}`, D.col, 16); if (!ore) firstHerb(); gainSk(s, 45 * Math.pow(1.85, w.p.t)); Snd.play('clear', 0.1); burst(w.p.x, w.p.y, D.col, 24, 240, 4, 0.6, 300);
   if (ore && chance(0.3 + skill('mining') * 0.003)) { const k = pick(Object.keys(JEWELS)), q = clamp(w.p.t - (chance(0.5) ? 1 : 0), 0, 4); addJewel(k, q); num(w.p.x, w.p.y - 20, `${JEWEL_Q[q]} ${JEWELS[k].n}`, JEWELS[k].col, 16); }
 }
 
@@ -6592,7 +6595,7 @@ function tickPoise(e, dt) {
 }
 /** Hold a foe still. Anyone with poise loses some for each second, then shrugs off more holds for two seconds after. A keeper cannot be held, so poise is all it loses. */
 /** Keepers and Remnants shrug off what would stop or finish anyone else. */
-const firm = e => e.boss || e.past;
+const firm = e => e.boss || e.past || e.duel;
 function holdFoe(e, t, how) {
   if (!firm(e)) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
   if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun);
@@ -6690,7 +6693,7 @@ function setCd(i, base) {
 /** Try to fire the ability in slot i. Every class routes through here. P.k is what this one cast is worth. */
 function tryAbility(i) {
   const deny = t => { if (!(P.denyT > gameT)) { P.denyT = gameT + 0.8; Snd.play('deny', 0.3); num(P.x, P.y, t, '#ffb06b', 13); } return false; };
-  if (P.cd[i] > 0 || P.zip || (P.dash && i !== 4)) return false;
+  if (P.cd[i] > 0 || P.zip || (P.dash && i !== 4)) return false; if (cutOff(i)) return deny('locked');
   const id = P.kit[i]; if (!id) return deny(skillPoints(hero(P.cls)) > 0 ? 'learn a skill' : 'no skill here');
   const A = ABIL[id], cost = costOf(id);
   if (cost && P.res < cost) return deny(P.cls === 'warden' ? 'no charge' : 'not enough ' + CLASSES[P.cls].res.toLowerCase());
@@ -7964,7 +7967,7 @@ function rouse(e) {
 /** Unaware foes shuffle about their spot. Returns true while they stay that way. */
 function dozing(e, dt) {
   const d = dist(e, P); if (d > 900) return true;
-  if (!P.dead && !(e.past && (L.locked || L.ring)) && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
+  if (!P.dead && !(e.past && (L.locked || L.ring || L.duel)) && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
   if ((e.idle -= dt) <= 0) { e.idle = rand(1.5, 5); e.go = e.spd && chance(0.6) ? besideOf(e.home, 4, 56) : null; if (!e.go) e.face += rand(-1.2, 1.2); }
   if (e.go) { const a = Math.atan2(e.go.y - e.y, e.go.x - e.x); e.face += angDiff(e.face, a) * Math.min(1, dt * 5); steer(e, a, e.spd * 0.32, dt); if (hypot(e.go.x - e.x, e.go.y - e.y) < 8) e.go = null; } return true;
 }
@@ -8207,7 +8210,7 @@ const PAST_STAY = { chrono: 270, warden: 80, blight: 240, bell: 200, lamp: 260, 
 const PAST_WHEN = { snuff: e => mOwn(e, 'mlamp').length > 1, final: e => mLetters(e) > 1, lamp: e => mOwn(e, 'mlamp').length < 4 };
 const pastDue = (e, k, t) => { if (e.at[k] > gameT) return false; e.at[k] = gameT + t; return true; };
 function pastThink(e, dt, d, see, a) {
-  if (L.locked || L.ring) { if (dist(e, e.home) > 4 || e.hp < e.max) forget(e); e.calm = true; return; }   // it does not follow through a door that shuts
+  if (L.locked || L.ring || L.duel) { if (dist(e, e.home) > 4 || e.hp < e.max) forget(e); e.calm = true; return; }   // it does not follow through a door that shuts
   const m = dt * e.tm, l = e.look; for (let i = 0; i < 5; i++) e.cd[i] -= m; if (e.castT > 0) e.castT -= m;
   if (e.sip > 0 && !(e.vuln > 0)) { const h = Math.min(e.sip, PAST.mend * dt); e.sip -= h; e.sips -= h; e.hp = Math.min(e.max, e.hp + h * e.max); }
   if (e.slide) { const s = e.slide; moveBody(e, Math.cos(s.a) * s.v * m, Math.sin(s.a) * s.v * m, 14); if ((s.t -= m) <= 0) e.slide = null; return; }
@@ -8322,7 +8325,7 @@ function bossDown(e) {
   if (other) { run.boss = other; beams = beams.filter(b => b.owner !== e); keeperLoot(e); toast('There is still the other one', '#ffd66b', 3); Save.write(); return; }
   run.boss = null; for (const o of foes.slice()) if (o !== e && !o.dead && o.room === e.room) { o.minion = true; o.hp = 0; killFoe(o); }
   shots = shots.filter(s => s.mine); teles = []; beams = beams.filter(b => b.fx); rings = rings.filter(r => r.fx); zones = zones.filter(z => z.type !== 'hot'); sched = sched.filter(s => !s.owner);
-  keeperLoot(e);
+  keeperLoot(e); if (run.mode === 'story' && run.area === AREAS.length - 1) soon(1.2, () => say(LAST_WORDS));
   heal(P.st.maxHp * 0.35); toast(run.mode === 'story' ? 'It is quiet now' : 'The keeper is gone', '#ffd66b', 3); if (run.mode === 'map') mapBossDown(e);
   Save.write();
 }
@@ -8433,7 +8436,7 @@ function step(dt) {
   if ((run.lookT = (run.lookT || 0) - dt) <= 0) { run.lookT = 1; if (!P.dead) seeLook(); }
   updatePlayer(dt); updateRooms(); tickAlly(dt); tickDrops(dt);
   for (const e of foes.slice()) if (!e.dead) updateFoe(e, dt);
-  tickEvents(dt); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
+  tickEvents(dt); tickDuel(dt); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
   // scheduled actions follow their owner's personal time
   for (const s of sched.slice()) { if (s.owner && s.owner.dead) { s.gone = true; continue; } s.t -= dt * (s.owner ? s.owner.tm : 1); if (s.t <= 0 && !s.gone) { s.gone = true; if (sched.includes(s)) { acting = s.owner || null; srcAb = s.ab; s.fn(); srcAb = -1; } } } sched = sched.filter(s => !s.gone);
   for (const t of teles.slice()) { if (t.dead || (t.owner && t.owner.dead)) { t.dead = true; continue; } if (t.follow) { t.x = t.owner.x; t.y = t.owner.y; } t.t += dt * (t.owner ? t.owner.tm : 1); if (t.t >= t.dur) { t.dead = true; acting = t.owner || null; if (t.cb) t.cb(t); } } teles = teles.filter(t => !t.dead);
@@ -8480,6 +8483,7 @@ function stepFx(dt) {
 }
 /** Nearest thing the F key would act on. */
 function focus() {
+  if (L.duel) return null;   // what lies on the floor can wait
   let b = null, bd = 74;
   for (const i of items) { const d = dist(i, P); if (d < bd && i.z <= 0 && lootShown(i)) { bd = d; b = { item: i }; } }
   if (!b) for (const p of L.props) if (p.use && !p.sealed) { const d = dist(p, P); if (d < bd + 4) { bd = d; b = { prop: p }; if (p.gate) p.use = barred(p) ? 'Barred from the other side' : 'Unbar the gate'; } }
@@ -8720,7 +8724,7 @@ function tickTips(dt) {
     if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && handWeight(carved())) teach('weight'); }
     else {
       if (run.intro < 1.4) teach('move'); if (P.hp < P.st.maxHp * 0.5 && P.potions > 0) teach('hurt');
-      if (!inFight()) { if (items.some(i => dist(i, P) < 150)) teach('loot'); if (L.props.some(p => p.node && dist(p, P) < 230)) teach('levels'); if (run.mode === 'map' && L.props.some(p => p.kind === 'rest' && !p.sealed && dist(p, P) < 260)) teach('stone'); }
+      if (!inFight()) { if (items.some(i => dist(i, P) < 150)) teach('loot'); if (L.props.some(p => p.node && dist(p, P) < 230)) teach('levels'); if (L.props.some(p => p.kind === 'npc_crowther' && !p.sealed && dist(p, P) < 300)) teach('duel'); if (run.mode === 'map' && L.props.some(p => p.kind === 'rest' && !p.sealed && dist(p, P) < 260)) teach('stone'); }
     }
     if (!inFight()) { if (run.kills >= 12) teach('keen'); if (h.lvl >= 2 && skillPoints(h) > 0) teach('skill'); if (h.lvl >= 3 && pointsLeft(h) > 0) teach('passive'); if (h.lvl >= BORROW_AT) teach('borrow'); if (h.lvl > BORROW_AT) teach('combo'); if (twistsWaiting(h).length) teach('twist'); }
   }
@@ -8887,7 +8891,7 @@ const tellSafe = v => { if (v > 0) toast(`${fmt(v)} Soul ${v === 1 ? 'Shard is' 
 /** The nearest floor to a point that a hero can safely stand on: not water or lime, not by a trap, and not behind a guardian's door. away: how far from where the hero is now. */
 function fallSpot(x, y, away = 0) {
   const x0 = Math.floor(x / T), y0 = Math.floor(y / T), B = L.boss, shut = B && B.state !== 'clear' ? B : null, seen = new Set([y0 * MW + x0]), q = [[x0, y0]];
-  const open = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.tile[(ty + j) * MW + tx + i] !== 1) return false; const px = (tx + .5) * T, py = (ty + .5) * T; return !(hypot(px - P.x, py - P.y) < away) && !(shut && inRoom(shut, px, py, -2 * T)) && !(L.water && inRoom(L.water.room, px, py, -T)) && !L.traps.some(t => hypot(t.x - px, t.y - py) < (t.kind === 'vent' ? 165 : 60)) && !L.props.some(p => p.use && hypot(p.x - px, p.y - py) < 70); };
+  const open = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (L.tile[(ty + j) * MW + tx + i] !== 1) return false; const px = (tx + .5) * T, py = (ty + .5) * T; return !(hypot(px - P.x, py - P.y) < away) && !(shut && inRoom(shut, px, py, -2 * T)) && !(L.water && inRoom(L.water.room, px, py, -T)) && !L.traps.some(t => hypot(t.x - px, t.y - py) < (t.kind === 'vent' ? 165 : 60)) && !L.props.some(p => p.use && hypot(p.x - px, p.y - py) < (p.go === 'duel' ? DUEL_R + 40 : 70)); };
   for (let i = 0; i < q.length; i++) {
     const [tx, ty] = q[i]; if (open(tx, ty)) return { x: (tx + .5) * T, y: (ty + .5) * T };
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = tx + dx, ny = ty + dy, k = ny * MW + nx; if (nx < 1 || ny < 1 || nx >= MW - 1 || ny >= MH - 1 || seen.has(k) || !L.tile[k]) continue; seen.add(k); q.push([nx, ny]); }
@@ -8944,6 +8948,12 @@ const eventGoal = () => { for (const e of eventsHere()) { const t = EVENTS[e.k].
 /** Rooms an event may use: ordinary ones, without the Namestone. */
 const eventRooms = (lv, from, boss) => { const taken = stoneRoom(from, boss); return lv.rooms.filter(r => (r.type === 'combat' || r.type === 'elite') && r !== taken); };
 
+/** Room to run in the middle of a room: no water, pillars, traps or crates inside a circle. */
+function clearCircle(lv, r, R) {
+  const near = (x, y, m) => hypot(x - r.px, y - r.py) < R + m; for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) if (near((x + .5) * T, (y + .5) * T, 24)) lv.tile[y * MW + x] = 1;
+  lv.traps = lv.traps.filter(t => !near(t.x, t.y, t.kind === 'vent' ? 160 : 30)); lv.props = lv.props.filter(p => p.use || p.room !== r || !near(p.x, p.y, 24));
+}
+
 /* ---------- Teaching a skill outright ---------- */
 const LIFE = Object.keys(SKILLS).filter(k => /Gath|Craft/.test(SKILLS[k].g)), FIGHT = Object.keys(SKILLS).filter(k => SKILLS[k].g === 'Combat');
 /** What a minute's fighting or delving brings, before the depth of the place. Measured with a scripted hero. */
@@ -8965,10 +8975,7 @@ const RING_R = 290, RING_T = 30, RING_FULL = 60, RING_MOST = 16;
 EVENTS.shrine = {
   from: 1, odds: () => 0.15 + (atl('shrine') ? 0.2 : 0), words: 'a Namestone Shrine',
   build(lv, ev, from, boss) {
-    const r = pick(eventRooms(lv, from, boss)); if (!r) return; const near = (x, y, m) => hypot(x - r.px, y - r.py) < RING_R + m;
-    // Room to run: no water, pillars, traps or crates inside the ring
-    for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) if (near((x + .5) * T, (y + .5) * T, 24)) lv.tile[y * MW + x] = 1;
-    lv.traps = lv.traps.filter(t => !near(t.x, t.y, t.kind === 'vent' ? 160 : 30)); lv.props = lv.props.filter(p => p.use || p.room !== r || !near(p.x, p.y, 24));
+    const r = pick(eventRooms(lv, from, boss)); if (!r) return; clearCircle(lv, r, RING_R);
     lv.props.push({ kind: ev.done ? 'ringdone' : 'ringstone', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, sealed: true, use: ev.done ? null : ev.offer ? 'Choose what to learn' : 'Touch the shrine', go: 'ring' });
   },
   tick(dt, ev) { if (L.ring) tickRing(dt, ev); else if (run.state === 'play' && !(gameT < (this.at || 0))) { this.at = gameT + 0.5; if (!inFight() && L.props.some(p => p.kind === 'ringstone' && !p.sealed && dist(p, P) < 300)) teach('ring'); } },
@@ -9238,6 +9245,126 @@ function wearMirror(i) {
 Object.assign(LESSONS, {
   water: { t: 'The Weightless Floor', art: 'waterstone', p: () => ['Your reflection repeats every skill you use, a second and a half later, aimed at where you are by then. Use a skill, then move.', `The dead in here can only be hurt by your skills, your basic attack included, and you must land ${WATER_CASTS} before the water lets you go. If the reflection never touches you, it leaves a Mirror-Cut Jewel.`] },
   mirror: { t: 'A jewel cut by a reflection', art: 'hero', p: () => ['It is cut for the skill you used most in this map. That skill hits harder and gains a twist it did not have.', 'Set it on the Passives page. A hero can wear one, and it only works while you wear that skill.'], go: ['Set it', 'tree'] }
+});
+/* =====================================================================
+   7i. THE CHISEL DUEL: Crowther the stone-cutter, one to one, inside a circle
+   Nothing here costs health. A perfect dodge takes one letter off his name and a stagger takes three.
+   Each of his hits locks one of the hero's skills, and the fourth ends it.
+   How a duel stands is kept in duelBook(), the map event itself or, in the story, camp().f.duel:
+     prize  he has lost, and a line is still to be cut     done  it is over, one way or the other
+   L.duel: { x, y, r: the circle, e: Crowther, left: letters, hits, story, hp: the hero's health at the start }
+   Save.d.crow counts wins, for everyone in the save file.
+   ===================================================================== */
+const CROW = 'CROWTHER', DUEL_R = 250, DUEL_POISE = 50, DUEL_HITS = 4, DUEL_LOCK = 60, LINE_STEP = 0.25, LINE_CUTS = 3;
+/** The circle's prop, for a map event or the story. */
+function duelGround(lv, r, st) {
+  clearCircle(lv, r, DUEL_R); if (st && st.done) return;
+  lv.props.push(Object.assign({ x: r.px, y: r.py, hp: 1e9, room: r, seed: 0, sealed: true, go: 'duel' }, st && st.prize ? DUEL_STONE : DUEL_MAN));
+}
+const DUEL_MAN = { kind: 'npc_crowther', npc: 'crowther', r: 12, use: 'Speak to the stone-cutter' }, DUEL_STONE = { kind: 'duelstone', npc: null, r: 16, use: 'Choose a line to cut' };
+EVENTS.duel = {
+  from: 7, odds: () => 0.05, words: 'the Chisel Duel',
+  build(lv, ev, from, boss) { const r = pick(eventRooms(lv, from, boss)); if (r) duelGround(lv, r, ev); }
+};
+const duelBook = () => { if (run.mode !== 'story') return eventHere('duel'); const f = camp().f; return f.duel || (f.duel = {}); };
+/** Run something in a moment, once nothing else is on screen. */
+const soon = (t, fn) => after(t, () => { if (P.dead) return; if (UI.open || run.state !== 'play') soon(0.4, fn); else fn(); });
+
+GO.duel = p => {
+  const st = duelBook(); if (!st || st.done || L.duel) return; if (st.prize) return UI.show('chisel'); if (P.fight > gameT) { Snd.play('deny', 0.3); num(P.x, P.y, 'not with them so close', '#ffb06b', 13); return; }
+  const story = run.mode === 'story';
+  say([['crowther', story ? 'A mason, with a chisel. I have not seen one of those since they shut the yard. Do you know how to use it?' : Save.d.crow ? 'You again. The same eight letters, and the same three skills. Sit down or stand up.' : 'You cut names in. I cut them out. There are eight letters in mine and three skills in your hands. Shall we see who runs out first?'],
+    ['', `He draws a circle on the floor with his heel. Your weapon will not hurt him. A perfect dodge takes one letter off his name, and a stagger takes three. ${story ? 'He says he will only lock one of your skills. This is practice, and losing costs nothing.' : `Each time he hits you, one of your skills is locked. The fourth hit ends it, and leaves you with 1 health.`}`]], null,
+  [{ t: 'Step into the circle', fn: () => startDuel(p) }, { t: 'Not today', fn: () => {} }]);
+};
+function startDuel(p) {
+  const e = Object.assign(baseFoe(p.x, p.y, 15), { type: 'crowther', duel: 1, heavy: true, room: null, spd: 150, dmg: 1, who: 'Crowther', face: angTo(p, P), t: 1.5, cuts: 0 }); e.max = e.hp = 1e6; givePoise(e, DUEL_POISE); foes.push(e);
+  L.props = L.props.filter(q => q !== p); L.duel = { x: p.x, y: p.y, r: DUEL_R, e, left: CROW.length, hits: 0, story: run.mode === 'story', hp: P.hp, prop: p }; Snd.play('seal'); Snd.play('scratch'); shake(6); ringFx(p.x, p.y, DUEL_R, '#e8e2d2', 0.7, 8);
+}
+function tickDuel(dt) {
+  const R = L.duel; if (!R) return; if (ringHold(P, R, P.st.r)) P.dash = P.zip = null; if (P.mark) ringHold(P.mark, R, P.st.r); P.fight = Math.max(P.fight || 0, gameT + 0.5);
+  for (const e of foes) if (!e.dead && !e.wait && ringHold(e, R, e.r, e !== R.e)) { e.pull = null; if (e !== R.e) e.kx = e.ky = 0; }
+}
+
+/* ---------- His name, and the hero's skills ---------- */
+function chip(n) {
+  const R = L.duel; n = Math.min(n, R.left); for (let i = 0; i < n; i++) { const [x, y] = letterAt(R, CROW.length - R.left + i); burst(x, y, '#e8e2d2', 16, 200, 3, 0.7, 260); } R.left -= n; Snd.play('scratch'); num(R.e.x, R.e.y - 44, n === 1 ? 'a letter' : `${n} letters`, '#ffe9c0', 18); if (!R.left) endDuel(true);
+}
+/** Where a letter of the name lies on the circle. */
+const letterAt = (R, i) => { const a = -Math.PI / 2 + i / CROW.length * TAU; return [R.x + Math.cos(a) * R.r, R.y + Math.sin(a) * R.r, a]; };
+ON.dodge.push(src => { if (L.duel && src === L.duel.e) chip(1); });
+ON.stagger.push(e => { if (L.duel && e === L.duel.e) chip(3); });
+/** Is the skill in this slot locked? */
+const cutOff = i => !!P.cut && P.cut[i] > gameT;
+/** What hurt() does while a duel is on: only his blows count, and they cost a skill, never health. */
+function duelHurt(by, dot) {
+  const R = L.duel; if (dot || by !== R.e) return false; R.hits++; P.hitInv = 1; P.flash = 0.12; redFlash = 0.6; shake(9); stop(0.06); Snd.play('hurt', 0.1); burst(P.x, P.y - 10, '#e8e2d2', 18, 260, 3.5, 0.5, 300);
+  const open = [1, 2, 3].filter(i => P.kit[i] && !cutOff(i)); if (open.length && !(R.story && R.hits > 1)) { const i = pick(open); (P.cut = P.cut || {})[i] = 1e12; num(P.x, P.y - 14, `${ABIL[P.kit[i]].n} is locked`, '#ff8a90', 16); Snd.play('clank'); }
+  if (R.hits >= DUEL_HITS) endDuel(false); return true;
+}
+function endDuel(won) {
+  const R = L.duel, e = R.e, st = duelBook(), p = R.prop; L.duel = null; mirrorHush(e); e.dead = true; foes = foes.filter(q => q !== e); shots = shots.filter(s => s.by !== e); Input.clear();
+  burst(e.x, e.y, '#e8e2d2', 50, 260, 4, 0.9, 300); ringFx(R.x, R.y, R.r, won ? '#ffd89a' : '#a79f8f', 0.8, 8);
+  if (won) {
+    P.cut = null; Save.d.crow = (Save.d.crow || 0) + 1; st.prize = 1; L.props.push(Object.assign(p, DUEL_STONE)); Snd.play('mythic'); flash(R.x, R.y, 380, '#ffd89a', 0.5);
+    const l = [['crowther', Save.d.crow === 1 ? 'Well cut. That is a tidy hand. Show me something you are wearing, and pick a line. I will cut it deeper, or cut you another.' : 'There it goes again. It grows back, you know. Pick your line.']];
+    if (Save.d.crow === 5) l.unshift(['crowther', 'Five times. All right. You have earned a straight answer. I do not cut names out for the king. He only signed for it.'], ['crowther', 'There is something under the Deep that never had a name, and it wants to know what they taste like. I call it the Unwritten. It has never complained.']);
+    soon(0.9, () => say(l, () => { if (!duelBook().done) UI.show('chisel'); }));
+  } else if (R.story) { P.cut = null; P.hp = Math.max(P.hp, R.hp); L.props.push(p); soon(0.6, () => say([['crowther', 'You go too early. Everybody does. Wait until the red is nearly full, and then go. I will be here if you want another try.']])); }
+  else { st.done = 1; for (const i of [1, 2, 3]) if (cutOff(i)) P.cut[i] = gameT + DUEL_LOCK; P.hp = 1; P.inv = Math.max(P.inv, 1.5); Snd.play('die', 0.2); soon(0.6, () => say([['crowther', 'That is four. Your hands will remember in a minute. They always do.'], ['', 'He rubs out the circle with his boot, and goes.']])); }
+  Save.write();
+}
+
+/* ---------- How he fights: one clear red mark at a time ---------- */
+/** In the order he adds them: two to begin with, and one more for every two letters lost. Each runs until rest(). */
+const DUEL_ATK = {
+  cut(e) { // a long stroke, and he follows it
+    const a = angTo(e, P); e.face = a; tele('line', { x: e.x, y: e.y, a, len: Math.min(270, rayDist(e.x, e.y, a, 270)), w: 20 }, 0.7, t => { Snd.play('swing', 0.08); spray(e.x, e.y, a, 0.2, '#e8e2d2', 16, 620, 4); strike(t, 1, e); e.st = 'slide'; e.la = a; e.t = 0.22; }, e);
+  },
+  round(e) { const go = t => { Snd.play('slam', 0.1); shake(5); ringFx(e.x, e.y, 125, '#e8e2d2', 0.35, 7); strike(t, 1, e); duelRest(e); }; tele('circle', { x: e.x, y: e.y, r: 125 }, 0.8, go, e); },
+  chips(e) { // three splinters of stone
+    const a = angTo(e, P), n = [-0.3, 0, 0.3]; e.face = a; n.forEach((o, i) => tele('line', { x: e.x, y: e.y, a: a + o, len: rayDist(e.x, e.y, a + o, 420), w: 5, thin: true }, 0.65, () => { foeShot(e.x, e.y - 6, a + o, 430, 1, { kind: 'arrow', r: 8 }); if (!i) { Snd.play('eshot'); duelRest(e); } }, e));
+  },
+  letters(e) { // three cuts where the hero stands, one after another
+    for (let i = 0; i < 3; i++) after(i * 0.62, () => { tele('circle', { x: P.x, y: P.y, r: 64 }, 0.75, t => { Snd.play('scratch'); Snd.play('slam', 0.1); shake(4); burst(t.x, t.y, '#e8e2d2', 18, 300, 4, 0.5, 300); strike(t, 1, e); if (i === 2) duelRest(e); }, e); }, e);
+  },
+  strikeout(e) { // crossed out: two lines through the hero, the full width of the circle
+    const R = L.duel, q = rand(TAU); [0, 1.57].forEach((o, i) => { const a = q + o, x = P.x - Math.cos(a) * 500, y = P.y - Math.sin(a) * 500, m = (R.x - x) * Math.cos(a) + (R.y - y) * Math.sin(a), h = Math.sqrt(Math.max(0, R.r * R.r - Math.pow((R.x - x) * Math.sin(a) - (R.y - y) * Math.cos(a), 2)));
+      tele('line', { x: x + Math.cos(a) * (m - h), y: y + Math.sin(a) * (m - h), a, len: h * 2, w: 18 }, 0.9, t => { beams.push({ fx: true, x: t.x, y: t.y, x2: t.x + Math.cos(a) * t.len, y2: t.y + Math.sin(a) * t.len, w: 16, col: '#e8e2d2', t: 0.25, m: 0.25 }); if (!i) Snd.play('lance', 0.1); strike(t, 1, e); if (i) duelRest(e); }, e); });
+  }
+};
+const duelAttacks = left => Object.keys(DUEL_ATK).slice(0, 2 + Math.floor((CROW.length - left) / 2));
+/** He is a little quicker with each letter gone, and slower in the story, where the hero is still learning him. */
+const duelRest = e => rest(e, (run.mode === 'story' ? 1.9 : 1.5) - 0.06 * (L.duel ? CROW.length - L.duel.left : 0));
+function duelThink(e, dt, d, see, a) {
+  const R = L.duel; if (!R) return; e.poiseT = POISE_REST;   // nothing he loses comes back, so heroes with light hits can stagger him too
+  if (e.st === 'wind') return; if (e.st === 'slide') { moveBody(e, Math.cos(e.la) * 620 * dt * e.tm, Math.sin(e.la) * 620 * dt * e.tm, 15); if (e.t <= 0) duelRest(e); return; }
+  e.face = a; if (e.t <= 0) { const l = duelAttacks(R.left).filter(k => k !== e.last && !(k === 'round' && d > 175)), k = e.last = pick(l.length ? l : ['cut']); windup(e); DUEL_ATK[k](e); return; }
+  if (d > 110) steer(e, a, e.spd, dt); else if (d < 60) steer(e, a + Math.PI, e.spd * 0.6, dt); else { if (chance(dt * 0.5)) e.strafe *= -1; steer(e, a + e.strafe * 1.57, e.spd * 0.45, dt); }
+}
+FOES.crowther = { n: 'Crowther', r: 15, cost: 1, sh: 0, heavy: true }; AI.crowther = duelThink;
+
+/* ---------- The prize: one line of something worn ----------
+   a: [stat, value, roll, times raised]. The roll runs from 0 to 1 over the affix's range. */
+const cuttable = it => !!it && !it.cor;
+const canRaise = (it, i) => cuttable(it) && isAff(it.stats[i] || []) && it.stats[i][2] < 1 && (it.stats[i][3] || 0) < LINE_CUTS;
+const canRecut = (it, i) => cuttable(it) && isAff(it.stats[i] || []);
+function raiseLine(it, i) { if (!canRaise(it, i)) return false; const a = it.stats[i]; a[2] = Math.min(1, a[2] + LINE_STEP); a[3] = (a[3] || 0) + 1; recalc(it); return true; }
+function recutLine(it, i) { if (!canRecut(it, i)) return false; const has = it.stats.map(a => a[0]), k = pick(Object.keys(STATS).filter(q => !has.includes(q))); if (!k) return false; it.stats[i] = [k, 1, roll(sm())]; recalc(it); return true; }
+/** The line as it would be once raised. */
+const raised = (it, i) => { const q = Object.assign({}, it, { stats: it.stats.map(a => a.slice()) }); raiseLine(q, i); return q.stats[i]; };
+function spendDuel() { const st = duelBook(); delete st.prize; st.done = 1; L.props = L.props.filter(p => p.kind !== 'duelstone'); const b = P.st.maxHp; computeStats(); if (P.st.maxHp > b) P.hp += P.st.maxHp - b; Save.write(); }
+
+/* ---------- The first herb of the Orchard ---------- */
+/** One tonic each hero may brew for nothing: 1 while it waits, 2 once it is drunk up. */
+const freeBrew = () => camp().f.still === 1;
+function firstHerb() { if (run.mode !== 'story' || AREAS[run.area].ch !== 1 || camp().f.still) return; camp().f.still = 1; toast('The still in the Sanctuary owes you one free tonic', '#c4ff5e', 4); }
+
+/** The king's last words. */
+const LAST_WORDS = [['osmer', 'I only asked for the one stone. The rest was not my idea. Something under the floor wanted the names, and it asked so politely, and I was so tired.']];
+PEOPLE.crowther = 'Crowther';
+Object.assign(LESSONS, {
+  duel: { t: 'A stone-cutter', art: 'npc_crowther', p: () => ['He duels with chisels. Your damage does nothing to him, so do not hurry. Dash at the last moment to take a letter off his name, or wear down the thin bar over his head to take three.', 'If you win, he cuts one line on something you are wearing: deeper, or into another.'] }
 });
 /* =====================================================================
    8a. MODELS: every figure and prop is modelled in code, then posed per frame
@@ -10009,7 +10136,7 @@ function paintGround() {
   for (const p of L.props) if (p.kind === 'door' && see(p)) { for (let k = 0; k < 4; k++) { g.strokeStyle = rgba(k % 2 ? '#e8e2d2' : '#ffd89a', 0.7 - k * 0.13); g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 26; i++) { const a = k * TAU / 4 + i * 0.17 + gameT * 1.3, r = 54 * (1 - i / 27); g[i ? 'lineTo' : 'moveTo'](p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); } g.stroke(); } }
   for (const q of zones) if (see(q) && q.type !== 'steam') drawZone(q);
   for (const e of foes) if (e.wait) continue; else if (e.spawn > 0) { const k = clamp(e.spawn / 0.85, 0, 1), r = e.r + 14; g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath(); g.arc(e.x, e.y, r, 0, TAU * (1 - k) + 0.3); g.stroke(); g.fillStyle = 'rgba(255,40,40,.16)'; g.fill(); } else if (e.elite || e.past) { g.strokeStyle = e.past ? '#ff5a6e' : ELITE[e.elite[0]].col; g.lineWidth = 3; g.setLineDash([10, 7]); g.lineDashOffset = -gameT * 26; g.beginPath(); g.arc(e.x, e.y, e.r * 1.6, 0, TAU); g.stroke(); g.setLineDash([]); }
-  paintRing(); paintWater(); if (!P.dead) kitGround();
+  paintRing(); paintDuel(); paintWater(); if (!P.dead) kitGround();
   if (P.mark) { const m = P.mark; g.strokeStyle = '#e8d39a'; g.lineWidth = 3; g.beginPath(); g.arc(m.x, m.y, 20, 0, TAU); g.stroke(); g.beginPath(); g.arc(m.x, m.y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * m.t / 8); g.stroke(); }
   for (const t of teles) drawTele(t);
   for (const r of rings) if (r.fx) { const a = r.t / r.m; g.strokeStyle = rgba(r.col, a); g.lineWidth = r.w * a + 1.5; g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke(); } else { const a0 = r.gap ? r.ga + r.gap / 2 : 0, a1 = r.gap ? r.ga - r.gap / 2 + TAU : TAU; g.lineCap = 'butt'; for (const [c, w] of [['#0a0908', r.w * 2 + 5], ['#ff3b3a', r.w * 1.8], ['#ffd6c0', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(r.x, r.y, r.r, a0, a1); g.stroke(); } }
@@ -10078,7 +10205,7 @@ function paintOver() {
   g.globalCompositeOperation = 'source-over';
   for (const f of flashes) if (f.line) { const x1 = IX(f.x, f.y), x2 = IX(f.x2, f.y2), sky = f.y2 - f.y > 380 && Math.abs(f.x2 - f.x) < 60, y2 = IY(f.x2, f.y2, sky ? 0 : 24), X1 = sky ? x2 + (f.x - f.x2) : x1, Y1 = sky ? y2 - 440 : IY(f.x, f.y, 24), p = [X1, Y1], n = 7; for (let i = 1; i < n; i++) { const k = i / n; p.push(lerp(X1, x2, k) + (hash2(i, f.seed | 0) - 0.5) * 30, lerp(Y1, y2, k) + (hash2(f.seed | 0, i) - 0.5) * 30); } p.push(x2, y2); line(p, rgba(f.col, 0.5 * f.t / f.m), 9); line(p, '#fff', 2.5 * f.t / f.m); }
   for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver();
-  if (!UI.open) lootLabels(F);
+  if (!UI.open && !L.duel) lootLabels(F);
   for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 3.5), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
   if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label((Input.usingPad ? '(Y) ' : '[F] ') + o.use, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
   if (P.work) { const w = P.work, X = IX(w.p.x, w.p.y), Y = IY(w.p.x, w.p.y, 44), D = (w.p.node === 'ore' ? ORES : HERBS)[w.p.t]; g.fillStyle = INK; g.fillRect(X - 32, Y - 4, 64, 9); g.fillStyle = D.col; g.fillRect(X - 30, Y - 2, 60 * clamp(w.t / w.m, 0, 1), 5); }
@@ -10158,7 +10285,7 @@ function hud(F) {
     const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
     g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; abilityIcon(id, col); g.globalAlpha = 1; g.restore();
-    if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700);
+    if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); if (cutOff(i)) cutMark(x, yy, S, i);
     if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
   });
   comboLinks(cx, vh - 64);
@@ -10664,7 +10791,7 @@ FACE_OF.pilgrim = 'npc_pilgrim'; PEOPLE.pilgrim = 'The pilgrims';
 function syncWalkers(dt) {
   for (const p of (L.walk || []).concat(L.home || [])) { const b = bodyOf(p); if (!b || !inView(b.x, b.y)) continue; const r = rigFor(b, p.face ? 'npc_named' : 'npc_pilgrim'); r.material(b.hurt > 0.4 ? Mat.flash : Mat.std); r.place(b.x, b.y, 0, motion(r, b.x, b.y, b.face, dt)); r.pose({ walk: gameT * (p.face ? 9 : 5), move: b.vel, wind: 0, strike: 0, t: gameT + p.n, hold: 0.3 }); }
 }
-function lightEvents() { { const e = remnantHere(); if (e) light(e.x, e.y, 150, '#ff7a86', 0.75); } for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
+function lightEvents() { { const e = remnantHere(); if (e) light(e.x, e.y, 150, '#ff7a86', 0.75); } if (L.duel) { light(L.duel.x, L.duel.y, 420, '#e8dcc0', 0.7); light(L.duel.e.x, L.duel.e.y, 150, '#ffe9c0', 0.5); } for (const b of walkers()) light(b.x, b.y, 120, '#ffe9c0', 0.6); for (const p of L.props) if (p.kind === 'ringstone') light(p.x, p.y, 210, '#ff9a6a', 0.75); else if (p.kind === 'waterstone') light(p.x, p.y, 200, '#9fc4e8', 0.8); else if (p.go === 'duel') light(p.x, p.y, 210, '#e8dcc0', 0.75); else if (p.kind === 'cache') light(p.x, p.y, 190, '#ffe9c0', 0.85); }
 /** The ring on the floor, burning down as the time runs out. */
 function paintRing() {
   const R = L.ring; if (!R) return; g.lineCap = 'butt'; for (const [c, w] of [['rgba(10,8,7,.8)', 13], ['rgba(255,90,50,.45)', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(R.x, R.y, R.r, 0, TAU); g.stroke(); }
@@ -10681,12 +10808,12 @@ function walkerOver() {
 }
 /** Time left in the ring, and how much of the lesson has been earned. */
 function eventHud(cx, y, w) {
-  const R = L.ring; if (!R) return; const x = cx - w / 2, f = clamp(R.worth / RING_FULL, 0, 1); label(`${Math.max(0, Math.ceil(R.t))} ${Math.ceil(R.t) === 1 ? 'second' : 'seconds'}`, cx, y - 8, 16, '#ffd0a0', 'center', SERIF);
+  if (L.duel) return duelHud(cx, y, w); const R = L.ring; if (!R) return; const x = cx - w / 2, f = clamp(R.worth / RING_FULL, 0, 1); label(`${Math.max(0, Math.ceil(R.t))} ${Math.ceil(R.t) === 1 ? 'second' : 'seconds'}`, cx, y - 8, 16, '#ffd0a0', 'center', SERIF);
   g.fillStyle = '#0a0908'; g.fillRect(x - 3, y - 3, w + 6, 14); g.fillStyle = '#1d1a14'; g.fillRect(x, y, w, 8); g.fillStyle = f >= 1 ? '#ffd66b' : '#ff9a6a'; g.fillRect(x, y, w * f, 8); label(f >= 1 ? 'The stone has nothing left to teach' : `Lesson ${Math.round(f * 100)}%`, cx, y + 25, 13, '#e6d8c4', 'center');
 }
 /** Marks on the small map: the shrine, the pilgrims and their cache. */
 function eventMap(mp) {
-  for (const p of L.props) if ((p.kind === 'ringstone' || p.kind === 'cache' || p.kind === 'waterstone') && L.seen[Math.floor(p.y / T) * MW + Math.floor(p.x / T)]) { const [x, y] = mp(p.x / T, p.y / T); oval(x, y, 4, 4, p.kind === 'cache' ? '#ffe9c0' : p.kind === 'waterstone' ? '#9fc4e8' : '#ff9a6a', 1.5, '#ffffff'); }
+  for (const p of L.props) if ((p.kind === 'ringstone' || p.kind === 'cache' || p.kind === 'waterstone' || p.go === 'duel') && L.seen[Math.floor(p.y / T) * MW + Math.floor(p.x / T)]) { const [x, y] = mp(p.x / T, p.y / T); oval(x, y, 4, 4, p.kind === 'cache' ? '#ffe9c0' : p.go === 'duel' ? '#cfc8b8' : p.kind === 'waterstone' ? '#9fc4e8' : '#ff9a6a', 1.5, '#ffffff'); }
   for (const b of walkers()) { const [x, y] = mp(b.x / T, b.y / T); g.fillStyle = INK; g.fillRect(x - 2.6, y - 2.6, 5.2, 5.2); g.fillStyle = '#ffe9c0'; g.fillRect(x - 1.6, y - 1.6, 3.2, 3.2); }
 }
 /* =====================================================================
@@ -10734,6 +10861,33 @@ function paintWater() {
    ===================================================================== */
 for (const k in CLASSES) MODEL['remnant_' + k] = () => { const m = MODEL[k](), part = n => m.joints.find(j => j.name === n).parts; part('head').push(mask(4.2, 4.2, 5, '#ff4a5e', 0.5)); part('body').push(tatter(10, 2, 22, '#24212e', 10)); return m; };
 /* =====================================================================
+   8m. DUEL ART: Crowther, his circle, his name around it, and a skill that has been locked
+   ===================================================================== */
+MODEL.npc_crowther = MODEL.crowther = () => human({ // tall, hooded, white to the elbows with dust
+  dim: { sw: 8.8, hip: 29, leg: 14, shin: 15 }, scale: 1.08, ...bootLeg('#3f3b36', LEATH2, 3.2), body: [robe([[10.6, -20], [8.8, -4], [8, 8], [8.4, 15], [4.2, 21]], '#4a4742', 0, 6, 0.16), slab([7.8, -3, 0], [1.5, 24, 11], '#8a6a48', 0, Q(0, 0, 0.08)), slab([8.7, 1, 0], [0.7, 5, 9], '#5a4330'), ball([0, 17, 0], [8.4, 3.6, 10], '#38352f'), tatter(10, -14, 8, '#38352f', 9)],
+  head: [hood(6, '#38352f', 7), ball([2.4, 4, 0], [3.6, 4.4, 3.8], '#16130f'), ball([3.8, 1, 0], [2.8, 3, 3], '#c9c4b8'), ball([5.4, 5, 1.6], 0.75, LAMP, 2), ball([5.4, 5, -1.6], 0.75, LAMP, 2)],
+  arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.6, 3, '#4a4742')], fore: (s, l) => [limb([0, 1, 0], [0, -l, 0], 2.8, 2.6, CHALK), ball([0, -l - 0.8, 0], 2.6, CHALK)],
+  right: [limb([-4, -12, 0], [9, -12, 0], 1.2, 1.2, WOOD), limb([10, -17, 0], [10, -7, 0], 4.6, 4.6, '#7d5a3c', 0, 8)], left: [limb([-4, -12, 0], [13, -12, 0], 1.3, 1, '#c4c8cf', 1), slab([15, -12, 0], [4, 1, 4.4], '#e6e8ec', 1)]
+});
+MODEL.duelstone = () => prop(slab([0, 5, 0], [26, 10, 34], '#5a5e66', 0.1), slab([0, 20, 0], [12, 22, 28], '#6a6f78', 0.1), [0, 1, 2].map(i => slab([6.3, 26 - i * 5, i % 2 ? 1 : -1], [0.8, 1.6, 20 - i * 4], '#ffe9c0', 1.9)), limb([2, 31, -10], [2, 33, 8], 1.2, 1, '#c4c8cf', 1), limb([-3, 32, 3], [-3, 32, 13], 1.1, 1.1, WOOD), limb([-7, 32, 1], [1, 32, 1], 3.6, 3.6, '#7d5a3c', 0, 8));
+FACE_OF.crowther = 'npc_crowther';
+/** The circle scratched on the floor, with the letters he has left. */
+function paintDuel() {
+  const R = L.duel; if (!R) return; g.lineCap = 'butt'; for (const [c, w] of [['rgba(10,8,7,.8)', 11], ['#cfc8b8', 5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(R.x, R.y, R.r, 0, TAU); g.stroke(); } g.strokeStyle = 'rgba(207,200,184,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(R.x, R.y, R.r - 34, 0, TAU); g.stroke();
+  const gone = CROW.length - R.left; g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 34px ${SERIF}`;
+  for (let i = 0; i < CROW.length; i++) { const [x, y, a] = letterAt(R, i); g.save(); g.translate(x, y); g.rotate(-Math.PI / 4); g.fillStyle = '#0d0b09'; g.beginPath(); g.arc(0, 0, 25, 0, TAU); g.fill(); g.strokeStyle = i < gone ? '#4a443a' : '#cfc8b8'; g.lineWidth = 3; g.stroke(); if (i >= gone) { g.fillStyle = '#ffe9c0'; g.fillText(CROW[i], 0, 2); } else for (const o of [-7, 0, 7]) line([-13, o + 4, 13, o - 4], '#6a6254', 3); g.restore(); } g.restore();
+}
+/** His name across the top, and how many hits are left. */
+function duelHud(cx, y, w) {
+  const R = L.duel, gone = CROW.length - R.left, s = Math.min(26, w / CROW.length), x0 = cx - s * (CROW.length - 1) / 2;
+  for (let i = 0; i < CROW.length; i++) { const x = x0 + i * s; g.fillStyle = '#0a0908'; g.fillRect(x - s / 2 + 1, y - 18, s - 2, 25); g.fillStyle = i < gone ? '#1d1a14' : '#3a342b'; g.fillRect(x - s / 2 + 3, y - 16, s - 6, 21); if (i < gone) line([x - 6, y - 2, x + 6, y - 9], '#6a6254', 2); else label(CROW[i], x, y + 1, 17, '#ffe9c0', 'center', SERIF); }
+  const n = DUEL_HITS - R.hits; label(n === 1 ? 'One more hit and he wins' : `He wins after ${n} more hits`, cx, y + 25, 13, n === 1 ? '#ff8a90' : '#e6d8c4', 'center');
+}
+/** Over a skill on the bar while it is locked. */
+function cutMark(x, y, S, i) {
+  const h = S / 2, t = P.cut[i] - gameT; g.fillStyle = 'rgba(8,6,5,.78)'; g.fillRect(x - h, y - h, S, S); for (const o of [-7, 0, 7]) line([x - h + 7, y + o + 7, x + h - 7, y + o - 7], '#b8b0a0', 2.5); if (t < 1e6) label(Math.ceil(t), x, y + 7, 20, '#fff', 'center', SERIF, 700);
+}
+/* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
    ===================================================================== */
 const uiEl = document.getElementById('ui');
@@ -10756,7 +10910,7 @@ const UI = {
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
     const list = [...uiEl.querySelectorAll('button:not([disabled]),[data-node],[data-spot]')]; if (!list.length) return false; const cur = document.activeElement;
-    if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (this.open === 'film') ACT.skip(); else if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'files') ACT.unfiles(); else if (this.open === 'talk') ACT.say(); else if (this.open === 'tip') ACT.tipok(); return true; }
+    if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (this.open === 'film') ACT.skip(); else if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'files') ACT.unfiles(); else if (this.open === 'chisel') ACT.resume(); else if (this.open === 'talk') ACT.say(); else if (this.open === 'tip') ACT.tipok(); return true; }
     if (i >= 12 && i <= 15) { const r = list.includes(cur) ? cur.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = [[0, -1], [0, 1], [-1, 0], [1, 0]][i - 12]; let b = null, bs = 1e9; for (const q of list) { if (q === cur) continue; const s = q.getBoundingClientRect(), dx = s.left + s.width / 2 - cx, dy = s.top + s.height / 2 - cy, f = dx * d[0] + dy * d[1], o = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (f > 6 && f + o * 2 < bs) { bs = f + o * 2; b = q; } } if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } return true; }
     return i !== 8 && i !== 9;
   }
@@ -10976,7 +11130,7 @@ SCREENS.forge = () => {
 SCREENS.brew = () => {
   const id = TONICS[Deep.tonic] ? Deep.tonic : Object.keys(TONICS)[0], t = TONICS[id], own = Save.d.tonics[id] || 0, low = skill('alchemy') < t.lv, have = mat('herb' + t.h), col = k => HERBS[TONICS[k].h].col;
   return page(split(cap('Alchemy ' + skill('alchemy')) + Object.keys(TONICS).map(k => { const T1 = TONICS[k], n = Save.d.tonics[k] || 0, lo = skill('alchemy') < T1.lv; return row('tonic:' + k, k === id, col(k), T1.n, Save.d.sip === k && n ? 'Ready' : lo ? 'Level ' + T1.lv : n ? '×' + n : '', artHtml('tonic.' + k), lo ? 'low' : ''); }).join(''),
-    `<div class="ihead">${artHtml('tonic.' + id)}<div><h3>${t.n}</h3><p class="up1">${t.t(tonicVal(id))}</p></div></div><p class="dim has">${artHtml('herb.' + t.h, 'sm')}${low ? `Needs Alchemy ${t.lv}.` : `Uses 3 ${HERBS[t.h].n}. You have ${have}.`}</p><div class="acts2"><button class="go" data-act="brewit:${id}" ${canBrew(id) ? '' : 'disabled'}>Brew</button>${own ? `<button class="alt" data-act="sip:${id}">${Save.d.sip === id ? 'Put back' : 'Pack for the road'}</button>` : ''}</div>${own ? `<p class="dim">You have ${own}.${Save.d.sip === id ? ' You will drink it when you next set out.' : ''}</p>` : ''}`, id, col(id)));
+    `<div class="ihead">${artHtml('tonic.' + id)}<div><h3>${t.n}</h3><p class="up1">${t.t(tonicVal(id))}</p></div></div><p class="dim has">${artHtml('herb.' + t.h, 'sm')}${low ? `Needs Alchemy ${t.lv}.` : freeBrew() ? 'This one is free. The still owes you for your first herb.' : `Uses 3 ${HERBS[t.h].n}. You have ${have}.`}</p><div class="acts2"><button class="go" data-act="brewit:${id}" ${canBrew(id) ? '' : 'disabled'}>Brew</button>${own ? `<button class="alt" data-act="sip:${id}">${Save.d.sip === id ? 'Put back' : 'Pack for the road'}</button>` : ''}</div>${own ? `<p class="dim">You have ${own}.${Save.d.sip === id ? ' You will drink it when you next set out.' : ''}</p>` : ''}`, id, col(id)));
 };
 
 /* ---------- Actions ---------- */
@@ -10986,7 +11140,7 @@ const pair = v => { const i = v.lastIndexOf('_'); return [v.slice(0, i), +v.slic
 Object.assign(ACT, {
   page(p) { Deep.msg = ''; Deep.more = false; Snd.play('ui'); UI.show(p); },
   back() { Snd.play('ui'); if (run) UI.hide(); else UI.show('hub'); },
-  gear(k) { Deep.gear = k; Snd.play('ui'); UI.refresh(); }, look(k) { Deep.look = k; Snd.play('ui'); UI.refresh(); }, tonic(k) { Deep.tonic = k; Snd.play('ui'); UI.refresh(); }, mode(k) { Deep.mode = k; Deep.msg = ''; Snd.play('ui'); UI.refresh(); }, mmode(k) { Deep.mmode = k; Deep.msg = ''; Snd.play('ui'); UI.refresh(); }, basin(k) { Deep.basin = k; Snd.play('ui'); UI.refresh(); }, more() { Deep.more = !Deep.more; Snd.play('ui'); UI.refresh(); },
+  gear(k) { Deep.gear = k; Snd.play('ui'); UI.refresh(); }, cutAt(k) { Deep.cutAt = k; Snd.play('ui'); UI.refresh(); }, look(k) { Deep.look = k; Snd.play('ui'); UI.refresh(); }, tonic(k) { Deep.tonic = k; Snd.play('ui'); UI.refresh(); }, mode(k) { Deep.mode = k; Deep.msg = ''; Snd.play('ui'); UI.refresh(); }, mmode(k) { Deep.mmode = k; Deep.msg = ''; Snd.play('ui'); UI.refresh(); }, basin(k) { Deep.basin = k; Snd.play('ui'); UI.refresh(); }, more() { Deep.more = !Deep.more; Snd.play('ui'); UI.refresh(); },
   skill(k) { Deep.skill = k; Snd.play('ui'); UI.refresh(); },
   task() { if (Save.d.shards < 25) { Snd.play('deny'); return; } Save.d.shards -= 25; newTask(); changed('buy'); },
   treeview(k) { Deep.view = k === 'all' ? treeAll() : treeView(); Snd.play('ui'); UI.refresh(); },
@@ -11022,7 +11176,7 @@ const padEl = document.getElementById('pad');
 padEl.innerHTML = `<div class="zone"><i class="ring"><b></b></i></div>${[0, 1, 2, 3, 4].map(i => `<button class="tb a${i}" data-i="${i}" tabindex="-1"><canvas></canvas><u></u><em></em></button>`).join('')}
 <button class="tb pot" tabindex="-1" aria-label="Healing draught"><canvas></canvas><em></em></button><button class="tb menu" tabindex="-1" aria-label="Menu"><s></s><s></s><s></s><em></em></button><div class="acts"></div>`;
 /** Short label for a thumb-sized button. */
-const touchVerb = p => p.kind === 'door' ? 'Enter the map' : p.npc && p.go ? 'Talk' : p.kind === 'ringstone' ? 'Touch' : p.kind === 'cache' ? 'Open' : p.kind === 'shrine' ? 'Drink' : p.kind === 'bargain' ? 'Bargain' : p.use.replace(/:.*/, '');
+const touchVerb = p => p.kind === 'door' ? 'Enter the map' : p.npc && p.go ? 'Talk' : p.kind === 'duelstone' ? 'Choose' : p.kind === 'ringstone' ? 'Touch' : p.kind === 'cache' ? 'Open' : p.kind === 'shrine' ? 'Drink' : p.kind === 'bargain' ? 'Bargain' : p.use.replace(/:.*/, '');
 const Touch = {
   scale: 1, cls: null, dpr: 0, acts: null, memo: {},
   set(on) { if (Input.touch === on) return; Input.touch = on; Input.usingPad = on; Input.stick = Input.tAim = null; document.body.classList.toggle('touch', on); resize(); if (UI.open && UI.open !== 'title') UI.refresh(); },
@@ -11036,7 +11190,7 @@ const Touch = {
   /** Mirror cooldowns, charges and nearby loot onto the buttons. */
   sync(F) {
     if (this.cls !== P.kit.join() || this.dpr !== DPR) this.icons(); const bs = this.bs || (this.bs = [...padEl.querySelectorAll('.tb')]), A = P.kit.map(id => ABIL[id] || {}), lp = skillPoints(hero(P.cls));
-    for (let i = 0; i < 5; i++) { const b = bs[i], f = i ? Math.ceil(clamp(P.cd[i] / P.cdm[i], 0, 1) * 40) / 40 || 0 : 0; this.put('f' + i, b, '--f', f); this.put('r' + i, b, 'off', i > 0 && (P.cd[i] > 0 || !!(P.kit[i] && P.res < costOf(P.kit[i])))); this.put('t' + i, b.lastElementChild, 'text', i && P.cd[i] > 0.9 ? String(Math.ceil(P.cd[i])) : P.kit[i] === 'rewind' && P.mark ? '!' : !P.kit[i] && lp > 0 ? '+' : ''); }
+    for (let i = 0; i < 5; i++) { const b = bs[i], f = i ? Math.ceil(clamp(P.cd[i] / P.cdm[i], 0, 1) * 40) / 40 || 0 : 0; this.put('f' + i, b, '--f', f); this.put('r' + i, b, 'off', i > 0 && (P.cd[i] > 0 || cutOff(i) || !!(P.kit[i] && P.res < costOf(P.kit[i])))); this.put('t' + i, b.lastElementChild, 'text', cutOff(i) ? P.cut[i] > gameT + 1e6 ? 'X' : String(Math.ceil(P.cut[i] - gameT)) : i && P.cd[i] > 0.9 ? String(Math.ceil(P.cd[i])) : P.kit[i] === 'rewind' && P.mark ? '!' : !P.kit[i] && lp > 0 ? '+' : ''); }
     for (let i = 1; i < 4; i++) this.put('c' + i, bs[i], 'can', !P.kit[i] && lp > 0); this.put('p', bs[5].lastElementChild, 'text', String(P.potions)); this.put('pe', bs[5], 'off', !P.potions); const n = pointsLeft(hero(P.cls)) + lp + questsToClaim(); this.put('m', bs[6].lastElementChild, 'text', n ? String(n) : '');
     const list = !F || P.dead ? [] : F.item ? [['Bag', 'KeyG'], [P.gear[F.item.it.slot] ? 'Swap' : 'Equip', 'Wear'], ['Salvage', 'KeyX']] : [[touchVerb(F.prop), 'KeyF']], key = list.join();
     if (key !== this.acts) { this.acts = key; const box = padEl.querySelector('.acts'); box.textContent = ''; for (const [t, code] of list) { const b = document.createElement('button'); b.textContent = t; b.className = code === 'KeyF' || code === 'KeyG' ? 'yes' : ''; b.tabIndex = -1; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); onKeyAction(code); }); box.append(b); } }
@@ -12302,13 +12456,25 @@ const fragRows = it => frags().map((q, i) => { if (q.slot !== it.slot) return ''
 ACT.frag = i => { const q = selItem(); if (!q || !setFrag(+i, q.it)) return Snd.play('deny'); Deep.msg = 'The fragment has taken'; changed('mythic'); };
 { const gems = PILES.gems; PILES.gems = () => [...frags().map(q => ({ n: `Echoing Fragment, ${q.slot}`, t: `${fragText(q)}. Set it into any ${q.slot} at the Forge.`, art: 'echo', col: '#9fe8ff', c: 1, one: 1 })), ...gems()]; }
 /* =====================================================================
+   9u. DUEL UI: which line Crowther should cut
+   ===================================================================== */
+SCREENS.chisel = () => {
+  const G = hero().gear, worn = SLOTS.filter(s => G[s]); if (!worn.includes(Deep.cutAt)) Deep.cutAt = worn.find(s => cuttable(G[s]) && G[s].stats.some(isAff)) || worn[0]; const it = G[Deep.cutAt], val = a => `+${a[1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}`;
+  const lines = !it ? '<p class="dim">You are not wearing anything he can cut.</p>' : !cuttable(it) ? '<p class="dn1">Corrupted items cannot be changed.</p>' : it.stats.map((a, i) => !isAff(a) ? '' : `<div class="line" style="--c:${RARITY[it.rar].col}"><div><b>${val(a)}, ${affTier(a)}</b><span>${canRaise(it, i) ? `Deeper: ${val(raised(it, i))}` : a[2] >= 1 ? 'As deep as it goes' : 'Already cut deeper three times'}</span></div><button class="alt" data-act="deeper:${i}" ${canRaise(it, i) ? '' : 'disabled'}>Deeper</button><button class="alt" data-act="another:${i}">Another</button></div>`).join('') || '<p class="dim">This has no affix to cut. Pick something else.</p>';
+  return `<div class="wrap narrow chisel"><h2>Pick one line</h2><p class="lead">Deeper raises it by a quarter of its range. Another replaces it with a different affix, picked by chance.</p>${chips('cutAt', Deep.cutAt, worn.map(s => [s, s[0].toUpperCase() + s.slice(1)]))}${it ? `<div class="ihead">${itemArt(it)}<div><h3 style="color:${RARITY[it.rar].col}">${esc(it.name)}</h3></div></div>` : ''}${lines}<footer><button class="quiet" data-act="resume" data-main>Later</button></footer></div>`;
+};
+{
+  const cutWith = fn => i => { const it = hero().gear[Deep.cutAt], st = duelBook(); if (!st || !st.prize || !fn(it, +i)) return Snd.play('deny'); const a = it.stats[+i]; spendDuel(); UI.hide(); Snd.play('scratch'); Snd.play('mythic', 0.2); burst(P.x, P.y - 10, '#ffe9c0', 40, 260, 3, 1, -120); toast(`${it.name}: +${a[1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}`, '#ffe9c0', 4); };
+  ACT.deeper = cutWith(raiseLine); ACT.another = cutWith(recutLine);
+}
+/* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
 /** Keys that act immediately instead of being buffered for the player update. */
 function onKeyAction(code) {
   if (Film.on) { if (/^(Escape|Space|Enter|KeyF)$/.test(code)) ACT.skip(); return true; }
   const playing = run && !UI.open && run.state === 'play';
-  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'files') ACT.unfiles(); else if (UI.open === 'talk') ACT.say(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
+  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'files') ACT.unfiles(); else if (UI.open === 'talk') ACT.say(); else if (UI.open === 'chisel') ACT.resume(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
   if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) { if (!Talk.pick[0].fn) return false; ACT.pick(0); return true; } ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
   if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }

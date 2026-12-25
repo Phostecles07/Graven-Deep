@@ -19,7 +19,7 @@ function bossDown(e) {
   if (other) { run.boss = other; beams = beams.filter(b => b.owner !== e); keeperLoot(e); toast('There is still the other one', '#ffd66b', 3); Save.write(); return; }
   run.boss = null; for (const o of foes.slice()) if (o !== e && !o.dead && o.room === e.room) { o.minion = true; o.hp = 0; killFoe(o); }
   shots = shots.filter(s => s.mine); teles = []; beams = beams.filter(b => b.fx); rings = rings.filter(r => r.fx); zones = zones.filter(z => z.type !== 'hot'); sched = sched.filter(s => !s.owner);
-  keeperLoot(e);
+  keeperLoot(e); if (run.mode === 'story' && run.area === AREAS.length - 1) soon(1.2, () => say(LAST_WORDS));
   heal(P.st.maxHp * 0.35); toast(run.mode === 'story' ? 'It is quiet now' : 'The keeper is gone', '#ffd66b', 3); if (run.mode === 'map') mapBossDown(e);
   Save.write();
 }
@@ -130,7 +130,7 @@ function step(dt) {
   if ((run.lookT = (run.lookT || 0) - dt) <= 0) { run.lookT = 1; if (!P.dead) seeLook(); }
   updatePlayer(dt); updateRooms(); tickAlly(dt); tickDrops(dt);
   for (const e of foes.slice()) if (!e.dead) updateFoe(e, dt);
-  tickEvents(dt); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
+  tickEvents(dt); tickDuel(dt); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
   // scheduled actions follow their owner's personal time
   for (const s of sched.slice()) { if (s.owner && s.owner.dead) { s.gone = true; continue; } s.t -= dt * (s.owner ? s.owner.tm : 1); if (s.t <= 0 && !s.gone) { s.gone = true; if (sched.includes(s)) { acting = s.owner || null; srcAb = s.ab; s.fn(); srcAb = -1; } } } sched = sched.filter(s => !s.gone);
   for (const t of teles.slice()) { if (t.dead || (t.owner && t.owner.dead)) { t.dead = true; continue; } if (t.follow) { t.x = t.owner.x; t.y = t.owner.y; } t.t += dt * (t.owner ? t.owner.tm : 1); if (t.t >= t.dur) { t.dead = true; acting = t.owner || null; if (t.cb) t.cb(t); } } teles = teles.filter(t => !t.dead);
@@ -177,6 +177,7 @@ function stepFx(dt) {
 }
 /** Nearest thing the F key would act on. */
 function focus() {
+  if (L.duel) return null;   // what lies on the floor can wait
   let b = null, bd = 74;
   for (const i of items) { const d = dist(i, P); if (d < bd && i.z <= 0 && lootShown(i)) { bd = d; b = { item: i }; } }
   if (!b) for (const p of L.props) if (p.use && !p.sealed) { const d = dist(p, P); if (d < bd + 4) { bd = d; b = { prop: p }; if (p.gate) p.use = barred(p) ? 'Barred from the other side' : 'Unbar the gate'; } }

@@ -29,6 +29,12 @@ const eventGoal = () => { for (const e of eventsHere()) { const t = EVENTS[e.k].
 /** Rooms an event may use: ordinary ones, without the Namestone. */
 const eventRooms = (lv, from, boss) => { const taken = stoneRoom(from, boss); return lv.rooms.filter(r => (r.type === 'combat' || r.type === 'elite') && r !== taken); };
 
+/** Room to run in the middle of a room: no water, pillars, traps or crates inside a circle. */
+function clearCircle(lv, r, R) {
+  const near = (x, y, m) => hypot(x - r.px, y - r.py) < R + m; for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) if (near((x + .5) * T, (y + .5) * T, 24)) lv.tile[y * MW + x] = 1;
+  lv.traps = lv.traps.filter(t => !near(t.x, t.y, t.kind === 'vent' ? 160 : 30)); lv.props = lv.props.filter(p => p.use || p.room !== r || !near(p.x, p.y, 24));
+}
+
 /* ---------- Teaching a skill outright ---------- */
 const LIFE = Object.keys(SKILLS).filter(k => /Gath|Craft/.test(SKILLS[k].g)), FIGHT = Object.keys(SKILLS).filter(k => SKILLS[k].g === 'Combat');
 /** What a minute's fighting or delving brings, before the depth of the place. Measured with a scripted hero. */
@@ -50,10 +56,7 @@ const RING_R = 290, RING_T = 30, RING_FULL = 60, RING_MOST = 16;
 EVENTS.shrine = {
   from: 1, odds: () => 0.15 + (atl('shrine') ? 0.2 : 0), words: 'a Namestone Shrine',
   build(lv, ev, from, boss) {
-    const r = pick(eventRooms(lv, from, boss)); if (!r) return; const near = (x, y, m) => hypot(x - r.px, y - r.py) < RING_R + m;
-    // Room to run: no water, pillars, traps or crates inside the ring
-    for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) if (near((x + .5) * T, (y + .5) * T, 24)) lv.tile[y * MW + x] = 1;
-    lv.traps = lv.traps.filter(t => !near(t.x, t.y, t.kind === 'vent' ? 160 : 30)); lv.props = lv.props.filter(p => p.use || p.room !== r || !near(p.x, p.y, 24));
+    const r = pick(eventRooms(lv, from, boss)); if (!r) return; clearCircle(lv, r, RING_R);
     lv.props.push({ kind: ev.done ? 'ringdone' : 'ringstone', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, sealed: true, use: ev.done ? null : ev.offer ? 'Choose what to learn' : 'Touch the shrine', go: 'ring' });
   },
   tick(dt, ev) { if (L.ring) tickRing(dt, ev); else if (run.state === 'play' && !(gameT < (this.at || 0))) { this.at = gameT + 0.5; if (!inFight() && L.props.some(p => p.kind === 'ringstone' && !p.sealed && dist(p, P) < 300)) teach('ring'); } },

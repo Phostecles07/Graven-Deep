@@ -66,7 +66,7 @@ function hitFoe(e, dmg, o = {}) {
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
-  if (e.linked) d *= 0.6; if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes;
+  if (e.linked) d *= 0.6; if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
   d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
@@ -74,7 +74,7 @@ function hitFoe(e, dmg, o = {}) {
     const a = o.ang === undefined ? angTo(P, e) : o.ang;
     if (o.kb && !e.heavy && !e.boss) { e.kx += Math.cos(a) * o.kb; e.ky += Math.sin(a) * o.kb; }
     spray(e.x, e.y - 8, a, 0.7, crit ? '#fff3c0' : (o.col || '#ffffff'), crit ? 9 : 4, crit ? 420 : 260, crit ? 3.4 : 2.4, 0.32);
-    num(e.x, e.y, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd84a' : '#f4f1e8', crit ? 25 : 15);
+    if (!e.duel) num(e.x, e.y, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd84a' : '#f4f1e8', crit ? 25 : 15);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
     if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); if (e.borne) borneStruck(e); }
@@ -107,7 +107,7 @@ function blast(x, y, r, dmg, o = {}) {
   return n;
 }
 function killFoe(e, o = {}) {
-  if (e.dead || (e.past && pastClimbs(e))) return; e.dead = true; run.kills++; Save.d.kills++; P.killT = 0;
+  if (e.duel) { e.hp = e.max; return; } if (e.dead || (e.past && pastClimbs(e))) return; e.dead = true; run.kills++; Save.d.kills++; P.killT = 0;
   const F = e.boss ? null : FOES[e.type];
   burst(e.x, e.y - 6, e.boss ? '#ffcf7a' : e.elite ? ELITE[e.elite[0]].col : L.biome.torch, e.boss ? 120 : e.elite ? 40 : 14, e.boss ? 620 : 300, 4, 0.7);
   burst(e.x, e.y - 6, '#b3203a', e.boss ? 60 : 12, 240, 4, 0.6, 500);
@@ -143,6 +143,7 @@ function hurt(amt, src, o = {}) {
   if (!o.dot && !o.env) slipped(src || o.by);
   if (P.dead || P.inv > 0 || run.state !== 'play') return false;
   if (!o.dot && P.hitInv > 0) return false;
+  if (L.duel) return duelHurt(src || o.by, o.dot || o.env);
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
   // flat: the harm is already worked out, so only what the hero does about it can change it
   let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));

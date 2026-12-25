@@ -190,8 +190,8 @@ function setJewel(it, k, q) { it.jew = it.jew || []; if (it.cor || it.jew.length
 
 /* ---------- Tonics ---------- */
 const tonicVal = id => Math.round(TONICS[id].s[1] * (1 + skillVal('alchemy') / 100));
-const canBrew = id => skill('alchemy') >= TONICS[id].lv && mat('herb' + TONICS[id].h) >= 3;
-function brew(id) { if (!canBrew(id)) return false; addMat('herb' + TONICS[id].h, -3); spareMats([['herb' + TONICS[id].h, 3]]); Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); questEvent('brew'); return true; }
+const canBrew = id => skill('alchemy') >= TONICS[id].lv && (freeBrew() || mat('herb' + TONICS[id].h) >= 3);
+function brew(id) { if (!canBrew(id)) return false; if (freeBrew()) camp().f.still = 2; else { addMat('herb' + TONICS[id].h, -3); spareMats([['herb' + TONICS[id].h, 3]]); } Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); questEvent('brew'); return true; }
 
 /* ---------- Slayer tasks ---------- */
 function newTask() {
@@ -267,7 +267,7 @@ function tickWork(dt) {
   const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || P.hitInv > 0) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
   w.t += dt; if ((w.k -= dt) <= 0) { w.k = 0.36; Snd.play(ore ? 'clank' : 'toss', 0.1); burst(w.p.x, w.p.y - 8, D.col, 7, 150, 3, 0.4, 300); }
   if (w.t < w.m) return; const s = nodeSkill(w.p), n = (1 + (chance(skillVal(s) / 100) ? 1 : 0)) * (uq('wealth') ? 2 : 1) * (w.p.twice ? 2 : 1); P.work = null; mark(w.p); w.p.use = null; questEvent(ore ? 'ore' : 'herb'); L.props.splice(L.props.indexOf(w.p), 1);
-  addMat((ore ? 'ore' : 'herb') + w.p.t, n * 2); num(w.p.x, w.p.y, `+${n * 2} ${D.n}`, D.col, 16); gainSk(s, 45 * Math.pow(1.85, w.p.t)); Snd.play('clear', 0.1); burst(w.p.x, w.p.y, D.col, 24, 240, 4, 0.6, 300);
+  addMat((ore ? 'ore' : 'herb') + w.p.t, n * 2); num(w.p.x, w.p.y, `+${n * 2} ${D.n}`, D.col, 16); if (!ore) firstHerb(); gainSk(s, 45 * Math.pow(1.85, w.p.t)); Snd.play('clear', 0.1); burst(w.p.x, w.p.y, D.col, 24, 240, 4, 0.6, 300);
   if (ore && chance(0.3 + skill('mining') * 0.003)) { const k = pick(Object.keys(JEWELS)), q = clamp(w.p.t - (chance(0.5) ? 1 : 0), 0, 4); addJewel(k, q); num(w.p.x, w.p.y - 20, `${JEWEL_Q[q]} ${JEWELS[k].n}`, JEWELS[k].col, 16); }
 }
 

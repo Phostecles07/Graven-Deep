@@ -168,7 +168,7 @@ SCREENS.forge = () => {
 SCREENS.brew = () => {
   const id = TONICS[Deep.tonic] ? Deep.tonic : Object.keys(TONICS)[0], t = TONICS[id], own = Save.d.tonics[id] || 0, low = skill('alchemy') < t.lv, have = mat('herb' + t.h), col = k => HERBS[TONICS[k].h].col;
   return page(split(cap('Alchemy ' + skill('alchemy')) + Object.keys(TONICS).map(k => { const T1 = TONICS[k], n = Save.d.tonics[k] || 0, lo = skill('alchemy') < T1.lv; return row('tonic:' + k, k === id, col(k), T1.n, Save.d.sip === k && n ? 'Ready' : lo ? 'Level ' + T1.lv : n ? '×' + n : '', artHtml('tonic.' + k), lo ? 'low' : ''); }).join(''),
-    `<div class="ihead">${artHtml('tonic.' + id)}<div><h3>${t.n}</h3><p class="up1">${t.t(tonicVal(id))}</p></div></div><p class="dim has">${artHtml('herb.' + t.h, 'sm')}${low ? `Needs Alchemy ${t.lv}.` : `Uses 3 ${HERBS[t.h].n}. You have ${have}.`}</p><div class="acts2"><button class="go" data-act="brewit:${id}" ${canBrew(id) ? '' : 'disabled'}>Brew</button>${own ? `<button class="alt" data-act="sip:${id}">${Save.d.sip === id ? 'Put back' : 'Pack for the road'}</button>` : ''}</div>${own ? `<p class="dim">You have ${own}.${Save.d.sip === id ? ' You will drink it when you next set out.' : ''}</p>` : ''}`, id, col(id)));
+    `<div class="ihead">${artHtml('tonic.' + id)}<div><h3>${t.n}</h3><p class="up1">${t.t(tonicVal(id))}</p></div></div><p class="dim has">${artHtml('herb.' + t.h, 'sm')}${low ? `Needs Alchemy ${t.lv}.` : freeBrew() ? 'This one is free. The still owes you for your first herb.' : `Uses 3 ${HERBS[t.h].n}. You have ${have}.`}</p><div class="acts2"><button class="go" data-act="brewit:${id}" ${canBrew(id) ? '' : 'disabled'}>Brew</button>${own ? `<button class="alt" data-act="sip:${id}">${Save.d.sip === id ? 'Put back' : 'Pack for the road'}</button>` : ''}</div>${own ? `<p class="dim">You have ${own}.${Save.d.sip === id ? ' You will drink it when you next set out.' : ''}</p>` : ''}`, id, col(id)));
 };
 
 /* ---------- Actions ---------- */
@@ -178,7 +178,7 @@ const pair = v => { const i = v.lastIndexOf('_'); return [v.slice(0, i), +v.slic
 Object.assign(ACT, {
   page(p) { Deep.msg = ''; Deep.more = false; Snd.play('ui'); UI.show(p); },
   back() { Snd.play('ui'); if (run) UI.hide(); else UI.show('hub'); },
-  gear(k) { Deep.gear = k; Snd.play('ui'); UI.refresh(); }, look(k) { Deep.look = k; Snd.play('ui'); UI.refresh(); }, tonic(k) { Deep.tonic = k; Snd.play('ui'); UI.refresh(); }, mode(k) { Deep.mode = k; Deep.msg = ''; Snd.play('ui'); UI.refresh(); }, mmode(k) { Deep.mmode = k; Deep.msg = ''; Snd.play('ui'); UI.refresh(); }, basin(k) { Deep.basin = k; Snd.play('ui'); UI.refresh(); }, more() { Deep.more = !Deep.more; Snd.play('ui'); UI.refresh(); },
+  gear(k) { Deep.gear = k; Snd.play('ui'); UI.refresh(); }, cutAt(k) { Deep.cutAt = k; Snd.play('ui'); UI.refresh(); }, look(k) { Deep.look = k; Snd.play('ui'); UI.refresh(); }, tonic(k) { Deep.tonic = k; Snd.play('ui'); UI.refresh(); }, mode(k) { Deep.mode = k; Deep.msg = ''; Snd.play('ui'); UI.refresh(); }, mmode(k) { Deep.mmode = k; Deep.msg = ''; Snd.play('ui'); UI.refresh(); }, basin(k) { Deep.basin = k; Snd.play('ui'); UI.refresh(); }, more() { Deep.more = !Deep.more; Snd.play('ui'); UI.refresh(); },
   skill(k) { Deep.skill = k; Snd.play('ui'); UI.refresh(); },
   task() { if (Save.d.shards < 25) { Snd.play('deny'); return; } Save.d.shards -= 25; newTask(); changed('buy'); },
   treeview(k) { Deep.view = k === 'all' ? treeAll() : treeView(); Snd.play('ui'); UI.refresh(); },
