@@ -307,7 +307,7 @@ function syncActors(dt) {
   for (const p of pets) { const r = rigFor(p, 'pet'), a = motion(r, p.x, p.y, p.a, dt); r.place(p.x, p.y, Math.abs(Math.sin(p.wob)) * 6, a); r.pose({ walk: p.wob, move: 1, wind: 0, strike: 0, t: gameT }); r.material(Mat.std); r.root.scale.setScalar(p.big || 1); }
   const gh = (o, x, y, ang, col, a) => { const r = rigFor(o, P.cls); r.material(Mat.ghost(col, a)); r.place(x, y, 0, ang); r.pose({ walk: 0.8, move: 0.6, wind: 0, strike: 0.5, t: 0 }); };
   let n = 0; for (const e of echoes) if (e.t < 1 && n++ < 8) gh(e, e.x, e.y, e.ang, '#3f8fd0', 0.12 + (1 - e.t) * 0.45); n = 0; for (const q of ghosts) if (n++ < 9) gh(q, q.x, q.y, q.face, q.col, q.t / q.m * 0.5); if (P.mark) gh(P.mark, P.mark.x, P.mark.y, P.aim, '#d8b46a', 0.4);
-  for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
+  for (const z of zones) if (z.type === 'bell' || z.type === 'lamp' || z.type === 'bobbin') { const r = rigFor(z, 'Z' + z.type); r.place(z.x, z.y, 0, z.type === 'bobbin' ? gameT * 9 : 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) for (const [i, s] of splitSpots().entries()) { const k = i ? 'splitRig2' : 'splitRig'; P[k] = P[k] || {}; gh(P[k], s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
   syncProps(); syncWalkers(dt); syncMirror(dt); syncLords(dt);
   for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(hue(i.it)) : Mat.std); r.root.scale.setScalar(1.15); }
@@ -361,8 +361,8 @@ function snapCam(fn) {
 }
 function clearOverlay() { mainG.setTransform(1, 0, 0, 1, 0, 0); mainG.clearRect(0, 0, cv.width, cv.height); fxG.setTransform(1, 0, 0, 1, 0, 0); fxG.clearRect(0, 0, fxCv.width, fxCv.height); }
 
-/* ---------- Menu scene: the title, or the hero screen with its six graves ---------- */
-let menuL = null; const menuKeys = { chrono: {}, warden: {}, blight: {}, bell: {}, lamp: {}, scriv: {}, fire: {} };
+/* ---------- Menu scene: the title, or the hero screen with its seven graves ---------- */
+let menuL = null; const menuKeys = { chrono: {}, warden: {}, blight: {}, bell: {}, lamp: {}, scriv: {}, cutter: {}, fire: {} };
 function drawMenu(t) {
   if (!gl) { mainG.setTransform(DPR, 0, 0, DPR, 0, 0); mainG.clearRect(0, 0, W, H); g = mainG; label(glError, W / 2, H * 0.2, 18, '#ffb0a0', 'center'); return; }
   if (UI.open !== 'hub') { Wake.x = null; Title.draw(t); return; }

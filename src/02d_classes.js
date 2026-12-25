@@ -59,7 +59,16 @@ const ABIL = {
   blot: { n: 'Blot', cd: 5, l: 4, tg: 'hit area cool twin', t: 'Spill ink at the cursor. It slows, and copies the longest name in the pool onto everyone else in it.' },
   carbon: { n: 'Carbon Copy', cd: 11, l: 6, tg: 'cool', t: 'For 6s, harm done to one lettered foe is copied at 50% to the others.' },
   redink: { n: 'Red Ink', cd: 12, l: 8, tg: 'cool', t: 'Pay 10% of your health. For 6s you write twice as fast and heal from what you hurt.' },
-  final: { n: 'Final Draft', cd: 7, l: 11, tg: 'hit cool', t: 'Finish every name in sight at once. Full names burst and harm those beside them.' }
+  final: { n: 'Final Draft', cd: 7, l: 11, tg: 'hit cool', t: 'Finish every name in sight at once. Full names burst and harm those beside them.' },
+  /* Thread-Cutter */
+  snips: { n: 'Snip', cd: 0.32, tg: 'hit area cool twin', t: 'A quick cut in front of you that plants a Pin in everyone it hits. Cut two pinned foes and a Thread ties them.' },
+  slipstitch: { n: 'Slip Stitch', cd: 2, t: 'Dash that pins every foe you pass.' },
+  stitch: { n: 'Stitch', cd: 4, l: 2, tg: 'hit cool', t: 'Dash through a line of foes. Each is pinned twice and tied to the one before. A foe on its own is tied to a nail in the floor.' },
+  baste: { n: 'Baste', cd: 5, cost: 14, l: 2, tg: 'hit proj cool twin', t: 'Throw a fan of needles that pin and slow. Then every pinned foe is tied to the nearest elite or keeper and pulled in tight.' },
+  unravel: { n: 'Unravel', cd: 7, l: 4, tg: 'hit cool', t: 'Yank every Thread and Pin out at once. Foes are pulled off their feet. Each Thread makes it 15% stronger, and weak foes low on health are cut loose for good.' },
+  hem: { n: 'Hem', cd: 9, cost: 18, l: 6, tg: 'hit area cool twin', t: 'Sew a ring on the floor for 6s. It ties everyone inside, cuts whoever crosses the edge, and light foes cannot get out.' },
+  mend: { n: 'Mend', cd: 11, l: 8, tg: 'hit cool', t: 'Draw your Threads through your own wounds. Heals you, wards you and cuts everyone who is tied, more for each Thread.' },
+  bobbin: { n: 'Bobbin', cd: 18, cost: 30, l: 11, tg: 'hit area cool twin', t: 'Set down a spinning spool for 7s. It pins and ties two foes at a time, winds them in, and lets you hold 2 more Threads. It bursts when it stops.' }
 };
 const POOL = {
   chrono: ['shard', 'stasis', 'lance', 'rewind', 'sand', 'clock', 'split', 'blink'],
@@ -67,7 +76,8 @@ const POOL = {
   blight: ['acid', 'frost', 'fire', 'raise', 'spore', 'vine', 'bitter', 'vapour'],
   bell: ['toll', 'plant', 'peal', 'note', 'hush', 'round', 'cresc', 'halfstep'],
   lamp: ['taper', 'lamp', 'snuff', 'drawn', 'moths', 'wick', 'night', 'smoke'],
-  scriv: ['nib', 'strike', 'print', 'blot', 'carbon', 'redink', 'final', 'margin']
+  scriv: ['nib', 'strike', 'print', 'blot', 'carbon', 'redink', 'final', 'margin'],
+  cutter: ['snips', 'stitch', 'baste', 'unravel', 'hem', 'mend', 'bobbin', 'slipstitch']
 };
 for (const c in POOL) for (const id of POOL[c]) { const a = ABIL[id]; a.id = id; a.cls = c; a.tg = a.tg || ''; }
 const skillsOf = cls => POOL[cls].slice(1, 7);
@@ -96,6 +106,13 @@ Object.assign(CLASSES, {
     pitch: 'A duellist who writes a name on the living, letter by letter, then strikes it out. Every letter is a debt.',
     resText: 'Hits write letters on foes, up to five. Skills that cash letters fill your Ink. At 100% your next skill is Signed: double damage and half the wait.',
     loop: ['Stab to write letters on the whole pack', 'Blot to copy the longest name to the rest', 'Strike Out or Final Draft to cash them', 'Save the Signed skill for the biggest debt']
+  },
+  cutter: {
+    name: 'Thread-Cutter', title: 'Maker of Shrouds', col: '#ff7fa8', dark: '#6a1a38', hp: 112, move: 248, dmg: 1,
+    res: 'Silk', resCol: '#ffb3cb',
+    pitch: 'They sewed the dead into their shrouds, and kept the last stitch. Two blades, and one thread through everyone in the room.',
+    resText: 'Hits plant Pins, up to three. Two pinned foes are tied by a Thread, and a lone one can be tied to the floor. Hits on weak foes wear down any elite or keeper they are tied to, and their deaths wound it. Slows, burning and toxin spread along Threads. Silk comes back by itself, faster while Threads hold.',
+    loop: ['Snip and dash to pin the small ones', 'Stitch or Baste to tie them to the big one', 'Kill the small ones: the big one feels it', 'Unravel when you hold the most Threads']
   }
 });
 Object.assign(SLOT_NAMES.weapon, { bell: ['Bell Hammer', 'Clapper', 'Sexton\'s Maul'], lamp: ['Wick Pole', 'Snuffer', 'Link-Boy\'s Torch'], scriv: ['Long Pen', 'Graver', 'Erasing Knife'] });
@@ -108,5 +125,8 @@ UPGRADES.push(
   { id: 'lamp3', g: 'Lamplighter', n: 'Deep Reservoir', t: 'Oil returns 30% faster', max: 1, c: 120 },
   { id: 'scriv1', g: 'Scrivener', n: 'Middle Name', t: 'Names can run to six letters', max: 1, c: 200 },
   { id: 'scriv2', g: 'Scrivener', n: 'Good Hand', t: 'One letter in five is written twice', max: 1, c: 140 },
-  { id: 'scriv3', g: 'Scrivener', n: 'Bottomless Well', t: 'Cashed letters give 40% more Ink', max: 1, c: 120 }
+  { id: 'scriv3', g: 'Scrivener', n: 'Bottomless Well', t: 'Cashed letters give 40% more Ink', max: 1, c: 120 },
+  { id: 'cutter1', g: 'Thread-Cutter', n: 'Spare Spool', t: 'Hold 2 more Threads', max: 1, c: 200 },
+  { id: 'cutter2', g: 'Thread-Cutter', n: 'Long Yarn', t: 'Threads tie and stretch 40% further', max: 1, c: 140 },
+  { id: 'cutter3', g: 'Thread-Cutter', n: 'Pincushion', t: 'Foes can hold a fourth Pin', max: 1, c: 120 }
 );

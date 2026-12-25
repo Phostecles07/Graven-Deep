@@ -2,7 +2,7 @@
    2f. COMBOS AND CARVED NAMES: their words and numbers
    ===================================================================== */
 /**
- * Two worn skills that become something new together. Every skill is in exactly two combos,
+ * Two worn skills that become something new together. Every skill is in at least two combos,
  * and every pair of classes has two. What they do is in 05c_fusions.js.
  */
 const COMBOS = {
@@ -41,7 +41,20 @@ const COMBOS = {
   burnt: { n: 'Burnt Copies', of: ['snuff', 'carbon'], t: 'Snuff needs no lamp. It writes two letters on everyone it burns, and bursts again on anyone who already had some.' },
   ink: { n: 'Burning Ink', of: ['drawn', 'blot'], t: 'Drawn Flame that crosses a Blot sets it off.' },
   nightwalk: { n: 'Night Walk', of: ['wick', 'night'], t: 'During Long Night you can Walk the Wick again almost at once.' },
-  redline: { n: 'Red Line', of: ['strike', 'redink'], t: 'During Red Ink, a Strike Out that cashes a full name is ready again at once.' }
+  redline: { n: 'Red Line', of: ['strike', 'redink'], t: 'During Red Ink, a Strike Out that cashes a full name is ready again at once.' },
+  drawstring: { n: 'Drawstring', of: ['hem', 'unravel'], t: 'Unravel pulls your Hem shut. Everyone in it is dragged to the middle and cut.' },
+  intime: { n: 'A Stitch in Time', of: ['stasis', 'stitch'], t: 'Foes you Stitch inside a Stasis Field stop dead for a moment.' },
+  hands: { n: 'Four Hands', of: ['split', 'unravel'], t: 'While your second self stands, it pulls after you: everyone you Unravel is cut again.' },
+  eye: { n: 'Hook and Eye', of: ['anchor', 'baste'], t: 'Foes your anchor catches are pinned twice and tied together.' },
+  gather: { n: 'Drawn Together', of: ['well', 'bobbin'], t: 'When a Graviton Well collapses, everyone in it is pinned and tied.' },
+  hemfire: { n: 'Scorched Hem', of: ['fire', 'hem'], t: 'The floor inside your Hem burns, and harms half as much again.' },
+  thistle: { n: 'Thistledown', of: ['spore', 'baste'], t: 'Every needle carries three stacks of toxin, and Threads spread it.' },
+  rope: { n: 'Bell Rope', of: ['plant', 'bobbin'], t: 'Your bells are strung to the Bobbin. They ring whenever it pins.' },
+  chord: { n: 'Final Chord', of: ['cresc', 'unravel'], t: 'Unravel plays a ring of Crescendo for every two Threads, up to four, for no Tempo.' },
+  candlewick: { n: 'Candlewick', of: ['lamp', 'stitch'], t: 'Stitch past a lamp and the thread catches: everyone you tie burns.' },
+  motheaten: { n: 'Moth-Eaten', of: ['moths', 'mend'], t: 'Mend shakes a burning moth out of each Thread, up to six.' },
+  sewn: { n: 'Sewn Letters', of: ['print', 'hem'], t: 'Your Hem writes a letter on everyone inside each time it pins them.' },
+  signature: { n: 'Signature', of: ['carbon', 'mend'], t: 'Mend writes two letters on everyone who is tied.' }
 };
 for (const id in COMBOS) COMBOS[id].id = id;
 const combosOf = id => Object.values(COMBOS).filter(c => c.of.includes(id));
@@ -80,6 +93,6 @@ Object.assign(QUESTS, {
   roll: { n: 'Roll Call', who: 'edrin', when: h => questReady('carry', h) || !!h.qd.carry, ask: 'If you are collecting them, I would like to hear ten. Read them out. It does not matter in what order.', goal: 'Take different names', where: 'Ten keepers and six kinds of elite each have one.', now: () => namesHeld().length, need: 10, pay: { pp: 2, mat: { kindle: 2 } } }
 });
 Object.assign(LESSONS, {
-  combo: { t: 'Two skills, one trick', art: 'npc_tobin', p: () => ['Some skills change when you wear them together. There are 36 of these combos, most of them between two classes.', 'You do nothing special to use one. Wear both skills and use them as you like.'], go: ['See the combos', 'combos'] },
+  combo: { t: 'Two skills, one trick', art: 'npc_tobin', p: () => [`Some skills change when you wear them together. There are ${Object.keys(COMBOS).length} of these combos, most of them between two classes.`, 'You do nothing special to use one. Wear both skills and use them as you like.'], go: ['See the combos', 'combos'] },
   name: { t: 'A name in your hand', art: 'npc_hessel', p: () => ['When a keeper falls, their name comes away with you. Elites sometimes give theirs up too.', 'Carve one great name and one small name into your weapon. Each lends you something its owner could do. Taking the same name again cuts it deeper.'], go: ['Carve a name', 'names'] }
 });

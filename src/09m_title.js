@@ -104,12 +104,12 @@ const Title = {
     x.lineWidth = 1.2; for (let i = 0; i < W2 / 5; i++) { const X = a0 + hash2(i, 71) * (a1 - a0); if (Math.abs(X - cx) < 60) continue; const Y = lip(X) + 2 + hash2(i, 72) * 20, h = 6 + hash2(i, 73) * 14; x.strokeStyle = i % 3 ? '#0b0e11' : '#3b4146'; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X, Y - h * 0.6, X + (hash2(i, 74) - 0.3) * 9, Y - h); x.stroke(); }
   },
 
-  /* ---------- The six, seen from the ground ---------- */
+  /* ---------- The seven, seen from the ground ---------- */
   company(t, wide) {
     if (!this.rigs) {
       const s = new THREE.Scene(), key = new THREE.DirectionalLight('#ff9a48', 5.2), sky = new THREE.HemisphereLight('#6f8cb0', '#1a1410', 0.62), back = new THREE.DirectionalLight('#9cc0e0', 1.5); back.position.set(-90, 60, -30); s.add(key, key.target, sky, back, back.target); this.rigs = { s, key, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000), fire: new Rig('brazier') }; for (const k of Object.keys(CLASSES)) this.rigs[k] = new Rig(k); for (const k of ['fire', ...Object.keys(CLASSES)]) { this.rigs[k].material(Mat.std); s.add(this.rigs[k].root); }
     }
-    const R = this.rigs, me = Save.d.cls, rest = ['bell', 'chrono', 'warden', 'scriv', 'blight', 'lamp'].filter(k => k !== me), spots = [[-196, 14], [-126, -16], [66, -22], [128, 2], [196, 16]], put = (k, sx, d, a) => { R[k].root.position.set((sx + d) * R2, 0, (d - sx) * R2); R[k].root.rotation.y = -a; R[k].root.visible = true; }, U3 = 1.5; // one model unit is U3 units of the picture
+    const R = this.rigs, me = Save.d.cls, rest = ['bell', 'chrono', 'warden', 'cutter', 'scriv', 'blight', 'lamp'].filter(k => k !== me), spots = [[-212, 14], [-158, -14], [-108, -26], [66, -22], [128, 2], [196, 16]], put = (k, sx, d, a) => { R[k].root.position.set((sx + d) * R2, 0, (d - sx) * R2); R[k].root.rotation.y = -a; R[k].root.visible = true; }, U3 = 1.5; // one model unit is U3 units of the picture
     put('fire', 0, 6, 0); put(me, -56 / U3, 14, 0.42); rest.forEach((k, i) => { put(k, spots[i][0] / U3, spots[i][1], 0.785 - Math.sign(spots[i][0]) * (0.3 + Math.abs(spots[i][0]) * 0.0021)); R[k].root.visible = wide; });
     for (const k of [me, ...rest]) { const n = k.charCodeAt(0); R[k].pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t * 0.8 + n, cast: k === 'blight' ? 0.3 : 0, hold: 0.42 }); if (R[k].j.head) { R[k].j.head.rotation.y += Math.sin(t * 0.31 + n) * 0.22; R[k].j.head.rotation.z -= 0.06 + Math.sin(t * 0.23 + n * 2) * 0.05; } }
     const f = 1 + Math.sin(t * 11) * 0.07 + Math.sin(t * 27) * 0.05 + Math.sin(t * 5.3) * 0.05; R.key.intensity = 5.2 * f;
