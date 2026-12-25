@@ -13852,8 +13852,17 @@ function startEndgame(i, set = ENDGAME) {
   placeMaps();
   Save.write();
 }
-/** The separate endgame copy of the Windows app comes with its first two files filled. Erased ones stay erased. */
-function packedSaves() { [ENDGAME, LATE].forEach((set, i) => { if (!Save.files[i] && !(Save.live && Save.i === i)) startEndgame(i, set); }); if (!Save.live) Save.resume(0); }
+/** The separate endgame copy of the Windows app fills two save files, once for each edition of them. A newer copy uses empty files, so nothing played in an older one is lost, and erased files stay erased.
+    Raise PACK when a new copy is handed out with better files. */
+const PACK = 2;
+function packedSaves() {
+  const key = SAVE_KEY + '.pack'; let had = 0; try { had = +localStorage.getItem(key) || 0; } catch (e) { /* blocked storage: nothing was kept, so fill them */ }
+  if (had < PACK) {
+    const free = Save.files.map((f, i) => i).filter(i => !Save.used(Save.file(i))); [ENDGAME, LATE].forEach((set, n) => { if (free[n] !== undefined) startEndgame(free[n], set); });
+    try { localStorage.setItem(key, PACK); } catch (e) { /* as above */ }
+  }
+  if (!Save.live) Save.resume(0);
+}
 ACT.fileend = () => { leaveGame(); startEndgame(Files.on); Snd.play('mythic'); UI.show('hub'); };
 /* =====================================================================
    9h. SCENES: short films made from the game's own models, places and palette.
