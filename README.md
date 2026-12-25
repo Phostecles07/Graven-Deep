@@ -24,4 +24,8 @@ A pixel art action RPG in one HTML file, with a Windows app that updates itself 
 
 The app then needs a fine-grained GitHub key with read-only access to this repository's contents, pasted once on the Updates screen. Windows encrypts it. Never commit a key.
 
+## The endgame copy
+
+`npm run exe:endgame` in `build/` makes a separate `Graven-Deep-Endgame.exe`. It opens with two filled save files, keeps its own progress, and never updates.
+
 three.js is included under the MIT licence, see `vendor/three-LICENSE`.

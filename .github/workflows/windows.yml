@@ -63,6 +63,13 @@ jobs:
         env:
           GH_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: node test/windows.js play build/dist/Graven-Deep.exe
+      - name: Package the endgame copy and play it
+        # Not uploaded: it is a private copy, built here only to test it.
+        if: steps.need.outputs.run == 'yes'
+        shell: bash
+        run: |
+          (cd build && node stage.js --endgame && npx electron-builder --win --dir --x64 --publish never --config eb-endgame.json)
+          node test/windows.js endgame "build/dist-endgame/win-unpacked/Graven Deep Endgame.exe"
       - uses: actions/upload-artifact@v4
         if: always() && steps.need.outputs.run == 'yes'
         with: { name: screenshots, path: test/out, retention-days: 5, if-no-files-found: ignore }
