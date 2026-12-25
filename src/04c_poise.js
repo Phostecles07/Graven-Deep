@@ -13,7 +13,7 @@ let bullet = 0;                     // real seconds of slowed time left after a 
 /* ---------- Perfect dodge ---------- */
 /** A dash has begun: remember where the hero stood, so a blow that would have landed there counts. */
 function markDash() { P.left = P.hitInv > 0 ? null : { x: P.castAt.x, y: P.castAt.y, t: gameT }; }
-const dodging = () => !!P.left && gameT - P.left.t < DODGE_WIN + 0.008 + bindWin() && !P.dead;
+const dodging = () => !!P.left && gameT - P.left.t < DODGE_WIN + 0.008 + bindWin() + baseWin() && !P.dead;
 /** Would this attack have struck the spot the hero just dashed from? */
 function dodgedAt(test, src) { if (dodging() && test(P.left)) perfectDodge(src); }
 /** A dash that hits pass through, which is every dash but the one that leaves a real gate behind. */
@@ -44,7 +44,7 @@ function hitPoise(e, o, keen) {
   if (!e.poiseMax || srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return;
   const by = e.poiseBy || (e.poiseBy = []), n = P.castN[srcAb]; if (by[srcAb] === n) return;
   const at = e.poiseAt || (e.poiseAt = [0, 0, 0, 0]); if (at[srcAb] > gameT) return; at[srcAb] = gameT + (srcAb ? POISE_GAP.skill : POISE_GAP.basic); by[srcAb] = n;
-  takePoise(e, (!srcAb && maskOn() === 'brute' ? MASK.slam : POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill']) * (keen ? 2 : 1) * oathPoise() * bindPoise());
+  takePoise(e, (!srcAb && maskOn() === 'brute' ? MASK.slam : POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill']) * (keen ? 2 : 1) * oathPoise() * bindPoise() * basePoise());
 }
 function takePoise(e, n) {
   if (!e.poiseMax || e.dead || e.stagger > 0 || e.inv > 0 || e.spawn > 0) return;
@@ -68,7 +68,7 @@ function tickPoise(e, dt) {
 const firm = e => e.boss || e.past || e.duel;
 function holdFoe(e, t, how) {
   if (!firm(e)) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
-  if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun * bindPoise());
+  if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun * bindPoise() * basePoise());
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');
 

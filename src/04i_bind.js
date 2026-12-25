@@ -8,7 +8,7 @@ const boundOn = (h, k) => SLOTS.some(s => h.gear[s] && h.gear[s].bind === k);
 const bindCost = it => BIND.cost * (it.rar + 1);
 /** Three lines for an item: the two made for its slot and one that belongs somewhere else. They hang on what the item was made as, so asking again never changes them. Under a Slate the third is drawn anew each time the item is rerolled. */
 function bindOffer(it) {
-  const own = BIND_KEYS.filter(k => BINDS[k].on === it.slot), rest = BIND_KEYS.filter(k => BINDS[k].on !== it.slot); let h = 2166136261;
+  const own = BIND_KEYS.filter(k => BINDS[k].on === kin(it.slot)), rest = BIND_KEYS.filter(k => BINDS[k].on !== kin(it.slot)); let h = 2166136261;
   for (const c of `${it.name}|${it.slot}|${it.lvl}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); if (it.slate) h = slateRun(it, 'bind', () => randi(0, 2e9)); return [...own, rest[(h >>> 0) % rest.length]];
 }
 /** Why this item cannot be bound now. Empty when it can. */

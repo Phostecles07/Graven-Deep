@@ -334,7 +334,7 @@ function torchLights(t0) { for (const t of L.torches) if (Math.abs(t.lx - Cam.x)
 function paintLights() {
   const C = CLASSES[P.cls], A = parseInt(L.biome.amb.slice(1), 16), am = `rgb(${(A >> 16) * 0.62 | 0},${(A >> 8 & 255) * 0.62 | 0},${(A & 255) * 0.62 | 0})`; beginLights(am);
   const dim = gloom(), lr = lightReach() * dim * (1 + Math.sin(gameT * 3) * 0.012), poly1 = castLight(P.x, P.y, lr, 150, true); polyLight(poly1, P.x, P.y, lr, '#fff0d8', 1); polyLight(poly1, P.x, P.y, lr, '#ffe8c8', 0.3); polyLight(poly1, P.x, P.y, lr * 0.55, C.col, 0.13);
-  if (dim > 0.7) torchLights(gameT);
+  lightCone(); if (dim > 0.7) torchLights(gameT);
   for (let ty = Math.max(0, Math.floor((Cam.y - 800) / T)); ty <= Math.min(MH - 1, (Cam.y + 800) / T); ty++) for (let tx = Math.max(0, Math.floor((Cam.x - 800) / T)); tx <= Math.min(MW - 1, (Cam.x + 800) / T); tx++) if (L.tile[ty * MW + tx] === 2) light((tx + .5) * T, (ty + .5) * T, 95, L.biome.haz, 0.3);
   for (const e of foes) if (inView(e.x, e.y)) { light(e.x, e.y, e.r * 4 + 40, e.elite ? ELITE[e.elite[0]].col : '#b9b2a8', e.boss ? 0.8 : 0.55); if (e.boss) light(e.x, e.y, 220, '#fff0e0', 0.7); }
   for (const s of shots) light(s.x, s.y, 95, s.mine ? s.col : '#ff4a66', 0.6); for (const q of zones) light(q.x, q.y, q.r * 1.7, q.type === 'puddle' ? FLASK[q.el].col : q.type === 'stasis' ? '#6fe0ff' : q.type === 'well' ? '#ff9d4d' : q.type === 'hot' ? '#ff3b4e' : ZCOL[q.type] || '#8a94a0', 0.45);

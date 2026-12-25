@@ -7,7 +7,7 @@ const inNames = k => `<b style="color:${NAMES[k].col}">${NAMES[k].n}</b>`, inSha
 const overWorks = it => !!(carved().x || {})[it.over];
 /** What the bench has done to an item, for wherever the item is described. */
 const carveHtml = it => (it.blk ? `<p class="dim">Blank. What it was made for is ${Math.round((OVER.base - 1) * 100)}% stronger, and it holds up to three affixes.</p>` : '')
-  + (it.epi ? `<p class="uq">${artHtml('epi.' + it.epi, 'sm')}<span><b style="color:${EPIS[it.epi].col}">${EPIS[it.epi].n}.</b> ${it.epi === 'hand' ? it.stats.some(a => isAff(a) && a[0] === it.epa) ? `${STATS[it.epa][0]} counts 50% more` : 'The affix it was cut for is gone, so it does nothing' : EPIS[it.epi].t}</span></p>` : '')
+  + (it.epi ? `<p class="uq">${artHtml('epi.' + it.epi, 'sm')}<span><b style="color:${EPIS[it.epi].col}">${EPIS[it.epi].n}.</b> ${it.epi === 'hand' ? it.stats.some(a => isAff(a) && a[0] === it.epa) ? `${STATS[it.epa][0]} counts ${isBase(it, 'wire') ? 70 : 50}% more` : 'The affix it was cut for is gone, so it does nothing' : epiText(it)}</span></p>` : '')
   + (it.over ? `<p class="uq"><span>Over-Carved with ${inNames(it.over)}, at ${inShare}% strength. ${NAMES[it.over].t(Math.max(1, nameDepth(it.over)))}</span></p>` : '')
   + (it.bind ? `<p class="uq"><span><b style="color:${BIND.col}">Deep-Touched.</b> ${BINDS[it.bind].t}</span></p>` : '') + (it.slate ? `<p class="uq">${artHtml('mat.slate', 'sm')}<span>Under a Slate. ${slateShort(it)}</span></p>` : '');
 const carveWords = it => `${it.blk ? ', blank' : ''}${it.crk ? ', <span class="dn1">cracked</span>' : ''}${it.bind ? `, <span style="color:${BIND.col}">soul-bound</span>` : ''}${it.mir ? `, <span style="color:${MATS.mirror.col}">mirrored</span>` : ''}`;
@@ -18,8 +18,8 @@ function epiPane(it) {
   const k = EPIS[Deep.epi] ? Deep.epi : null, E = k && EPIS[k], affs = it.stats.filter(isAff), stat = affs.some(a => a[0] === Deep.epa) ? Deep.epa : affs[0] && affs[0][0], bar = E ? epiBar(it, k, stat) : '';
   const line = q => { const read = stoneRead(q.id), n = mat('rub_' + q.id); return row('epi:' + q.id, q.id === k, read ? q.col : '#6f6a62', q.n, it.epi === q.id ? '<b class="pts">Cut</b>' : !read ? 'Not read' : `×${n}`, artHtml('epi.' + q.id), read && n ? '' : 'low'); };
   const fit = Object.values(EPIS).filter(q => epiFits(q.id, it.slot));
-  if (!fit.length) return '<p class="dim">Epitaphs go on helms, armour, rings and relics. A weapon has its names instead.</p>';
-  return `${fit.map(line).join('')}${E && epiFits(k, it.slot) ? `<div class="acts2 cutit"><p class="up1">${E.t}.</p>${k === 'hand' && affs.length ? `<div class="affs">${affs.map(a => `<button class="${a[0] === stat ? 'on' : ''}" data-act="epa:${a[0]}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''}${stoneRead(k) ? '' : `<p class="dim">Its stone is in ${esc(AREAS[E.i].n)}. Any hero of this save file can read it.</p>`}</div>
+  if (!fit.length) return '<p class="dim">Epitaphs go on anything but a weapon. A weapon has its names instead.</p>';
+  return `${fit.map(line).join('')}${E && epiFits(k, it.slot) ? `<div class="acts2 cutit"><p class="up1">${isBase(it, 'wire') ? EPI_UP[k] : E.t}.</p>${k === 'hand' && affs.length ? `<div class="affs">${affs.map(a => `<button class="${a[0] === stat ? 'on' : ''}" data-act="epa:${a[0]}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''}${stoneRead(k) ? '' : `<p class="dim">Its stone is in ${esc(AREAS[E.i].n)}. Any hero of this save file can read it.</p>`}</div>
     <div class="acts2 hold"><button class="go" data-act="cutepi" ${bar ? 'disabled' : ''}>${it.epi ? `Cut over ${EPIS[it.epi].n}` : 'Cut it'}</button></div>${bar && stoneRead(k) ? `<p class="dn1">${bar}</p>` : ''}<p class="dim">Uses one rubbing and one Name Chisel. Two of the same Epitaph do not add up${k === 'hand' ? ', except this one' : ''}.</p>` : '<p class="dim">Pick an Epitaph. Maps have rubbings of the stones you have read.</p>'}`;
 }
 function overPane(it) {

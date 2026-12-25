@@ -17,11 +17,11 @@ function rollUltra(e) {
   Snd.play('mythic'); shake(16); flash(e.x, e.y, 700, ULTRA_COL, 1); ringFx(e.x, e.y, 320, ULTRA_COL, 1.1, 12); toast(it.name, ULTRA_COL, 5); teach('ultra');
 }
 /** It is marked as a favourite from the start, so nobody breaks one by mistake. */
-function makeUltra(id) { const U = ULTRAS[id], it = makeItem(3, U.slot); delete it.uniq; delete it.uniq2; delete it.cls; it.ult = id; it.name = U.n; it.fav = 1; return recalc(it); }
+function makeUltra(id) { const U = ULTRAS[id], it = makeItem(3, U.slot); delete it.uniq; delete it.uniq2; delete it.cls; dropBase(it); it.ult = id; it.name = U.n; it.fav = 1; return recalc(it); }
 /** Another one is already worn somewhere else. */
-const ultraClash = it => (!!it.ult && SLOTS.some(s => s !== it.slot && hero().gear[s] && hero().gear[s].ult)) || wordClash(it);
+const ultraClash = it => (!!it.ult && SLOTS.some(s => s !== it.slot && hero().gear[s] && hero().gear[s].ult)) || wordClash(it) || handsFull(it);
 /** Which rule that breaks. */
-const clashSay = it => it.word ? 'one True Word at a time' : 'one Ultra at a time';
+const clashSay = it => handsFull(it) ? 'your weapon needs both hands' : it.word ? 'one True Word at a time' : 'one Ultra at a time';
 
 /* ---------- The Drunk Cup ---------- */
 function cupFill(e) {
