@@ -52,7 +52,7 @@ function populate() {
 /** Rouse a foe and everyone standing with it. */
 function rouse(e) {
   if (!e.calm) return; const all = e.pack ? foes.filter(o => o.pack === e.pack && o.calm && !o.dead) : [e];
-  for (const o of all) { o.calm = false; o.woke = gameT; o.t = rand(0.25, 0.8); o.lost = 0; o.alert = 0.8; } if (run.state === 'play') { Snd.play('rouse', 0.4); teach('fight'); }
+  for (const o of all) { o.calm = false; o.woke = gameT; o.t = rand(0.25, 0.8); o.lost = 0; o.alert = 0.8; } if (run.state === 'play') { Music.wake(); teach('fight'); }
 }
 /** Unaware foes shuffle about their spot. Returns true while they stay that way. */
 function dozing(e, dt) {
