@@ -5,14 +5,16 @@
 function onKeyAction(code) {
   if (Film.on) { if (/^(Escape|Space|Enter|KeyF)$/.test(code)) ACT.skip(); return true; }
   const playing = run && !UI.open && run.state === 'play';
-  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'files') ACT.unfiles(); else if (UI.open === 'talk') ACT.say(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
+  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'files') ACT.unfiles(); else if (UI.open === 'talk') ACT.say(); else if (UI.open === 'chisel') ACT.resume(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
   if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) { if (!Talk.pick[0].fn) return false; ACT.pick(0); return true; } ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
   if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }
   if (UI.open === 'boon' && /^Digit[1-3]$/.test(code)) { const k = run.offer[+code[5] - 1]; if (k) takeBoon(k); return true; }
-  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names' }[code];
+  if (UI.open === 'lesson') { const ev = eventHere('shrine'), k = /^Digit[1-3]$/.test(code) && ev && ev.offer[+code[5] - 1]; if (k) ACT.lesson(k); return /^Digit/.test(code); }
+  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names', KeyB: 'bag', KeyM: run && P && stepShown() ? 'step' : null }[code];
   if (page && (playing || (run && DEEP.includes(UI.open)) || UI.open === 'sheet')) { if (UI.open === page) UI.hide(); else ACT.page(page); return true; }
-  if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) stashItem(f.item); return true; }
+  if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) bagItem(f.item); return true; }
+  if (playing && code === 'Wear') { const f = focus(); if (f && f.item) wearGround(f.item); return true; }
   if (playing && code === 'KeyF') { interact(); return true; }
   if (playing && code === 'KeyX') { const f = focus(); if (f && f.item) salvage(f.item); return true; }
   return false;
@@ -42,7 +44,8 @@ let lastT = performance.now(), saveT = 0;
  * world by at most 50 ms, split into sub-steps no longer than 1/60 s, so physics cannot break.
  */
 function advance(raw) {
-  let dt = clamp(raw, 0, 0.05); stepFx(dt);
+  if (Grab) grabTick();
+  let dt = clamp(raw, 0, 0.05); stepFx(dt); tickClock(raw);
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (slowmo > 0) { slowmo -= dt; dt *= 0.32; }
   else if (bullet > 0) { bullet -= dt; dt *= 0.4; }
@@ -57,6 +60,6 @@ function frame(now) {
   if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
   else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
-  Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
+  Snd.quiet(run && !UI.open && L && hushed()); Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
 Save.load(); if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();

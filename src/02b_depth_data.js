@@ -64,6 +64,8 @@ const MATS = {
   kindle: { n: 'Gilder\'s Leaf', col: '#5aa9ff', w: 10, t: 'Raises rarity by one step.' },
   dust: { n: 'Bone Dust', col: '#ffe45e', w: 9, t: 'Rerolls how strong each affix is.' },
   drill: { n: 'Mason\'s Drill', col: '#d9c7a0', w: 7, t: 'Bores a jewel socket.' },
+  chip: { n: 'Chisel Shard', col: '#d9b48a', t: '40 of them make a Name Chisel. Brannoc\'s Last Load turns gear into these.' },
+  chisel: { n: 'Name Chisel', col: '#e8d6a0', t: 'For Epitaphs and Over-Carving, at the Chisel Bench.' },
   sigil: { n: 'Nameless Seal', col: '#d43b6a', w: 5, t: 'Corrupts an item: great, strange or ruinous. It can never be crafted again.' }
 };
 const TIER_REQ = [1, 15, 30, 48, 66];
@@ -117,6 +119,8 @@ const FARKEY = [
   ['open', 'Open Hand', 'Borrowed skills deal 30% more damage', 'Skills of your own class deal 15% less'], ['tide', 'Slow Tide', 'Health regeneration is tripled', 'You gain no health from kills'],
   ['purse', 'Deep Pockets', '60% more Soul Shards and 40% more loot rarity', 'Deal 10% less damage'], ['lone', 'Single Combat', 'Deal 35% more damage while only one foe is close', 'Deal 15% less while more than three are']
 ];
+/** Bridges across the middle, from a theme to the one opposite: [theme, name, first node, second node]. */
+const BRIDGES = [[1, 'The Slow Knife', { crit: 3 }, { dot: 10 }], [2, 'The Running Tap', { move: 2.5 }, { area: 5 }], [3, "The Reaper's Arm", { dmg: 9 }, { leech: 2 }], [4, 'The Paid Guard', { armor: 2.5 }, { luck: 10 }]];
 const TREE_START = { chrono: 0, bell: 2, warden: 4, lamp: 6, blight: 8, scriv: 10 };
 /** Build nodes and links once. Coordinates are in tree units with the centre at 0,0. */
 const TREE = (() => {
@@ -156,6 +160,9 @@ const TREE = (() => {
     add(i + 'N', 972, d + 15, { kind: 'note', n: TRADE[i][0], st: TRADE[i][1], col: u.col, th: i }); link(i + 'yo', i + 'N');
   }
   for (let i = 0; i < 12; i++) link(i + 'gd', (i + 1) % 12 + 'ga');
+  // Six sockets on the middle ring, each a step inward between two themes. The bridges pass between the heroes' starts.
+  for (let i = 0; i < 12; i += 2) { add(i + 'J', 348, i * 30 + 15, { kind: 'sock', n: 'Jewel socket', col: '#cfe3ea', th: i }); link(i + 'u', i + 'J'); }
+  BRIDGES.forEach(([i, n, a, b], z) => { const f = i + 6, deg = [38, 82, 98, 142][z], o = { kind: 'small', n, br: i }; add(i + 'B', 100, deg, Object.assign({ st: a, col: THEMES[i].col, th: i }, o)); add(f + 'B', 100, deg + 180, Object.assign({ st: b, col: THEMES[f].col, th: f }, o)); link(i + 'j', i + 'B'); link(i + 'B', f + 'B'); link(f + 'B', f + 'j'); });
   return N;
 })();
 const STAT_TXT = {

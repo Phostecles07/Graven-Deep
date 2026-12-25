@@ -3,7 +3,7 @@
    Every hero has a basic attack and a dash from birth. Skills are learned
    with points (one per level from level 2) and worn in three slots.
    ===================================================================== */
-const KEYS = ['LMB', 'RMB', 'Q', 'E', 'SPACE'];
+const KEYS = ['LMB', 'RMB', 'Q', 'E', 'SPACE', 'Z', 'V'];
 const RANK_MAX = 10, RANK_DMG = 0.07, RANK_CD = 0.015;
 /** id: { n name, cd, cost, l level needed, tg gem tags, t text } */
 const ABIL = {

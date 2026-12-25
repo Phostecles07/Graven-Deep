@@ -13,20 +13,22 @@ let bullet = 0;                     // real seconds of slowed time left after a 
 /* ---------- Perfect dodge ---------- */
 /** A dash has begun: remember where the hero stood, so a blow that would have landed there counts. */
 function markDash() { P.left = P.hitInv > 0 ? null : { x: P.castAt.x, y: P.castAt.y, t: gameT }; }
-const dodging = () => !!P.left && gameT - P.left.t < DODGE_WIN + 0.008 && !P.dead;
+const dodging = () => !!P.left && gameT - P.left.t < DODGE_WIN + 0.008 + bindWin() && !P.dead;
 /** Would this attack have struck the spot the hero just dashed from? */
 function dodgedAt(test, src) { if (dodging() && test(P.left)) perfectDodge(src); }
+/** A dash that hits pass through, which is every dash but the one that leaves a real gate behind. */
+const cleanDash = () => !!P.dash && !P.dash.bare, veiled = () => cleanDash() || P.inv > 0;
 /** An attack met the hero mid-dash and passed through. */
-function slipped(src) { if (dodging() && (P.dash || P.inv > 0)) perfectDodge(src); }
+function slipped(src) { if (dodging() && veiled()) perfectDodge(src); }
 function perfectDodge(src) {
-  const q = P.left; P.left = null; if (P.dodgeCd > gameT) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
+  if (src && src.plain) return; const q = P.left; P.left = null; if (P.dodgeCd > gameT || hushed()) return; P.dodgeCd = gameT + (P.cdm[4] > 0.25 ? 1 : 3);
   P.keen = gameT + KEEN_FOR; P.keenFrom = gameT; P.keenHit = -1; bullet = 0.6; run.dodges = (run.dodges || 0) + 1;
   Snd.play('perfect'); ringFx(q.x, q.y, 74, '#fff2c4', 0.45, 6); flash(P.x, P.y, 190, '#ffe9a8', 0.35); ghosts.push({ x: q.x, y: q.y, t: 0.6, m: 0.6, face: P.aim, col: '#ffe9a8' }); burst(P.x, P.y - 10, '#ffe9a8', 16, 260, 3, 0.5);
   num(P.x, P.y - 18, 'PERFECT', '#ffe9a8', 21); gainSk('agility', 18 * (1 + run.floor * 0.2 + run.tier * 0.3)); teach('keen'); for (const f of ON.dodge) f(src || null);
 }
 /** Is this hit the empowered one? It has to come from something cast after the dodge. Everyone struck in the same instant shares it. */
 function keenHit(o) {
-  if (o.dot || o.proc || !(srcAb >= 0 && srcAb < 4) || !P.castT0 || !(P.castT0[srcAb] >= P.keenFrom)) return false;
+  if (o.dot || o.proc || !(srcAb >= 0 && srcAb !== 4) || !P.castT0 || !(P.castT0[srcAb] >= P.keenFrom)) return false;
   if (P.keenHit === gameT) return true; if (!(P.keen > gameT)) return false;
   P.keen = 0; P.keenHit = gameT; Snd.play('keen'); stop(0.06); shake(5); return true;
 }
@@ -42,7 +44,7 @@ function hitPoise(e, o, keen) {
   if (!e.poiseMax || srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return;
   const by = e.poiseBy || (e.poiseBy = []), n = P.castN[srcAb]; if (by[srcAb] === n) return;
   const at = e.poiseAt || (e.poiseAt = [0, 0, 0, 0]); if (at[srcAb] > gameT) return; at[srcAb] = gameT + (srcAb ? POISE_GAP.skill : POISE_GAP.basic); by[srcAb] = n;
-  takePoise(e, POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill'] * (keen ? 2 : 1));
+  takePoise(e, (!srcAb && maskOn() === 'brute' ? MASK.slam : POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill']) * (keen ? 2 : 1) * oathPoise() * bindPoise());
 }
 function takePoise(e, n) {
   if (!e.poiseMax || e.dead || e.stagger > 0 || e.inv > 0 || e.spawn > 0) return;
@@ -50,7 +52,7 @@ function takePoise(e, n) {
 }
 /** Stagger a foe: whatever it was doing stops, and it takes more damage until it recovers. */
 function breakPoise(e, t = STAGGER_FOR) {
-  if (e.dead || e.stagger > 0) return; e.stagger = e.staggerMax = t; e.breaks = (e.breaks || 0) + 1; e.poise = 0; e.st = 'reel'; e.t = 1e9; e.kx = e.ky = 0;
+  if (e.dead || e.stagger > 0) return; if (bound('knees')) t += BIND.down; e.stagger = e.staggerMax = t; e.breaks = (e.breaks || 0) + 1; e.poise = 0; e.st = 'reel'; e.t = 1e9; e.kx = e.ky = 0;
   for (const q of teles) if (q.owner === e) q.dead = true; sched = sched.filter(s => s.owner !== e); beams = beams.filter(b => b.owner !== e);
   Snd.play('stagger'); stop(0.16); shake(14); flash(e.x, e.y, 380, '#ffe2a0', 0.45); ringFx(e.x, e.y, 170, '#ffd66b', 0.55, 10); burst(e.x, e.y - 20, '#ffe2a0', 44, 420, 4, 0.7);
   num(e.x, e.y - 34, 'STAGGERED', '#ffd66b', 25); for (const f of ON.stagger) f(e);
@@ -62,9 +64,11 @@ function tickPoise(e, dt) {
   if (e.poise < e.poiseMax && (e.poiseT -= dt) <= 0) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * dt);
 }
 /** Hold a foe still. Anyone with poise loses some for each second, then shrugs off more holds for two seconds after. A keeper cannot be held, so poise is all it loses. */
+/** Keepers and Remnants shrug off what would stop or finish anyone else. */
+const firm = e => e.boss || e.past || e.duel;
 function holdFoe(e, t, how) {
-  if (!e.boss) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
-  if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun);
+  if (!firm(e)) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
+  if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun * bindPoise());
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');
 
