@@ -9,7 +9,7 @@ EVENTS.water = {
   from: 9, odds: () => 0.05, words: 'the Weightless Floor',
   build(lv, ev, from, boss) {
     // Ordinary fights only: the elite room keeps its elite. No walls, pools, traps or crates in the way
-    const l = eventRooms(lv, from, boss), plain = l.filter(r => r.type === 'combat'), r = pick(plain.length ? plain : l); if (!r) return; r.type = 'quiet'; r.shape = 'cut';
+    const l = eventRooms(lv, from, boss), plain = l.filter(r => r.type === 'combat'), r = pick(plain.length ? plain : l); if (!r) return; r.claimed = 1; r.type = 'quiet'; r.shape = 'cut';
     for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) lv.tile[y * MW + x] = 1;
     lv.traps = lv.traps.filter(t => !(t.x > (r.x0 - 3) * T && t.x < (r.x1 + 4) * T && t.y > (r.y0 - 3) * T && t.y < (r.y1 + 4) * T)); lv.props = lv.props.filter(p => p.use || p.room !== r);
     lv.water = { room: r, on: false, M: null }; if (!ev.done) lv.props.push({ kind: 'waterstone', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, use: 'Look into the water', go: 'water' });

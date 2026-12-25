@@ -9,7 +9,7 @@
 /** Weight for each cut of depth. */
 const WEIGHT = { small: 2, great: 5, max: 100, fallen: 20 };
 const STONE_RESTS = 2, WEIGHT_HASTE = 0.25, WEIGHT_PAY = 0.5;
-const nameWeight = (k, d) => !k ? 0 : d * (NAMES[k].lord ? LORD_WEIGHT : NAMES[k].el ? WEIGHT.small : WEIGHT.great);
+const nameWeight = (k, d) => !k ? 0 : d * (NAMES[k].lord || NAMES[k].guard ? LORD_WEIGHT : NAMES[k].el ? WEIGHT.small : WEIGHT.great);
 /** An Over-Carved name weighs half. */
 const overWeight = (k, d) => Math.round(nameWeight(k, d) / 2);
 const handWeight = h => Math.min(WEIGHT.max, nameWeight(h.g, h.gd) + nameWeight(h.l, h.ld) + Object.keys(h.x || {}).reduce((s, k) => s + overWeight(k, h.x[k]), 0));

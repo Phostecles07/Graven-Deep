@@ -9,8 +9,8 @@ function tendSway(not = -1) {
   while (d.sway.length < SWAY_MAPS + atlNow('marked')) { const quarters = d.sway.map(i => ATLAS[i].q), all = shuffle(ATLAS.filter(a => swayable(a) && a.i !== not && !d.sway.includes(a.i))), rank = a => (spotOpen(a.i) ? 2 : 0) + (quarters.includes(a.q) ? 0 : 1); d.sway.push(all.reduce((x, a) => rank(a) > rank(x) ? a : x).i); }
   if (!had) teach('sway');
 }
-/** A way has been opened: does a Guardian stand in it? */
-function rollGuard(w) { tendSway(); if (swayed(w.m.s) && Math.random() < GUARD_ODDS) w.guard = pick(Object.keys(GUARDS)); }
+/** A way has been opened: does a Guardian stand in it? Red Wax makes sure. */
+function rollGuard(w) { tendSway(); if (w.m.red || (swayed(w.m.s) && Math.random() < GUARD_ODDS)) w.guard = pick(Object.keys(GUARDS)); }
 /** The Guardian of the map the hero is in, or null. */
 const guardHere = () => run.mode === 'map' && Save.d.way && GUARDS[Save.d.way.guard] || null;
 /** The keeper of a marked place is down, so the mark moves on. */
