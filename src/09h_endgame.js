@@ -38,7 +38,10 @@ function startEndgame(i, set = ENDGAME) {
   run = { floor: 5, tier: set.tier, rar: 0 }; try { for (const k in CLASSES) endgameHero(k, set); d.cls = cls; P = { cls, gear: hero(cls).gear }; for (let n = 0; n < 12; n++) toStash(makeItem(n < 2 ? 3 : 2)); } finally { run = null; P = wasP; }
   for (const k in MATS) d.mat[k] = k === 'scrap' ? 300 : 25; for (let t = 0; t < 5; t++) { d.mat['ore' + t] = 20; d.mat['herb' + t] = 20; } for (const k in JEWELS) for (const q of [1, 2, 3]) for (let n = 0; n < 2; n++) addJewel(k, q);
   for (const g in GEMS) for (const r of [1, 1, 2, 2, 3]) addGem(g, r); for (const t in TONICS) d.tonics[t] = 3;
-  const bases = shuffle(MAPS.map((m, n) => n)); let n = 0; for (let t = set.from; t <= MAP_TIERS; t++) for (let k = 0; k < set.each; k++) { const m = makeMap(t, k ? Math.min(3, 1 + Math.floor(t / 6)) : 0); m.b = bases[n++ % bases.length]; giveMap(m); }
+  // The wall is carved as far as the tier before these maps, and every map leads to its own spot while there are enough
+  for (const a of ATLAS) if (a.t < set.from) d.wall[a.i] = 1;
+  for (let t = set.from; t <= MAP_TIERS; t++) { const spots = shuffle(ATLAS.filter(a => a.t === t)); for (let k = 0; k < set.each; k++) giveMap(makeMap(t, k ? Math.min(3, 1 + Math.floor(t / 6)) : 0, spots[k % spots.length].i)); }
+  placeMaps();
   Save.write();
 }
 /** The separate endgame copy of the Windows app comes with its first two files filled. Erased ones stay erased. */

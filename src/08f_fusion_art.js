@@ -14,7 +14,7 @@ function fuseGround() {
   if (P.pause > gameT && cb('pause')) circle(P.x, P.y, 52, rgba('#fff6c8', 0.5 + Math.sin(gameT * 10) * 0.3), 3);
   if (P.listed && !P.listed.dead) { const e = P.listed; g.setLineDash([6, 6]); circle(e.x, e.y, e.r + 13, rgba('#c9adff', 0.9), 3); g.setLineDash([]); }
   if (P.edge > gameT) { const a = P.aim; line([P.x + Math.cos(a) * 34, P.y + Math.sin(a) * 34, P.x + Math.cos(a) * 92, P.y + Math.sin(a) * 92], rgba('#ffe0a8', 0.6), 5); }
-  if (P.nm.g === 'osmer' && P.kingT > 0 && P.kingT < 4) for (const [x, y] of kingBeams()) line([P.x, P.y, x, y], rgba('#ffe0a0', 0.22), 26);
+  if (has('osmer') && P.kingT > 0 && P.kingT < 4) for (const [x, y] of kingBeams()) line([P.x, P.y, x, y], rgba('#ffe0a0', 0.22), 26);
 }
 /** An upright barred gate or door, standing on the floor at x, y and facing a. */
 function barsAt(x, y, a, w, h, col, al) {
@@ -30,12 +30,12 @@ function fuseOver() {
     else if (z.type === 'root') { const a = Math.min(1, z.age * 4) * Math.min(1, z.t * 2), X = IX(z.x, z.y), Y = IY(z.x, z.y), s = Math.sin(gameT * 3 + z.seed) * 4; g.globalAlpha = a; line([X, Y, X - 4, Y - 16, X + s, Y - 32], '#6b5a34', 6); for (const q of [-1, 1]) line([X - 3, Y - 14, X + q * 13, Y - 22], '#6b5a34', 3); glow(X + s, Y - 36, 18, '#c8d06a', 0.6 * a); g.globalAlpha = a; oval(X + s, Y - 36, 7, 8, '#c8d06a', 1.8); oval(X + s + 1, Y - 36, 2.6, 3.4, '#2c2a14', 0); g.globalAlpha = 1; }
   }
   if (P.wisps > 0) for (let i = 0; i < P.wisps; i++) { const q = wispAt(i), X = IX(q.x, q.y), Y = IY(q.x, q.y, 34 + Math.sin(gameT * 5 + i) * 4); glow(X, Y, 17, '#ffb45a', 0.8); poly([X, Y - 8, X + 3.6, Y + 1, X, Y + 5, X - 3.6, Y + 1], '#fff0c8', 0); }
-  if (P.nm.g === 'osmer' && P.kingT > 0 && P.kingT < 4) for (const [x, y] of kingBeams()) { const p = [IX(P.x, P.y), IY(P.x, P.y, 24), IX(x, y), IY(x, y, 24)], w = Math.min(1, P.kingT * 4, (4 - P.kingT) * 4) * (7 + Math.sin(gameT * 30)); line(p, 'rgba(255,224,160,.4)', w * 2.2); line(p, '#ffe0a0', w); line(p, '#ffffff', w * 0.4); }
+  if (has('osmer') && P.kingT > 0 && P.kingT < 4) for (const [x, y] of kingBeams()) { const p = [IX(P.x, P.y), IY(P.x, P.y, 24), IX(x, y), IY(x, y, 24)], w = Math.min(1, P.kingT * 4, (4 - P.kingT) * 4) * (7 + Math.sin(gameT * 30)); line(p, 'rgba(255,224,160,.4)', w * 2.2); line(p, '#ffe0a0', w); line(p, '#ffffff', w * 0.4); }
   if (doorUp()) barsAt(P.x + Math.cos(P.aim) * 34, P.y + Math.sin(P.aim) * 34, P.aim, 30, 62, P.doorHit > 0 ? '#ffffff' : '#9fc4e8', 0.85);
   if (P.nward > 0) { const X = IX(P.x, P.y), Y = IY(P.x, P.y, 32); g.strokeStyle = 'rgba(127,198,255,.75)'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(X, Y, 31, 40, 0, 0, TAU); g.stroke(); }
   if (P.listed && !P.listed.dead && inView(P.listed.x, P.listed.y)) { const e = P.listed; label('next', IX(e.x, e.y), IY(e.x, e.y, e.boss ? 140 : 72 + e.r), 13, '#c9adff', 'center', SERIF); }
 }
 /** A line over the skill slots joins two that make a combo. */
 function comboLinks(cx, y) {
-  for (const c of wornCombos(P.kit)) { const [i, j] = c.of.map(slotOf).sort((a, b) => a - b), Y = j - i > 1 ? y - 4 : y, a = cx + SLOT_X(i) + (j - i > 1 ? 6 : 10), b = cx + SLOT_X(j) - (j - i > 1 ? 6 : 10), on = P.shoutT && P.shoutT[c.id] > gameT + 5; line([a, Y, b, Y], on ? '#ffffff' : '#ffd66b', on ? 4 : 2); for (const x of [a, b]) line([x, Y, x, y + 3], on ? '#ffffff' : '#ffd66b', 2); }
+  for (const c of wornCombos(P.kit)) { const [i, j] = c.of.map(slotOf).sort((a, b) => a - b); if (j > 4) continue; const Y = j - i > 1 ? y - 4 : y, a = cx + SLOT_X(i) + (j - i > 1 ? 6 : 10), b = cx + SLOT_X(j) - (j - i > 1 ? 6 : 10), on = P.shoutT && P.shoutT[c.id] > gameT + 5; line([a, Y, b, Y], on ? '#ffffff' : '#ffd66b', on ? 4 : 2); for (const x of [a, b]) line([x, Y, x, y + 3], on ? '#ffffff' : '#ffd66b', 2); }
 }

@@ -29,7 +29,8 @@ function storyGoal(c = camp()) {
 /** The quest shown on screen: the one the player follows, or the story. */
 function followed() {
   const h = questBook(), id = h.follow; if (id && QUESTS[id] && !h.qd[id]) { const Q = QUESTS[id], n = questCount(id, h); return [Q.n, n >= Q.need ? 'Done. Collect it in Quests' : Q.need > 1 ? `${Q.goal}, ${n} of ${Q.need}` : Q.goal]; }
-  if (run.mode === 'map') { const M = MAPS[run.map.b]; return [mapName(run.map), L.boss && L.boss.state === 'clear' ? 'Return to the Sanctuary' : `Find ${BOSSES[M.boss].n.replace(/,.*/, '').replace(/^The /, 'the ')}`]; } return ['Story', storyGoal()];
+  if (inPit()) return [L.name, run.hole ? 'Drop down, or climb out' : 'Slay what lives here']; if (inRift()) return ['An Echoing Rift', RIFT_ASK[run.ask]];
+  if (run.mode === 'map') { const ev = eventGoal(); if (ev) return [mapName(run.map), ev]; const M = MAPS[run.map.b]; return [mapName(run.map), openFloor(Save.d.way) ? 'Find the hole in the last hall' : L.boss && L.boss.state === 'clear' ? 'Return to the Sanctuary' : `Find ${BOSSES[M.boss].n.replace(/,.*/, '').replace(/^The /, 'the ')}`]; } return ['Story', storyGoal()];
 }
 
 /* ---------- Lessons ---------- */
@@ -38,14 +39,14 @@ const Tips = { q: [], id: null, page: 0, at: 0, t: 0 };
 function teach(id) { const s = Save.d.tut || (Save.d.tut = {}); if (s[id] || s.off || Tips.q.includes(id)) return; Tips.q.push(id); }
 /** Look for moments worth a lesson, a few times a second, and show the next one when nothing else is on screen. */
 function tickTips(dt) {
-  if ((Tips.t -= dt) > 0 || !P || P.dead || run.state !== 'play') return; Tips.t = 0.25; const s = Save.d.tut || (Save.d.tut = {}), h = hero(P.cls); questWatch();
+  if ((Tips.t -= dt) > 0 || !P || P.dead || run.state !== 'play') return; Tips.t = 0.25; const s = Save.d.tut || (Save.d.tut = {}), h = hero(run.cls); questWatch();
   if (!s.off) {
-    if (inHub()) { if (run.intro < 1) teach('hub'); }
+    if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && handWeight(carved())) teach('weight'); if (mat('chisel')) teach('bench'); if (skill('smithing') >= BIND.lv && Save.d.mapsOpen) teach('bind'); }
     else {
       if (run.intro < 1.4) teach('move'); if (P.hp < P.st.maxHp * 0.5 && P.potions > 0) teach('hurt');
-      if (!inFight()) { if (items.some(i => dist(i, P) < 150)) teach('loot'); if (L.props.some(p => p.node && dist(p, P) < 230)) teach('levels'); }
+      if (!inFight()) { if (items.some(i => dist(i, P) < 150)) teach('loot'); if (L.props.some(p => p.node && dist(p, P) < 230)) teach('levels'); if (L.props.some(p => p.kind === 'npc_crowther' && !p.sealed && dist(p, P) < 300)) teach('duel'); if (run.mode === 'map' && L.props.some(p => p.kind === 'rest' && !p.sealed && dist(p, P) < 260)) teach('stone'); }
     }
-    if (!inFight()) { if (run.kills >= 12) teach('keen'); if (h.lvl >= 2 && skillPoints(h) > 0) teach('skill'); if (h.lvl >= 3 && pointsLeft(h) > 0) teach('passive'); if (h.lvl >= BORROW_AT) teach('borrow'); if (h.lvl > BORROW_AT) teach('combo'); }
+    if (!inFight()) { if (run.kills >= 12) teach('keen'); if (h.lvl >= 2 && skillPoints(h) > 0) teach('skill'); if (h.lvl >= 3 && pointsLeft(h) > 0) teach('passive'); if (h.lvl >= BORROW_AT) teach('borrow'); if (h.lvl > BORROW_AT) teach('combo'); if (twistsWaiting(h).length) teach('twist'); if (oathWaiting(h)) teach('oath'); }
   }
   // Being hurt or seen for the first time is worth stopping for; the rest waits for a quiet moment
   const i = Tips.q.findIndex(id => /^(fight|hurt|move|poise)$/.test(id) || !inFight()); if (i < 0 || UI.open || P.dash || P.zip) return; const [id] = Tips.q.splice(i, 1); if (s[id] || s.off) return; openLesson(id);

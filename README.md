@@ -9,6 +9,7 @@ A pixel art action RPG in one HTML file, with a Windows app that updates itself 
 | Folder | What it holds |
 | --- | --- |
 | `src/`, `font/`, `vendor/` | The game's source. Edit this. |
+| `art/` | The item pictures. Edit `items.js`, then run `node art/make_items.js`. |
 | `game/` | The built game and its `version.json`. The Windows app downloads these two files from `main`. |
 | `desktop/` | The Windows app: window, updater, key storage. |
 | `build/` | Packaging for the exe. |
