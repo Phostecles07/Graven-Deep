@@ -85,7 +85,7 @@ function foeStatus(e, dt) {
   if (e.inStasis) tm *= firm(e) ? 0.7 : 0.35;
   if (P.over > 0) tm *= firm(e) ? 0.75 : 0.5;
   if (e.chill > 0) { e.chill -= dt; tm *= firm(e) ? 0.8 : 0.5; }
-  if (P.oath) tm *= oathSlow(e); e.slowed = tm < 0.95; tm *= edgeSlow(e);
+  tm *= ruledSlow(e); if (P.oath) tm *= oathSlow(e); e.slowed = tm < 0.95; tm *= edgeSlow(e);
   if (e.freeze > 0) { e.freeze -= dt; tm *= 0.02; e.slowed = true; }
   if (e.stun > 0) { e.stun -= dt; if (!e.boss) { tm *= 0.02; if (e.st === 'wind') { e.st = 'chase'; e.t = 0.6; teles.forEach(t => { if (t.owner === e) t.dead = true; }); } } }
   if (e.poiseMax || e.stagger > 0) tickPoise(e, dt); if (e.stagger > 0) tm = 0.02; e.tm = tm * weightHaste() * (e.pace || 1);
@@ -95,7 +95,7 @@ function foeStatus(e, dt) {
   if ((e.dotTick -= dt) <= 0) {
     e.dotTick = 0.3;
     if (e.poison > 0) hitFoe(e, e.poison * 0.85 * 0.3, { dot: true, proc: true });
-    if (!e.dead && e.burn > 0) { hitFoe(e, 11 * 0.3, { dot: true, proc: true, col: '#ffb03a' }); burst(e.x, e.y - 14, '#ffb03a', 2, 60, 3, 0.5, -120); }
+    if (!e.dead && e.burn > 0) { hitFoe(e, 11 * 0.3, { dot: true, proc: true, ember: 1, col: '#ffb03a' }); burst(e.x, e.y - 14, '#ffb03a', 2, 60, 3, 0.5, -120); }
   }
 }
 function steer(e, a, spd, dt) {

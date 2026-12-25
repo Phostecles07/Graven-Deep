@@ -154,10 +154,10 @@ function pastDown(e) {
 }
 const frags = () => Save.d.frags || (Save.d.frags = []);
 function dropEcho(e, l) { const all = Object.keys(l.gear).flatMap(slot => l.gear[slot].map(a => ({ slot, a: a.slice() }))); if (!all.length) return; const q = pick(all); frags().push(q); num(e.x, e.y - 30, `Echoing Fragment, ${STATS[q.a[0]][0]}`, '#9fe8ff', 17); teach('echo'); }
-/** Something of what it wore: for the Forge from its weapon or relic, ore from its helm or armour, a jewel from its ring. */
+/** Something of what it wore: for the Forge from its weapon, offhand or relic, ore from anything it wore as armour, a jewel from its ring. */
 function dropPastMat(e, l) {
   const slot = pick(Object.keys(l.gear)), t = clamp(Math.floor(run.map.t / 4), 0, 4); if (!slot) return;
-  if (slot === 'ring') orbs.push({ kind: 'jewel', id: pick(Object.keys(JEWELS)), q: t, x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); else if (slot === 'helm' || slot === 'armor') { addMat('ore' + t, 3); num(e.x, e.y - 16, `+3 ${ORES[t].n}`, ORES[t].col, 16); } else dropMat(e.x, e.y, 3);
+  if (slot === 'ring') orbs.push({ kind: 'jewel', id: pick(Object.keys(JEWELS)), q: t, x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); else if (FAM_SLOTS.includes(slot)) { addMat('ore' + t, 3); num(e.x, e.y - 16, `+3 ${ORES[t].n}`, ORES[t].col, 16); } else dropMat(e.x, e.y, 3);
 }
 const fragText = q => `${STATS[q.a[0]][0]}, ${affTier(q.a)}`;
 /** Where a fragment would go on an item: over the same affix if it is weaker, into free room, or over the weakest. -1 when it would do no good. */
