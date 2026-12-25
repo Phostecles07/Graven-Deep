@@ -159,6 +159,60 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .duo{display:flex;flex:none}.duo canvas{width:30px;height:30px}.duo canvas+canvas{margin-left:-4px}
 .pane .r canvas{width:36px;height:36px}
 .cuts{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}.cuts b{width:4px;height:13px;background:#37312a}.cuts .on{background:var(--c)}
+
+/* ---------- Save and quit ---------- */
+.leave .ico,.acts2 .alt .ico{width:20px;height:20px;margin-right:10px}.alt.did{background:#3c4a2c;color:#d6f0b0}.alt.zm{min-width:42px;padding-inline:0}
+#ui.scr-quit{background-color:rgba(8,7,6,.72)}.quitbox{margin:auto;width:min(420px,calc(100% - 24px));padding:28px;display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;background:#171410;border:2px solid #7a6238}.quitbox p{margin:0 auto}.quitbox .dim{margin-bottom:10px}.quitbox .face{margin:0 auto;border-color:var(--c)}
+#tree .ringc{fill:none;stroke:#2b241b}#tree .halo{fill:var(--c);stroke:none;opacity:0}#tree .sign{fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+#tree .on .halo{opacity:.28}#tree .can .halo{opacity:.1}#tree .can .sign{opacity:.95}#tree .on .sign{stroke:#17120c;opacity:1;stroke-width:2.4}#tree .nd:hover .halo,#tree .sel .halo{opacity:.45;stroke:none}#tree .nd:hover .sign,#tree .sel .sign{stroke-width:2.2}#tree .on:hover .sign{stroke:#17120c}
+#tree text[data-go]{pointer-events:auto;cursor:pointer}#tree text[data-go]:hover{opacity:1;text-decoration:underline}
+
+/* ---------- Computer and tablet: carved frame, a rail of menus, wide gear and a passive tree that fills the window ---------- */
+@media(min-width:761px) and (min-height:501px){
+#ui.on{--gild:#a8864a;--edge:#3b3122}
+#ui.on:not(.scr-film):not(.scr-title):not(.scr-hub):not(.scr-boon):not(.scr-fallen):not(.scr-talk):not(.scr-tip):not(.scr-quit){background-image:radial-gradient(120% 90% at 60% 0,rgba(52,42,29,.5),rgba(9,8,7,.94) 70%),var(--stone)}
+.page{--pad:0px;width:100%;height:100%;padding:0;grid-template:"tabs bar x" 76px "tabs body body" minmax(0,1fr)/216px minmax(0,1fr) 84px;gap:0}
+.page>.x{margin:16px 24px 12px 12px;width:48px;height:48px;background:#1b1712;border:1px solid var(--edge)}.x:before,.x:after{left:12px;top:22px}.page>.x:hover{border-color:var(--gild)}
+.page>.bar{border:0;margin:0 0 0 36px;align-items:flex-end;position:relative}.page>.bar:after{content:"";position:absolute;left:0;right:-60px;bottom:0;height:1px;background:linear-gradient(90deg,var(--gild),var(--edge) 40%,transparent)}
+.bar .seg{gap:30px;margin:0;align-self:flex-end}.bar .seg button{font-size:24px;padding:0 0 14px;border-bottom:3px solid transparent;position:relative}.bar .seg .on{border-color:var(--gild)}.bar .seg .on:after{content:"";position:absolute;left:50%;bottom:-7px;width:9px;height:9px;margin-left:-5px;background:#e3bd74;transform:rotate(45deg);z-index:1}
+.single{grid-template-rows:76px minmax(0,1fr)}.page.single .bar h2{display:block;font-size:32px;color:var(--bone);padding-bottom:12px}.page:not(.solo) .bar h2{font-size:32px;color:var(--bone)}
+.page>.body{padding:22px 28px 26px 36px}.page:not(.p-tree) .split,.one{max-width:1240px}
+/* the rail */
+.page:not(.solo)>.tabs{flex-direction:column;gap:2px;padding:16px 0 16px;background:linear-gradient(90deg,rgba(10,8,6,.5),rgba(10,8,6,.82)),var(--stone);border-right:1px solid var(--gild);box-shadow:4px 0 0 #080706,5px 0 0 var(--edge);overflow:auto;scrollbar-width:none}
+.me{display:flex;gap:12px;align-items:center;padding:0 14px 16px;margin-bottom:8px;border-bottom:1px solid var(--edge)}.me .face{width:62px;height:62px;border-color:var(--gild)}.me p{margin:0;min-width:0;flex:1;line-height:1.25}.me b{all:unset;display:block;font:400 16px/1.2 var(--px);color:var(--c)}.me span{font-size:13px;color:var(--mid)}.me .meter{margin:7px 0 0}
+.page:not(.solo)>.tabs>button{min-height:46px;padding:0 14px 0 18px;font-size:16px;gap:14px;color:var(--mid);border-left:3px solid transparent;position:relative}.tabs>button .ico{display:block}.tabs>button span{flex:1}.tabs>button kbd{opacity:.55}.tabs>button b+kbd{display:none}
+.page:not(.solo)>.tabs>button:hover{color:#fff;background:rgba(168,134,74,.12)}.page:not(.solo)>.tabs>.on{color:#ffe9c0;border-color:#e3bd74;background:linear-gradient(90deg,rgba(168,134,74,.34),rgba(168,134,74,0))}.tabs>.on .ico{color:#e3bd74}
+.leave{margin-top:auto;padding:14px 14px 0;display:grid;gap:8px}.leave .alt{font-size:16px;color:#efe6d6;justify-content:flex-start;gap:0;min-height:42px;padding:8px 14px}.leave .alt .ico{display:block}.leave .did{color:#d6f0b0}
+/* solo pages: basin, save files */
+.solo{grid-template:"tabs x" 76px "bar bar" 48px "body body" minmax(0,1fr)/minmax(0,1fr) 84px;width:min(1180px,100%)}.solo>.tabs{padding:0 0 0 36px;align-items:center}
+/* buttons, rows and cards */
+.alt{background:linear-gradient(#3b3329,#2a241c);border:1px solid #5b4b33;color:#efe6d6}.alt:hover:not([disabled]){background:linear-gradient(#4b4133,#352d22);border-color:var(--gild)}.go{background:linear-gradient(#a4553a,#74351f);border:1px solid #d08a5c;text-shadow:0 1px 0 #40180a}.go:hover:not([disabled]){background:linear-gradient(#bb6446,#87402a)}.go[disabled],.alt[disabled]{background:#1c1813;border-color:#2f281f;text-shadow:none}.alt.did{background:#3c4a2c;border-color:#7d9a55}
+.r,.abl{border:1px solid transparent;border-left:3px solid transparent}.r:hover{background:rgba(168,134,74,.09)}.r.sel,.abl.sel{background:linear-gradient(90deg,rgba(168,134,74,.24),rgba(168,134,74,.04));border-color:var(--edge);border-left-color:var(--c)}
+.page .split:not(.wide){grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px}
+.page .split:not(.wide)>.pane,.card2{padding:24px 26px;border:1px solid var(--edge);background:linear-gradient(var(--gild),var(--gild)) 0 0/22px 2px no-repeat,linear-gradient(var(--gild),var(--gild)) 0 0/2px 22px no-repeat,linear-gradient(var(--gild),var(--gild)) 100% 0/22px 2px no-repeat,linear-gradient(var(--gild),var(--gild)) 100% 0/2px 22px no-repeat,linear-gradient(var(--gild),var(--gild)) 0 100%/22px 2px no-repeat,linear-gradient(var(--gild),var(--gild)) 0 100%/2px 22px no-repeat,linear-gradient(var(--gild),var(--gild)) 100% 100%/22px 2px no-repeat,linear-gradient(var(--gild),var(--gild)) 100% 100%/2px 22px no-repeat,linear-gradient(rgba(30,25,19,.94),rgba(17,14,11,.94))}
+.cap{color:#a8936c}.cap>span:first-child{white-space:nowrap}
+/* gear */
+.p-sheet>.body{padding-block:18px 22px}.gearpage{height:100%;max-width:1240px;display:grid;grid-template:"doll pane" minmax(0,1fr) "under pane" auto/minmax(0,1.35fr) minmax(300px,1fr);gap:14px 30px}
+.doll{grid-area:doll;min-height:0;display:grid;grid-template:"helm stand weapon" 1fr "armor stand ring" 1fr "armor stand relic" 1fr/132px minmax(0,1fr) 132px;gap:8px 12px;align-items:center}
+.n-helm{grid-row:1/span 2;grid-column:1}.n-armor{grid-row:2/span 2;grid-column:1}.n-helm{align-self:start;margin-top:14%}.n-armor{align-self:end;margin-bottom:14%}.n-weapon{grid-area:weapon}.n-ring{grid-area:ring}.n-relic{grid-area:relic}
+.stand{grid-area:stand;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(58% 46% at 50% 52%,color-mix(in srgb,var(--c) 30%,transparent),transparent),radial-gradient(34% 6% at 50% 88%,rgba(0,0,0,.8),transparent)}.stand:before{content:"";position:absolute;inset:0 8%;border:1px solid var(--edge);border-bottom:3px solid var(--gild);border-radius:50% 50% 0 0/34% 34% 0 0;box-shadow:inset 0 0 0 5px rgba(8,7,6,.6),inset 0 0 0 6px var(--edge)}.stand canvas{position:absolute;left:-45%;bottom:4%;width:190%;height:94%;object-fit:contain;object-position:50% 100%;pointer-events:none;image-rendering:pixelated}
+.niche{display:grid;justify-items:center;gap:3px;text-align:center;min-width:0}.niche i{width:78px;height:78px;display:grid;place-items:center;background:radial-gradient(color-mix(in srgb,var(--c) 34%,#14100c),#0d0b09 75%);border:2px solid color-mix(in srgb,var(--c) 60%,#2a241c);box-shadow:0 0 0 3px #0a0807,0 0 0 4px var(--edge);margin-bottom:6px}.niche canvas{width:66px;height:66px;image-rendering:pixelated}.niche b{font-weight:400;font-size:14px;line-height:1.25;color:var(--c)}.niche small{font-size:12px;text-transform:capitalize;color:var(--faint)}.niche:hover i{border-color:var(--c)}.niche.on i{border-color:var(--c);box-shadow:0 0 0 3px #0a0807,0 0 0 5px #e3bd74,0 0 26px -2px var(--c)}
+.gearpage .pane{grid-area:pane;border-left:1px solid var(--edge)}.gearpage .gear li{max-width:none;padding:5px 0;border-bottom:1px solid rgba(59,49,34,.6)}
+.under{grid-area:under;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;border-top:1px solid var(--edge);padding-top:12px}.under dl{display:flex;gap:26px;margin:0}.under dt{font-size:12px;color:var(--faint)}.under dd{margin:0;font:400 24px/1.1 var(--px);color:var(--bone)}.under .foot{margin:0;padding:0}.held{display:flex;gap:6px;flex-wrap:wrap}.held button{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--edge);color:#ff9ab0;font-size:18px;background:#14100d}.held small{font-size:11px}.held .on{border-color:#ff9ab0}
+/* passive tree: the map is the page, everything else floats on it */
+.p-tree{display:block;position:relative;overflow:hidden}.p-tree>.body{position:absolute;inset:0;padding:0}.p-tree .treemap{display:block;height:100%}.p-tree #tree{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(#17120d,#0a0807 72%)}
+.p-tree>.tabs{position:absolute!important;z-index:2;left:0;top:0;bottom:0;width:66px}.p-tree>.tabs .me{padding:0 8px 12px}.p-tree .me .face{width:48px;height:48px}.p-tree .me p,.p-tree>.tabs>button span,.p-tree>.tabs>button kbd,.p-tree .leave span{display:none}.page.p-tree>.tabs>button{padding:0 0 0 19px}.p-tree>.tabs b{position:absolute;right:3px;top:2px;line-height:17px;padding:0 3px;min-width:16px}.p-tree .leave{padding:14px 8px 0}.p-tree .leave .alt{justify-content:center;padding:0}.p-tree .leave .ico{margin:0}
+.page.p-tree>.bar{position:absolute;z-index:1;left:94px;top:18px;margin:0;pointer-events:none}.page.p-tree>.bar:after{display:none}.p-tree>.bar h2{text-shadow:0 3px 0 #080706}.p-tree>.x{position:absolute;z-index:3;right:20px;top:16px;margin:0}
+.p-tree .pane{position:absolute;z-index:1;right:20px;top:78px;width:300px;max-height:calc(100% - 100px);padding:16px 20px;border:1px solid var(--gild);background:rgba(18,15,11,.94);box-shadow:0 0 0 3px rgba(8,7,6,.8)}.p-tree .treego{border-top:1px solid var(--edge);padding-top:14px}.p-tree .treego .alt{padding:8px 11px;flex:1}
+#nodetip{position:fixed;z-index:4;width:max-content;max-width:290px;padding:12px 16px;pointer-events:none;background:rgba(14,12,9,.96);border:1px solid var(--c);box-shadow:0 0 0 3px rgba(8,7,6,.8)}#nodetip h3{font-size:16px;margin-bottom:6px}#nodetip p{margin:0 0 4px;font-size:15px}
+}
+/* a narrow window keeps the rail as icons */
+@media(min-width:761px) and (max-width:1000px) and (min-height:501px){.page:not(.solo){grid-template-columns:66px minmax(0,1fr) 84px}.page:not(.solo)>.tabs .me{padding:0 8px 12px}.me .face{width:48px;height:48px}.me p,.page:not(.solo)>.tabs>button span,.page:not(.solo)>.tabs>button kbd,.leave span{display:none}.page:not(.solo)>.tabs>button{padding:0 0 0 19px}.tabs b{position:absolute;right:3px;top:2px;line-height:17px;padding:0 3px;min-width:16px}.leave{padding:14px 8px 0}.leave .alt{justify-content:center;padding:0}.leave .ico{margin:0}.page>.bar{margin-left:24px}.page>.body{padding-inline:24px 20px}.gearpage{gap:12px 18px}.doll{grid-template-columns:104px minmax(0,1fr) 104px;gap:6px}.under dl{gap:16px}}
+@media(min-width:761px) and (min-height:501px) and (max-height:720px){.gearpage{gap:8px 24px}}
+@media(min-width:761px) and (min-height:501px) and (max-height:660px){.niche i{width:58px;height:58px;margin-bottom:4px}.niche canvas{width:44px;height:44px}.niche small{display:none}.niche b{font-size:13px}.n-helm{margin-top:0}.n-armor{margin-bottom:0}.gearpage .pane{padding:16px 18px}}
+@media(min-width:761px) and (max-width:1200px) and (min-height:501px){.doll{grid-template-columns:104px minmax(0,1fr) 104px;gap:6px}.under{flex-wrap:nowrap}.under dl{gap:14px}.under dd{font-size:16px}}
+/* a big monitor gets bigger menus instead of empty margins */
+@media(min-width:1700px) and (min-height:900px){.page:not(.p-tree),.quitbox{zoom:1.3}}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -8277,7 +8331,7 @@ function wrap(txt, w) { const out = []; let l = ''; for (const s of txt.split(' 
 function comparePanel(it, vw, vh) {
   const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = RARITY[it.rar].col, tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
   const notes = [...(it.uniq ? wrap(UNIQUES[it.uniq][1], w - 32).map(l => [l, '#ffcf7a']) : []), ...(old && old.uniq ? wrap('Loses: ' + UNIQUES[old.uniq][1], w - 32).map(l => [l, '#ff9aa6']) : []), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
-  g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 32).slice(0, 2), h = 50 + name.length * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 140 : 20);
+  g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 32).slice(0, 2), h = 50 + name.length * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); let yy = y + 26; for (const l of name) { label(l, x + 16, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, compared with yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 16, yy, 12, '#a79f8f'); yy += 24;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
   if (!Input.touch) label(Input.usingPad ? '(Y) Equip' : 'F equip   G stash   X salvage', x + 16, y + h - 14, 13, '#a79f8f');
@@ -8385,22 +8439,46 @@ function paintOver() {
 }
 
 /* ---------- Carved HUD ---------- */
-const PANEL_H = 116, ORB_X = 236, SLOT_X = i => -135 + i * 54;
+const WIN_X = 172, WIN_W = 42, WIN_H = 82, SLOT_S = 42, SLOT_X = i => -115 + i * 46;
 /** Things worth a glance only when they change: 0 is hidden, 1 is fully shown. */
 const Glance = {};
 function glance(k, v, hold = 4) { const q = Glance[k]; if (!q || q.run !== run) { Glance[k] = { v, t: -99, run }; return 0; } if (q.v !== v) { q.v = v; q.t = gameT; } return clamp((hold - gameT + q.t) * 2, 0, 1); }
 /** Points waiting to be spent, as one short line, only once the room is quiet. */
 const pointsNote = h => { const s = skillPoints(h), p = pointsLeft(h), n = s + p; return n > 0 && !inFight() ? `${n} ${n > 1 ? 'points' : 'point'} to spend` : ''; };
-/** Draw the bottom panel once per resize: two slate rings and six sockets. */
+/** A pointed church window: centre, sill, width and height. */
+function lancet(c, x, y, w, h) { const r = w / 2, t = y - h, s = t + w * 0.92; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x - r, s); c.quadraticCurveTo(x - r, t + w * 0.3, x, t); c.quadraticCurveTo(x + r, t + w * 0.3, x + r, s); c.lineTo(x + r, y); c.closePath(); }
+/** Draw the bottom panel once per resize: a stone ledge with six niches between two leaded windows. */
+let leadCv = null, leadFor = '';
 function bakePanel(u) {
-  const s = u * DPR * KP, w = 720, c = panelCv = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(170 * s); c.s = s; const x = c.getContext('2d'); x.scale(s, s); const cx = w / 2, by = 170;
-  x.fillStyle = x.createPattern(stoneCv, 'repeat'); x.fillRect(cx - 200, by - 70, 400, 70); const sh = x.createLinearGradient(0, by - 70, 0, by); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,.8)'); x.fillStyle = sh; x.fillRect(cx - 200, by - 70, 400, 70);
-  for (const k of [-1, 1]) { const ox = cx + k * ORB_X, oy = by - 62, rg = x.createLinearGradient(ox - 50, oy - 60, ox + 50, oy + 60); rg.addColorStop(0, '#8d877c'); rg.addColorStop(0.5, '#5a554c'); rg.addColorStop(1, '#2e2a24'); x.lineWidth = 12; x.strokeStyle = '#0c0a08'; x.beginPath(); x.arc(ox, oy, 58, 0, TAU); x.stroke(); x.lineWidth = 7; x.strokeStyle = rg; x.beginPath(); x.arc(ox, oy, 58, 0, TAU); x.stroke(); }
-  for (let i = 0; i < 6; i++) { const X = cx + SLOT_X(i) - 24, Y = by - 64; x.fillStyle = '#0b0a08'; x.fillRect(X, Y, 48, 48); x.strokeStyle = 'rgba(190,175,153,.28)'; x.lineWidth = 1; x.strokeRect(X - 0.5, Y - 0.5, 49, 49); }
+  const s = u * DPR * KP, w = 480, h = 130, cx = w / 2, by = h - 14, sheet = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); c.s = s; const x = c.getContext('2d'); x.scale(s, s); return [c, x]; };
+  let x; [panelCv, x] = sheet(); const stone = x.createPattern(stoneCv, 'repeat'), shade = (y0, y1, a, b) => { const q = x.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(1, `rgba(0,0,0,${b})`); return q; };
+  // the ledge, with a gilded lip and stepped ends
+  x.fillStyle = '#080706'; x.fillRect(cx - 150, h - 74, 300, 74); x.fillStyle = stone; x.fillRect(cx - 148, h - 72, 296, 72); x.fillStyle = shade(h - 72, h, 0.35, 0.82); x.fillRect(cx - 148, h - 72, 296, 72); x.fillStyle = '#6d5631'; x.fillRect(cx - 148, h - 72, 296, 1);
+  for (let i = 0; i < 6; i++) { const X = cx + SLOT_X(i), r = SLOT_S / 2 + 2, Y = h - 39; x.fillStyle = '#080706'; x.fillRect(X - r, Y - r, r * 2, r * 2); x.fillStyle = '#7a6238'; for (const a of [-1, 1]) for (const b of [-1, 1]) { x.fillRect(X + a * r - (a > 0 ? 7 : 0), Y + b * r - (b > 0 ? 1 : 0), 7, 1); x.fillRect(X + a * r - (a > 0 ? 1 : 0), Y + b * r - (b > 0 ? 7 : 0), 1, 7); } }
+  for (const k of [-1, 1]) {
+    const X = cx + k * WIN_X; // window frame: dark edge, stone, gilding, a finial and a sill
+    lancet(x, X, by + 4, WIN_W + 16, WIN_H + 17); x.fillStyle = '#080706'; x.fill(); lancet(x, X, by + 3, WIN_W + 12, WIN_H + 13); x.fillStyle = stone; x.fill(); x.fillStyle = shade(by - WIN_H, by, 0, 0.55); x.fill(); lancet(x, X, by + 1, WIN_W + 4, WIN_H + 4); x.fillStyle = '#a8864a'; x.fill(); lancet(x, X, by, WIN_W, WIN_H); x.fillStyle = '#0a0807'; x.fill();
+    x.fillStyle = '#080706'; x.fillRect(X - 34, by + 2, 68, 14); x.fillStyle = stone; x.fillRect(X - 32, by + 4, 64, 10); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(X - 32, by + 9, 64, 5); x.fillStyle = '#a8864a'; x.fillRect(X - 32, by + 3, 64, 1);
+    const t = by - WIN_H - 13; x.fillStyle = '#080706'; x.beginPath(); x.moveTo(X, t - 9); x.lineTo(X + 7, t); x.lineTo(X, t + 9); x.lineTo(X - 7, t); x.fill(); x.fillStyle = '#d8b26a'; x.beginPath(); x.moveTo(X, t - 6); x.lineTo(X + 4, t); x.lineTo(X, t + 6); x.lineTo(X - 4, t); x.fill();
+  }
+  // lead strips, uneven panes and one emblem in each window: a heart, and the hero's own sign
+  [leadCv, x] = sheet(); leadFor = P.cls;
+  for (const k of [-1, 1]) {
+    const X = cx + k * WIN_X; x.save(); lancet(x, X, by, WIN_W, WIN_H); x.clip();
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const X0 = X + (i - j) * 10.5, Y0 = by - 40 + (i + j) * 10.5, a = hash2(i + 20, j + 40 + k); x.fillStyle = a > 0.5 ? `rgba(255,255,255,${(a - 0.5) * 0.3})` : `rgba(0,0,0,${(0.5 - a) * 0.55})`; x.beginPath(); x.moveTo(X0, Y0 - 10.5); x.lineTo(X0 + 10.5, Y0); x.lineTo(X0, Y0 + 10.5); x.lineTo(X0 - 10.5, Y0); x.fill(); }
+    x.strokeStyle = 'rgba(8,6,5,.6)'; x.lineWidth = 1; for (let i = -8; i <= 8; i++) for (const q of [-1, 1]) { x.beginPath(); x.moveTo(X + i * 21 - 70, by - 40 - q * 70 + 10.5); x.lineTo(X + i * 21 + 70, by - 40 + q * 70 + 10.5); x.stroke(); }
+    const g0 = x.createLinearGradient(X - 21, 0, X + 21, 0); g0.addColorStop(0, 'rgba(255,255,255,.22)'); g0.addColorStop(0.3, 'rgba(255,255,255,0)'); g0.addColorStop(0.65, 'rgba(0,0,0,0)'); g0.addColorStop(1, 'rgba(0,0,0,.5)'); x.fillStyle = g0; x.fillRect(X - 21, by - WIN_H, 42, WIN_H);
+    x.translate(X - 14.4, by - 63); x.scale(1.2, 1.2); x.lineCap = x.lineJoin = 'round'; const sign = new Path2D(ICON[k < 0 ? 'vitality' : P.cls]); x.strokeStyle = 'rgba(10,7,6,.85)'; x.lineWidth = 5; x.stroke(sign); x.strokeStyle = 'rgba(255,244,222,.92)'; x.lineWidth = 1.7; x.stroke(sign); x.restore();
+  }
 }
-function orb(x, y, r, f, c1, c2, txt) {
-  g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip(); g.fillStyle = '#0a0607'; g.fillRect(x - r, y - r, r * 2, r * 2); const top = y + r - f * r * 2, now = performance.now() / 1000, gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.beginPath(); g.moveTo(x - r, y + r); for (let i = 0; i <= 12; i++) g.lineTo(x - r + i / 12 * r * 2, top + Math.sin(now * 2.6 + i * 0.9) * 2 * (f > 0.02 && f < 0.98 ? 1 : 0)); g.lineTo(x + r, y + r); g.fill();
-  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const a = now * 0.5 + i * 1.7, q = y + Math.sin(a * 1.3) * r * 0.6; if (q > top + 8) glow(x + Math.cos(a) * r * 0.45, q, r * 0.55, c1, 0.16); } g.globalCompositeOperation = 'source-over'; const sh = g.createRadialGradient(x, y, r * 0.6, x, y, r); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(x - r * 0.34, y - r * 0.5, r * 0.3, r * 0.15, -0.6, 0, TAU); g.fill(); g.restore(); label(txt, x, y + 6, 18, '#fff', 'center', SERIF, 700);
+/** Light behind the glass, as high as f. What was just lost stays pale for a moment. */
+const Pane = {};
+function windowLight(k, x, y, f, c1, c2, steps) {
+  const now = performance.now() / 1000, q = Pane[k] || (Pane[k] = { v: f }); if (q.run !== run || f >= q.v) q.v = f; q.run = run; q.v = Math.max(f, q.v - clamp(now - (q.t || now), 0, 0.1) * 0.45); q.t = now;
+  const top = y - f * WIN_H, l = x - WIN_W / 2, wave = f > 0.02 && f < 0.98 ? 1.6 : 0; g.save(); lancet(g, x, y, WIN_W, WIN_H); g.clip(); g.fillStyle = '#120d0b'; g.fillRect(l, y - WIN_H, WIN_W, WIN_H); if (q.v > f) { g.fillStyle = '#e8d6bc'; g.fillRect(l, y - q.v * WIN_H, WIN_W, (q.v - f) * WIN_H + 2); }
+  const gr = g.createLinearGradient(0, y - WIN_H, 0, y); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.beginPath(); g.moveTo(l, y); for (let i = 0; i <= 6; i++) g.lineTo(l + i * WIN_W / 6, top + Math.sin(now * 2.6 + i) * wave); g.lineTo(l + WIN_W, y); g.fill();
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const Y = y - ((now * (7 + i * 3) + i * 29) % WIN_H); if (Y > top + 6) glow(x + Math.sin(now + i * 2) * 11, Y, 13, c1, 0.3); } g.globalCompositeOperation = 'source-over';
+  if (steps > 1) { g.fillStyle = '#0a0706'; for (let i = 1; i < steps; i++) g.fillRect(l, Math.round(y - i / steps * WIN_H) - 1, WIN_W, 2); } g.restore();
 }
 /** Automap, turned to match the view. */
 function drawMap(mx, my, ms) {
@@ -8418,31 +8496,31 @@ function hud(F) {
   const low = P.hp / P.st.maxHp < 0.3 && !P.dead ? 0.24 + Math.sin(gameT * 6) * 0.1 : 0, ra = Math.max(low, redFlash * 0.55);
   const vg = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.42, cv.width / 2, cv.height / 2, cv.width * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, ra > 0 ? `rgba(160,8,30,${ra + 0.2})` : P.over > 0 ? 'rgba(91,78,58,.5)' : 'rgba(0,0,0,.5)'); g.fillStyle = vg; g.fillRect(0, 0, cv.width, cv.height);
   const us = u * DPR * KP; g.setTransform(us, 0, 0, us, 0, 0); g.imageSmoothingEnabled = false; const cx = vw / 2;
-  // stone panel, orbs, sockets
-  if (!panelCv || Math.abs(panelCv.s - us) > 0.001) bakePanel(u); const by = vh - 62; g.drawImage(panelCv, cx - 360, vh - 170, panelCv.width / panelCv.s, panelCv.height / panelCv.s);
-  orb(cx - ORB_X, by, 54, clamp(P.hp / P.st.maxHp, 0, 1), P.hitInv > 0.3 ? '#ffb0a0' : '#ff4a38', '#5c0508', Math.ceil(P.hp) + '');
-  const rf = resFrac(), oc = P.over > 0 ? ['#ffffff', '#b09977'] : ORBCOL[P.cls];
-  orb(cx + ORB_X, by, 54, clamp(rf, 0, 1), oc[0], oc[1], P.cls === 'warden' ? Math.floor(P.res) + ' / ' + P.st.maxCharge : P.cls === 'bell' ? Math.floor(P.res) + ' / 8' : P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res) + '%');
-  (P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= 100 ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : '').split(/ (?!of|3)/).forEach((w, i) => label(w, cx + ORB_X, by + 25 + i * 13, 12, '#f8f3ed', 'center', SERIF));
-  const lp = skillPoints(hero(P.cls)); P.kit.forEach((id, i) => {
-    if (!id) { const x = cx + SLOT_X(i), on = lp > 0; g.fillStyle = 'rgba(20,17,13,.92)'; g.fillRect(x - 24, vh - 64, 48, 48); if (on) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - 22, vh - 62, 44, 44); label('+', x, vh - 32, 24, '#ffd66b', 'center', SERIF); } label(KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
-    const a = ABIL[id];
-    const x = cx + SLOT_X(i), y = vh - 82 + 42, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1), yy = vh - 40; g.save(); g.beginPath(); g.rect(x - 24, vh - 64, 48, 48); g.clip(); const bg = g.createRadialGradient(x, yy, 2, x, yy, 34); bg.addColorStop(0, ready ? rgba(CLASSES[a.cls].col, 0.34) : 'rgba(69,63,55,.5)'); bg.addColorStop(1, 'rgba(20,17,13,.92)'); g.fillStyle = bg; g.fillRect(x - 24, vh - 64, 48, 48);
-    g.translate(x, yy); g.scale(1.15, 1.15); g.globalAlpha = ready || i === 0 ? 1 : 0.38; abilityIcon(id, CLASSES[a.cls].col); g.globalAlpha = 1; g.restore();
-    if (f > 0 && i > 0) { g.save(); g.beginPath(); g.rect(x - 24, vh - 64, 48, 48); g.clip(); g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 40, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); g.restore(); if (P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); }
-    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - 24, vh - 19, 48 * P.mark.t / 8, 3); } label(KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
+  // a stone ledge between two windows: health on the left, the hero's own resource on the right
+  if (!panelCv || leadFor !== P.cls || Math.abs(panelCv.s - us) > 0.001) bakePanel(u); const by = vh - 14, hf = clamp(P.hp / P.st.maxHp, 0, 1), sheet = c => g.drawImage(c, cx - 240, vh - 130, c.width / c.s, c.height / c.s); sheet(panelCv);
+  if (hf < 0.3 && !P.dead) glow(cx - WIN_X, by - 40, 66, '#ff3a2a', 0.35 + Math.sin(gameT * 6) * 0.2);
+  windowLight('hp', cx - WIN_X, by, hf, P.hitInv > 0.3 ? '#ffb0a0' : '#ff5a40', '#7a0a10', 1);
+  const oc = P.over > 0 ? ['#ffffff', '#b09977'] : ORBCOL[P.cls]; windowLight('res', cx + WIN_X, by, resFrac(), oc[0], oc[1], P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 1); sheet(leadCv);
+  label(Math.ceil(P.hp), cx - WIN_X, by - 6, 14, '#fff', 'center', SERIF); label(P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res), cx + WIN_X, by - 6, 14, '#fff', 'center', SERIF);
+  const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= 100 ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
+  const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.forEach((id, i) => {
+    const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
+    const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
+    g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; abilityIcon(id, col); g.globalAlpha = 1; g.restore();
+    if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700);
+    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
   });
-  comboLinks(cx, vh - 68);
-  { const x = cx + SLOT_X(5); g.save(); g.translate(x, vh - 38); g.scale(1.25, 1.25); g.globalAlpha = P.potions ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(P.potions, x + 20, vh - 20, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
+  comboLinks(cx, vh - 64);
+  { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = P.potions ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(P.potions, x + 18, yy + 18, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
   // automap, turned to match the view
   const ms = PIX() ? 1.18 : 1.26, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 14, my = 12; drawMap(mx, my, ms);
   const at = whereAmI(), bk = Object.keys(run.boons); bk.forEach((k, i) => { label(BOONS[k].ic, 28 + i * 26, 34, 17, '#ff9ab0', 'center', '"Segoe UI Symbol",' + SANS, 400); if (run.boons[k] > 1) label(run.boons[k], 38 + i * 26, 42, 10, '#fff', 'center'); });
   // shards and the slayer task: shown when they change
   let y0 = bk.length ? 68 : 36; const sa = inHub() ? 1 : glance('shards', Save.d.shards); if (sa > 0) { g.globalAlpha = sa; poly([24, y0 - 15, 30, y0 - 6, 24, y0 + 4, 18, y0 - 6], '#9fe8ff', 1.4, '#fff'); label(Save.d.shards, 38, y0, 16, '#e6faff'); y0 += 26; }
   if (Save.d.task) { const t = Save.d.task, a = glance('task', t.k + t.n); if (a > 0) { g.globalAlpha = a; label(`${FOES[t.k].n} ${t.n} of ${t.need}`, 18, y0, 13, '#cdc8c1'); } } g.globalAlpha = 1;
-  if (bn('frenzy') && P.frenzy) label('Running Tally ' + P.frenzy, cx, vh - 120, 13, '#ff9ab0', 'center'); if (P.cls === 'warden' && P.crowd > 1) label('Surrounded: ' + Math.round(Math.min(0.5, P.crowd * 0.08) * 100) + '% less damage', cx, vh - 104, 13, '#c7b9a3', 'center');
-  const he = hero(P.cls), pn = pointsNote(he); g.fillStyle = '#0a0908'; g.fillRect(cx - 163, vh - 77, 326, 5); g.fillStyle = '#a79273'; g.fillRect(cx - 162, vh - 76, 324 * clamp(he.lvl >= CHAR_MAX ? 1 : he.xp / charNeed(he.lvl), 0, 1), 3);
-  if (pn) label(`${pn} [${skillPoints(he) > 0 ? 'J' : 'P'}]`, cx, vh - 86, 13, '#ffd66b', 'center', SERIF);
+  if (bn('frenzy') && P.frenzy) label('Running Tally ' + P.frenzy, cx, vh - 112, 13, '#ff9ab0', 'center'); if (P.cls === 'warden' && P.crowd > 1) label('Surrounded: ' + Math.round(Math.min(0.5, P.crowd * 0.08) * 100) + '% less damage', cx, vh - 98, 13, '#c7b9a3', 'center');
+  const he = hero(P.cls), pn = pointsNote(he); g.fillStyle = '#0a0908'; g.fillRect(cx - 141, vh - 78, 282, 5); g.fillStyle = '#a79273'; g.fillRect(cx - 140, vh - 77, 280 * clamp(he.lvl >= CHAR_MAX ? 1 : he.xp / charNeed(he.lvl), 0, 1), 3);
+  if (pn) label(`${pn} [${skillPoints(he) > 0 ? 'J' : 'P'}]`, cx, vh - 84, 13, '#ffd66b', 'center', SERIF);
   // the quest being followed, under the map, while nothing is trying to kill you
   if (!inFight()) { const q = followed(); label(q[0], vw - 16, my + mh + 20, 13, '#ffd89a', 'right'); label(q[1], vw - 16, my + mh + 37, 13, '#cdc8c1', 'right'); }
   if (Save.d.opt.xp) run.feed.slice(-4).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 16, my + mh + 60 + i * 18, 13, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;
@@ -8575,7 +8653,7 @@ function abilityIcon(id, c) {
   f((p, w = 3) => line(p, c, w), (x, y, r, a = 0, b = TAU, w = 3) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); }, c);
 }
 /** Fill the little icon canvases inside menus. */
-function paintIcons() { const keep = g; uiEl.querySelectorAll('canvas[data-ab]').forEach(c => { const id = c.dataset.ab; g = c.getContext('2d'); g.setTransform(c.width / 34, 0, 0, c.width / 34, c.width / 2, c.height / 2); g.clearRect(-17, -17, 34, 34); abilityIcon(id, c.dataset.off ? '#7b7772' : CLASSES[ABIL[id].cls].col); }); g = keep; }
+function paintIcons() { const keep = g; uiEl.querySelectorAll('canvas[data-ab]').forEach(c => { const id = c.dataset.ab; g = c.getContext('2d'); g.setTransform(c.width / 34, 0, 0, c.width / 34, c.width / 2, c.height / 2); g.clearRect(-17, -17, 34, 34); abilityIcon(id, c.dataset.off ? '#7b7772' : CLASSES[ABIL[id].cls].col); }); uiEl.querySelectorAll('canvas[data-slot]').forEach(c => { g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, c.width / 2, c.height / 2); g.clearRect(-99, -99, 198, 198); slotIcon(c.dataset.slot, c.width * 0.3, c.dataset.col); }); g = keep; }
 /* =====================================================================
    8e. FACES: small live portraits, and the scene where a hero gets up
    ===================================================================== */
@@ -8589,24 +8667,24 @@ function boundsOf(o) {
   return [new THREE.Vector3(...lo.map((n, k) => (n + hi[k]) / 2)), new THREE.Vector3(...lo.map((n, k) => hi[k] - n))];
 }
 /** Set up a model once and work out how to frame it: people by the head, everything else whole. */
-function faceRig(k) {
-  let f = faceRigs[k]; if (f) return f; const r = new Rig(k), man = r.kind === 'human' && r.j.head; r.material(Mat.std); r.root.position.set(0, 0, 0); r.root.rotation.y = -0.24; r.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: 0, hold: 0.3 }); r.root.updateMatrixWorld(true);
+function faceRig(k, whole) {
+  const key = k + (whole ? '+' : ''); let f = faceRigs[key]; if (f) return f; const r = new Rig(k), man = !whole && r.kind === 'human' && r.j.head; r.material(Mat.std); r.root.position.set(0, 0, 0); r.root.rotation.y = -0.24; r.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: 0, hold: 0.3 }); r.root.updateMatrixWorld(true);
   const [c, s] = boundsOf(man ? r.j.head : r.root); let half;
   if (man) { const size = r.tilt.scale.y; c.setFromMatrixPosition(r.j.head.matrixWorld); half = clamp(Math.max(s.y, s.x) * 0.62, size * 9, size * 13.5); c.y += half * 0.12; }
-  else { half = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.42); if (r.kind !== 'prop') { half *= 0.78; c.y += s.y * 0.1; } }
-  return faceRigs[k] = { r, c, half, man };
+  else { half = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.42); if (r.kind !== 'prop' && !whole) { half *= 0.78; c.y += s.y * 0.1; } }
+  return faceRigs[key] = { r, c, half, man };
 }
 /** Draw every portrait on the open menu. Each is rendered into a corner of the GL canvas and copied out. */
 function drawFaces(t) {
   if (!gl) return; const list = uiEl.querySelectorAll('canvas[data-face]'); if (!list.length) return; const step = Math.floor(t * 10);
   list.forEach((cv2, n) => {
-    if (cv2.step === step || (cv2.step !== undefined && list.length > 3 && (step + n) % 6)) return; cv2.step = step; const k = cv2.dataset.face, f = faceRig(k), r = f.r;
-    pScene.add(r.root); r.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t + n, hold: 0.3, cast: 0 }); if (r.kind === 'prop') r.root.rotation.y = -0.6; if (f.man) r.j.head.rotation.y += Math.sin(t * 0.7 + n) * 0.16;
+    if (cv2.step === step || (cv2.step !== undefined && list.length > 3 && (step + n) % 6)) return; cv2.step = step; const k = cv2.dataset.face, whole = !!cv2.dataset.whole, f = faceRig(k, whole), r = f.r;
+    pScene.add(r.root); r.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t + n, hold: 0.3, cast: 0 }); if (r.kind === 'prop') r.root.rotation.y = -0.6; if (whole) r.root.rotation.y = -0.1 + Math.sin(t * 0.5) * 0.35; if (f.man) r.j.head.rotation.y += Math.sin(t * 0.7 + n) * 0.16;
     faceCam.position.set(f.c.x + 200, f.c.y + (f.man ? 34 : 90), f.c.z + 120); faceCam.lookAt(f.c); faceCam.left = faceCam.bottom = -f.half; faceCam.right = faceCam.top = f.half; faceCam.updateProjectionMatrix();
     const px = PIX(), w = Math.min(px ? cv2.width / 2 : cv2.width, LW, LH); U.lmOn.value = 0; gl.setRenderTarget(null); gl.setViewport(0, 0, w, w); gl.setClearColor('#000000', 0);
     if (px) { postRT.viewport.set(0, 0, w, w); gl.setRenderTarget(postRT); gl.clear(); gl.render(pScene, faceCam); gl.setRenderTarget(null); gl.clear(); gl.setViewport(0, 0, LW, LH); postMat.uniforms.fxOn.value = 0; gl.render(postScene, postCam); postMat.uniforms.fxOn.value = 1; postRT.viewport.set(0, 0, LW, LH); } else { gl.clear(); gl.render(pScene, faceCam); }
     const x = cv2.getContext('2d'), S = cv2.width, col = CLASSES[k] ? CLASSES[k].col : /^boss|eye/.test(k) ? '#a04a3a' : '#8c7c62', bg = x.createRadialGradient(S * 0.62, S * 0.36, S * 0.05, S / 2, S / 2, S * 0.78); bg.addColorStop(0, rgba(col, 0.55)); bg.addColorStop(0.55, rgba(col, 0.16)); bg.addColorStop(1, 'rgba(8,7,6,1)');
-    x.fillStyle = '#14110d'; x.fillRect(0, 0, S, S); x.fillStyle = bg; x.fillRect(0, 0, S, S); x.imageSmoothingEnabled = !px; x.drawImage(glCv, 0, glCv.height - w, w, w, 0, 0, S, S); pScene.remove(r.root);
+    if (whole) x.clearRect(0, 0, S, S); else { x.fillStyle = '#14110d'; x.fillRect(0, 0, S, S); x.fillStyle = bg; x.fillRect(0, 0, S, S); } x.imageSmoothingEnabled = !px; x.drawImage(glCv, 0, glCv.height - w, w, w, 0, 0, S, S); pScene.remove(r.root);
   });
 }
 
@@ -8753,20 +8831,26 @@ const ICON = {
   agility: 'M4 8h9M2 12h9M4 16h9M13 5l7 7-7 7', slayer: 'M5 11a7 7 0 0 1 14 0v4l-3 1v4H8v-4l-3-1zM9 11h.01M15 11h.01', chrono: 'M6 3h12M6 21h12M7 3c0 6 10 12 10 18M17 3c0 6-10 12-10 18', warden: 'M12 8a4 4 0 1 0 .01 0M4 12a8 8 0 0 1 5-7M20 12a8 8 0 0 1-5 7',
   blight: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10', delving: 'M5 21V10a7 7 0 0 1 14 0v11M9 21v-8h6v8', mining: 'M4 9c5-6 11-6 16 0M12 5v16', herbalism: 'M12 21V9M12 13C6 13 4 9 4 5c5 0 8 3 8 8M12 11c0-4 3-7 8-7 0 5-3 7-8 7',
   smithing: 'M3 8h13c0 3 2 4 5 4v2h-7v3h3v3H7v-3h3v-3C6 14 3 12 3 8', alchemy: 'M5 9h14l-2 9a3 3 0 0 1-3 2h-4a3 3 0 0 1-3-2zM9 5c0-2 3 0 3-2M14 6c0-2 2 0 2-2', bell: 'M10 4h4M12 4c-5 0-6 4-6 8 0 3-2 4-2 5h16c0-1-2-2-2-5 0-4-1-8-6-8M10 20h4', lamp: 'M8 8h8l-1 11H9zM7 8l5-5 5 5M12 11v5M7 21h10', scriv: 'M20 4 9 15l-2 5 5-2L20 7zM4 21h7M14 6l4 4',
-  runecutting: 'M12 3 4 9l8 12 8-12zM4 9h16M12 3l-3 6 3 12 3-12z'
+  sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4v6M8 14v6', save: 'M4 4h13l3 3v13H4zM8 4v5h7V4M7 20v-7h10v7', leave: 'M13 4H5v16h8M10 12h10M16 8l4 4-4 4', runecutting: 'M12 3 4 9l8 12 8-12zM4 9h16M12 3l-3 6 3 12 3-12z'
 };
 const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke:${col}"><path d="${ICON[k]}"/></svg>`;
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
-const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels'], ['options', 'Options']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['maps', 'Maps']]]];
+const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
+const HOTKEY = { hero: 'Tab', skill: 'J', tree: 'P', quest: 'L' };
+/** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
+const roomy = () => innerWidth > 760 && innerHeight > 500;
 const Tab = {};
 /** Tabs that make sense here: crafting needs the Sanctuary, stats need a hero on their feet. */
 const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] !== 'stats' || run)]);
 const shell = (cls, tabs, bar, body, close) => `<div class="page ${cls}">${tabs}<div class="bar">${bar}</div><button class="x" data-act="${close}" aria-label="Close"></button><div class="body">${body}</div></div>`;
 const chips = (act, on, list) => `<div class="seg">${list.map(q => `<button class="${q[0] === on ? 'on' : ''}" data-act="${act}:${q[0]}" aria-pressed="${q[0] === on}">${q[1]}</button>`).join('')}</div>`;
+/** Saving also happens by itself; these are for being sure, and for leaving. */
+const saveQuit = `<button class="alt" data-act="save" title="Save game">${icon('save', 'currentColor')}<span>Save game</span></button><button class="alt" data-act="leave" title="Quit">${icon('leave', 'currentColor')}<span>Quit</span></button>`;
 const page = body => {
   const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints(), tree: pointsLeft(), quest: questsToClaim() }; Tab[cur[0]] = on;
-  return shell(cur[3].length > 1 ? '' : 'single', `<nav class="tabs">${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}</button>`).join('')}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
+  const h = hero(), C = CLASSES[Save.d.cls], me = `<div class="me" style="--c:${C.col}">${face(Save.d.cls)}<p><b>${C.name}</b><span>Level ${h.lvl}</span><u class="meter"><i style="width:${h.lvl < CHAR_MAX ? (h.xp / charNeed(h.lvl) * 100).toFixed(1) : 100}%"></i></u></p></div>`;
+  return shell((cur[3].length > 1 ? '' : 'single ') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
 };
 /** A list on one side, the picked thing on the other. On an upright phone the details dock at the bottom. */
 const split = (list, pane, key, col = '#c3b8a7') => `<div class="split" style="--c:${col}"><div class="list">${list}</div><div class="pane" data-k="${key}">${pane}</div></div>`;
@@ -8778,11 +8862,20 @@ const shortName = it => esc(it.name.replace(/ of .*/, ''));
 /** What changes if this replaces that: [stat, text, better]. */
 function deltas(it, old) { const sum = (q, k) => q ? itemStats(q).filter(a => a[0] === k).reduce((s, a) => s + a[1], 0) : 0; return [...new Set([...itemStats(it), ...(old ? itemStats(old) : [])].map(a => a[0]))].map(k => [k, sum(it, k) - sum(old, k)]).filter(q => q[1]).sort((a, b) => b[1] - a[1]).map(([k, d]) => [STATS[k][0], (d > 0 ? '+' : '−') + Math.abs(d) + (STATS[k][5] ? '%' : ''), d > 0]); }
 
+/** The hero, standing, with each worn piece in its own niche and the picked one described beside them. */
+function doll(h, on, held, foot, pane, col, key) {
+  const C = CLASSES[Save.d.cls], niche = k => { const q = h.gear[k]; return `<button class="niche n-${k} ${k === on ? 'on' : ''} ${q ? '' : 'none'}" style="--c:${q ? RARITY[q.rar].col : '#6f6a62'}" data-act="gear:${k}" aria-pressed="${k === on}"><i><canvas data-slot="${k}" data-col="${q ? RARITY[q.rar].col : '#3a342b'}" width="44" height="44"></canvas></i><b>${q ? shortName(q) : 'Empty'}</b><small>${k}</small></button>`; };
+  const st = run && P && P.st, facts = st ? [['Health', fmt(st.maxHp)], ['Damage', Math.round(st.dmg * 100) + '%'], ['Armour', Math.round(st.armor * 100) + '%'], ['Crit chance', Math.round(st.crit * 100) + '%']] : [];
+  return `<div class="gearpage"><div class="doll" style="--c:${C.col}">${['helm', 'armor'].map(niche).join('')}<div class="stand"><canvas data-face="${Save.d.cls}" data-whole="1" width="420" height="420" role="img" aria-label="${C.name}"></canvas></div>${['weapon', 'ring', 'relic'].map(niche).join('')}</div>
+    <div class="pane card2" data-k="${key}" style="--c:${col}">${pane}</div>
+    <div class="under">${facts.length ? `<dl>${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl>` : ''}${held.length ? `<div class="held">${held.map(k => `<button class="${Deep.gear === k ? 'on' : ''}" data-act="gear:${k}" title="${BOONS[k].n}">${BOONS[k].ic}${bn(k) > 1 ? `<small>×${bn(k)}</small>` : ''}</button>`).join('')}</div>` : ''}${foot}</div></div>`;
+}
 SCREENS.sheet = () => {
   const h = hero(), s = SLOTS.includes(Deep.gear) ? Deep.gear : SLOTS[0], it = h.gear[s], held = run && run.boons ? Object.keys(run.boons) : [], b = !SLOTS.includes(Deep.gear) && held.includes(Deep.gear) ? BOONS[Deep.gear] : null, map = run && run.mode === 'map' && !inHub();
   const list = SLOTS.map(k => { const q = h.gear[k]; return row('gear:' + k, !b && k === s, q ? RARITY[q.rar].col : '#6f6a62', q ? shortName(q) : 'Empty', k); }).join('') + (held.length ? cap('Bargains') + held.map(k => row('gear:' + k, b === BOONS[k], '#ff9ab0', BOONS[k].n, bn(k) > 1 ? '×' + bn(k) : '')).join('') : '');
   const pane = b ? `<h3>${b.n}</h3><p class="up1">${b.up}.</p><p class="dn1">${b.dn}.</p>` : it ? itemHtml(it, s) + (s === 'weapon' ? carvedNote() : '') : `<h3>No ${s}</h3><p class="dim">Equip one from loot${!run || inHub() ? ' or your stash' : ''}.</p>`;
-  return page(split(list + (!run ? '' : `<div class="foot">${inHub() ? '<button class="quiet" data-act="hub">Change hero</button>' : `<button class="quiet" data-act="abandon">Leave for the Sanctuary</button>${map && !Save.d.way.done ? `<small>${Save.d.way.left} ${Save.d.way.left === 1 ? 'entry' : 'entries'} left</small>` : ''}`}</div>`), pane, b ? Deep.gear : s, b ? '#ff9ab0' : it ? RARITY[it.rar].col : undefined));
+  const foot = !run ? '' : `<div class="foot">${inHub() ? '<button class="quiet" data-act="hub">Change hero</button>' : `<button class="quiet" data-act="abandon">Leave for the Sanctuary</button>${map && !Save.d.way.done ? `<small>${Save.d.way.left} ${Save.d.way.left === 1 ? 'entry' : 'entries'} left</small>` : ''}`}</div>`; if (roomy()) return page(doll(h, b ? null : s, held, foot, pane, b ? '#ff9ab0' : it ? RARITY[it.rar].col : '#8b857b', b ? Deep.gear : s));
+  return page(split(list + foot, pane, b ? Deep.gear : s, b ? '#ff9ab0' : it ? RARITY[it.rar].col : undefined));
 };
 SCREENS.stats = () => {
   const s = P.st, C = CLASSES[P.cls], h = hero(), pc = v => Math.round(v * 100) + '%', at = whereAmI().filter(Boolean);
@@ -8791,7 +8884,7 @@ SCREENS.stats = () => {
 };
 SCREENS.options = () => {
   const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, equip, mine, gather'], ['X  G', 'Salvage or stash loot'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['C  N', 'Combos, names'], ['P  K', 'Passives, levels'], ['L', 'Quests']];
-  return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2"><button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table>`}</section></div></div>`);
+  return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2">${roomy() ? '' : saveQuit}<button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table>`}</section></div></div>`);
 };
 
 SCREENS.skills = () => {
@@ -8803,20 +8896,24 @@ SCREENS.skills = () => {
 };
 
 /* ---------- Passive tree ---------- */
+/** One sign per branch, in the order of THEMES. */
+const THEME_ICON = ['chrono', 'precision', 'agility', 'onslaught', 'warding', 'vitality', 'herbalism', 'blight', 'alchemy', 'slayer', 'mining', 'runecutting'];
 const nodeText = n => n.ks ? `<p class="up1">${n.up}.</p><p class="dn1">${n.dn}.</p>` : `<p>${Object.keys(n.st).map(k => STAT_TXT[k](n.st[k])).join('<br>')}</p>`;
 SCREENS.tree = () => {
   const h = hero(), own = new Set(h.tree), st = treeStart(Save.d.cls); own.add(st); const path = new Set(Deep.node ? treePath(Deep.node) : []), n = Deep.node && TREE[Deep.node], C = CLASSES[Save.d.cls]; let lines = '', dots = '';
   for (const id in TREE) for (const t of TREE[id].to) if (id < t) { const a = TREE[id], b = TREE[t], on = own.has(id) && own.has(t), pt = (path.has(id) || own.has(id)) && (path.has(t) || own.has(t)) && (path.has(id) || path.has(t)); lines += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="${on ? 'on' : pt ? 'pt' : ''}"/>`; }
-  for (const id in TREE) { const q = TREE[id], r = { small: 8.5, note: 15, key: 20, start: 21 }[q.kind], on = own.has(id), can = !on && q.to.some(t => own.has(t)); dots += `<g data-node="${id}" ${q.kind === 'start' ? '' : 'tabindex="0" role="button"'} aria-label="${q.kind === 'start' ? CLASSES[q.cls].name : q.n}" class="nd ${q.kind} ${on ? 'on' : ''} ${can ? 'can' : ''} ${path.has(id) ? 'pt' : ''} ${Deep.node === id ? 'sel' : ''}" style="--c:${q.kind === 'start' ? CLASSES[q.cls].col : q.col}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})">${q.kind === 'key' ? `<path d="M0-${r}L${r} 0 0 ${r}-${r} 0z"/>` : `<circle r="${r}"/>`}<circle class="in" r="${r * 0.45}"/></g>`; }
-  const names = THEMES.map((t, i) => { const a = (i * 30 - 90) * Math.PI / 180; return `<text x="${(Math.cos(a) * 1055).toFixed(0)}" y="${(Math.sin(a) * 1030 + 10).toFixed(0)}" fill="${t.col}">${t.n}</text>`; }).join('');
+  for (const id in TREE) { const q = TREE[id], r = { small: 9, note: 18, key: 24, start: 27 }[q.kind], sign = q.kind === 'start' ? q.cls : q.kind === 'small' ? null : THEME_ICON[q.th], on = own.has(id), can = !on && q.to.some(t => own.has(t)); dots += `<g data-node="${id}" ${q.kind === 'start' ? '' : 'tabindex="0" role="button"'} aria-label="${q.kind === 'start' ? CLASSES[q.cls].name : q.n}" class="nd ${q.kind} ${on ? 'on' : ''} ${can ? 'can' : ''} ${path.has(id) ? 'pt' : ''} ${Deep.node === id ? 'sel' : ''}" style="--c:${q.kind === 'start' ? CLASSES[q.cls].col : q.col}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})">${q.kind === 'key' ? `<path class="halo" d="M0-${r + 9}L${r + 9} 0 0 ${r + 9}-${r + 9} 0z"/><path d="M0-${r}L${r} 0 0 ${r}-${r} 0z"/>` : `<circle class="halo" r="${r + (sign ? 6 : 5)}"/><circle r="${r}"/>`}${sign ? `<path class="sign" transform="scale(${(r / 17).toFixed(2)}) translate(-12 -12)" d="${ICON[sign]}"/>` : `<circle class="in" r="${r * 0.45}"/>`}</g>`; }
+  const names = THEMES.map((t, i) => { const a = (i * 30 - 90) * Math.PI / 180; return `<text x="${(Math.cos(a) * 1055).toFixed(0)}" y="${(Math.sin(a) * 1030 + 10).toFixed(0)}" fill="${t.col}" data-go="${i}">${t.n}</text>`; }).join('');
+  // carved rings behind the nodes, and a little of each branch's colour
+  const back = `<defs>${THEMES.map((t, i) => `<radialGradient id="tg${i}"><stop offset="0" stop-color="${t.col}" stop-opacity=".13"/><stop offset="1" stop-color="${t.col}" stop-opacity="0"/></radialGradient>`).join('')}</defs>${THEMES.map((t, i) => { const a = (i * 30 - 90) * Math.PI / 180; return `<circle cx="${(Math.cos(a) * 720).toFixed(0)}" cy="${(Math.sin(a) * 720).toFixed(0)}" r="390" fill="url(#tg${i})"/>`; }).join('')}${[[118, 2, ''], [128, 6, '2 8'], [578, 2, ''], [588, 8, '2 13'], [1120, 3, ''], [1134, 14, '3 22'], [1150, 3, '']].map(q => `<circle class="ringc" r="${q[0]}" stroke-width="${q[1]}" stroke-dasharray="${q[2]}"/>`).join('')}`;
   const left = pointsLeft(h), act = !n || n.kind === 'start' ? '' : own.has(n.id) ? (canRefund(n.id) ? '<button class="alt" data-act="unnode">Refund this point</button>' : '<p class="dim">Other points depend on this one.</p>') : path.size && path.size <= left ? `<button class="go" data-act="node">Take for ${path.size} ${path.size > 1 ? 'points' : 'point'}</button>` : `<p class="dim">Needs ${path.size} ${path.size > 1 ? 'points' : 'point'}. You have ${left}.</p>`;
-  return page(`<div class="split wide" style="--c:${n ? n.col || C.col : C.col}"><svg id="tree" viewBox="${(Deep.view = Deep.view || treeView()).join(' ')}">${lines}${names}${dots}</svg><div class="pane">${cap(left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), h.tree.length ? '<button class="quiet" data-act="untree">Refund all</button>' : '')}${n && n.kind !== 'start' ? `<h3>${n.n}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${nodeText(n)}<div class="acts2">${act}</div>` : `<p class="dim">Pick a node. ${Input.touch ? 'Pinch' : 'Scroll'} to zoom, drag to move.</p><p class="dim">${Object.keys(TREE).length - 6} nodes. ${h.tree.length} taken.</p>`}<div class="treego"><button class="alt" data-act="treeview:all">Whole tree</button><button class="alt" data-act="treeview:home">My start</button></div></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${n ? n.col || C.col : C.col}"><svg id="tree" viewBox="${(Deep.view = Deep.view || treeView()).join(' ')}">${back}${lines}${names}${dots}</svg><div class="pane">${cap(left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), h.tree.length ? '<button class="quiet" data-act="untree">Refund all</button>' : '')}${n && n.kind !== 'start' ? `<h3>${n.n}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${nodeText(n)}<div class="acts2">${act}</div>` : `<p class="dim">Pick a node. ${Input.touch ? 'Pinch' : 'Scroll'} to zoom, drag to move. Pick a branch's name to go there.</p><p class="dim">${Object.keys(TREE).length - 6} nodes. ${h.tree.length} taken.</p>`}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="treeview:all">Whole tree</button><button class="alt" data-act="treeview:home">My start</button></div></div><div id="nodetip" hidden></div></div>`);
 };
 /** Zoom with the wheel, pan by dragging, select with a click. */
 /** Whole tree on a big screen; on a phone, the part around the hero's start. */
-function treeView() { const s = TREE[treeStart(Save.d.cls)], w = Math.min(innerWidth, innerHeight) >= 600 ? 1150 : 760; return [s.x * 2.4 - w / 2, s.y * 2.4 - w * 0.44, w, w * 0.88]; }
+function treeView() { if (roomy()) { const s = TREE[treeStart(Save.d.cls)]; return [s.x * 2.4 - 500, s.y * 2.4 - 400, 1000, 800]; } const s = TREE[treeStart(Save.d.cls)], w = Math.min(innerWidth, innerHeight) >= 600 ? 1150 : 760; return [s.x * 2.4 - w / 2, s.y * 2.4 - w * 0.44, w, w * 0.88]; }
 /** Step back to see all of it, or return to the hero's own corner. */
-const treeAll = () => [-1200, -1130, 2400, 2260];
+const treeAll = () => [roomy() ? -900 : -1200, -1180, 2400, 2360]; // on a wide window, clear of the details card
 function bindTree() {
   const svg = document.getElementById('tree'); if (!svg) return; const V = Deep.view || (Deep.view = treeView()); let drag = null; const put = () => svg.setAttribute('viewBox', V.join(' '));
   svg.addEventListener('wheel', e => { e.preventDefault(); const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m), k = clamp(e.deltaY > 0 ? 1.15 : 1 / 1.15, 380 / V[2], 2900 / V[2]); V[0] = p.x - (p.x - V[0]) * k; V[1] = p.y - (p.y - V[1]) * k; V[2] *= k; V[3] *= k; put(); }, { passive: false });
@@ -8829,7 +8926,15 @@ function bindTree() {
   /** Fingers are wider than nodes: take the closest one within reach. */
   const nearNode = e => { const hit = e.target.closest('[data-node]'); if (hit || !Input.touch) return hit; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), reach = 26 / svg.getScreenCTM().a; let b = null, bd = reach; for (const id in TREE) { const d = hypot(TREE[id].x - p.x, TREE[id].y - p.y); if (d < bd) { bd = d; b = id; } } return b && svg.querySelector(`[data-node="${b}"]`); };
   const choose = g0 => { const id = g0.dataset.node; if (Deep.node === id && !hero().tree.includes(id)) ACT.node(); else { Deep.node = id; Snd.play('ui'); UI.refresh(); } const f = uiEl.querySelector(`[data-node="${id}"]`); if (f && Input.usingPad) f.focus(); };
-  svg.addEventListener('click', e => { const far = drag && drag.far; drag = null; const q = nearNode(e); if (q && !far) choose(q); });
+  // What a node does, beside the pointer, before anything is picked
+  const tip = document.getElementById('nodetip'), hush = () => { tip.hidden = true; };
+  svg.addEventListener('pointermove', e => {
+    const d = !Input.touch && !(drag && drag.far && pts.size) && e.target.closest('[data-node]'), n = d && TREE[d.dataset.node]; if (!n || n.kind === 'start') return hush();
+    if (tip.dataset.n !== n.id || tip.hidden) { const own = hero().tree.includes(n.id), c = own ? 0 : treePath(n.id).length; tip.dataset.n = n.id; tip.style.setProperty('--c', n.col); tip.innerHTML = `<h3>${n.n}</h3>${nodeText(n)}<p class="dim">${own ? 'Taken' : `${c} ${c === 1 ? 'point' : 'points'} away`}</p>`; tip.hidden = false; }
+    const b = tip.getBoundingClientRect(), k = e.clientX + 22 + b.width > innerWidth - 12; tip.style.left = (k ? e.clientX - b.width - 18 : e.clientX + 22) + 'px'; tip.style.top = clamp(e.clientY - 20, 12, innerHeight - b.height - 12) + 'px';
+  });
+  svg.addEventListener('pointerleave', hush); svg.addEventListener('pointerdown', hush); svg.addEventListener('wheel', hush, { passive: true });
+  svg.addEventListener('click', e => { const far = drag && drag.far; const go = !far && e.target.closest('[data-go]'); if (go) { const a = (go.dataset.go * 30 - 90) * Math.PI / 180, w = 1000; drag = null; Deep.view = [Math.cos(a) * 760 - w / 2, Math.sin(a) * 760 - w * 0.4, w, w * 0.8]; Snd.play('ui'); return UI.refresh(); } drag = null; const q = nearNode(e); if (q && !far) choose(q); });
   svg.addEventListener('keydown', e => { const q = e.target.closest('[data-node]'); if (q && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); choose(q); } });
 }
 
@@ -8897,6 +9002,7 @@ Object.assign(ACT, {
   skill(k) { Deep.skill = k; Snd.play('ui'); UI.refresh(); },
   task() { if (Save.d.shards < 25) { Snd.play('deny'); return; } Save.d.shards -= 25; newTask(); changed('buy'); },
   treeview(k) { Deep.view = k === 'all' ? treeAll() : treeView(); Snd.play('ui'); UI.refresh(); },
+  treezoom(d) { const V = Deep.view, k = clamp(d === 'in' ? 1 / 1.35 : 1.35, 380 / V[2], 2900 / V[2]); V[0] += V[2] * (1 - k) / 2; V[1] += V[3] * (1 - k) / 2; V[2] *= k; V[3] *= k; Snd.play('ui'); document.getElementById('tree').setAttribute('viewBox', V.join(' ')); },
   node() { const p = treePath(Deep.node); if (!p.length || p.length > pointsLeft()) { Snd.play('deny'); return; } hero().tree.push(...p); changed('buy'); },
   unnode() { if (!canRefund(Deep.node)) return; const h = hero(); h.tree = h.tree.filter(k => k !== Deep.node); changed('ui'); },
   untree() { hero().tree = []; changed('ui'); },
@@ -9686,6 +9792,32 @@ Object.assign(ACT, {
   },
   name(k) { Deep.name = k; Snd.play('ui'); UI.refresh(); }, carve(k) { if (carve(k)) changed('scratch'); else Snd.play('deny'); }
 });
+/* =====================================================================
+   9l. SAVE AND QUIT
+   ===================================================================== */
+DEEP.push('quit');
+/** Write the open file now. Resolves to whether a copy is really stored somewhere. */
+async function saveNow() {
+  if (!Save.live || Cloud.outdated()) return false; Save.write(); let here = false; try { const s = JSON.parse(localStorage.getItem(fileKey(Save.i)) || 'null'); here = !!s && s.at === Save.d.at; } catch (e) { /* blocked storage */ }
+  if (Cloud.docs && !Cloud.busy && Cloud.dirty.size) await Cloud.push(); return here || (Cloud.state === 'on' && !Cloud.dirty.has(Save.i));
+}
+/** What becomes of the place the hero is standing in. */
+function leaveNote() {
+  const at = run && !inHub() ? esc(whereAmI()[0]) : '', w = Save.d.way; if (!at) return 'You will start again from the hero screen.'; if (run.mode !== 'map') return `Your story picks up again in ${at}.`;
+  return !w || w.done ? `${at} is already finished.` : w.left > 0 ? `Going back into ${at} uses one of the ${w.left} ${w.left === 1 ? 'entry' : 'entries'} it has left.` : `${at} has no entries left, so quitting now gives it up.`;
+}
+/** A map with nothing left to do closes when its hero goes. */
+function shutWay() { const w = Save.d.way; if (run && run.mode === 'map' && w && (w.done || w.left <= 0)) Save.d.way = null; }
+SCREENS.quit = () => `<div class="quitbox" style="--c:${CLASSES[Save.d.cls].col}">${face(Save.d.cls)}<h2>Rest here?</h2><p>Your progress is saved in file ${Save.i + 1}.</p><p class="dim">${leaveNote()}</p><button class="go" data-act="back" data-main>Keep playing</button><button class="alt" data-act="totitle">Save and quit to title</button>${window.isDesktop ? '<button class="alt" data-act="quit">Save and close the game</button>' : ''}</div>`;
+Object.assign(ACT, {
+  async save() {
+    const ok = await saveNow(); Snd.play(ok ? 'buy' : 'deny');
+    uiEl.querySelectorAll('[data-act="save"]').forEach(b => { const s = b.querySelector('span'); s.textContent = ok ? 'Saved' : 'Could not save'; b.classList.toggle('did', ok); clearTimeout(b.wait); b.wait = setTimeout(() => { s.textContent = 'Save game'; b.classList.remove('did'); }, 2200); });
+  },
+  leave() { saveNow(); Snd.play('ui'); UI.show('quit'); },
+  totitle() { shutWay(); saveNow(); run = null; Snd.play('seal'); UI.show('title'); }
+});
+{ const quit = ACT.quit; ACT.quit = () => { shutWay(); quit(); }; }
 /* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
