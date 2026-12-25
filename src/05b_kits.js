@@ -62,15 +62,15 @@ Object.assign(CAST, {
 
 /* ---------- Bellwright: P.beat is the time since the last beat ---------- */
 const beatWin = () => 0.13 * (Save.up('bell1') ? 1.33 : 1);
-const onBeat = () => P.always > gameT || P.beat < beatWin() || P.beat > BEAT - beatWin();
+const onBeat = () => P.always > gameT || P.beat < beatWin() || P.beat > beatLen() - beatWin();
 const bells = () => mine('bell');
-function ringBell(z, dmg, r) { const keep = srcAb; srcAb = z.ab; const R = r * AR(); z.rung = 0.35; ringFx(z.x, z.y, R, '#ffe07a', 0.4, 6); blast(z.x, z.y, R, dmg, { col: '#ffe07a', kb: 70 }); srcAb = keep; }
+function ringBell(z, dmg, r) { const keep = srcAb; srcAb = z.ab; const R = r * AR() * (z.giant ? 1.35 : 1); if (z.giant) dmg *= 3; z.rung = 0.35; ringFx(z.x, z.y, R, '#ffe07a', 0.4, 6); blast(z.x, z.y, R, dmg, { col: '#ffe07a', kb: 70 }); srcAb = keep; }
 Object.assign(CAST, {
   toll(A) {
     const k = P.k; volley(P.x, P.y - 6, P.aim, a => ({ vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, dmg: 15 * k, col: k > 1 ? '#fff6c8' : '#ffe07a', kind: 'wave', pierce: 5, r: 24, life: 0.4, kb: 110 })); Snd.play('swing', 0.05); Snd.play(k > 1 ? 'gong' : 'ding', 0.05);
     if (k > 1) for (const z of bells()) ringBell(z, 9, 105); setCd(srcAb, A.cd);
   },
-  plant(A) { const s = spot(300); plantZone({ type: 'bell', x: s.x, y: s.y, r: 18, t: 16, k: P.k }, 3 + Save.up('bell2')); Snd.play('clank'); Snd.play('gong'); shake(4); ringBell(zones[zones.length - 1], 14 * P.k, 115); setCd(srcAb, A.cd); },
+  plant(A) { const s = spot(300); plantZone({ type: 'bell', x: s.x, y: s.y, r: 18, t: 16, k: P.k, giant: oa('great.bronze') }, bellMax()); Snd.play('clank'); Snd.play('gong'); shake(4); ringBell(zones[zones.length - 1], 14 * P.k, 115); setCd(srcAb, A.cd); },
   peal(A) {
     const { r, half, k: soft } = pealShape(), k = P.k, a0 = P.aim, ab = srcAb; Snd.play('gong'); Snd.play('slam', 0.05); shake(k > 1 ? 10 : 6);
     for (let i = 0; i < 3; i++) after(i * 0.05, () => zones.push({ type: 'arc', x: P.x, y: P.y, r, a: a0, half, t: 0.3, m: 0.3, age: 0 })); cone(r, half, 32 * k * soft, { kb: 300, col: '#ffe07a' });
@@ -94,13 +94,13 @@ Object.assign(CAST, {
   halfstep(A) { dashAt(dashDir(), 0.16, 1080, 0.27); setCd(srcAb, A.cd * (P.k > 1 ? 0.5 : 1)); },
   /* ---------- Lamplighter ---------- */
   taper(A) { const k = P.k; volley(P.x, P.y - 8, P.aim, a => ({ vx: Math.cos(a) * 720, vy: Math.sin(a) * 720, dmg: 14 * k, col: '#5fe8b0', kind: 'shard', pierce: 0, r: 7, kb: 50, wick: 1, on: lit(0) })); Snd.play('bolt', 0.05); setCd(srcAb, A.cd); },
-  lamp(A) { const s = spot(340); plantZone({ type: 'lamp', x: s.x, y: s.y, r: 15, t: 18 }, 4 + Save.up('lamp1')); Snd.play('toss'); Snd.play('light'); flash(s.x, s.y, 120, '#5fe8b0', 0.3); blast(s.x, s.y, 62 * AR(), 12, { col: '#5fe8b0' }); setCd(srcAb, A.cd); },
+  lamp(A) { const s = spot(340); plantZone({ type: 'lamp', x: s.x, y: s.y, r: 15, t: 18 }, lampMax()); Snd.play('toss'); Snd.play('light'); flash(s.x, s.y, 120, '#5fe8b0', 0.3); blast(s.x, s.y, 62 * AR(), 12, { col: '#5fe8b0' }); setCd(srcAb, A.cd); },
   snuff(A) {
     const q = mine('lamp'); if (!q.length && cb('burnt')) q.push(Object.assign(spot(300), { t: 1 })); if (!q.length) { num(P.x, P.y, 'no lamps', '#5fe8b0', 13); return false; } const k = P.k * (1 + 0.18 * (q.length - 1)), one = tw('snuff.one'), chain = tw('snuff.chain'), gap = chain ? 0.17 : 0.09, n0 = q.length;
     if (one) { q.sort((a, b) => hypot(a.x - P.ax, a.y - P.ay) - hypot(b.x - P.ax, b.y - P.ay)); q.length = 1; } if (chain) q.sort((a, b) => dist(a, P) - dist(b, P));
     if (tw('snuff.smoke')) q.forEach((z, i) => after(i * gap + 0.05, () => zones.push({ type: 'steam', ab: srcAb, x: z.x, y: z.y, r: 95 * AR(), t: 2.6, age: 0, tick: 0.2, k: 0.2, seed: rand(99) })));
     if (tw('snuff.moths')) q.forEach((z, i) => after(i * gap + 0.02, () => { for (let j = 0; j < 2; j++) seeker(z.x, z.y, 7, { on: lit(2) }); }));
-    if (tw('lamp.relight')) { const at = q.filter(z => z.type === 'lamp').map(z => ({ x: z.x, y: z.y })); asSkill('lamp', () => after(1.6, () => { for (const s of at) { plantZone({ type: 'lamp', x: s.x, y: s.y, r: 15, t: 9, giant: tw('lamp.giant'), burnT: 0 }, tw('lamp.giant') ? 1 : 4 + Save.up('lamp1')); flash(s.x, s.y, 130, '#5fe8b0', 0.3); burst(s.x, s.y, '#5fe8b0', 12, 180, 3); } Snd.play('light'); })); }
+    if (tw('lamp.relight')) { const at = q.filter(z => z.type === 'lamp').map(z => ({ x: z.x, y: z.y })); asSkill('lamp', () => after(1.6, () => { for (const s of at) { plantZone({ type: 'lamp', x: s.x, y: s.y, r: 15, t: 9, giant: tw('lamp.giant'), burnT: 0 }, tw('lamp.giant') ? 1 : lampMax()); flash(s.x, s.y, 130, '#5fe8b0', 0.3); burst(s.x, s.y, '#5fe8b0', 12, 180, 3); } Snd.play('light'); })); }
     q.forEach((z, i) => { z.t = 0.12 + i * gap; after(i * gap, () => { z.t = 0; const big = chain ? 0.85 + 0.12 * i : 1, r = 128 * AR() * big; ringFx(z.x, z.y, r, '#c8ffe6', 0.4, 9); flash(z.x, z.y, r * 1.8, '#5fe8b0', 0.3); burst(z.x, z.y, '#5fe8b0', 26, 420, 4); Snd.play('boom', 0.05); shake(5); blast(z.x, z.y, r, 30 * k * big, { col: '#5fe8b0', kb: tw('snuff.inhale') ? -420 : 200, fn: e => { e.burn = Math.max(e.burn, 3); } }); }); gainRes(P.cls === 'lamp' ? 0.09 : 0.03); }); setCd(srcAb, A.cd * (one ? 0.5 : 1));
   },
   drawn(A) {
@@ -112,7 +112,7 @@ Object.assign(CAST, {
   },
   wick(A) {
     const q = [...mine('lamp'), ...(tw('wick.anyone') ? foes.filter(e => awake(e) && e.burn > 0 && dist(e, P) < 620) : [])].sort((a, b) => hypot(a.x - P.ax, a.y - P.ay) - hypot(b.x - P.ax, b.y - P.ay))[0], from = { x: P.x, y: P.y }, r = 105 * AR(), flare = o => { ringFx(o.x, o.y, r, '#c8ffe6', 0.4, 8); flash(o.x, o.y, 230, '#5fe8b0', 0.3); burst(o.x, o.y, '#5fe8b0', 24, 330, 4); blast(o.x, o.y, r, 27 * P.k, { col: '#5fe8b0', kb: 240, fn: e => { e.burn = Math.max(e.burn, 3); } }); };
-    Snd.play('rewind'); P.inv = Math.max(P.inv, 0.45); P.snap = { x: from.x, y: from.y, t: gameT }; if (q) { P.x = q.x; P.y = q.y + 20; collideTiles(P, P.st.r); flare(from); flare(P); if (q.type === 'lamp') q.t = Math.max(q.t, 10); } else { plantZone({ type: 'lamp', x: P.x, y: P.y, r: 15, t: 18 }, 4 + Save.up('lamp1')); flare(from); dashAt(dashDir(), 0.12, 1500, 0.4); } setCd(srcAb, A.cd);
+    Snd.play('rewind'); P.inv = Math.max(P.inv, 0.45); P.snap = { x: from.x, y: from.y, t: gameT }; if (q) { P.x = q.x; P.y = q.y + 20; collideTiles(P, P.st.r); flare(from); flare(P); if (q.type === 'lamp') q.t = Math.max(q.t, 10); } else { plantZone({ type: 'lamp', x: P.x, y: P.y, r: 15, t: 18 }, lampMax()); flare(from); dashAt(dashDir(), 0.12, 1500, 0.4); } setCd(srcAb, A.cd);
   },
   night(A) { P.night = 7; Snd.play('stasis'); Snd.play('light'); ringFx(P.x, P.y, 420, '#5fe8b0', 0.8, 10); toast('Long Night', '#5fe8b0'); setCd(srcAb, A.cd); },
   smoke(A) { dashAt(dashDir(), 0.17, 1020, 0.28, { drip: 0 }); setCd(srcAb, A.cd); },
@@ -144,7 +144,8 @@ Object.assign(CAST, {
 /* ---------- Shared hooks ---------- */
 /** Decide what this cast is worth before it happens. Returns what to do if it goes through. */
 function readyCast(i) {
-  if ((P.cls === 'bell' || ABIL[P.kit[i]].cls === 'bell') && onBeat()) { P.k = 1.6; P.spent = 0; return () => { if (P.cls === 'bell' && !P.spent && !(P.tempoT > gameT)) { P.res = Math.min(8, P.res + P.st.res); P.tempoT = gameT + 0.3; } ringFx(P.x, P.y, 44, '#fff6c8', 0.25, 4); }; }
+  P.onB[i] = 0;
+  if ((P.cls === 'bell' || ABIL[P.kit[i]].cls === 'bell') && onBeat()) { P.k = beatWorth(); P.onB[i] = 1; P.spent = 0; return () => { if (P.cls === 'bell' && !P.spent && (P.tempoT > gameT ? oa('chime.grace') && !P.graced && (P.graced = 1) : !(P.graced = 0))) { P.res = Math.min(8, P.res + P.st.res); P.tempoT = gameT + 0.3; } ringFx(P.x, P.y, 44, '#fff6c8', 0.25, 4); }; }
   if (P.cls === 'scriv' && i > 0 && i < 4 && P.res >= 100) { P.k = 2; return () => { P.res = Math.max(0, P.res - 100); P.cd[i] *= 0.5; toast('SIGNED', '#c9adff', 1.4); flash(P.x, P.y, 300, '#b18cff', 0.35); Snd.play('mythic', 0.2); }; }
   return null;
 }
@@ -157,7 +158,7 @@ function write(e, n) {
   if (e.let >= 5 && was < 5) { num(e.x, e.y - 16, 'named', '#c9adff', 14); Snd.play('ding', 0.1); }
 }
 /** Strike a name out. Returns how many letters it had. */
-function cash(e) { const n = e.let || 0; e.let = 0; if (n) { gainRes(P.cls === 'scriv' ? n * 0.05 * (Save.up('scriv3') ? 1.4 : 1) : n * 0.012); fuseCash(e, n); } return n; }
+function cash(e) { const n = e.let || 0; e.let = 0; if (n) { gainRes(P.cls === 'scriv' ? n * 0.05 * (Save.up('scriv3') ? 1.4 : 1) : n * 0.012); fuseCash(e, n); if (P.oath) oathCash(e, n); } return n; }
 /** After any real hit by the hero. */
 function kitHit(e, d) {
   fuseHit(e, d); twistHit(e);
@@ -176,7 +177,7 @@ function guide(s, dt) {
 /** Which lamps are joined, and which triangles they close. Shared by the rules and the drawing. */
 function lampWeb() {
   const q = cb('vespers') && P.night > 0 ? [...mine('lamp'), ...bells()] : mine('lamp'), reach = 330 * P.st.area * (Save.up('lamp2') ? 1.3 : 1) * (P.night > 0 ? 1.5 : 1), ln = [], tri = [], ok = (a, b) => dist(a, b) < reach;
-  for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) if (ok(q[i], q[j])) { ln.push([q[i], q[j]]); for (let k = j + 1; k < q.length; k++) if (ok(q[i], q[k]) && ok(q[j], q[k])) tri.push([q[i], q[j], q[k]]); } return { ln, tri };
+  for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) if (ok(q[i], q[j])) { ln.push([q[i], q[j]]); for (let k = j + 1; k < q.length; k++) if (ok(q[i], q[k]) && ok(q[j], q[k])) tri.push([q[i], q[j], q[k]]); } return P.oath ? oathWeb({ ln, tri }) : { ln, tri };
 }
 const inTri = (e, [a, b, c]) => { const s = (p, q) => (q.x - p.x) * (e.y - p.y) - (q.y - p.y) * (e.x - p.x), x = s(a, b), y = s(b, c), z = s(c, a); return !((x < 0 || y < 0 || z < 0) && (x > 0 || y > 0 || z > 0)); };
 /** Bells the Long Note runs through, as line segments. */
@@ -186,7 +187,7 @@ function noteOwn(O, z) { const q = bells(), o = cb('harp') ? foes.filter(e => !e
 /** Burn everyone on a thread or inside a triangle of lamps. */
 function weave(dt) {
   if ((P.webT = (P.webT || 0) - dt) > 0) return; P.webT = 0.3; const w = lampWeb(), n = P.night > 0 ? (tw('night.dusk') ? 1.5 : 2) : 1;
-    for (const e of foes.slice()) { if (!awake(e)) continue; const on = w.ln.some(([a, b]) => segDist(e.x, e.y, a.x, a.y, b.x, b.y) < 11 + e.r), inn = w.tri.some(t => inTri(e, t)); if (on && tw('lamp.tar')) chillFor(e, 0.8); if (on || inn) { e.burn = Math.max(e.burn, 1); hitFoe(e, ((on ? 9 : 0) + (inn ? 8 : 0)) * n, { dot: true, proc: true, col: '#5fe8b0' }); } }
+    for (const e of foes.slice()) { if (!awake(e)) continue; const on = w.ln.some(([a, b]) => segDist(e.x, e.y, a.x, a.y, b.x, b.y) < 11 + e.r), inn = w.tri.some(t => inTri(e, t)); if (P.oath) oathShape(e, inn); if (on && tw('lamp.tar')) chillFor(e, 0.8); if (on || inn) { e.burn = Math.max(e.burn, 1); hitFoe(e, P.oath ? oathBurn(e, on, inn, n, w) : ((on ? 9 : 0) + (inn ? 8 : 0)) * n, { dot: true, proc: true, col: '#5fe8b0' }); } }
 }
 /** Zones that tick for the heroes. srcAb is already the slot that made them. */
 const ZONE = {
@@ -211,10 +212,10 @@ function tickKit(dt) {
   if (P.spin > 0 && (P.spinT -= dt) <= 0) { P.spinT = 0.22; srcAb = P.spinAb; const far = tw('spin.far'), r = 138 * AR() * spinReach(); Snd.play('swing', 0.1); let n = 0; if (far) for (const e of near(P.x, P.y, r)) { if (dist(e, P) > 62 + e.r) { n++; hitFoe(e, 11, { col: '#ffb06b', kb: 60 }); } } else n = blast(P.x, P.y, r, 11.5, { col: '#ffb06b', kb: tw('spin.draw') ? 0 : 60 }); if (n >= 3) refund(0.1); srcAb = -1; }
   if (P.orbit > 0) { srcAb = P.orbitAb; for (let i = 0; i < P.orbitN; i++) { const q = orbitAt(i); for (const e of near(q.x, q.y, 17)) if (!(e.orbT > gameT)) { e.orbT = gameT + 0.3; hitFoe(e, 17 * P.orbitK, { col: '#ffe07a', kb: 70, ang: angTo(P, e) }); Snd.play('ding', 0.06); } } srcAb = -1; }
   // Anyone who wears a Bellwright skill hears the beat
-  if (P.keeps && (P.beat += dt) >= BEAT) { P.beat -= BEAT; P.beatN++; if (inFight()) Snd.play('tick'); const half = tw('plant.half'), four = tw('plant.four'); if (!four || P.beatN % 4 === 0) for (const z of bells()) ringBell(z, 11 * (half ? 0.56 : four ? 3 : 1) * (z.k > 1 ? 1.2 : 1), four ? 160 : 108); }
+  if (P.keeps && (P.beat += dt) >= beatLen()) { P.beat = Math.min(P.beat - beatLen(), beatLen()); P.beatN++; if (inFight()) Snd.play('tick'); const half = tw('plant.half'), four = tw('plant.four'); if (!four || P.beatN % 4 === 0) for (const z of bells()) ringBell(z, 11 * (half ? 0.56 : four ? 3 : 1) * (z.k > 1 ? 1.2 : 1), four ? 160 : 108); oathBeat(); }
   for (const e of foes) if (e.let && (e.letT -= dt) <= 0) e.let = 0;
   if (P.cls === 'bell') {
-    if (P.idleT > (Save.up('bell3') ? 5 : 2.5)) P.res = Math.max(0, P.res - 2 * dt);
+    if (P.idleT > (Save.up('bell3') ? 5 : 2.5)) P.res = Math.max(0, P.res - 2 * dt / (oa('great.decay') ? 4 : 1));
   } else if (P.cls === 'lamp') { let n = 0; for (const e of foes) if (!e.dead && e.burn > 0 && n < 8) n++; P.res = Math.min(100, P.res + (9 + 1.3 * n) * P.st.res * (Save.up('lamp3') ? 1.3 : 1) * dt); }
 }
 const orbitAt = i => { const a = gameT * 3.4 + i / P.orbitN * TAU, r = 92 * P.st.area * (tw('round.swing') ? 1.1 + 0.6 * Math.sin(gameT * 2.4) : 1); return { x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r }; };

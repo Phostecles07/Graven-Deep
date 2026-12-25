@@ -24,7 +24,7 @@ const ultraClash = it => !!it.ult && SLOTS.some(s => s !== it.slot && hero().gea
 /* ---------- The Drunk Cup ---------- */
 function cupFill(e) {
   if (!ul('cup') || !e.elite) return; const C = P.cup || (P.cup = {});
-  for (const k of e.elite) { if (!(C[k] > gameT) && cupHeld().length >= CUP_MAX) delete C[cupHeld().reduce((a, b) => C[b] < C[a] ? b : a)]; C[k] = gameT + CUP_FOR; num(P.x, P.y - 24, ELITE[k].n, ELITE[k].col, 17); } Snd.play('ward', 0.2);
+  for (const k of e.born || e.elite) { if (!(C[k] > gameT) && cupHeld().length >= CUP_MAX) delete C[cupHeld().reduce((a, b) => C[b] < C[a] ? b : a)]; C[k] = gameT + CUP_FOR; num(P.x, P.y - 24, ELITE[k].n, ELITE[k].col, 17); } Snd.play('ward', 0.2);
 }
 const cupHeld = () => ul('cup') && P.cup ? Object.keys(P.cup).filter(k => P.cup[k] > gameT) : [];
 const cupHas = k => ul('cup') && !!P.cup && P.cup[k] > gameT;

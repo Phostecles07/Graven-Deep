@@ -243,10 +243,10 @@ function hud(F) {
   // a stone ledge between two windows: health on the left, the hero's own resource on the right
   if (!panelCv || leadFor !== P.cls || Math.abs(panelCv.s - us) > 0.001) bakePanel(u); const by = vh - 14, hf = clamp(P.hp / P.st.maxHp, 0, 1), sheet = c => g.drawImage(c, cx - 240, vh - 130, c.width / c.s, c.height / c.s); sheet(panelCv);
   if (hf < 0.3 && !P.dead) glow(cx - WIN_X, by - 40, 66, '#ff3a2a', 0.35 + Math.sin(gameT * 6) * 0.2);
-  windowLight('hp', cx - WIN_X, by, hf, P.hitInv > 0.3 ? '#ffb0a0' : '#ff5a40', '#7a0a10', 1);
+  windowLight('hp', cx - WIN_X, by, hf, P.hitInv > 0.3 ? '#ffb0a0' : '#ff5a40', '#7a0a10', 1); oathHud(cx, vh, by);
   const oc = P.over > 0 ? ['#ffffff', '#b09977'] : ORBCOL[P.cls]; windowLight('res', cx + WIN_X, by, resFrac(), oc[0], oc[1], P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 1); sheet(leadCv);
   label(Math.ceil(P.hp), cx - WIN_X, by - 6, 14, '#fff', 'center', SERIF); label(P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res), cx + WIN_X, by - 6, 14, '#fff', 'center', SERIF);
-  const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= 100 ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
+  const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= critAt() ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
   const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.forEach((id, i) => {
     const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);

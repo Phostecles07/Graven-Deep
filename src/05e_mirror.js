@@ -29,7 +29,7 @@ function mStruck(M, dot) { if (M.struck) M.struck(dot); if (!dot && M.m && mOn(M
 const still = t => { t.follow = false; return t; };
 const lag = t => () => { P.slow = Math.max(P.slow, t); };
 /** Fire or toxin that stays on the hero: n small bites, half a second apart. */
-const linger = (M, share, n) => { for (let i = 1; i <= n; i++) after(i * 0.5, () => bite(M, share, null, true), M); };
+const linger = (M, share, n) => { for (let i = 1; i <= n; i++) { after(i * 0.5, () => bite(M, share, null, true), M); sched[sched.length - 1].sore = 1; } };
 const both = (...f) => () => { for (const q of f) q(); };
 
 /* ---------- The ways a mirrored skill can reach the hero ---------- */

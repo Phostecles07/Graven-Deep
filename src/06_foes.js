@@ -74,7 +74,7 @@ function inTele(t, x, y, r) {
   return segDist(x, y, t.x, t.y, t.x + Math.cos(t.a) * t.len, t.y + Math.sin(t.a) * t.len) < t.w + r * 0.6;
 }
 const strike = (t, dmg, src) => { woundPilgrims(q => inTele(t, q.x, q.y, 10), dmg, src); dodgedAt(q => inTele(t, q.x, q.y, P.st.r), src); if (inTele(t, P.x, P.y, P.st.r)) return hurt(dmg, src); for (const p of pets) if (inTele(t, p.x, p.y, 8)) p.t = 0; return false; };
-function foeShot(x, y, a, spd, dmg, o = {}) { shots.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, dmg, r: 8, life: 4.5, kind: 'orb', by: acting }, o)); }
+function foeShot(x, y, a, spd, dmg, o = {}) { if (acting && acting.blind > gameT && !firm(acting)) return; shots.push(Object.assign({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, dmg, r: 8, life: 4.5, kind: 'orb', by: acting }, o)); }
 
 /* ---------- Status effects and shared movement ---------- */
 function foeStatus(e, dt) {
@@ -84,7 +84,7 @@ function foeStatus(e, dt) {
   if (e.inStasis) tm *= firm(e) ? 0.7 : 0.35;
   if (P.over > 0) tm *= firm(e) ? 0.75 : 0.5;
   if (e.chill > 0) { e.chill -= dt; tm *= firm(e) ? 0.8 : 0.5; }
-  e.slowed = tm < 0.95;
+  if (P.oath) tm *= oathSlow(e); e.slowed = tm < 0.95;
   if (e.freeze > 0) { e.freeze -= dt; tm *= 0.02; e.slowed = true; }
   if (e.stun > 0) { e.stun -= dt; if (!e.boss) { tm *= 0.02; if (e.st === 'wind') { e.st = 'chase'; e.t = 0.6; teles.forEach(t => { if (t.owner === e) t.dead = true; }); } } }
   if (e.poiseMax || e.stagger > 0) tickPoise(e, dt); if (e.stagger > 0) tm = 0.02; e.tm = tm * weightHaste() * (e.pace || 1);

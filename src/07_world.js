@@ -52,10 +52,10 @@ function updateRooms() {
 /* ---------- Projectiles ---------- */
 function updateShots(dt) {
   for (const s of shots) {
-    srcAb = s.mine && s.ab !== undefined ? s.ab : -1; if (s.dead) continue;
+    srcAb = s.mine && s.ab !== undefined ? s.ab : -1; if (s.dead) continue; castShare = s.mine && s.part || 1; echoTag = s.tag || null;
     if (s.kind === 'flask') { s.t += dt / s.dur; s.x = lerp(s.sx, s.tx, Math.min(1, s.t)); s.y = lerp(s.sy, s.ty, Math.min(1, s.t)); s.z = Math.sin(Math.min(1, s.t) * Math.PI) * 60; if (s.t >= 1) (s.land || flaskLand)(s); continue; }
     let k = 1;
-    if (!s.mine) { for (const z of zones) if (z.type === 'stasis' && hypot(s.x - z.x, s.y - z.y) < z.r) k = 0.18; if (P.over > 0) k *= 0.5; }
+    if (!s.mine) { for (const z of zones) if (z.type === 'stasis' && hypot(s.x - z.x, s.y - z.y) < z.r) k = 0.18; if (P.over > 0) k *= 0.5; if (s.stopT > gameT) k = 0; }
     if (s.mine && (s.seek || s.wick)) guide(s, dt);
     if (s.home && k === 1) { const a = Math.atan2(s.vy, s.vx), na = a + clamp(angDiff(a, angTo(s, P)), -s.home * dt, s.home * dt), v = hypot(s.vx, s.vy); s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; s.a = na; }
     s.x += s.vx * dt * k; s.y += s.vy * dt * k; s.life -= dt * k;
@@ -75,21 +75,21 @@ function updateShots(dt) {
     } else {
       if (L.walk && woundPilgrims(q => hypot(q.x - s.x, q.y - 10 - s.y) < s.r + 12, s.dmg, s.by)) { s.dead = true; continue; }
       const d = hypot(P.x - s.x, P.y - 6 - s.y); dodgedAt(q => hypot(q.x - s.x, q.y - 6 - s.y) < s.r + P.st.r - 2, s.by);
-      if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + (s.flat ? 0 : s.dmg); s.on = null; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
+      if (d < 46 && (P.bulwark > 0 || doorTurns(s))) { if (P.oath) oathBlocked(s); s.mine = true; s.vx *= -1.5; s.vy *= -1.5; s.a += Math.PI; s.dmg = 14 + (s.flat ? 0 : s.dmg); s.on = null; s.col = '#ffd9a8'; s.hit = new Set(); s.pierce = 1; s.life = 2; s.home = 0; s.kind = 'shard'; Snd.play('clank', 0.05); burst(s.x, s.y, '#ffd9a8', 6, 180); continue; }
       if (d < s.r + P.st.r - 2) { if (P.dash || P.inv > 0) { slipped(s.by); if (!s.slip) { s.slip = 1; gainSk('agility', 5 * (1 + run.floor * 0.2 + run.tier * 0.3)); } continue; } if (hurt(s.dmg, null, { by: s.by, flat: s.flat }) && s.on) s.on(); s.dead = true; burst(s.x, s.y, '#ff6b7e', 8, 160); }
     }
   }
-  srcAb = -1; shots = shots.filter(s => !s.dead); if (shots.length > 420) shots.splice(0, shots.length - 420);
+  srcAb = -1; castShare = 1; echoTag = null; shots = shots.filter(s => !s.dead); if (shots.length > 420) shots.splice(0, shots.length - 420);
 }
 
 /* ---------- Lasting ground effects ---------- */
 function updateZones(dt) {
   for (const z of zones) {
-    z.t -= dt; z.age += dt; srcAb = z.ab === undefined ? -1 : z.ab;
+    z.t -= dt; z.age += dt; srcAb = z.ab === undefined ? -1 : z.ab; castShare = z.part || 1;
     if (z.type === 'puddle' && !z.gone && (z.tick -= dt) <= 0) {
       z.tick = 0.4;
       for (const e of foes.slice()) if (!e.dead && !(e.spawn > 0) && hypot(e.x - z.x, e.y - z.y) < z.r + e.r * 0.5) {
-        if (z.el === 'acid') poison(e, 1); else if (z.el === 'frost') { e.chill = Math.max(e.chill, 0.8); hitFoe(e, 3, { dot: true, proc: true, col: '#8fe6ff' }); } else { e.burn = Math.max(e.burn, 1.2); hitFoe(e, 6, { dot: true, proc: true, col: '#ffb03a' }); }
+        if (z.el === 'acid') poison(e, z.fill || 1); else if (z.el === 'frost') { e.chill = Math.max(e.chill, 0.8); hitFoe(e, 3, { dot: true, proc: true, col: '#8fe6ff' }); } else { e.burn = Math.max(e.burn, 1.2); hitFoe(e, 6, { dot: true, proc: true, col: '#ffb03a' }); }
       }
     }
     if (z.type === 'steam' && (z.tick -= dt) <= 0) { z.tick = 0.5; for (const e of foes.slice()) if (!e.dead && hypot(e.x - z.x, e.y - z.y) < z.r) { e.chill = Math.max(e.chill, 0.7); hitFoe(e, 7 * z.k, { dot: true, proc: true, col: '#e8eef5' }); } }
@@ -101,7 +101,7 @@ function updateZones(dt) {
     if (ZONE[z.type]) ZONE[z.type](z, dt);
     if (z.type === 'hot' && z.age > 0.25 && hypot(P.x - z.x, P.y - z.y) < z.r + 4 && !P.dash) { if ((P.hotT = (P.hotT || 0) - dt) <= 0) { P.hotT = 0.35; hurt(z.dmg, null, { dot: true }); } }
   }
-  srcAb = -1; zones = zones.filter(z => z.t > 0);
+  srcAb = -1; castShare = 1; zones = zones.filter(z => z.t > 0);
 }
 function updateTraps(dt) {
   for (const t of L.traps) {
@@ -132,7 +132,7 @@ function step(dt) {
   for (const e of foes.slice()) if (!e.dead) updateFoe(e, dt);
   tickEvents(dt); tickDuel(dt); foes = foes.filter(e => !e.dead); if (!foes.some(e => e.type === 'necro')) for (const e of foes) e.linked = null; else for (const e of foes) if (e.linked && (e.linked.dead || dist(e, e.linked) > 230)) e.linked = null;
   // scheduled actions follow their owner's personal time
-  for (const s of sched.slice()) { if (s.owner && s.owner.dead) { s.gone = true; continue; } s.t -= dt * (s.owner ? s.owner.tm : 1); if (s.t <= 0 && !s.gone) { s.gone = true; if (sched.includes(s)) { acting = s.owner || null; srcAb = s.ab; s.fn(); srcAb = -1; } } } sched = sched.filter(s => !s.gone);
+  for (const s of sched.slice()) { if (s.owner && s.owner.dead) { s.gone = true; continue; } s.t -= dt * (s.owner ? s.owner.tm : 1); if (s.t <= 0 && !s.gone) { s.gone = true; if (sched.includes(s)) { acting = s.owner || null; srcAb = s.ab; castShare = s.part || 1; if (s.at) atSpot(s.at, s.fn); else s.fn(); castShare = 1; srcAb = -1; } } } sched = sched.filter(s => !s.gone);
   for (const t of teles.slice()) { if (t.dead || (t.owner && t.owner.dead)) { t.dead = true; continue; } if (t.follow) { t.x = t.owner.x; t.y = t.owner.y; } t.t += dt * (t.owner ? t.owner.tm : 1); if (t.t >= t.dur) { t.dead = true; acting = t.owner || null; if (t.cb) t.cb(t); } } teles = teles.filter(t => !t.dead);
   updateShots(dt); updateZones(dt); updateTraps(dt);
   for (const r of rings) {
@@ -146,7 +146,7 @@ function step(dt) {
     const k = dt * e.tm; b.t -= k; if (b.warm > 0) { b.warm -= k; b.a += b.spin * k * 0.3; } else { b.a += b.spin * k; Snd.play('laser', 0.35); }
     b.x = e.x; b.y = e.y - 10; b.len = rayDist(b.x, b.y, b.a, 900); if (!(b.warm > 0) && segDist(P.x, P.y, b.x, b.y, b.x + Math.cos(b.a) * b.len, b.y + Math.sin(b.a) * b.len) < b.w + P.st.r - 5) hurt(b.dmg, null, { by: e, flat: b.flat });
   } beams = beams.filter(b => b.t > 0);
-  for (const e of echoes) { e.t -= dt * (P.over > 0 ? 1.6 : 1); if (e.t <= 0 && !P.dead) { srcAb = e.ab; chronoCast(e.kind, e.x, e.y, e.ang, e.mul, true); srcAb = -1; } } echoes = echoes.filter(e => e.t > 0);
+  for (const e of echoes) { e.t -= dt * (P.over > 0 ? 1.6 : 1); if (e.t <= 0 && !P.dead) fireEcho(e); } echoes = echoes.filter(e => e.t > 0);
   const kids = []; for (const p of pets) {
     p.t -= dt; p.wob += dt * 12; const n = nearFoe(p.x, p.y, 520); const a = n ? angTo(p, n) : angTo(p, P), d = n ? dist(p, n) : dist(p, P);
     if (p.spit) { if (n && d < 330 && (p.spit -= dt) <= 0) { p.spit = 0.75; srcAb = p.ab; bitOfGlass(p.x, p.y - 8, a, { dmg: 3 * p.k, col: '#c4ff5e', pierce: 0, life: 0.8, on: e => poison(e, 1) }); Snd.play('eshot', 0.2); srcAb = -1; } if (p.t <= 0) { p.dead = true; burst(p.x, p.y, '#c4ff5e', 14, 160, 3); continue; } }

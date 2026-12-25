@@ -99,7 +99,7 @@ function tell(t, s, p, next) { Object.assign(Card, { t, s, p, next }); if (run) 
 
 /* ---------- Namestones, epitaphs, gates and the people of the Sanctuary ---------- */
 /** Rest at a namestone: whole again, and this is where the hero wakes. */
-function restAt(p) { const st = place(); if (st) st.rest = p.room.id; P.hp = P.st.maxHp; P.potions = P.maxPotions; run.winded = false; Save.write(); Snd.play('heal'); ringFx(p.x, p.y, 170, '#ffd89a', 0.8); burst(p.x, p.y, '#ffd89a', 40, 220, 3, 1, -120); toast('Rested. You will wake here.', '#ffd89a', 2.4); }
+function restAt(p) { const st = place(); if (st) st.rest = p.room.id; P.hp = P.st.maxHp; P.potions = P.maxPotions; run.winded = false; run.turned = 0; Save.write(); Snd.play('heal'); ringFx(p.x, p.y, 170, '#ffd89a', 0.8); burst(p.x, p.y, '#ffd89a', 40, 220, 3, 1, -120); toast('Rested. You will wake here.', '#ffd89a', 2.4); }
 function useStory(p) {
   if (p.npc && p.talk) return speak(p);
   if (p.kind === 'rest' && !p.go) return run.mode === 'map' ? useStone(p) : restAt(p);

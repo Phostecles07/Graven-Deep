@@ -39,7 +39,7 @@ Object.assign(MODEL, {
 const ZCOL = { bell: '#ffe07a', lamp: '#5fe8b0', sand: '#e8d39a', spore: '#a8f04a', page: '#b18cff', blot: '#6a4bb8', note: '#ffe07a', arc: '#ffe07a' };
 const circle = (x, y, r, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
 const ZDRAW = {
-  bell(z, a) { circle(z.x, z.y, 22, rgba('#ffe07a', 0.7 * a), 2.5); const k = P.beat / BEAT; circle(z.x, z.y, 22 + 60 * k, rgba('#ffe07a', (1 - k) * 0.35 * a), 2); },
+  bell(z, a) { circle(z.x, z.y, 22, rgba('#ffe07a', 0.7 * a), 2.5); const k = P.beat / beatLen(); circle(z.x, z.y, 22 + 60 * k, rgba('#ffe07a', (1 - k) * 0.35 * a), 2); },
   lamp(z, a) { circle(z.x, z.y, 19, rgba('#5fe8b0', 0.8 * a), 2.5); if (z.t < 4) circle(z.x, z.y, 27, rgba('#5fe8b0', 0.25 + 0.25 * Math.sin(gameT * 12)), 2); },
   sand(z, a, inn) { const c = '#e8d39a', f = 1 - z.t / z.m; g.fillStyle = rgba(c, 0.1 * a); g.beginPath(); g.arc(z.x, z.y, z.r * inn, 0, TAU); g.fill(); g.fillStyle = rgba(c, 0.34 * a); g.beginPath(); g.arc(z.x, z.y, z.r * f, 0, TAU); g.fill(); circle(z.x, z.y, z.r * inn, rgba(c, 0.9 * a), 3); for (let i = 0; i < 14; i++) { const q = (gameT * 1.1 + i * 0.37) % 1, b = i * 2.4 + z.seed; g.fillStyle = rgba(c, 1 - q); g.fillRect(z.x + Math.cos(b + q * 2) * z.r * (1 - q) - 2, z.y + Math.sin(b + q * 2) * z.r * (1 - q) - 2, 4, 4); } },
   spore(z, a, inn) { for (let i = 0; i < 3; i++) { blob(z.x, z.y, z.r * (1 - i * 0.26) * inn, z.seed + i * 3 + gameT * 0.3); g.fillStyle = rgba('#a8f04a', 0.13 * a); g.fill(); } blob(z.x, z.y, z.r * inn, z.seed + gameT * 0.3); g.strokeStyle = rgba('#a8f04a', 0.6 * a); g.lineWidth = 2; g.stroke(); },
@@ -50,11 +50,11 @@ const ZDRAW = {
 };
 /** Ground marks that belong to a hero rather than a zone. */
 function kitGround() {
-  if (P.keeps) { const k = P.beat / BEAT, on = onBeat(); circle(P.x, P.y, 25 + (1 - k) * 46, rgba(on ? '#ffffff' : '#ffe07a', 0.25 + k * 0.65), on ? 4 : 2.5); if (on) circle(P.x, P.y, 30, 'rgba(255,246,200,.8)', 3); }
+  if (P.keeps) { const k = P.beat / beatLen(), on = onBeat(); circle(P.x, P.y, 25 + (1 - k) * 46, rgba(on ? '#ffffff' : '#ffe07a', 0.25 + k * 0.65), on ? 4 : 2.5); if (on) circle(P.x, P.y, 30, 'rgba(255,246,200,.8)', 3); }
   if (mine('lamp').length || (cb('vespers') && P.night > 0)) { const w = lampWeb(), n = P.night > 0 ? 1.6 : 1; for (const t of w.tri) { g.beginPath(); for (const q of t) g.lineTo(q.x, q.y); g.closePath(); g.fillStyle = rgba('#5fe8b0', (0.1 + Math.sin(gameT * 5) * 0.02) * n); g.fill(); } for (const [a, b] of w.ln) { line([a.x, a.y, b.x, b.y], rgba('#1f6a50', 0.7), 10); line([a.x, a.y, b.x, b.y], rgba('#5fe8b0', 0.8), 4 * n); for (let i = 0; i < 5; i++) { const q = (gameT * 0.4 + i / 5) % 1; g.fillStyle = '#dcfff0'; g.fillRect(lerp(a.x, b.x, q) - 3, lerp(a.y, b.y, q) - 3, 6, 6); } } }
   if (P.spin > 0) { const r = 130 * P.st.area * spinReach(); circle(P.x, P.y, r, 'rgba(255,217,168,.35)', 3); }
   if (P.red > 0) circle(P.x, P.y, 34, `rgba(224,48,74,${0.5 + Math.sin(gameT * 9) * 0.2})`, 3); if (P.stand > 0) circle(P.x, P.y, 34, 'rgba(255,176,107,.8)', 4); if (P.carbon > 0) circle(P.x, P.y, 40, 'rgba(177,140,255,.6)', 2);
-  fuseGround(); twistGround();
+  fuseGround(); twistGround(); oathGround();
 }
 const NAMES6 = ['MARTEN', 'ALDITH', 'OSWINE', 'HESTER', 'ROWENA', 'TOBIAS', 'EDMUND', 'ISOLDE'];
 /** Things drawn above the 3D figures. */
@@ -64,7 +64,7 @@ function kitOver() {
   if (P.spin > 0) { const r = 126 * P.st.area * spinReach(); for (let k = 0; k < 2; k++) { const a = -gameT * 15 + k * Math.PI; for (let i = 2; i < 9; i++) { const q = i / 9, x = P.x + Math.cos(a) * r * q, y = P.y + Math.sin(a) * r * q; oval(IX(x, y), IY(x, y, 26), 3.6, 2.4, '#aeaca8', 1.2); } const x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; glow(IX(x, y), IY(x, y, 24), 26, '#ff9d4d', 0.6); oval(IX(x, y), IY(x, y, 24), 9, 9, '#95938f', 2); } }
   for (const z of zones) if (z.type === 'note') for (const [a, b] of noteLines(z)) { const w = (z.flare > gameT ? 2.4 : 1) * Math.min(1, z.t * 3) * (5 + Math.sin(gameT * 30) * 1.5), p = [IX(a.x, a.y), IY(a.x, a.y, 24), IX(b.x, b.y), IY(b.x, b.y, 24)]; line(p, 'rgba(160,122,60,.7)', w * 2.4); line(p, '#ffe07a', w * 1.2); line(p, '#fffbe6', w * 0.5); }
   for (const z of zones) if (z.type === 'sand') { const X = IX(z.x, z.y), Y = IY(z.x, z.y), w = 13 * Math.min(1, z.age * 4) * Math.min(1, z.t * 3 + 0.3); g.fillStyle = 'rgba(232,211,154,.55)'; g.fillRect(X - w, Y - 300, w * 2, 300); g.fillStyle = 'rgba(255,244,210,.8)'; g.fillRect(X - w * 0.35, Y - 300, w * 0.7, 300); }
-  fuseOver(); twistOver();
+  fuseOver(); twistOver(); oathOver();
   for (const z of zones) if (z.type === 'spore') for (let i = 0; i < 6; i++) { const a = i * 1.05 + z.seed + gameT * 0.5, x = z.x + Math.cos(a) * z.r * 0.5, y = z.y + Math.sin(a) * z.r * 0.5; glow(IX(x, y), IY(x, y, 22), z.r * 0.45, '#a8f04a', 0.22 * Math.min(1, z.t)); }
 }
 /** Shots with their own shape. Returns true when it has drawn one. */

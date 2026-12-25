@@ -106,8 +106,30 @@ const PAST_NAME = {
   splitting: { tick(e) { if (e.split || e.hp > e.max / 2) return; e.split = 1; Snd.play('shatter'); for (let i = 0; i < 6; i++) mShot(e, e.x, e.y, i * TAU / 6, 250, 0.12, { r: 8, home: 1.6, life: 3, col: '#8dff9a' }); } },
   mortar: { tick(e) { if (pastDue(e, 'mortar', 6)) for (let i = 0; i < 3; i++) after(i * 0.3, () => mSpot(e, P.x + rand(-80, 80), P.y + rand(-80, 80), 55, 1, 0.13, { col: '#d58bff' }), e); } }
 };
-/** Oaths go here when there are some, in the shape of PAST_NAME. The key is whatever hero().oath holds. */
-const PAST_OATH = {};
+/** How hard it hits for its Oath, on top of the name that already helps it. */
+const pastForce = (e, more) => { e.force = (e.look.n.g === 'quill' ? 1.12 : 1) * (1 + more); };
+const pastEvery = (e, k, n) => (e[k] = (e[k] || 0) + 1) % n === 0;
+/** The same for the Oath it had sworn, by the key in hero().oath. Each one keeps the idea of its core rule. */
+const PAST_OATH = {
+  sundial: { basic(e, x, y) { after(1.9, () => { ghosts.push({ x, y, t: 0.4, m: 0.4, face: e.face, col: '#b9a5ff' }); mShot(e, x, y, Math.atan2(P.y - y, P.x - x), 520, 0.12, { r: 6, col: '#b9a5ff' }); }, e); } },
+  second: { dash(e) { ringFx(e.x, e.y, 200, '#b9a5ff', 0.5, 6); if (dist(e, P) < 200) P.slow = Math.max(P.slow, 0.8); for (let i = 1; i < 4; i++) e.cd[i] -= 1; } },
+  rewind: { tick(e) { const l = e.trail || (e.trail = []); if (!l.length || gameT - l[l.length - 1].t > 0.25) l.push({ x: e.x, y: e.y, hp: e.hp, t: gameT }); while (l.length > 1 && gameT - l[1].t > 3) l.shift(); if (e.turned || e.hp > e.max * 0.08) return; e.turned = 1; const q = l[0]; e.hp = Math.min(e.max * 0.3, Math.max(e.hp, q.hp)); e.x = q.x; e.y = q.y; e.inv = 0.8; Snd.play('rewind'); ringFx(q.x, q.y, 130, '#e8d39a', 0.5, 7); num(q.x, q.y - 24, 'Not yet', '#e8d39a', 17); } },
+  maw: { struck(e) { e.maw = gameT + 4; }, tick(e) { pastForce(e, e.maw > gameT ? 0.2 : 0); if (pastDue(e, 'haul', 8) && e.at.hauled) { bolt(e.x, e.y - 12, P.x, P.y - 12, '#ff9d4d'); mDrag(e, e.x, e.y, 90); Snd.play('chain'); } e.at.hauled = 1; } },
+  anvil: { takes: () => 0.88, basic(e) { if (pastEvery(e, 'anvilN', 4)) mAround(e, 170, 0.75, 0.17, { col: '#ffd9a8', snd: 'boom' }); } },
+  fracture: { skill(e) { if (P.slow > 0 || dist(e, P) < 140) mSpot(e, P.x, P.y, 85, 0.9, 0.16, { col: '#ffc27a', snd: 'boom' }); } },
+  crucible: { skill(e) { const a = rand(TAU); for (let i = 0; i < 3; i++) after(0.5 + i * 0.3, () => mSpot(e, P.x + Math.cos(a) * (i - 1) * 90, P.y + Math.sin(a) * (i - 1) * 90, 62, 0.8, 0.13, { col: '#ffd06b', snd: 'boom' }), e); } },
+  mire: { tick(e) { if (pastDue(e, 'mire', 6)) mFloor(e, 'spore', P.x, P.y, 95, 5, 0.018, { slow: 0.6 }); } },
+  rot: { tick(e, m) { pastForce(e, 0.25); if (e.hp > e.max * 0.15) e.hp -= e.max * 0.006 * m; } },
+  chime: { basic(e) { e.t *= 0.75; } },
+  great: { basic(e) { if (pastEvery(e, 'tollN', 5)) mAround(e, 210, 1.05, 0.22, { col: '#ffe07a', snd: 'gong' }); } },
+  clapper: { basic(e) { e.tense = Math.min(10, (e.tense || 0) + 2); }, skill(e) { const n = e.tense || 0; e.tense = 0; if (n > 3) mAround(e, 90 + n * 9, 0.7, 0.12 + n * 0.007, { col: '#fff6c8', snd: 'gong' }); } },
+  bearer: { tick(e) { for (const z of mOwn(e, 'mlamp')) { if (z.ox === undefined) { z.ox = z.x - e.x; z.oy = z.y - e.y; } const x = lerp(z.x, e.x + z.ox, 0.06), y = lerp(z.y, e.y + z.oy, 0.06); if (!solidAt(x, y)) { z.x = x; z.y = y; } } }, basic(e) { if (pastEvery(e, 'lampN', 5) && mOwn(e, 'mlamp').length < 3) { const a = rand(TAU); mPlant(e, 'mlamp', e.x + Math.cos(a) * 110, e.y + Math.sin(a) * 110, 4, 12); } } },
+  pyre: { skill(e) { mFloor(e, 'fire', P.x, P.y, 80, 3.5, 0.026); } },
+  moth: { takes: () => 0.9, tick(e) { if (pastDue(e, 'moth', 7)) for (const o of [-0.8, 0.8]) mShot(e, e.x, e.y, angTo(e, P) + o, 230, 0.12, { r: 8, home: 2.1, life: 3.4, kind: 'mmoth' }); } },
+  redactor: { tick(e) { pastForce(e, 0.35 * (1 - clamp(P.hp / P.st.maxHp, 0, 1))); } },
+  ledger: { struck(e) { if (pastDue(e, 'write', 1.2)) mWrite(e, 1); } },
+  palimpsest: { skill(e) { const x = P.x, y = P.y; after(0.6, () => mSpot(e, x, y, 90, 0.8, 0.14, { col: '#b18cff', snd: 'scratch' }), e); } }
+};
 const pastParts = l => [PAST_NAME[l.n.g], PAST_NAME[l.n.l], PAST_OATH[l.o]].filter(Boolean);
 function pastHook(e, on, ...o) { for (const q of pastParts(e.look)) if (q[on]) q[on](e, ...o); }
 /** Share of the harm that gets through: its own guards and names. */
