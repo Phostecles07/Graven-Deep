@@ -1,7 +1,7 @@
 /* =====================================================================
    5g. ULTRA UNIQUES OF THE ERASED LORDS, AND WHAT THEIR NAMES DO
    ===================================================================== */
-const GALLOP = { rise: 2, fall: 5, from: 0.35, every: 0.8, reach: 24 }, LATE = { by: 1.5, k: 2.5 }, SHADE = { share: 0.35, every: 1.1, low: 0.25, back: 0.4, gone: 20 };
+const GALLOP = { rise: 2, fall: 5, from: 0.35, every: 0.8, reach: 24 }, LATE_HOUR = { by: 1.5, k: 2.5 }, SHADE = { share: 0.35, every: 1.1, low: 0.25, back: 0.4, gone: 20 };
 
 /* ---------- The Empty Saddle ---------- */
 /** How much faster the hero runs, as a factor from 1 to 2. */
@@ -22,14 +22,14 @@ function atShare(share, fn) {
 const LATES = id => id !== 'rewind';
 /** A worn skill is used now and happens later, from wherever the hero is by then, at the place it was aimed. */
 function lateCast(id, i, A) {
-  const to = { x: P.ax, y: P.ay }, k = P.k, l = P.lates || (P.lates = []), q = { i, t: gameT + LATE.by, x: to.x, y: to.y }; l.push(q); setCd(i, A.cd); Snd.play('ding', 0.2); ringFx(P.x, P.y, 46, '#ff9ab0', 0.4, 4);
-  after(LATE.by, () => {
+  const to = { x: P.ax, y: P.ay }, k = P.k, l = P.lates || (P.lates = []), q = { i, t: gameT + LATE_HOUR.by, x: to.x, y: to.y }; l.push(q); setCd(i, A.cd); Snd.play('ding', 0.2); ringFx(P.x, P.y, 46, '#ff9ab0', 0.4, 4);
+  after(LATE_HOUR.by, () => {
     l.splice(l.indexOf(q), 1); if (P.dead || P.zip || P.kit[i] !== id) return; const cd = P.cd.slice(), cdm = P.cdm.slice(), keep = [P.aim, P.ax, P.ay, P.k]; Object.assign(P, { ax: to.x, ay: to.y, aim: Math.atan2(to.y - P.y, to.x - P.x), k }); P.castAt = { x: P.x, y: P.y }; srcAb = i;
-    atShare(LATE.k, () => { CAST[id](A); fuseCast(id, i, P.aim); }); srcAb = -1; [P.aim, P.ax, P.ay, P.k] = keep; P.cd = cd; P.cdm = cdm; flash(P.x, P.y, 140, '#ff9ab0', 0.2); Snd.play('gong', 0.25);
+    atShare(LATE_HOUR.k, () => { CAST[id](A); fuseCast(id, i, P.aim); }); srcAb = -1; [P.aim, P.ax, P.ay, P.k] = keep; P.cd = cd; P.cdm = cdm; flash(P.x, P.y, 140, '#ff9ab0', 0.2); Snd.play('gong', 0.25);
   });
 }
 /** A blow on the hero waits too. Returns true when it has been put off. */
-function lateHurt(amt, src, o) { if (!ul('late') || o.dot || o.due) return false; (P.debts || (P.debts = [])).push({ t: gameT + LATE.by, amt, src, o }); P.hitInv = 0.45; num(P.x, P.y - 10, 'later', '#ff9ab0', 14); Snd.play('ding', 0.1); return true; }
+function lateHurt(amt, src, o) { if (!ul('late') || o.dot || o.due) return false; (P.debts || (P.debts = [])).push({ t: gameT + LATE_HOUR.by, amt, src, o }); P.hitInv = 0.45; num(P.x, P.y - 10, 'later', '#ff9ab0', 14); Snd.play('ding', 0.1); return true; }
 function tickDebts() {
   const l = P.debts; if (!l || !l.length) return; if (!ul('late')) { P.debts = []; return; }
   for (const q of l.filter(q => q.t <= gameT)) { l.splice(l.indexOf(q), 1); if (P.dead) return; const a = P.inv, b = P.hitInv; P.inv = P.hitInv = 0; hurt(q.amt, q.src && q.src.dead ? null : q.src, Object.assign({}, q.o, { due: 1 })); P.inv = Math.max(a, P.inv); P.hitInv = Math.max(b, 0); }
