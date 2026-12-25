@@ -17,7 +17,7 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
   P.uniq = {};
-  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; if (it.uniq) P.uniq[it.uniq] = (P.uniq[it.uniq] || 0) + 1; }
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; }
   deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
@@ -114,7 +114,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  deepKill(e); fuseKill(e); twistKill(e); dropNames(e);
+  deepKill(e); fuseKill(e); twistKill(e); dropNames(e); atlasKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -125,12 +125,13 @@ function killFoe(e, o = {}) {
   if (e.minion) return;
   if (mm('burst')) zones.push({ type: 'hot', x: e.x, y: e.y, r: 46, t: 2.6, age: -0.25, seed: rand(99), dmg: 6 * dmgScale() });
   if (e.elite && run.mode === 'map' && chance(0.12 * (1 + bounty()))) dropMap(e.x, e.y, run.map.t + (chance(0.2) ? 1 : 0));
-  dropShards(e.x, e.y, F.sh * (e.elite ? 4 : 1));
+  dropShards(e.x, e.y, F.sh * (e.elite ? 4 : 1), foeShards());
   if (!bn('blood') && chance(e.elite ? 0.6 : 0.055)) orbs.push({ kind: 'hp', x: e.x, y: e.y, vx: rand(-60, 60), vy: rand(-60, 60), t: 20, v: 0.12 });
   if (e.elite) dropItem(e.x, e.y, bn('elite') ? 2 : 1); else if (chance(0.055 * (1 + 0.7 * bn('swarm')) * (1 + bounty()))) dropItem(e.x, e.y);
 }
-function dropShards(x, y, n) {
-  n *= (1 + Save.up('greed') * 0.12 + P.st.shard) * (1 + run.tier * 0.35) * (1 + bounty()) * (uq('greed') ? 1.5 : 1) * (1 + 0.7 * bn('swarm'));
+/** more: a bonus of its own, added to the others. */
+function dropShards(x, y, n, more = 0) {
+  n *= shardRate(more);
   const c = Math.floor(n) + (chance(n % 1) ? 1 : 0); let left = c;
   while (left > 0) { const v = left > 12 ? 5 : left > 5 ? 2 : 1; left -= v; const a = rand(TAU), s = rand(60, 190); orbs.push({ kind: 'shard', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 60, v }); }
 }
@@ -185,10 +186,17 @@ function hitProp(p, dmg) {
     if (chance(0.3)) dropShards(p.x, p.y, 1); if (chance(0.045) && !bn('blood')) orbs.push({ kind: 'hp', x: p.x, y: p.y, vx: 0, vy: 0, t: 20, v: 0.1 });
   }
 }
+/** k: how many times over the coffer pays, 0 for an empty one. */
+function openChest(p, k = 1) {
+  mark(p); gainSk('delving', 40 * (1 + run.floor * 0.2 + run.tier * 0.3)); p.use = null; p.open = true; p.kind = 'openchest'; if (k !== 1) num(p.x, p.y - 30, k ? 'DOUBLE' : 'empty', k ? '#ffd66b' : '#a79f8f', 21);
+  if (!k) { Snd.play('crate'); burst(p.x, p.y, '#8a6a48', 14, 160, 3, 0.6); return; } Snd.play('clear'); burst(p.x, p.y, '#ffd66b', 40, 340, 3, 0.8); flash(p.x, p.y, 200, '#ffd66b', 0.4);
+  for (; k > 0; k--) { dropMat(p.x, p.y, 2); findGem(p.x, p.y, 0.45); if (run.mode === 'map' && chance(0.25)) dropMap(p.x, p.y, run.map.t); dropItem(p.x, p.y + 20, 1); dropItem(p.x, p.y + 20); dropShards(p.x, p.y, 8 + run.floor * 2); }
+}
 function useProp(p) {
   if (p.node) return startWork(p);
-  mark(p); if (p.kind === 'chest') { gainSk('delving', 40 * (1 + run.floor * 0.2 + run.tier * 0.3)); dropMat(p.x, p.y, 2); if (chance(0.45)) dropGem(p.x, p.y); p.use = null; p.open = true; p.kind = 'openchest'; Snd.play('clear'); burst(p.x, p.y, '#ffd66b', 40, 340, 3, 0.8); if (run.mode === 'map' && chance(0.25)) dropMap(p.x, p.y, run.map.t); flash(p.x, p.y, 200, '#ffd66b', 0.4); dropItem(p.x, p.y + 20, 1); dropItem(p.x, p.y + 20); dropShards(p.x, p.y, 8 + run.floor * 2); }
-  else if (p.kind === 'shrine') { p.use = null; p.spent = true; Snd.play('heal'); ringFx(p.x, p.y, 160, '#7dff9a', 0.7); burst(p.x, p.y, '#7dff9a', 50, 240, 3, 1); heal(P.st.maxHp * 0.6); P.potions = P.maxPotions; }
+  if (p.kind === 'chest' && atl('toss') && !Save.d.way.toss) return say([['', 'You could open it. Or you could toss a coin for it: twice what is inside, or nothing at all.']], null, [{ t: 'Open it', fn: () => openChest(p) }, { t: 'Toss the coin', fn: () => { Save.d.way.toss = 1; openChest(p, fated(5) < 0.5 ? 2 : 0); } }]);
+  if (p.kind === 'chest') return openChest(p);
+  mark(p); if (p.kind === 'shrine') { p.use = null; p.spent = true; Snd.play('heal'); ringFx(p.x, p.y, 160, '#7dff9a', 0.7); burst(p.x, p.y, '#7dff9a', 50, 240, 3, 1); heal(P.st.maxHp * 0.6); P.potions = P.maxPotions; }
 }
 
 /* ---------- Item generation ---------- */
@@ -205,9 +213,9 @@ function makeItem(rar, slot = pick(SLOTS)) {
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + pick(names) : pick(ITEM_PRE) + ' ' + pick(names) + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (it.uniq ? 38 : 0)) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + powersOf(it).length * 38) : 0;
 function dropItem(x, y, min = 0) {
-  const it = makeItem(rollRarity(min)), a = rand(TAU);
+  const it = makeItem(rollRarity(min)); if (atl('uncarved') && it.rar < 3) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
   Snd.play(it.rar === 3 ? 'mythic' : it.rar > 0 ? 'drop' : 'ui', 0.1); if (it.rar === 3) { shake(6); flash(x, y, 300, RARITY[3].col, 0.6); }
 }

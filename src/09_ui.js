@@ -16,7 +16,7 @@ const UI = {
     this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
     paintIcons();
-    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); if (this.open === 'atlas') bindWall(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
+    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree' || this.open === 'atree') bindTree(); if (this.open === 'atlas') bindWall(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
   },
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
@@ -35,7 +35,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
-const itemHtml = (it, slot, tiers) => `<div class="gear" style="--c:${RARITY[it.rar].col}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${RARITY[it.rar].name} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p></div></div><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${it.uniq ? `<p class="uq">${artHtml('power.' + it.uniq, 'mk')}${UNIQUES[it.uniq][1]}</p>` : ''}</div>`;
+const itemHtml = (it, slot, tiers) => `<div class="gear" style="--c:${RARITY[it.rar].col}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${RARITY[it.rar].name} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p></div></div><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}</div>`;
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 

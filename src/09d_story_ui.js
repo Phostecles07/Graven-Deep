@@ -20,7 +20,7 @@ SCREENS.fallen = () => { const w = Save.d.way, map = run.mode === 'map', left = 
 /* ---------- The map table ---------- */
 const notYet = () => page(`<div class="one"><p>"Not yet," says Tobin, cheerfully. "You want to see the bottom first."</p><p class="dim">Finish the story with any hero to begin running maps.</p></div>`);
 /** What a map is and what it does, for the picked map here and on the wall. */
-const mapFacts = m => { const a = spotOf(m), gain = mapGain(m), mods = mapMods(m); return `${mods.length ? `<ul>${mods.map(k => `<li class="dn1">${MAP_MODS[k][1]}${k === a.mod ? ' <small class="dim">always here</small>' : ''}</li>`).join('')}</ul>` : ''}${gain[0] + gain[1] ? `<p class="up1">${gain[0]}% more loot, ${gain[1]}% better rarity</p>` : ''}`; };
+const mapFacts = m => { const a = spotOf(m), gain = mapGain(m), mods = mapMods(m); return `${m.pre ? '<p class="up1">Pre-carved: one line more than it should hold</p>' : ''}${mods.length ? `<ul>${mods.map(k => `<li class="dn1">${MAP_MODS[k][1]}${k === a.mod ? ' <small class="dim">always here</small>' : ''}</li>`).join('')}</ul>` : ''}${gain[0] + gain[1] ? `<p class="up1">${gain[0]}% more loot, ${gain[1]}% better rarity</p>` : ''}`; };
 const sortMaps = () => Save.d.maps.sort((a, b) => b.t - a.t || b.r - a.r || a.s - b.s);
 SCREENS.maps = () => {
   if (!Save.d.mapsOpen) return notYet();

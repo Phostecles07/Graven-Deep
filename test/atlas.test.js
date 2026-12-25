@@ -2,11 +2,11 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const maps = src('07b_campaign.js'), part = maps.slice(maps.indexOf('const MAPS_MAX'), maps.indexOf('function openMap'));
+const maps = src('07b_campaign.js'), part = maps.slice(maps.indexOf('const MAPS_MAX'), maps.indexOf('/** The way keeps the Atlas Tree'));
 const load = seed => { const M = Object.create(Math); M.random = seeded(seed); return vm.runInNewContext(`const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a), randi = (a, b) => Math.floor(rand(a, b + 1)), pick = a => a[Math.floor(Math.random() * a.length)], chance = p => Math.random() < p, shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = randi(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const Save = { d: { maps: [], atlas: {}, wall: {}, way: null, shards: 0, mapsOpen: 1 } }, Wall = {}, toast = () => {}, bank = n => { Save.d.shards += n; }; const orbs = [];
-  ${src('02c_story.js')}\n${src('02h_atlas.js')}\n${src('07d_atlas.js')}\n${part}
-  ;({ ATLAS, MAPS, MAP_MODS, Save, orbs, spotOpen, isCarved, openSpot, placeMaps, creditWall, carveSpot, carvedCount, atlasPoints, buyMap, makeMap, mapMods, tradeUp, craftMap: MAP_CRAFT, dropMap, giveMap })`, { Math: M, console }); };
+  const Save = { d: { maps: [], atlas: {}, wall: {}, atree: [], way: null, shards: 0, mapsOpen: 1 } }, Wall = {}, toast = () => {}, bank = n => { Save.d.shards += n; }; const orbs = [], run = null, seeded = (s, f) => f();
+  ${src('02c_story.js')}\n${src('02h_atlas.js')}\n${src('07d_atlas.js')}\n${src('02i_atree.js')}\n${src('07e_atree.js')}\n${part}
+  ;({ ATLAS, MAPS, MAP_MODS, Save, orbs, spotOpen, isCarved, openSpot, placeMaps, creditWall, carveSpot, carvedCount, atlasPoints, buyMap, makeMap, mapMods, tradeUp, craftMap: MAP_CRAFT, dropMap, giveMap, ATREE, ATLAS_SOON, markShown, markPath, buyMark, returnMark, returnMarks, mendMarks, marksLeft, marksJoined, markSums, preCarve })`, { Math: M, console }); };
 const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
 
 test('a hundred spots, each place ten times, every tier the right size', () => {
@@ -33,4 +33,30 @@ test('old maps keep their tier and number of lines, and can be used', () => {
 test('Tobin sells and trades only for open spots', () => {
   const G = load(5), shut = G.ATLAS.find(a => a.t === 2).i; G.Save.d.shards = 100; assert.equal(G.buyMap(shut), null); assert.equal(G.buyMap(0).s, 0); assert.equal(G.Save.d.shards, 82); G.buyMap(1); G.buyMap(2); assert.equal(G.tradeUp(1), null); assert.equal(G.Save.d.maps.length, 3);
   G.carveSpot(0); const m = G.tradeUp(1); assert.equal(m.t, 2); assert.ok(G.spotOpen(m.s)); assert.equal(G.Save.d.maps.length, 1);
+});
+
+/* ---------- The Atlas Tree ---------- */
+const carveAll = (G, n = 100) => { for (let i = 0; i < n; i++) G.Save.d.wall[i] = 1; };
+test('four branches of 45: 36 small marks, 7 notables, 2 keystones', () => {
+  const { ATREE } = load(1), all = Object.values(ATREE); assert.equal(all.length, 181);
+  for (const b of 'clrh') for (const [k, n] of [['small', 36], ['note', 7], ['key', 2]]) assert.equal(all.filter(q => q.b === b && q.kind === k).length, n, b + k);
+  for (const a of all) for (const b of all) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 36, `${a.id} touches ${b.id}`);
+});
+test('ids never change, because saves use them', () => { const h = require('crypto').createHash('sha1').update(Object.keys(load(1).ATREE).sort().join()).digest('hex'); assert.equal(h, '76ca8514cbac429c142bbfa974e0de5ad3274b3d'); });
+test('marks for parts not built yet are hidden, and every mark shown can be reached', () => {
+  const G = load(1); carveAll(G); const shown = Object.keys(G.ATREE).filter(k => k !== 'seat' && G.markShown(k)); assert.equal(shown.length, 117);
+  for (const k of shown) assert.ok(G.markPath(k).length, k); for (const k of ['steady', 'dark', 'r1.1', 'h2.1', 'heavy', 'trophy']) { assert.ok(!G.markShown(k)); assert.equal(G.buyMark(k), false); }
+});
+test('each limb can be opened later without leaving anything out of reach', () => { const G = load(1); carveAll(G); G.ATLAS_SOON.clear(); for (const k in G.ATREE) if (k !== 'seat') assert.ok(G.markPath(k).length, k); });
+test('points pay for marks, two keystones at most, and refunds cost shards', () => {
+  const G = load(1), d = G.Save.d; assert.equal(G.buyMark('c0.1'), false); carveAll(G, 3); assert.equal(G.buyMark('c0.4'), false); assert.ok(G.buyMark('c0.3')); assert.equal(G.marksLeft(), 0); same([...d.atree].sort(), ['c0.1', 'c0.2', 'c0.3']);
+  d.shards = 49; assert.equal(G.returnMark('c0.2'), false); assert.ok(G.returnMark('c0.3')); assert.equal(d.shards, 24); assert.equal(G.returnMark('c0.2'), false); assert.equal(G.returnMarks(), false); d.shards = 50; assert.ok(G.returnMarks()); assert.equal(d.shards, 0); same(d.atree, []);
+  carveAll(G); for (const k of ['uncarved', 'flood']) assert.ok(G.buyMark(k)); assert.equal(G.buyMark('deep'), false); assert.ok(G.buyMark('r0.12'));
+});
+test('a broken save is mended', () => {
+  const G = load(1), d = G.Save.d; carveAll(G, 4); d.atree = ['c0.1', 'c0.1', 'nothing', 'c0.3', 'c0.2', 'l0.5', 'steady', 'h1.1', 'c0.4', 'c0.5', 'c0.6']; G.mendMarks(); same(d.atree, ['c0.1', 'c0.3', 'c0.2', 'c0.4']); d.atree = 'x'; G.mendMarks(); same(d.atree, []);
+});
+test('small marks add up, and a pre-carved map has one line more than it should', () => {
+  const G = load(6); assert.ok(Math.abs(G.markSums(['c0.1', 'c0.2', 'l0.1', 'uncarved', 'steady']).mat - 0.04) < 1e-9); assert.equal(G.markSums(['uncarved']).uncarved, 1); assert.equal(G.markSums(['steady']).steady, undefined);
+  for (let r = 0; r < 4; r++) for (let s = 0; s < 100; s += 9) { const m = G.preCarve(G.makeMap(1, r, s)); assert.equal(m.m.length, 2 * r + 1); assert.equal(m.x, 10); }
 });
