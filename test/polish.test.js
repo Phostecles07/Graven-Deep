@@ -27,12 +27,12 @@ test('a save cut off half way leaves the other copy whole', () => {
 });
 test('with no room to save it says so and keeps what was there', () => { S.keep(0); const was = store.f0; room = 3; assert.equal(S.keep(0), false); assert.ok(S.full); assert.equal(store.f0, was); room = 1e9; assert.equal(S.keep(0), true); });
 
-const M = vm.runInNewContext(`const SLOTS = ['weapon', 'helm'], SLOT_NAMES = { weapon: ['Club'], helm: ['Hat'] }, RARITY = [1, 1, 1, 1], STATS = { a: 1, b: 1 }, IMPLICIT = { weapon: ['a'], helm: ['b'] }, UNIQUES = { u: 1 }, ULTRAS = {}, EPIS = {}, NAMES = {}, BINDS = {}, ATLAS = [1], MAPS = { m: 1 }, MAP_MODS = {}, recalc = () => {}, Save = {};
+const M = vm.runInNewContext(`const SLOTS = ['weapon', 'helm'], SLOT_NAMES = { weapon: ['Club'], helm: ['Hat'] }, RARITY = [1, 1, 1, 1], STATS = { a: 1, b: 1 }, IMPLICIT = { weapon: ['a'], helm: ['b'] }, UNIQUES = { u: 1 }, ULTRAS = {}, EPIS = {}, NAMES = {}, BINDS = {}, LORDS = {}, MAP_MODS = {}, recalc = () => {}, Save = {};
   ${src('04m_mend.js')}
   ;({ mendGear, learn: k => { ULTRAS[k] = 1; STATS.z = 1; } })`, { console });
 test('what is not known waits, and comes back when it is', () => {
-  const sword = { slot: 'weapon', name: 'S', rar: 2, pl: 1, stats: [['a', 1], ['z', 4]], ult: 'later' }, d = { stash: [sword, null, { slot: 'boots', stats: [] }], golds: [], maps: [{ s: 0, b: 'm', t: 1, m: [] }, { s: 0, b: 'gone', t: 1, m: [] }], ch: { x: { pack: [], gear: { helm: { ...sword } } } } };
-  assert.equal(M.mendGear(d), 3); assert.equal(d.stash.length, 1); assert.equal(d.maps.length, 1); assert.equal(d.ch.x.gear.helm, undefined); assert.equal(d.odd.length, 3); assert.equal(sword.ult, undefined); assert.equal(sword.stats.length, 1);
+  const sword = { slot: 'weapon', name: 'S', rar: 2, pl: 1, stats: [['a', 1], ['z', 4]], ult: 'later' }, d = { stash: [sword, null, { slot: 'boots', stats: [] }], golds: [], maps: [{ s: 0, b: 'm', t: 1, m: [] }, { t: 4, m: [] }, { s: 0, b: 'm', t: 1, m: ['newer'] }], ch: { x: { pack: [], gear: { helm: { ...sword } } } } };
+  assert.equal(M.mendGear(d), 3); assert.equal(d.stash.length, 1); assert.equal(d.maps.length, 2); assert.equal(d.ch.x.gear.helm, undefined); assert.equal(d.odd.length, 3); assert.equal(sword.ult, undefined); assert.equal(sword.stats.length, 1);
   M.learn('later'); M.mendGear(d); assert.equal(sword.ult, 'later'); assert.equal(sword.stats.length, 2); assert.equal(sword.odd, undefined); assert.ok(d.stash.length === 2);   // the sword that sat on the head is back in the stash
 });
 

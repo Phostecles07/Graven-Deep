@@ -7535,7 +7535,8 @@ function mendItem(it) {
   const all = [...it.stats, ...(odd.stats || [])], bad = all.filter(a => !good(a)); if (bad.length || odd.stats) { it.stats = all.filter(good); if (bad.length) odd.stats = bad; else delete odd.stats; } if (!it.stats.length) it.stats = [[IMPLICIT[it.slot][0], 1]];
   if (Object.keys(odd).length) it.odd = odd; else delete it.odd; recalc(it); return true;
 }
-const mendMap = m => !!m && typeof m === 'object' && !!ATLAS[m.s] && !!MAPS[m.b] && isFinite(m.t) && Array.isArray(m.m) && m.m.every(k => MAP_MODS[k]);
+/** A map only has to be readable: one from an older Atlas has no place of its own yet, and placeMaps finds it one. */
+const mendMap = m => !!m && typeof m === 'object' && isFinite(m.t) && Array.isArray(m.m) && m.m.every(k => MAP_MODS[k]) && (!m.lord || !!LORDS[m.lord]);
 /** Look over every item and map of the open file. Returns how many had to be put aside. */
 function mendGear(d = Save.d) {
   const old = Array.isArray(d.odd) ? d.odd : [], aside = [], fits = (fn, x) => { try { return fn(x); } catch (e) { return false; } }, sift = (l, fn, to) => l.filter(x => fits(fn, x) || (x && aside.push({ to, x }), false));
