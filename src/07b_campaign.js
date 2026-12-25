@@ -14,7 +14,7 @@ const inHub = () => !!run && run.mode === 'hub';
 /** Saved state of the place the hero stands in, or null in the Sanctuary. */
 const place = () => run.mode === 'story' ? camp().st : run.mode === 'map' && Save.d.way ? Save.d.way.st : null;
 const mm = id => !!(run && run.mods && run.mods[id]);
-const bounty = () => (run.q || 0) + (Object.keys(run.boons).length ? atl('boon') : 0);
+const bounty = () => (run.q || 0) + (Object.keys(run.boons).length ? atl('boon') : 0) + 0.6 * atl('dark');
 
 function newRun(mode, o = {}) {
   Tips.q.length = 0; const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
@@ -33,7 +33,7 @@ function enterLevel(seed, spec) {
   }
   L.start.state = 'clear';
   P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
-  P.fight = 0; P.stepD = 0; if (!inHub()) { placeNodes(st); populate(); }
+  P.fight = 0; P.stepD = 0; if (!inHub()) { placeFallen(); placeNodes(st); populate(); }
   P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
   Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');
 }
@@ -98,9 +98,11 @@ const Card = { t: '', s: '', p: [], next: null };
 function tell(t, s, p, next) { Object.assign(Card, { t, s, p, next }); if (run) run.state = 'over'; UI.show('story'); }
 
 /* ---------- Namestones, epitaphs, gates and the people of the Sanctuary ---------- */
+/** Rest at a namestone: whole again, and this is where the hero wakes. */
+function restAt(p) { const st = place(); if (st) st.rest = p.room.id; P.hp = P.st.maxHp; P.potions = P.maxPotions; run.winded = false; Save.write(); Snd.play('heal'); ringFx(p.x, p.y, 170, '#ffd89a', 0.8); burst(p.x, p.y, '#ffd89a', 40, 220, 3, 1, -120); toast('Rested. You will wake here.', '#ffd89a', 2.4); }
 function useStory(p) {
   if (p.npc && p.talk) return speak(p);
-  if (p.kind === 'rest' && !p.go) { const st = place(); if (st) st.rest = p.room.id; P.hp = P.st.maxHp; P.potions = P.maxPotions; run.winded = false; Save.write(); Snd.play('heal'); ringFx(p.x, p.y, 170, '#ffd89a', 0.8); burst(p.x, p.y, '#ffd89a', 40, 220, 3, 1, -120); toast('Rested. You will wake here.', '#ffd89a', 2.4); return; }
+  if (p.kind === 'rest' && !p.go) return run.mode === 'map' ? useStone(p) : restAt(p);
   if (p.kind === 'epi' || p.kind === 'epiread') {
     const E = EPITAPHS[p.ep], c = camp(), fresh = !c.epi[p.ep]; return say([['', E[0]], ['', E[1]]], () => { if (p.kind === 'epi') { mark(p); spent(p); } if (fresh) { c.epi[p.ep] = 1; gainSk('delving', 60 * (1 + run.floor * 0.5)); toast(`Epitaph read: ${epiCount(c)} of ${EPITAPHS.length}`, '#ffd89a', 3); } Save.write(); });
   }
@@ -129,7 +131,7 @@ function tickAlly(dt) {
 
 /* ---------- The Sanctuary ---------- */
 function enterHub() {
-  placeMaps(); newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
+  tellSafe(bankCarried()); placeMaps(); newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
   const c = camp(), r = L.start, put = (kind, x, y, use, go, o) => L.props.push(Object.assign({ kind, x: r.px + x * T, y: r.py + y * T, r: 16, hp: 1e9, room: r, seed: 0, use, go }, o));
   put('rest', 0, -4.2, !c.began ? 'Begin the story' : c.a >= AREAS.length ? 'Walk the story again' : 'Continue the story', 'story', { r: 24 });
   put('npc_hessel', -5, -2.6, 'Talk to Hessel', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4); put('chest', -2.8, -4.2, 'Open the stash', 'page', { page: 'stash', r: 20 });
@@ -141,7 +143,7 @@ function enterHub() {
 }
 function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}, tier ${w.m.t} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
 /** Walk out of wherever the hero is. A map with nothing left to do closes behind them. */
-function leavePlace() { if (run.mode === 'map' && Save.d.way && (Save.d.way.done || Save.d.way.left <= 0)) Save.d.way = null; Save.write(); enterHub(); }
+function leavePlace() { tellSafe(shutWay()); Save.write(); enterHub(); }
 
 /* ---------- Maps ---------- */
 const MAPS_MAX = 60;
@@ -168,16 +170,16 @@ function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, 
 /** The way keeps the Atlas Tree as it is now, so changing the tree changes the next map and not this one. */
 function openMap(m) {
   const tree = Save.d.atree.slice(), boons = tree.includes('bad') ? { [pick(Object.keys(BOONS).filter(k => k !== 'vault'))]: 1 } : {};
-  Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; Save.d.runs++; Save.write(); openDoor();
+  closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor();
 }
 function enterMap() {
   const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1;
-  newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree) }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
-  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings') }); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+  newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree), hand: takeHand(w) }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
+  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings'), stone: !atl('dark') }); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
-  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
   const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
   if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
 }

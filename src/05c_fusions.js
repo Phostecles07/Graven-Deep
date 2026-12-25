@@ -152,9 +152,12 @@ function dropNames(e) {
   if (e.minion) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k) takeName(k, e.x, e.y); return; }
   if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.elite); if (NAMES[k] && (first || chance(0.18))) takeName(k, e.x, e.y);
 }
-/** The names on a hero's weapon. They follow the hand that cut them, so a new weapon keeps them. */
-function carved(cls = Save.d.cls) { const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon; return { g: on && b[c.g] ? c.g : null, l: on && b[c.l] ? c.l : null }; }
-function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (!h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = 0; return true; }
+/** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
+function carved(cls = Save.d.cls) {
+  if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? nameDepth(g) : 1, ld: l ? nameDepth(l) : 1 };
+}
+const namesFixed = () => !!onWay();
+function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = 0; return true; }
 
 const has = k => P.nm.g === k || P.nm.l === k;
 /** Force of the great name, and of the small one. */

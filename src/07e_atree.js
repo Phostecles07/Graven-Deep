@@ -34,13 +34,13 @@ const share = n => Math.floor(n) + (chance(n % 1) ? 1 : 0);
 /** How much of its worth a pile of shards has. In maps every bonus is added together, and the sum stops at four times. */
 function shardRate(more = 0) {
   const own = Save.up('greed') * 0.12 + P.st.shard, deep = 1 + run.tier * 0.35; if (run.mode !== 'map') return (1 + own) * deep * (1 + bounty()) * (uq('greed') ? 1.5 : 1) * (1 + 0.7 * bn('swarm'));
-  return deep * Math.min(SHARD_CAP, 1 + own + bounty() + (uq('greed') ? 0.5 : 0) + 0.7 * bn('swarm') + more);
+  return deep * Math.min(SHARD_CAP, 1 + own + bounty() + (uq('greed') ? 0.5 : 0) + 0.7 * bn('swarm') + weightPay() + more);
 }
 /** The Uncarved: what foes carry is worth three times as much. */
 const foeMats = () => atl('uncarved') ? 3 : 1, foeShards = () => atl('uncarved') ? 2 : 0;
 /** Loot a guardian leaves. */
 function keeperLoot(e) {
-  if (atl('flood')) return; const more = atl('keep'), item = (x, y, min) => { for (let n = share(1 + more); n > 0; n--) dropItem(x, y, min); };
+  if (atl('flood')) return; const more = atl('keep'), item = (x, y, min) => { for (let n = share(1 + more + 0.6 * atl('dark')); n > 0; n--) dropItem(x, y, min); };
   dropShards(e.x, e.y, 26 + run.floor * 9, more + foeShards()); item(e.x - 30, e.y, 2); item(e.x + 30, e.y, 1); if (chance(0.5)) item(e.x, e.y + 20);
   if (atl('grudge')) { const i = BOSSES.indexOf(e.boss), k = Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k && nameDepth(k) >= 5) dropItem(e.x, e.y - 26, 1); }
   if (atl('deep')) orbs.push(Object.assign(chance(0.5) ? { kind: 'jewel', id: pick(Object.keys(JEWELS)), q: clamp(Math.floor(run.map.t / 4) + randi(0, 1), 1, 4) } : { kind: 'mat', id: pick(['kindle', 'dust', 'drill', 'sigil']) }, { x: e.x, y: e.y, vx: rand(-90, 90), vy: rand(-90, 90), t: 120, v: 1 }));

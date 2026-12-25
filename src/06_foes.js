@@ -87,7 +87,7 @@ function foeStatus(e, dt) {
   e.slowed = tm < 0.95;
   if (e.freeze > 0) { e.freeze -= dt; tm *= 0.02; e.slowed = true; }
   if (e.stun > 0) { e.stun -= dt; if (!e.boss) { tm *= 0.02; if (e.st === 'wind') { e.st = 'chase'; e.t = 0.6; teles.forEach(t => { if (t.owner === e) t.dead = true; }); } } }
-  if (e.poiseMax || e.stagger > 0) tickPoise(e, dt); if (e.stagger > 0) tm = 0.02; e.tm = tm;
+  if (e.poiseMax || e.stagger > 0) tickPoise(e, dt); if (e.stagger > 0) tm = 0.02; e.tm = tm * weightHaste();
   for (const k of ['flash', 'vuln', 'inv']) if (e[k] > 0) e[k] -= dt;
   if (e.poisonT > 0) e.poisonT -= dt; else if (e.poison > 0) e.poison = Math.max(0, e.poison - dt * 8);
   if (e.burn > 0) e.burn -= dt;
@@ -216,7 +216,7 @@ function bossAI(e, dt, edt, d) {
   if (e.st === 'rush') { const hit = moveBody(e, Math.cos(e.la) * 760 * dt * e.tm, Math.sin(e.la) * 760 * dt * e.tm, 30); if (dist(e, P) < e.r + P.st.r + 8) hurt(e.dmg * 1.2, e); burst(e.x, e.y + 20, '#c9b7a0', 2, 120); if (hit || e.t <= 0) { shake(12); Snd.play('slam'); if (e.phase > 0 || hit) ringShots(e, 10 + e.phase * 3, 210); rest(e, 1.1); } return; }
   if (e.st === 'wind') return;
   e.face = angTo(e, P); if (d > 120) steer(e, canSee(e, P) ? e.face : flowDir(e), e.spd * (1 + e.phase * 0.18), dt);
-  if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.filter(o => o.room === e.room).length > 9)); const a = e.lastAtk = pick(list); e.st = 'wind'; e.t = 14; ATK[a](e); }
+  if (e.t <= 0) { const list = e.boss.atk[e.phase].filter(a => a !== e.lastAtk && !(a === 'broodcall' && foes.filter(o => o.room === e.room).length > 9)); const a = e.lastAtk = list.length ? pick(list) : e.lastAtk; e.st = 'wind'; e.t = 14; ATK[a](e); }
 }
 /** Recovery between boss attacks shrinks with phase and map modifiers. */
 const done = (e, t) => rest(e, t * (1 - e.phase * 0.16) * (mm('warder') ? 0.75 : 1));

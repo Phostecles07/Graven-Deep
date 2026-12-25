@@ -198,7 +198,7 @@ function newTask() {
 }
 function taskKill(e) {
   const t = Save.d.task; if (!t || t.k !== e.type) return; t.n++; gainSk('slayer', 2 * FOES[e.type].cost * (1 + run.tier * 0.35));
-  if (t.n < t.need) return; const lv = skill('slayer'), prize = 30 + lv * 2 + run.tier * 15; gainSk('slayer', (60 + t.need * FOES[t.k].cost * 3) * (1 + run.tier * 0.35)); bank(prize); dropMat(e.x, e.y, 2 + (lv > 40 ? 1 : 0)); dropGem(e.x, e.y);
+  if (t.n < t.need) return; const lv = skill('slayer'), prize = Math.round(30 + lv * 2 + run.tier * 15); gainSk('slayer', (60 + t.need * FOES[t.k].cost * 3) * (1 + run.tier * 0.35)); bank(prize); dropMat(e.x, e.y, 2 + (lv > 40 ? 1 : 0)); dropGem(e.x, e.y);
   toast(`Slayer task done: +${prize} shards`, SKILLS.slayer.col, 3); newTask();
 }
 
@@ -276,7 +276,7 @@ function deepBag(s) {
   if (P.tonic) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   P.kit = kitOf(P.cls); P.rank = P.kit.map(id => id ? rankOf(id, h) : 0);
-  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); const nm = carved(P.cls); P.nm = { g: nm.g, l: nm.l, gd: nm.g ? nameDepth(nm.g) : 1, ld: nm.l ? nameDepth(nm.l) : 1 };
+  P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(h.eq)) P.cb[c.id] = 1; P.tw = twistBag(h); P.nm = Object.assign({}, carved(P.cls));
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell');
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; });
 }
