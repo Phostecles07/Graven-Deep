@@ -109,7 +109,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-user-se
 /* ---------- Phone, upright: tabs under the thumb, details docked above them ---------- */
 @media(max-width:760px){
 h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
-.page{--pad:12px;height:100%;padding-inline:0;padding-bottom:env(safe-area-inset-bottom);grid-template:"bar x" 48px "body body" minmax(0,1fr) "tabs tabs" 62px/minmax(0,1fr) 52px;gap:0}.bar{padding-left:16px}.x{border-bottom:1px solid var(--line)}.bar .seg{gap:20px}.bar h2{font-size:24px;color:var(--bone)}
+.page{--pad:12px;height:100%;padding-inline:0;padding-bottom:env(safe-area-inset-bottom);grid-template:"bar x" 48px "body body" minmax(0,1fr) "tabs tabs" 62px/minmax(0,1fr) 52px;gap:0}.bar{padding-left:16px}.x{border-bottom:1px solid var(--line)}.bar .seg{gap:14px}.bar h2{font-size:24px;color:var(--bone)}
 .tabs{gap:0;border-top:1px solid var(--line);background:var(--ink)}.tabs button{flex:1;flex-direction:column;justify-content:center;gap:4px;font:12px/1 var(--sans);position:relative}.tabs .ico{display:block}.tabs b{position:absolute;left:calc(50% + 7px);top:4px;line-height:17px;min-width:17px;padding:0 3px}
 .solo{grid-template:"tabs x" 48px "bar bar" 48px "body body" minmax(0,1fr)/minmax(0,1fr) 52px}.solo .tabs{border:0;padding-left:16px;gap:12px}.single{grid-template-rows:48px minmax(0,1fr) 62px}.single .bar h2{display:block}.page:not(.solo) .pair .r{min-height:44px}.solo .x{border:0}
 .body{padding-top:0}.split,.split.wide{display:flex;flex-direction:column;gap:0}.list,.split>#tree{flex:1 1 0}.list{padding:8px 4px}.pane{flex:0 1 auto;max-height:60%;padding:16px;background:var(--panel);border:0;border-top:1px solid var(--line)}.one{padding:12px 16px}
@@ -133,3 +133,8 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .plate{max-height:74%;padding-inline:max(16px,env(safe-area-inset-left))}.roster{margin-bottom:4px}.roster .face{width:40px;height:40px}.roster span{font-size:12px;padding:1px 3px}.about h1{font-size:24px}.about .sub{margin:0 0 4px;font-size:14px}.pitch,.about .dim{font-size:13px;line-height:1.35}.about dl{gap:0 16px;margin:0 0 2px}.about .quiet{min-height:30px}.wake>header{padding:8px 16px 16px 76px;text-align:left}.wake footer{margin-top:2px}.wake footer .go,.wake footer .alt{min-height:40px;padding:8px 14px}.nx{top:14%}.side .abil{max-height:90px}}
 .wrap.upd{width:min(640px,100%)}.upd h2{margin-bottom:10px}.upd ol{padding-left:22px;line-height:1.7}.upd footer{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:12px 20px;margin-top:24px}
 .num{font:400 16px/1 var(--px);color:var(--faint);width:14px;flex:none}.scr-files td{padding-left:14px}
+
+/* ---------- Combos and carved names ---------- */
+.duo{display:flex;flex:none}.duo canvas{width:30px;height:30px}.duo canvas+canvas{margin-left:-4px}
+.pane .r canvas{width:36px;height:36px}
+.cuts{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}.cuts b{width:4px;height:13px;background:#37312a}.cuts .on{background:var(--c)}

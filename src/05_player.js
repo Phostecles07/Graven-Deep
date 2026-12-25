@@ -2,10 +2,10 @@
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
-  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1], close: 0 };
+  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1], close: 0, cb: {}, nm: { g: null, l: null, gd: 0, ld: 0 } };
   computeStats(); P.maxPotions = P.potions = 3 + Save.up('flask'); P.hp = P.st.maxHp; if (cls === 'warden') P.res = P.st.maxCharge;
 }
-const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.cls === 'bell' ? 1 + P.res * 0.03 : 1);
+const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.cls === 'bell' ? 1 + P.res * 0.03 : 1) * nameSpeed();
 
 /** Slot a skill is worn in right now, or -1. */
 const slotOf = id => P.kit.indexOf(id);
@@ -21,9 +21,9 @@ function tryAbility(i) {
   const A = ABIL[id], cost = costOf(id);
   if (cost && P.res < cost) return deny(P.cls === 'warden' ? 'no charge' : 'not enough ' + CLASSES[P.cls].res.toLowerCase());
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
-  srcAb = i; const ok = CAST[id](A) !== false;
+  const aim = P.aim; P.castAt = { x: P.x, y: P.y }; srcAb = i; const ok = CAST[id](A) !== false;
   if (ok) {
-    if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) gainSk('agility', 7);
+    fuseCast(id, i, aim); srcAb = i; if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (i === 4) gainSk('agility', 7);
     const t = gem('twin', i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
   }
   srcAb = -1; return ok;
@@ -148,7 +148,7 @@ const CAST = {
   lance: A => { chronoAttack('lance'); addEntropy(14); setCd(srcAb, A.cd); },
   rewind: A => {
       if (!P.mark) { P.mark = { x: P.x, y: P.y, t: 8 }; Snd.play('stasis'); ringFx(P.x, P.y, 50, '#e8d39a'); P.cd[srcAb] = P.cdm[srcAb] = 0.35; return; }
-      const m = P.mark, r = 125 * AR(); P.mark = null; Snd.play('rewind'); shake(6);
+      const m = P.mark, r = 125 * AR(); P.mark = null; P.snap = { x: P.x, y: P.y, t: gameT }; Snd.play('rewind'); shake(6);
       for (let i = 0; i < 8; i++) ghosts.push({ x: lerp(P.x, m.x, i / 8), y: lerp(P.y, m.y, i / 8), t: 0.15 + i * 0.05, m: 0.5, face: P.aim, col: '#e8d39a' });
       for (const q of [{ x: P.x, y: P.y }, m]) { ringFx(q.x, q.y, r, '#e8d39a', 0.45, 7); flash(q.x, q.y, 200, '#e8d39a', 0.3); blast(q.x, q.y, r, 30, { kb: 240, col: '#e8d39a' }); }
       P.x = m.x; P.y = m.y; P.inv = Math.max(P.inv, 0.5);
@@ -194,10 +194,10 @@ function updatePlayer(dt) {
     P.crowd = foes.reduce((n, e) => n + (!e.dead && dist(e, P) < 150 ? (e.boss ? 3 : 1) : 0), 0);
   }
   if (P.mark && (P.mark.t -= dt) <= 0) { P.mark = null; const s = slotOf('rewind'); if (s > 0) setCd(s, 3); }
-  if (P.bulwark > 0 && (P.bulwark -= dt) <= 0) { srcAb = P.bulAb; const r = 180 * AR(); ringFx(P.x, P.y, r, '#ffd9a8', 0.45, 10); Snd.play('slam'); Snd.play('boom'); shake(11); flash(P.x, P.y, 300, '#ff9d4d'); if (blast(P.x, P.y, r, 26 + P.absorbed * 2.5, { kb: 420, col: '#ffd9a8' })) refund(1); srcAb = -1; }
+  if (P.bulwark > 0 && (P.bulwark -= dt) <= 0) { srcAb = P.bulAb; const r = 180 * AR(); ringFx(P.x, P.y, r, '#ffd9a8', 0.45, 10); Snd.play('slam'); Snd.play('boom'); shake(11); flash(P.x, P.y, 300, '#ff9d4d'); if (blast(P.x, P.y, r, 26 + P.absorbed * 2.5 + fuseDebt(), { kb: 420, col: '#ffd9a8' })) refund(1); srcAb = -1; }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
   if (ks('host') || ks('lone')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
-  tickKit(dt);
+  tickKit(dt); tickFuse(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }
   else if (Input.usingPad) {
@@ -218,7 +218,7 @@ function updatePlayer(dt) {
     if (D.cut) D.cut();
     if (D.t <= 0) { P.dash = null; quake(); }
   } else {
-    let sp = P.st.move * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
+    let sp = P.st.move * nameSpeed() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * 16)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * 16));
     const ox = P.x, oy = P.y; moveBody(P, P.vx * dt, P.vy * dt, P.st.r); P.walk += hypot(P.vx, P.vy) * dt * 0.05; footfall(ox, oy);
     if (tileAt(P.x, P.y) === 2) { P.hazT = (P.hazT || 0) - dt; if (P.hazT <= 0) { P.hazT = 0.35; hurt(4 + run.floor, null, { env: true, dot: true }); burst(P.x, P.y, L.biome.haz, 6, 120); } }

@@ -223,6 +223,7 @@ function hud(F) {
     if (f > 0 && i > 0) { g.save(); g.beginPath(); g.rect(x - 24, vh - 64, 48, 48); g.clip(); g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 40, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); g.restore(); if (P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); }
     if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - 24, vh - 19, 48 * P.mark.t / 8, 3); } label(KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
   });
+  comboLinks(cx, vh - 68);
   { const x = cx + SLOT_X(5); g.save(); g.translate(x, vh - 38); g.scale(1.25, 1.25); g.globalAlpha = P.potions ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(P.potions, x + 20, vh - 20, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
   // automap, turned to match the view
   const ms = PIX() ? 1.18 : 1.26, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 14, my = 12; drawMap(mx, my, ms);
