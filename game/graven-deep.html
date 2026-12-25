@@ -281,6 +281,8 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 #tree line.hv{stroke:#ffe9c0;stroke-width:6;stroke-dasharray:none;opacity:1}#tree .nd.hv>*:not(.in):not(.halo):not(.sign){stroke:#ffe9c0;stroke-width:4}#wall .hv rect{stroke:#ffe9c0;stroke-dasharray:10 7}
 @media(min-width:1700px) and (min-height:900px){#itip{zoom:1.3}}
 .gear li.gilt{color:#ffd84a;text-shadow:0 0 8px rgba(255,200,60,.35)}.gear li.gilt small{color:#c9a13a;font-size:12px}.slated i{font-style:normal}
+.runes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.runes .r{min-width:0}.spell{display:flex;gap:8px;margin:10px 0}.spell button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:#1d1914;border:1px solid var(--c)}.spell b{font:400 18px/1.1 var(--px);color:var(--c)}.spell small{color:var(--mid);font-size:13px}.spell .low{opacity:.5}
+.gear .trueword{color:#9ff0d0}.gear .trueword b{display:block;font:400 17px/1.3 var(--px);letter-spacing:.12em;color:#dffff3;text-shadow:0 0 10px rgba(110,240,200,.6)}
 .bindbar{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:6px}.bindbar p{flex:1;margin:0}.bindpage .cols{gap:4px 28px}.keys td{text-align:right;width:1%;white-space:nowrap;padding:2px 0 2px 8px}.keys th{font-weight:400;text-align:left}.keys tr.on th{color:#ffe9c0}
 .bindkey{min-width:92px;min-height:32px;padding:4px 10px;font:400 16px/1.2 var(--px);background:var(--lift);border:1px solid #4a4238;color:inherit}.bindkey:hover{border-color:#a8864a}.bindkey.on{border-color:#ffd66b;color:#ffd66b}.bindkey.empty{color:var(--mid)}.bindkey.none{color:#ff9aa6}.bindpage .cols{padding:0 4px}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
@@ -6058,7 +6060,7 @@ const ULTRAS = {
 const ULTRA_COL = '#ff4256';
 const ultraBoss = u => u.uber ? LAST_FULL : u.lord ? LORDS[u.lord] : u.guard ? GUARDS[u.guard] : BOSSES[u.boss];
 /** The colour an item is shown in, and the word for how rare it is. */
-const hue = it => it.ult ? ULTRA_COL : RARITY[it.rar].col, rareName = it => it.ult ? 'Ultra' : RARITY[it.rar].name;
+const hue = it => it.ult ? ULTRA_COL : it.word ? WORD_COL : RARITY[it.rar].col, rareName = it => it.ult ? 'Ultra' : it.word ? 'True Word' : RARITY[it.rar].name;
 /** Chance from one kill: 10% from the Unwritten read in full, 5% from it otherwise, 4% from an Erased Lord, 3% from a Guardian, and from a story boss 0.5% at tier 11 rising to 1% at tier 16. */
 const ultraOdds = (u, t) => u.uber ? 0.1 : u.lord === 'unwritten' ? 0.05 : u.lord ? 0.04 : u.guard ? 0.03 : t < 11 ? 0 : 0.005 * (1 + Math.min(1, (t - 11) / 5));
 /** Chance of this kill when x is how far bad luck has come, from 0 to 1. It creeps up first and climbs steeply at the end. */
@@ -6321,6 +6323,53 @@ Object.assign(LESSONS, {
   chase: { t: 'Hardly anyone finds one of these', art: 'npc_hessel', p: () => ['You only carry it for now, like Soul Shards. The Namestone will keep it safe, and so will finishing the map or going home.', 'If you fall first, your Remnant has it. Fall again before you put that down and it is gone for good. Once it is safe, it waits under Currencies in the stash.'], go: ['See the currencies', 'chase'] }
 });
 /* =====================================================================
+   2r. FORGOTTEN SYLLABLES AND TRUE WORDS: letters off the scraped walls
+   A Syllable is a material, Save.d.mat.syl_<key>, and does something alone in a socket. The right ones in the right order,
+   filling every socket of a clean Common item, are a True Word. Tiers 3 and 4 have chase: 1, so they are only carried until banked.
+   See 04o_syllables.js. Saves hold these keys, so never rename one.
+   ===================================================================== */
+/** say: the letters. t: tier. st: [stat, value], adding up. up: a rule, which does not. to: what three of it are forged into. */
+const SYLS = {
+  r: { say: 'R', t: 1, to: 'in', st: ['dmg', 12] }, le: { say: 'LE', t: 1, to: 'ha', st: ['hp', 30] }, m: { say: 'M', t: 1, to: 'is', st: ['armor', 4] },
+  in: { say: 'IN', t: 2, to: 'mar', st: ['cdr', 6] }, ha: { say: 'HA', t: 2, to: 'ed', st: ['regen', 14] }, is: { say: 'IS', t: 2, to: 'er', st: ['area', 11] },
+  mar: { say: 'MAR', t: 3, to: 'va', up: 'For 3 seconds after a Perfect Dodge, 6% of the damage you deal heals you' },
+  ed: { say: 'ED', t: 3, to: 'row', up: 'Nothing can stun or slow you, and being hit does not stop you mining or gathering' },
+  er: { say: 'ER', t: 3, to: 'os', up: 'Slaying an elite makes your skills ready at once' },
+  va: { say: 'VA', t: 4, up: '+1 to all skill ranks' },
+  row: { say: 'ROW', t: 4, up: 'Your skills have a 20% chance to be cast twice' },
+  os: { say: 'OS', t: 4, up: 'No single blow can take more than 35% of your health' }
+};
+const SYL_KEYS = Object.keys(SYLS), SYL_TIER = ['', 'I', 'II', 'III', 'IV'], SYL_COL = ['', '#b9b4aa', '#8fd6d0', '#ff9f5a', '#ffd84a'];
+/** Numbers behind the rules above and the Words below. */
+const SYL = { leech: 0.06, leechFor: 3, twin: 20, blow: 0.35 };
+/** What one forging takes besides three alike, by the tier it starts from: which ore and how many, and how much Bone Dust. */
+const SYL_FORGE = [null, { ore: 1, n: 5, dust: 1 }, { ore: 2, n: 5, dust: 2 }, { ore: 3, n: 5, dust: 3 }];
+/** How much likelier than a chase currency one is, twice that in the Pit, and how they share it: the weight of each tier at map tier 1 and at 16. */
+const SYL_RATE = 6, SYL_ODDS = [null, [88, 68], [12, 24], [0, 6.5], [0, 1.5]];
+for (const k of SYL_KEYS) { const S = SYLS[k]; MATS['syl_' + k] = { n: `Syllable ${S.say}`, col: SYL_COL[S.t], syl: k, ...(S.t > 2 ? { chase: 1 } : {}), t: S.up ? S.up + '.' : `+${S.st[1]}${STATS[S.st[0]][5] ? '%' : ''} ${STATS[S.st[0]][0]}.` }; }
+
+const WORD_COL = '#9ff0d0';
+/** of: the Syllables in order. on: the gear it can wake in. st: stats it brings, as strong as a perfect Epic affix. up, dn: what it does and what it costs. */
+const WORDS = {
+  hale: { n: 'Hale', of: ['ha', 'le'], on: ['helm', 'armor'], st: ['hp', 'armor'], up: 'Half of any healing past your full health becomes a ward, up to 30% of your health' },
+  vale: { n: 'Vale', of: ['va', 'le'], on: ['armor', 'ring'], st: ['hp', 'cdr'], up: 'A blow that leaves you below 35% health heals you for 25% of it and holds every foe nearby for 3 seconds. Once in 40 seconds' },
+  marrow: { n: 'Marrow', of: ['mar', 'row'], on: ['ring', 'relic'], st: ['dmg', 'hp'], up: 'Your skills cost no resource and deal 35% more damage', dn: 'Each one costs 4% of your health' },
+  isham: { n: 'Isham', of: ['is', 'ha', 'm'], on: ['helm', 'relic'], st: ['hp', 'regen', 'cdr'], up: 'You carry 2 more Healing Draughts. Drinking one makes your skills ready and gives 40% more damage for 6 seconds' },
+  edrin: { n: 'Edrin', of: ['ed', 'r', 'in'], on: ['weapon'], st: ['dmg', 'aspd', 'crit'], up: 'Your basic attacks deal 60% more damage, and their crits take half a second off every skill cooldown' },
+  merrow: { n: 'Merrow', of: ['m', 'er', 'row'], on: ['ring', 'relic'], st: ['dmg', 'crit', 'area'], up: 'Your hits chill. A chilled foe bursts when it dies, and the burst chills everyone it reaches' },
+  varrow: { n: 'Varrow', of: ['va', 'r', 'row'], on: ['helm', 'armor'], st: ['hp', 'move', 'area'], up: 'Your dash has a second charge, passes through walls, and leaves a burning thread behind it' },
+  osmer: { n: 'Osmer', of: ['os', 'm', 'er'], on: ['weapon'], st: ['dmg', 'crit', 'critDmg'], up: 'Every skill you use also sets off your carved names, as if it were an attack and a dash. Over-Carved names work at full strength', dn: 'The Weight of Names is always 100' }
+};
+const WORD = { ward: 0.3, over: 0.5, low: 0.35, heal: 0.25, hold: 3, rest: 40, blood: 0.04, bone: 1.35, sips: 2, drunk: 1.4, drunkFor: 6, basic: 1.6, cut: 0.5, burst: 38, thread: 14, threadFor: 3 };
+const spelt = l => l.map(k => SYLS[k].say).join(' ');
+
+/** Each Syllable is a stone scraped twice and a voice: lower and longer the higher its tier. */
+SYL_KEYS.forEach((k, i) => { const t = SYLS[k].t, f = [196, 220, 262][i % 3] * (t > 2 ? 1 : 1.5); SOUNDS['c_syl_' + k] = s => { s.noise(0.2, 1700, 3000, 0.16, 'bandpass', 4); s.noise(0.16, 2900, 1500, 0.13, 'bandpass', 4, 0.2); s.tone(f, f * 0.98, 0.35 + t * 0.3, 'triangle', 0.2, 0.34); s.tone(f * 1.5, f * 1.49, 0.3 + t * 0.25, 'sine', 0.1, 0.4); if (t > 2) { s.tone(f / 2, f / 2, 1.6, 'sine', 0.24, 0.34); s.tone(f * 3, f * 3, 1.1, 'sine', 0.06, 0.6); } }; });
+SOUNDS.word = s => { s.tone(65, 65, 2.4, 'sine', 0.4); [196, 294, 392, 587, 784].forEach((f, i) => { s.tone(f, f, 1.9 - i * 0.2, 'triangle', 0.13, i * 0.17); s.tone(f * 1.005, f, 1.6, 'sine', 0.06, i * 0.17); }); s.noise(1.4, 500, 5200, 0.1, 'bandpass', 1.5); };
+Object.assign(LESSONS, {
+  syl: { t: 'A letter off the wall', art: 'npc_hessel', p: () => ['Somebody scraped it out and it did not stay gone. Set it in a socket at the Forge and it does something by itself. It does not come out again.', 'Two or three in the right order, filling every socket of a Common item with nothing carved in it, spell a True Word. The Syllables page under Craft lists them all.', 'Syllables of tier III and IV are not safe until you bank them.'], go: ['See the Syllables', 'syl'] }
+});
+/* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
 const CW = 34, CH = 28, GW = 4, GH = 4, MW = CW * GW, MH = CH * GH;
@@ -6563,8 +6612,8 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 /* ---------- Derived stats from class, Sanctuary, items and boons ---------- */
 function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
-  P.uniq = {}; P.ult = null; P.epi = {}; P.bind = {};
-  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = 1; if (it.bind) P.bind[it.bind] = 1; }
+  P.uniq = {}; P.ult = null; P.epi = {}; P.bind = {}; P.syl = {}; P.word = null;
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = 1; if (it.bind) P.bind[it.bind] = 1; for (const k of it.syl || []) P.syl[k] = 1; if (it.word) P.word = it.word; }
   deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
@@ -6631,7 +6680,7 @@ function hitFoe(e, dmg, o = {}) {
     if (!e.duel && !(e.lord && !d)) tally(e, d, crit);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
-    if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); jewelHit(e, crit); if (e.borne) borneStruck(e); }
+    if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); wordHit(e, d, crit); jewelHit(e, crit); if (e.borne) borneStruck(e); }
   } else if (d > 0) tally(e, d, false, o.col || '#b5ef5c');
   if (uq('execute') && !firm(e) && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
@@ -6670,7 +6719,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e);
+  deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -6711,8 +6760,8 @@ function hurt(amt, src, o = {}) {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
-  if (P.stand > 0) d *= 0.6; d = epiTakes(d, o.dot); d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough() * bindTakes(src || o.by)))); if (P.oath) oathStore(whole - d);
-  P.hp -= d; run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
+  if (P.stand > 0) d *= 0.6; d = epiTakes(d, o.dot); d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough() * bindTakes(src || o.by)))); d = sylBlow(d, o.dot); if (P.oath) oathStore(whole - d);
+  P.hp -= d; wordHurt(o.dot); run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
   if (!o.dot) {
     run.struck = (run.struck || 0) + 1; guardStruck(); oathStruck(); maskStruck(); hushStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
     burst(P.x, P.y - 10, '#e0304a', 12, 260, 3.5, 0.5, 300); num(P.x, P.y, '-' + Math.round(d), '#ff5a6e', 20);
@@ -6726,11 +6775,11 @@ function hurt(amt, src, o = {}) {
   return true;
 }
 /** drink: from a draught, the only healing that Heart of the Vein lets through. */
-function heal(v, quiet, drink) { if (P.dead || P.grave || frozen() || (ul('vein') && !drink)) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.max(b, Math.min(healCap(), P.hp + v)); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
+function heal(v, quiet, drink) { if (P.dead || P.grave || frozen() || (ul('vein') && !drink)) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.max(b, Math.min(healCap(), P.hp + v)); wordOver(v - (P.hp - b)); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
 /** How much of its resource a hero can hold. */
 const resMax = () => P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 100;
 /** What a skill costs this hero. Borrowed skills are paid for in the hero's own resource, as a share of the whole. */
-function costOf(id) { const A = ABIL[id], k = (id === 'lamp' && P.night > 0) || (id === 'well' && P.wells) ? 0 : A.cost || 0; return !k || A.cls === P.cls ? k : resMax() * (A.cls === 'warden' ? 0.25 : k / 100); }
+function costOf(id) { if (word('marrow')) return 0; const A = ABIL[id], k = (id === 'lamp' && P.night > 0) || (id === 'well' && P.wells) ? 0 : A.cost || 0; return !k || A.cls === P.cls ? k : resMax() * (A.cls === 'warden' ? 0.25 : k / 100); }
 /** Grant a fraction of the class resource. */
 function gainRes(f) {
   if (P.cls === 'warden') P.res = Math.min(P.st.maxCharge, P.res + f * P.st.maxCharge * P.st.res);
@@ -6776,7 +6825,7 @@ function makeItem(rar, slot = pick(SLOTS)) {
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + pick(names) : pick(ITEM_PRE) + ' ' + pick(names) + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0)) : 0;
 function dropItem(x, y, min = 0) {
   const it = makeItem(rollRarity(min)); if (ul('load')) return loadPays(it, x, y); if ((atl('uncarved') && it.rar < 3) || melts(it, x, y)) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
@@ -6903,7 +6952,7 @@ function takeOrb(o) {
   if (o.kind === 'twist') return takeTwist(o.id); if (o.id === 'chip') return takeChips(o.n); if (o.kind === 'letter') return takeLetter(); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
   if (o.kind === 'gem') { addGem(o.id, o.r); gainSk('runecutting', 14 * o.r); num(P.x, P.y - 14, `${GEMS[o.id].n} ${RANKS[o.r - 1]}`, GEMS[o.id].col, 15); Snd.play('drop'); }
   else if (o.kind === 'jewel') { addJewel(o.id, o.q); num(P.x, P.y - 14, `${JEWEL_Q[o.q]} ${JEWELS[o.id].n}`, JEWELS[o.id].col, 15); Snd.play('drop'); }
-  else { const n = uq('wealth') && !/^(chisel|rub_)/.test(o.id) ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + matOf(o.id).n, matOf(o.id).col, 13); Snd.play('drop', 0.1); }
+  else { const n = uq('wealth') && !/^(chisel|rub_|syl_)/.test(o.id) ? 2 : 1; addMat(o.id, n); if (MATS[o.id] && MATS[o.id].syl) teach('syl'); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + matOf(o.id).n, matOf(o.id).col, 13); Snd.play('drop', 0.1); }
 }
 
 /* ---------- Passive tree ---------- */
@@ -6946,12 +6995,12 @@ const affTier = a => 'T' + (5 - Math.min(4, Math.floor(a[2] * 5)));
 /** Final item stats with quality and jewels included. */
 function itemStats(it) {
   const o = it.stats.map(a => [a[0], Math.round(a[1] * (1 + (it.qual || 0) / 100) * (isGilt(it, a) ? Math.max(1, it.boost || 1) : it.boost || 1) * (it.epa === a[0] && isAff(a) ? EPI.hand : 1))]);
-  for (const j of it.jew || []) { const J = JEWELS[j[0]]; o.push([J.s, Math.round(J.v * (j[1] + 1))]); } return o;
+  for (const j of it.jew || []) { const J = JEWELS[j[0]]; o.push([J.s, Math.round(J.v * (j[1] + 1))]); } if (it.syl) o.push(...sylStats(it)); return o;
 }
 const jewels = () => Save.d.mat.jew || (Save.d.mat.jew = {});
 function addJewel(k, q) { const j = jewels(); (j[k] || (j[k] = [0, 0, 0, 0, 0]))[q]++; }
 const salvageValue = it => [2, 5, 12, 30][it.rar] + Math.round(it.pl || 0);
-function scrapItem(it) { const v = salvageValue(it); addMat('scrap', [1, 2, 5, 12][it.rar]); if (!it.mir) for (const j of it.jew || []) addJewel(j[0], j[1]); gainSk('smithing', (3 + (it.pl || 0) * 0.8) * [1, 2, 4, 9][it.rar]); return v; }
+function scrapItem(it) { const v = salvageValue(it); addMat('scrap', [1, 2, 5, 12][it.rar]); if (!it.mir) for (const j of it.jew || []) addJewel(j[0], j[1]); if (it.syl && !it.mir && !it.word) for (const k of it.syl) addMat('syl_' + k); gainSk('smithing', (3 + (it.pl || 0) * 0.8) * [1, 2, 4, 9][it.rar]); return v; }
 
 /** Forge actions. Each returns true when it changed the item. */
 const CRAFT = {
@@ -6991,7 +7040,7 @@ function craft(k, it, i) {
 const temperGain = t => 1 + t;
 const canTemper = (it, t) => !locked(it) && (it.qual || 0) < 20 && mat('ore' + t) >= 2 && mat('scrap') >= 3 && skill('smithing') >= TIER_REQ[t];
 function temper(it, t) { if (!canTemper(it, t)) return false; addMat('ore' + t, -2); addMat('scrap', -3); spareMats([['ore' + t, 2], ['scrap', 3]]); it.qual = Math.min(20, (it.qual || 0) + temperGain(t)); recalc(it); gainSk('smithing', 35 * Math.pow(1.9, t)); questEvent('temper'); return true; }
-function setJewel(it, k, q) { it.jew = it.jew || []; if (locked(it) || it.jew.length >= (it.sock || 0) || !(jewels()[k] && jewels()[k][q] > 0)) return false; jewels()[k][q]--; it.jew.push([k, q]); recalc(it); gainSk('smithing', 30 * (q + 1)); return true; }
+function setJewel(it, k, q) { it.jew = it.jew || []; if (locked(it) || it.jew.length + (it.syl || []).length >= (it.sock || 0) || !(jewels()[k] && jewels()[k][q] > 0)) return false; jewels()[k][q]--; it.jew.push([k, q]); recalc(it); gainSk('smithing', 30 * (q + 1)); return true; }
 
 /* ---------- Tonics ---------- */
 const tonicVal = id => Math.round(TONICS[id].s[1] * (1 + skillVal('alchemy') / 100));
@@ -7019,7 +7068,7 @@ function deepMult(e, o) {
   if (srcAb >= 0) {
     const from = ABIL[P.kit[srcAb]].cls, own = from === P.cls; m *= (1 + skillVal(from) / 100) * (1 + (own ? S.own : S.bor)) * (srcAb && P.boost[srcAb] || 1); if (ks('open')) m *= own ? 0.85 : 1.3; if (ks('vows')) m *= own ? 1.25 : 0.6; if (ks('breath') && !srcAb) m *= 0.7;
     m *= (1 + RANK_DMG * ((P.rank[srcAb] || 1) - 1)); if (P.mir && P.mir === P.kit[srcAb]) m *= 1 + MIRROR_CUT; const b = gem('brutal'), f = gem('focus'), k = gem('fork'); if (b) m *= 1 + b / 100; if (f) m *= 1 + f / 100; if (k) m *= 1 - k / 100; }
-  const hp = e.hp / e.max; if (ks('first') && !o.dot) m *= hp > 0.99 ? 2.2 : hp < 0.5 ? 0.85 : 1; if (ks('last')) m *= hp < 0.34 ? 1.6 : 0.9;
+  if (P.word) m *= wordMult(); const hp = e.hp / e.max; if (ks('first') && !o.dot) m *= hp > 0.99 ? 2.2 : hp < 0.5 ? 0.85 : 1; if (ks('last')) m *= hp < 0.34 ? 1.6 : 0.9;
   if (ks('host')) m *= P.close > 1 ? 1 + 0.05 * Math.min(8, P.close) : 0.8; if (ks('lone')) m *= P.close <= 1 ? 1.35 : P.close > 3 ? 0.85 : 1;
   return m;
 }
@@ -7069,7 +7118,7 @@ function startWork(p) {
   P.work = { p, t: 0, m: (p.node === 'ore' ? 1.5 : 0.9) * (1 - skill(nodeSkill(p)) * 0.005), k: 0 };
 }
 function tickWork(dt) {
-  const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || P.hitInv > 0) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
+  const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || (P.hitInv > 0 && !syl('ed'))) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
   w.t += dt; if ((w.k -= dt) <= 0) { w.k = 0.36; Snd.play(ore ? 'clank' : 'toss', 0.1); burst(w.p.x, w.p.y - 8, D.col, 7, 150, 3, 0.4, 300); }
   if (w.t < w.m) return; const s = nodeSkill(w.p), n = (1 + (chance(skillVal(s) / 100) ? 1 : 0)) * (uq('wealth') ? 2 : 1) * (w.p.twice ? 2 : 1); P.work = null; mark(w.p); w.p.use = null; questEvent(ore ? 'ore' : 'herb'); L.props.splice(L.props.indexOf(w.p), 1);
   addMat((ore ? 'ore' : 'herb') + w.p.t, n * 2); num(w.p.x, w.p.y, `+${n * 2} ${D.n}`, D.col, 16); if (!ore) firstHerb(); gainSk(s, 45 * Math.pow(1.85, w.p.t)); Snd.play('clear', 0.1); burst(w.p.x, w.p.y, D.col, 24, 240, 4, 0.6, 300);
@@ -7084,7 +7133,7 @@ function deepBag(s) {
   if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   if (epiOn('queen') && !P.nm.l && !Object.keys(P.nm.x || {}).some(k => NAMES[k].el)) s.luck += EPI.luck;
-  P.kit = kitOf(P.cls); P.rank = P.kit.map((id, i) => id ? rankOf(id, h) + bindRank(h, i, id) : 0);
+  P.kit = kitOf(P.cls); P.rank = P.kit.map((id, i) => id ? rankOf(id, h) + bindRank(h, i, id) + sylRank(h, i, id) : 0);
   P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(wornIds(h))) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = (wornCut(h) || {}).s || null; P.oath = oathBag(h);
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell'); P.ct = (wornTwist(h) || {}).k || null; if (P.ct === 'bell') P.keeps = true;
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; }); if (ul('hand')) P.gemx[2] = P.gemx[3] = P.gemx[1];
@@ -7233,7 +7282,7 @@ function storeAll() { const h = hero(), keep = []; let n = 0, full = 0; if (!atS
 function gainShards(v) { if (run && !inHub()) bank(v); else Save.d.shards += v; }
 function trash(key) { const q = itemAt(key); if (!q || q.w || q.it.fav || !handsFree()) return false; q.list.splice(q.i, 1); gainShards(scrapItem(q.it)); return true; }
 /** Plain things, never one that a chase currency was spent on. */
-const isJunk = it => it.rar < 2 && !it.fav && !it.mir && !it.gilt && !it.slate;
+const isJunk = it => it.rar < 2 && !it.fav && !it.mir && !it.gilt && !it.slate && !it.syl;
 function trashJunk(k) { if (!handsFree()) return 0; const l = SHELF[k](), out = l.filter(isJunk); for (const it of out) { l.splice(l.indexOf(it), 1); gainShards(scrapItem(it)); } return out.length; }
 
 /* ---------- From the ground: a tap puts it in the bag, holding wears it ---------- */
@@ -7251,7 +7300,7 @@ function bagItem(g) {
 }
 function wearGround(g) {
   const old = P.gear[g.it.slot];
-  if (wrongClass(g.it) || ultraClash(g.it) || (old && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : ultraClash(g.it) ? 'one Ultra at a time' : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
+  if (wrongClass(g.it) || ultraClash(g.it) || (old && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : ultraClash(g.it) ? clashSay(g.it) : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
   if (old && !toBag(old, false)) return noRoom(g); equip(g);
 }
 /* =====================================================================
@@ -7275,7 +7324,9 @@ function rollUltra(e) {
 /** It is marked as a favourite from the start, so nobody breaks one by mistake. */
 function makeUltra(id) { const U = ULTRAS[id], it = makeItem(3, U.slot); delete it.uniq; delete it.uniq2; delete it.cls; it.ult = id; it.name = U.n; it.fav = 1; return recalc(it); }
 /** Another one is already worn somewhere else. */
-const ultraClash = it => !!it.ult && SLOTS.some(s => s !== it.slot && hero().gear[s] && hero().gear[s].ult);
+const ultraClash = it => (!!it.ult && SLOTS.some(s => s !== it.slot && hero().gear[s] && hero().gear[s].ult)) || wordClash(it);
+/** Which rule that breaks. */
+const clashSay = it => it.word ? 'one True Word at a time' : 'one Ultra at a time';
 
 /* ---------- The Drunk Cup ---------- */
 function cupFill(e) {
@@ -7318,7 +7369,7 @@ function slyHit(e, o) { if (!ul('record') || o.dot || e.sly || firm(e) || !(e.ca
 const draughts = () => ul('record') || frozen() ? 0 : P.potions;
 
 function tickUltra(dt) {
-  tickLordUltras(dt); tickStoryUltras(dt);
+  tickLordUltras(dt); tickStoryUltras(dt); tickWords(dt);
   if (P.daze > 0) P.daze -= dt; if (P.clap > 0) P.clap -= dt;
   if (ul('vein')) { const m = P.st.maxHp; if (P.shell === undefined) P.shell = m; if (P.shell > m) P.shell = m; if (P.shell < m && !(P.shellT > gameT)) { P.shell = m; Snd.play('ward', 0.3); ringFx(P.x, P.y, 60, '#ffb45a'); } } else P.shell = undefined;
 }
@@ -7395,8 +7446,8 @@ const facetWorks = (j, h = hero()) => j.c !== 'cut' || wornIds(h).includes(j.s);
    In the save: mat.chisel, mat.rub_<key> for rubbings, rubbed for stones that have given theirs, fate and cast for byFate.
    ===================================================================== */
 /** Nothing at the Forge or the bench can change this any more. */
-const locked = it => !!(it.cor || it.crk || it.bind || it.mir);
-const lockWord = it => it.mir ? 'A mirrored copy can never be changed.' : it.bind ? 'Soul-bound items cannot be changed.' : it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
+const locked = it => !!(it.cor || it.crk || it.bind || it.mir || it.word);
+const lockWord = it => it.mir ? 'A mirrored copy can never be changed.' : it.word ? 'A True Word has woken in it, and nothing can change it now.' : it.bind ? 'Soul-bound items cannot be changed.' : it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
 /** Something decided by the save file and not by the moment, so loading the same save again gives the same result. */
 function byFate(fn) { const n = Save.d.cast = (Save.d.cast || 0) + 1; return seeded((Save.d.fate ^ Math.imul(n, 0x9E3779B1)) >>> 0, () => (Math.random(), Math.random(), fn())); }
 
@@ -7455,9 +7506,9 @@ const epiArmor = () => epiOn('masons') ? Math.min(EPI.foes, P.close || 0) / 100 
 function epiTakes(d, dot) { if (dot || !epiOn('joan')) return d; const i = L.rooms.findIndex(r => inRoom(r, P.x, P.y, 0)), s = run.joan || (run.joan = {}); if (i < 0 || s[i]) return d; s[i] = 1; num(P.x, P.y - 18, 'halved', EPIS.joan.col, 14); return d * EPI.ward; }
 ON.dodge.push(() => { if (epiOn('ansa')) heal(P.st.maxHp * EPI.sip); });
 /** Healing draughts the hero sets out with. */
-const flasks = () => 3 + Save.up('flask') + (epiOn('bess') ? 1 : 0);
-/** Taking off Bess Holloway takes her draught along. Putting her on makes room for one but does not fill it. */
-function countFlasks() { const b = epiOn('bess') ? 1 : 0; if (P.maxPotions && b !== P.bess) { P.maxPotions += b - P.bess; P.potions = Math.min(P.potions, P.maxPotions); } P.bess = b; }
+const flasks = () => 3 + Save.up('flask') + (epiOn('bess') ? 1 : 0) + wordFlasks();
+/** Taking off Bess Holloway or Isham takes their draughts along. Putting them on makes room but does not fill it. */
+function countFlasks() { const b = (epiOn('bess') ? 1 : 0) + wordFlasks(); if (P.maxPotions && b !== P.bess) { P.maxPotions += b - P.bess; P.potions = Math.min(P.potions, P.maxPotions); } P.bess = b; }
 
 /* ---------- Finding chisels and rubbings, in maps only ---------- */
 const dropCarve = (e, id) => orbs.push({ kind: 'mat', id, x: e.x, y: e.y, vx: rand(-130, 130), vy: rand(-130, 130), t: 120, v: 1 });
@@ -7648,7 +7699,7 @@ function rollOrb(o, dt) {
    cannot be used waits in Save.d.odd, and both come back when a version that knows them opens the file.
    ===================================================================== */
 /** The marks an item can carry, and the table each has to be found in. */
-const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS });
+const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS });
 /** Put an item right. False when there is no telling what it is. */
 function mendItem(it) {
   if (!it || typeof it !== 'object' || !SLOTS.includes(it.slot) || !Array.isArray(it.stats)) return false;
@@ -7656,6 +7707,7 @@ function mendItem(it) {
   const odd = it.odd || {}, marks = ITEM_MARKS(), good = a => Array.isArray(a) && STATS[a[0]] && isFinite(a[1]);
   for (const k in marks) { if (!it[k] && odd[k] && marks[k][odd[k]]) { it[k] = odd[k]; delete odd[k]; } if (it[k] && !marks[k][it[k]]) { odd[k] = it[k]; delete it[k]; } }
   const all = [...it.stats, ...(odd.stats || [])], bad = all.filter(a => !good(a)); if (bad.length || odd.stats) { it.stats = all.filter(good); if (bad.length) odd.stats = bad; else delete odd.stats; } if (!it.stats.length) it.stats = [[IMPLICIT[it.slot][0], 1]];
+  if (it.syl || odd.syl) { const l = [...(Array.isArray(it.syl) ? it.syl : []), ...(odd.syl || [])], no = l.filter(k => !SYLS[k]); it.syl = l.filter(k => SYLS[k]); if (!it.syl.length) delete it.syl; if (no.length) odd.syl = no; else delete odd.syl; }
   if (it.gilt && !Array.isArray(it.gilt)) delete it.gilt; if (it.slate && !isFinite(it.slate)) delete it.slate;
   if (Object.keys(odd).length) it.odd = odd; else delete it.odd; recalc(it); return true;
 }
@@ -7688,7 +7740,7 @@ function dropChase(x, y, id = pickChase()) {
   const M = MATS[id], a = rand(TAU); orbs.push({ kind: 'mat', id, sure: 1, x, y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, t: 120, v: 1 }); Snd.play('c_' + id); shake(12); slowmo = Math.max(slowmo, 0.5);
   flash(x, y, 560, M.col, 0.9); ringFx(x, y, 260, M.col, 1.1, 11); burst(x, y, M.col, 60, 340, 4, 1.3, -60); toast(M.n, M.col, 5);
 }
-function chaseRoll(x, y, p) { if (onWay() && chaseHit(p)) dropChase(x, y); }
+function chaseRoll(x, y, p) { if (!onWay()) return; if (chaseHit(p)) dropChase(x, y); sylRoll(x, y, p); }
 /** Every foe that was not summoned. One of two guardians counts like any other. */
 function chaseKill(e) { if (e.minion || e.bare || e.past || e.duel || (e.boss && atl('flood'))) return; chaseRoll(e.x, e.y, e.boss ? CHASE.boss * (e.lord ? 2 : 1) : e.elite ? CHASE.elite : CHASE.foe); }
 /** An event of a map has been seen through. */
@@ -7702,7 +7754,7 @@ const holdText = h => { const l = heldList(h).map(([k, n]) => n > 1 ? `${n} × $
 /** Put what is in one hold into another. */
 function pourHold(from, to) { for (const k in from || {}) if (from[k] > 0) to[k] = (to[k] || 0) + from[k]; return to; }
 /** Into the hand of a hero in an unfinished map, or straight to the stash. */
-function gainChase(id, n = 1) { const w = onWay(); if (w && !w.done) { pourHold({ [id]: n }, w.hold || (w.hold = {})); teach('chase'); } else addMat(id, n); Save.write(); }
+function gainChase(id, n = 1) { const w = onWay(); if (w && !w.done) { pourHold({ [id]: n }, w.hold || (w.hold = {})); teach(MATS[id] && MATS[id].syl ? 'syl' : 'chase'); } else addMat(id, n); Save.write(); }
 function takeChase(id) { const M = matOf(id), w = onWay(); gainChase(id); num(P.x, P.y - 16, M.n, M.col, 18); burst(P.x, P.y - 10, M.col, 30, 200, 3, 1, -120); Snd.play('drop'); if (w && !w.done) toast('Not safe until you bank it', M.col, 3); }
 /** Make what a way holds safe. Returns its words, empty when there was nothing. */
 function bankHold(w) { const t = holdText(w && w.hold); if (!w || !w.hold) return ''; for (const k in w.hold) addMat(k, w.hold[k]); delete w.hold; if (t) toast(`${t}: safe in the stash`, '#ffe2a0', 4); return t; }
@@ -7739,6 +7791,105 @@ const CHASE_USE = { mirror: { can: canMirror, run: mirrorItem }, master: { can: 
 function slateSeal(it) { const c = JSON.parse(JSON.stringify(it)), msg = slateRun(c, 'seal', () => CRAFT.sigil.fn(c)); return { msg, it: recalc(c) }; }
 const slateOver = it => overEnd(slateRun(it, 'over', () => Math.random()));
 /* =====================================================================
+   4o. FORGOTTEN SYLLABLES AND TRUE WORDS: finding, setting, spelling, forging, and what they do
+   On an item: syl, the Syllables in its sockets in the order they were set. word, a key of WORDS, once it has woken.
+   On the hero: P.syl, { key: how many are worn }, and P.word, set in computeStats.
+   ===================================================================== */
+const syl = k => !!P && !!P.syl && P.syl[k] > 0, word = k => !!P && P.word === k;
+/** Worn by a hero, for things worked out before or without the hero's stats. */
+const wordOn = (h, k) => SLOTS.some(s => h.gear[s] && h.gear[s].word === k), sylOn = (h, k) => SLOTS.some(s => h.gear[s] && (h.gear[s].syl || []).includes(k));
+const sylMat = k => mat('syl_' + k);
+
+/* ---------- Finding them, in maps and the Pit ---------- */
+function pickSyl(t = run.map.t) {
+  const q = clamp((t - 1) / 15, 0, 1), w = [1, 2, 3, 4].map(i => lerp(...SYL_ODDS[i], q)); let r = rand(w.reduce((a, b) => a + b)), T1 = 1; for (let i = 0; i < 4; i++) if ((r -= w[i]) <= 0) { T1 = i + 1; break; }
+  return 'syl_' + pick(SYL_KEYS.filter(k => SYLS[k].t === T1));
+}
+function dropSyl(x, y, id = pickSyl()) {
+  if (staked(id)) return dropChase(x, y, id); const a = rand(TAU); orbs.push({ kind: 'mat', id, x, y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, t: 120, v: 1 }); Snd.play('c_' + id); ringFx(x, y, 70, MATS[id].col, 0.6, 5);
+}
+/** Beside every roll for a chase currency. */
+function sylRoll(x, y, p) { if (chaseHit(p * SYL_RATE)) dropSyl(x, y); }
+
+/* ---------- In an item ---------- */
+/** Sockets with nothing in them. */
+const holes = it => (it.sock || 0) - (it.jew || []).length - (it.syl || []).length;
+/** Never held by anything: Common, and nothing cut into it. */
+const cleanBase = it => it.rar === 0 && !it.ult && !it.epi && !it.over && !it.blk && !locked(it);
+/** The Word that these Syllables, as all there is in the item's sockets, would spell in it. */
+const wordOf = (it, l = it.syl || []) => l.length && l.length === (it.sock || 0) && !(it.jew || []).length && cleanBase(it) ? Object.keys(WORDS).find(k => WORDS[k].of.join() === l.join() && WORDS[k].on.includes(it.slot)) || null : null;
+/** Words this item could still become, when one more is set. */
+const wordsLeft = (it, l) => cleanBase(it) && !(it.jew || []).length ? Object.keys(WORDS).filter(k => WORDS[k].of.length === it.sock && WORDS[k].on.includes(it.slot) && l.every((s, i) => WORDS[k].of[i] === s)) : [];
+/** One True Word at a time, wherever it is. */
+const wordClash = (it, k = it.word) => !!k && SLOTS.some(s => { const o = hero().gear[s]; return o && o !== it && s !== it.slot && o.word; });
+/** Why this one cannot go in there. Empty when it can. */
+function sylBar(it, k) {
+  if (!it) return 'Pick an item.'; if (locked(it)) return lockWord(it); if (holes(it) < 1) return it.sock ? 'Its sockets are full.' : 'It has no sockets. A Mason\'s Drill bores them.'; if (sylMat(k) < 1) return 'You have none.';
+  const w = wordOf(it, [...(it.syl || []), k]); return w && hero().gear[it.slot] === it && wordClash(it, w) ? 'It would wake a True Word, and you already wear one.' : '';
+}
+/** Set one. Returns what to say. */
+function setSyl(it, k) {
+  if (sylBar(it, k)) return false; addMat('syl_' + k, -1); const w = wordOf(it, [...(it.syl || []), k]); (it.syl || (it.syl = [])).push(k); gainSk('smithing', 40 * Math.pow(2, SYLS[k].t));
+  if (w) { it.word = w; it.name = `${WORDS[w].n}, ${it.name.replace(/ of .*/, '')}`; delete it.slate; } recalc(it); return w ? `${WORDS[w].n}. It has not been said out loud in years` : 'Set, and it holds';
+}
+/** What a Word's stats are worth on an item: a perfect Epic affix of the same power. */
+const wordVal = (k, pl) => Math.round((STATS[k][2] * 1.2 + STATS[k][3] * pl * 1.15) * RARITY[2].mul);
+/** Stats from Syllables and their Word, as [stat, value]. */
+const sylStats = it => [...(it.syl || []).filter(k => SYLS[k].st).map(k => SYLS[k].st), ...(it.word ? WORDS[it.word].st.map(k => [k, wordVal(k, it.pl || 0)]) : [])];
+/** For the score that better and worse are judged by. */
+const sylScore = it => (it.syl || []).filter(k => SYLS[k].up).length * 38 + (it.word ? 38 * (WORDS[it.word].of.length + 1) : 0);
+
+/* ---------- Three into one, at the Chisel Bench ---------- */
+function forgeBar(k) {
+  const S = SYLS[k], F = SYL_FORGE[S.t]; if (!S.to) return 'Nothing is higher than this.'; if (sylMat(k) < 3) return `Needs three of it. You have ${sylMat(k)}.`;
+  return mat('ore' + F.ore) < F.n ? `Needs ${F.n} ${ORES[F.ore].n}. You have ${mat('ore' + F.ore)}.` : mat('dust') < F.dust ? `Needs ${F.dust} Bone Dust. You have ${mat('dust')}.` : '';
+}
+function forgeSyl(k) {
+  if (forgeBar(k)) return false; const S = SYLS[k], F = SYL_FORGE[S.t], u = [['ore' + F.ore, F.n], ['dust', F.dust]]; addMat('syl_' + k, -3); for (const [m, n] of u) addMat(m, -n); spareMats(u); addMat('syl_' + S.to); gainSk('smithing', 80 * Math.pow(2, S.t)); return S.to;
+}
+
+/* ---------- What Syllables do ---------- */
+const sylRank = (h, i, id) => id && i !== 4 && sylOn(h, 'va') ? 1 : 0;
+const readySkills = () => { if (ul('clapper')) return; for (let i = 1; i < P.cd.length; i++) if (isWorn(i)) P.cd[i] = 0; };
+const sylTwin = i => isWorn(i) && syl('row') ? SYL.twin : 0;
+const sylBlow = (d, dot) => !dot && syl('os') ? Math.min(d, P.st.maxHp * SYL.blow) : d;
+ON.dodge.push(() => { if (syl('mar')) P.drinkT = gameT + SYL.leechFor; });
+
+/* ---------- What Words do ---------- */
+/** On top of everything else, for a hit from the slot in srcAb. */
+const wordMult = () => (word('marrow') && isWorn(srcAb) ? WORD.bone : 1) * (word('edrin') && srcAb === 0 ? WORD.basic : 1) * (word('isham') && P.drunkT > gameT ? WORD.drunk : 1);
+/** Any hit that is not a side effect of another. */
+function wordHit(e, d, crit) {
+  if (P.drinkT > gameT && syl('mar')) heal(Math.min(d * SYL.leech, P.st.maxHp * 0.05), true);
+  if (word('merrow') && !e.dead) e.chill = Math.max(e.chill || 0, 2);
+  if (word('edrin') && crit && srcAb === 0 && !ul('clapper') && offCd('edrin', 0.15)) for (let i = 1; i < P.cd.length; i++) if (isWorn(i) && P.cd[i] > 0) P.cd[i] = Math.max(0, P.cd[i] - WORD.cut);
+}
+function wordKill(e) {
+  if (e.elite && syl('er')) { readySkills(); num(P.x, P.y - 24, 'ready', SYL_COL[3], 15); }
+  if (word('merrow') && !e.boss && (e.chill > 0 || e.freeze > 0)) { const x = e.x, y = e.y, keep = srcAb; srcAb = -1; after(0.1, () => { Snd.play('shatter', 0.1); pop(x, y, 105 * P.st.area, WORD.burst, '#d3f0fa', { fn: q => { q.chill = Math.max(q.chill || 0, 2); } }); }); srcAb = keep; }
+}
+/** After a blow has landed and not killed. */
+function wordHurt(dot) {
+  if (dot || !word('vale') || P.hp <= 0 || P.hp >= P.st.maxHp * WORD.low || P.valeT > gameT) return; P.valeT = gameT + WORD.rest; heal(P.st.maxHp * WORD.heal); Snd.play('stasis'); Snd.play('gong', 0.2); flash(P.x, P.y, 520, WORD_COL, 0.5); ringFx(P.x, P.y, 420, WORD_COL, 0.7, 9);
+  num(P.x, P.y - 24, 'Vale', WORD_COL, 20); for (const e of near(P.x, P.y, 420)) stunFoe(e, WORD.hold);
+}
+/** Healing that found no room. */
+function wordOver(v) { if (word('hale') && v > 0) { const top = P.st.maxHp * WORD.ward; if (!(P.nward >= top)) P.nward = Math.min(top, (P.nward || 0) + v * WORD.over); } }
+function wordDrink() { if (!word('isham')) return; P.drunkT = gameT + WORD.drunkFor; readySkills(); ringFx(P.x, P.y, 90, WORD_COL, 0.5, 6); }
+const wordFlasks = () => word('isham') ? WORD.sips : 0;
+
+/** Varrow: P.spareT is how long until both charges are back. The first dash leaves one; the second waits for whichever is nearer. */
+function spareDash() { if (!word('varrow')) return; const c = P.cdm[4]; if (P.spareT > 0) { P.cd[4] = Math.max(0.2, P.spareT); P.spareT += c; } else { P.spareT = c; P.cd[4] = 0.2; } }
+const dashesLeft = () => P.cd[4] > 0.2 ? 0 : P.spareT > 0 ? 1 : 2;
+/** Any dash with it: through walls, with a thread from where it began. */
+function varrowDash() {
+  if (!word('varrow')) return; const D = P.dash, from = { x: P.castAt.x, y: P.castAt.y }, lay = () => { const d = dist(from, P); if (d > 30) zones.push({ type: 'thread', ab: 4, x: (from.x + P.x) / 2, y: (from.y + P.y) / 2, x1: from.x, y1: from.y, x2: P.x, y2: P.y, r: d / 2, t: WORD.threadFor, m: WORD.threadFor, age: 0, tick: 0, seed: rand(99) }); };
+  if (!D) return after(0.05, lay); D.phase = 1; const end = D.end; D.end = () => { if (end) end(); lay(); };
+}
+function tickWords(dt) {
+  if (P.spareT > 0) P.spareT -= dt; if (syl('ed')) { P.slow = 0; if (P.daze > 0 && !ul('vein')) P.daze = 0; }
+}
+/* =====================================================================
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
@@ -7752,7 +7903,7 @@ const slotOf = id => P.kit.indexOf(id);
 function setCd(i, base) {
   if (i > 0 && i < 4 && ul('clapper')) return clapCd(i);
   const c = i === 0 ? base / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (isWorn(i) ? 1 - RANK_CD * (P.rank[i] - 1) : 1);
-  const h = gem('haste', i); P.cd[i] = P.cdm[i] = i && uq('mirror') && chance(0.12) ? 0.15 : c / (1 + h / 100);
+  const h = gem('haste', i); P.cd[i] = P.cdm[i] = i && uq('mirror') && chance(0.12) ? 0.15 : c / (1 + h / 100); if (i === 4) spareDash();
 }
 /** Try to fire the ability in slot i. Every class routes through here. P.k is what this one cast is worth. */
 function tryAbility(i) {
@@ -7766,8 +7917,8 @@ function tryAbility(i) {
   P.res -= cost; P.castT = 0.16; P.idleT = 0; run.casts++; P.k = 1; const sure = readyCast(i); P.boost[i] = /chrono|warden|blight/.test(A.cls) ? P.k : 1;
   const aim = P.aim; P.castAt = { x: P.x, y: P.y }; P.castN[i]++; P.castT0[i] = gameT; srcAb = i; if (i === 2) P.lesser = false; if (i && i < 4 && ul('late') && LATES(id)) { lateCast(id, i, A); if (sure) sure(); srcAb = -1; return true; } const was = P.inv, ok = (lampAims(i, id) ? lampCast(id, A) : CAST[id](A)) !== false;
   if (ok) {
-    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (P.oath) { oathCast(id, i, aim); srcAb = i; } if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); gateLeft(was); } if (!i) orderCount(); jewelCast(id, i, aim); srcAb = i;
-    const t = gem('twin', i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
+    fuseCast(id, i, aim); srcAb = i; castSeen(id, i); if (sure) sure(); if (isWorn(i) && word('marrow')) P.hp = Math.max(1, P.hp - P.st.maxHp * WORD.blood); if (i && ks('blood')) P.hp = Math.max(1, P.hp - P.st.maxHp * 0.03); if (P.oath) { oathCast(id, i, aim); srcAb = i; } if (i === 4) { gainSk('agility', 7); if (ul('sword')) wayPaid(); markDash(); gateLeft(was); varrowDash(); } if (!i) orderCount(); jewelCast(id, i, aim); srcAb = i;
+    const t = gem('twin', i) + sylTwin(i), k = P.k; if (t && chance(t / 100)) after(0.16, () => { if (P.dead || P.zip || P.kit[i] !== id) return; const c = P.cd.slice(), m = P.cdm.slice(); P.k = k; CAST[id](A); P.cd = c; P.cdm = m; });
   }
   srcAb = -1; return ok;
 }
@@ -7995,7 +8146,7 @@ function updatePlayer(dt) {
   if (Input.down.M0 || Input.take('M0')) tryAbility(0);
   if (Input.down.M2 || Input.buf.M2 > 0) { if (tryAbility(1)) Input.buf.M2 = 0; }
   for (const [k, i] of [['KeyQ', 2], ['KeyE', 3], ['Space', 4], ['KeyZ', 5], ['KeyV', 6]]) if (Input.buf[k] > 0 && P.cd[i] <= 0 && (i < 5 || P.kit[i])) { Input.buf[k] = 0; tryAbility(i); }
-  if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; oathDrink(); bindRinse(); if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
+  if (Input.take('KeyR')) { if (draughts() > 0 && P.hp < P.st.maxHp) { P.potions--; oathDrink(); bindRinse(); wordDrink(); if (!ks('under')) heal(P.st.maxHp * 0.42, false, true); gainSk('vitality', 20); Snd.play('heal'); burst(P.x, P.y, '#7dff9a', 24, 160, 3, 0.8); } else Snd.play('deny', 0.2); }
   // Boon: orbiting blades and storm
   if (bn('blades')) for (let i = 0; i < 3; i++) {
     const a = gameT * 3.1 + i * TAU / 3, x = P.x + Math.cos(a) * 86 * AR(), y = P.y + Math.sin(a) * 86 * AR();
@@ -8398,7 +8549,7 @@ function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesF
 
 const has = k => nameShare(k) > 0;
 /** How much of its strength a name has on this hero: all of it on the weapon or from the Drunk Cup, less when Over-Carved, none if it is not there. */
-const nameShare = k => P.nm.g === k || P.nm.l === k || cupHas(k) ? 1 : P.nm.x && P.nm.x[k] ? OVER.share : 0;
+const nameShare = k => P.nm.g === k || P.nm.l === k || cupHas(k) ? 1 : P.nm.x && P.nm.x[k] ? word('osmer') ? 1 : OVER.share : 0;
 /** How deep a name is cut. One from the Drunk Cup is as deep as they go. */
 const nameD = k => cupHas(k) ? CUP_DEPTH : P.nm.g === k ? P.nm.gd : P.nm.l === k ? P.nm.ld : P.nm.x && P.nm.x[k] || 1;
 /** Force of a name on this hero. */
@@ -8416,16 +8567,19 @@ function nameDeath() {
   if (!has('buried') || run.unburied) return false; run.unburied = 1; P.hp = P.st.maxHp * nameHeal(nameD('buried')) * nameShare('buried'); P.inv = 2.2; P.dash = P.zip = null; toast('Buried, again', NAMES.buried.col, 2.6); Snd.play('seal'); burst(P.x, P.y, '#6a5a44', 60, 300, 5, 1, 300); shots = shots.filter(s => s.mine);
   after(0.7, () => { Snd.play('slam'); pop(P.x, P.y, 235, 70 * nameK('buried'), '#a9b6a0', { kb: 460, fn: e => { stunFoe(e, 1); } }); burst(P.x, P.y, '#6a5a44', 50, 420, 5, 0.8, 300); }); return true;
 }
+/** With Osmer worn, a skill does what the names do on an attack and on a dash as well. */
 function nameCast(i, aim) {
   if (i === 0) twistBasic(aim);
-  srcAb = -1;
-  if (i === 0) {
+  srcAb = -1; const all = isWorn(i) && word('osmer');
+  if (i === 4 || all) {
+    if (has('edrin')) P.edge = gameT + 2.5; if (has('hale')) rainTrail(P.castAt || P, all ? aim : null);
+    if (has('clerks')) { const s = P.castAt || P, cut = new Set(), a0 = aim + 0.52; Snd.play('scratch'); Snd.play('lance', 0.05); for (let j = 0; j < 6; j++) { const a = a0 + j * TAU / 6, d = rayDist(s.x, s.y, a, 250), x2 = s.x + Math.cos(a) * d, y2 = s.y + Math.sin(a) * d; beams.push({ fx: true, x: s.x, y: s.y, x2, y2, w: 9, col: '#b18cff', t: 0.3, m: 0.3 }); for (const e of foes) if (awake(e) && segDist(e.x, e.y, s.x, s.y, x2, y2) < 17 + e.r) cut.add(e); } for (const e of cut) hitFoe(e, 27 * nameK('clerks'), { proc: true, col: '#c9adff', ang: angTo(s, e) }); }
+  }
+  if (i === 0 || all) {
     if (has('marrec') && (P.gateN = (P.gateN || 0) + 1) >= 6) { P.gateN = 0; const d = Math.max(0, Math.min(95, rayDist(P.x, P.y, aim, 110) - 14)), x = P.x + Math.cos(aim) * d, y = P.y + Math.sin(aim) * d; zones.push({ type: 'gate', x, y, r: 60, a: aim, t: 0.7, m: 0.7, age: 0 }); after(0.14, () => { Snd.play('slam'); Snd.play('clank'); shake(8); burst(x, y, '#d9cdb8', 26, 340, 4, 0.5, 300); ringFx(x, y, 125, '#d9cdb8', 0.3, 8); blast(x, y, 122, 34 * nameK('marrec'), { proc: true, kb: 180, col: '#d9cdb8', fn: e => { stunFoe(e, 0.6); } }); }); }
     if (has('edrin') && P.edge > gameT) { P.edge = 0; const d = rayDist(P.x, P.y, aim, 330), x2 = P.x + Math.cos(aim) * d, y2 = P.y + Math.sin(aim) * d; Snd.play('swing'); Snd.play('lance', 0.05); beams.push({ fx: true, x: P.x, y: P.y, x2, y2, w: 24, col: '#ffe0a8', t: 0.3, m: 0.3 }); for (let j = 1; j < 7; j++) ghosts.push({ x: lerp(P.x, x2, j / 6), y: lerp(P.y, y2, j / 6), t: 0.12 + j * 0.04, m: 0.4, face: aim, col: '#ffe0a8' }); lineHit(P.x, P.y, x2, y2, 34, 48 * nameK('edrin'), { proc: true, kb: 200, col: '#ffe0a8' }); shake(5); }
-  } else if (i === 4) {
-    if (has('edrin')) P.edge = gameT + 2.5; if (has('hale')) rainTrail(P.castAt || P);
-    if (has('clerks')) { const s = P.castAt || P, cut = new Set(), a0 = aim + 0.52; Snd.play('scratch'); Snd.play('lance', 0.05); for (let j = 0; j < 6; j++) { const a = a0 + j * TAU / 6, d = rayDist(s.x, s.y, a, 250), x2 = s.x + Math.cos(a) * d, y2 = s.y + Math.sin(a) * d; beams.push({ fx: true, x: s.x, y: s.y, x2, y2, w: 9, col: '#b18cff', t: 0.3, m: 0.3 }); for (const e of foes) if (awake(e) && segDist(e.x, e.y, s.x, s.y, x2, y2) < 17 + e.r) cut.add(e); } for (const e of cut) hitFoe(e, 27 * nameK('clerks'), { proc: true, col: '#c9adff', ang: angTo(s, e) }); }
-  } else if (has('ysolde') && P.wisps > 0 && foes.some(e => awake(e) && !e.calm && dist(e, P) < 520)) { for (let j = 0; j < P.wisps; j++) { const q = wispAt(j); seeker(q.x, q.y, 24 * nameK('ysolde'), { on: lit(2), col: '#ffcf8a' }); } P.wisps = 0; Snd.play('light'); }
+  }
+  if (isWorn(i) && has('ysolde') && P.wisps > 0 && foes.some(e => awake(e) && !e.calm && dist(e, P) < 520)) { for (let j = 0; j < P.wisps; j++) { const q = wispAt(j); seeker(q.x, q.y, 24 * nameK('ysolde'), { on: lit(2), col: '#ffcf8a' }); } P.wisps = 0; Snd.play('light'); }
 }
 const wispAt = j => { const a = gameT * 2.2 + j * TAU / Math.max(1, P.wisps); return { x: P.x + Math.cos(a) * 46, y: P.y + Math.sin(a) * 46 }; };
 /** After any real hit by the hero. */
@@ -8448,7 +8602,7 @@ function tickNames(dt) {
   if (has('osmer') && fight) { P.kingT = ((P.kingT || 0) + dt) % 9; if (P.kingT < 4) { if (offCd('king', 0.2)) { const cut = new Set(); for (const [x2, y2] of kingBeams()) for (const e of foes) if (awake(e) && segDist(e.x, e.y, P.x, P.y, x2, y2) < 13 + e.r) cut.add(e); for (const e of cut) hitFoe(e, 12 * k, { proc: true, col: '#ffe0a0', ang: angTo(P, e) }); } Snd.play('laser', 0.6); } } else if (P.kingT < 4) P.kingT = 0;
   if (has('quill')) { if (offCd('list', 0.6)) { const c = foes.filter(e => awake(e) && !e.calm && dist(e, P) < 520).sort((a, b) => b.hp - a.hp)[0] || null; if (!P.listed || P.listed.dead || dist(P.listed, P) > 700) P.listed = c; } } else P.listed = null;
   if (has('molten') && P.dash && offCd('molten', 0.04)) embers(P.x, P.y, 34, 2 + 0.4 * nameD('molten') * nameShare('molten'));
-  if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(nameD('shielding')) * nameShare('shielding'); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT)) P.nward = 0;
+  if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(nameD('shielding')) * nameShare('shielding'); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT) && !word('hale')) P.nward = 0;
   lordNames(fight);
   if (has('mortar') && fight && offCd('mortar', 4)) { const got = shuffle(foes.filter(e => awake(e) && !e.calm && dist(e, P) < 430)).slice(0, 3); for (let i = 0; got.length && i < 3; i++) { const e = got[i % got.length], x = e.x + (i < got.length ? 0 : rand(-40, 40)), y = e.y + (i < got.length ? 0 : rand(-40, 40)); after(i * 0.16, () => { zones.push({ type: 'slag', x, y, r: 58, t: 0.4, m: 0.4, age: 0, col: '#d58bff' }); after(0.4, () => pop(x, y, 66, 27 * nameK('mortar'), '#d58bff')); }); } }
 }
@@ -9372,8 +9526,8 @@ function shadeUp(x, y) { run.shade = { x, y, face: 0, t: 1, n: 0, cd: [], hit: 0
 function shadeDown(e) { run.shadeT = gameT + SHADE.gone; mirrorHush(e); burst(e.x, e.y, '#9fe8ff', 40, 300, 4, 0.8); }
 
 /* ---------- The four names ---------- */
-/** hale: after a dash. */
-function rainTrail(s) { const at = { x: s.x, y: s.y }, k = nameK('hale'), D = P.dash; after(D ? D.t + 0.02 : 0.05, () => { const d = hypot(P.x - at.x, P.y - at.y); if (d > 40) zones.push({ type: 'drizzle', x: (P.x + at.x) / 2, y: (P.y + at.y) / 2, x1: at.x, y1: at.y, x2: P.x, y2: P.y, r: d / 2, t: 3, m: 3, age: 0, tick: 0, k, seed: rand(99) }); }); }
+/** hale: after a dash. With an angle, a line of it is laid that way at once. */
+function rainTrail(s, to = null) { const at = { x: s.x, y: s.y }, k = nameK('hale'), D = P.dash; if (to !== null) { const d = Math.max(20, rayDist(s.x, s.y, to, 220) - 10), x2 = s.x + Math.cos(to) * d, y2 = s.y + Math.sin(to) * d; zones.push({ type: 'drizzle', x: (x2 + s.x) / 2, y: (y2 + s.y) / 2, x1: s.x, y1: s.y, x2, y2, r: d / 2, t: 3, m: 3, age: 0, tick: 0, k, seed: rand(99) }); return; } after(D ? D.t + 0.02 : 0.05, () => { const d = hypot(P.x - at.x, P.y - at.y); if (d > 40) zones.push({ type: 'drizzle', x: (P.x + at.x) / 2, y: (P.y + at.y) / 2, x1: at.x, y1: at.y, x2: P.x, y2: P.y, r: d / 2, t: 3, m: 3, age: 0, tick: 0, k, seed: rand(99) }); }); }
 ZONE.drizzle = (z, dt) => { if ((z.tick -= dt) > 0) return; z.tick = 0.4; for (const e of foes.slice()) if (awake(e) && segDist(e.x, e.y, z.x1, z.y1, z.x2, z.y2) < 22 + e.r) hitFoe(e, 12 * z.k, { proc: true, col: '#8fc4ee', ang: 0 }); };
 function lordNames(fight) {
   if (has('corvane')) { if (!fight) { P.tollT = 0; P.tollD = 0; } else if (!P.tollT) { P.tollT = gameT + 10; P.tollD = 0; } else if (P.tollT <= gameT) { const e = foes.filter(q => awake(q) && !q.calm && dist(q, P) < 520).sort((a, b) => b.hp - a.hp)[0], d = P.tollD * nameToll(nameD('corvane')) * nameShare('corvane'); P.tollT = gameT + 10; P.tollD = 0; if (e && d > 0) { Snd.play('gong', 0.1); ringFx(e.x, e.y, 120, '#ff9ab0', 0.5, 8); hitFoe(e, d / P.st.dmg, { proc: true, col: '#ff9ab0' }); P.tollD = 0; } } }
@@ -10643,7 +10797,7 @@ function teach(id) { const s = Save.d.tut || (Save.d.tut = {}); if (s[id] || s.o
 function tickTips(dt) {
   if ((Tips.t -= dt) > 0 || !P || P.dead || run.state !== 'play') return; Tips.t = 0.25; const s = Save.d.tut || (Save.d.tut = {}), h = hero(run.cls); questWatch();
   if (!s.off) {
-    if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && handWeight(carved())) teach('weight'); if (mat('chisel')) teach('bench'); if (skill('smithing') >= BIND.lv && Save.d.mapsOpen) teach('bind'); }
+    if (inHub()) { if (run.intro < 1) teach('hub'); if (Save.d.mapsOpen && heroWeight()) teach('weight'); if (mat('chisel')) teach('bench'); if (skill('smithing') >= BIND.lv && Save.d.mapsOpen) teach('bind'); }
     else {
       if (run.intro < 1.4) teach('move'); if (P.hp < P.st.maxHp * 0.5 && P.potions > 0) teach('hurt');
       if (!inFight()) { if (items.some(i => dist(i, P) < 150)) teach('loot'); if (L.props.some(p => p.node && dist(p, P) < 230)) teach('levels'); if (L.props.some(p => p.kind === 'npc_crowther' && !p.sealed && dist(p, P) < 300)) teach('duel'); if (run.mode === 'map' && L.props.some(p => p.kind === 'rest' && !p.sealed && dist(p, P) < 260)) teach('stone'); }
@@ -10790,7 +10944,9 @@ const onWay = () => run && run.mode === 'map' && Save.d.way || null;
 /** Names a hero goes into this way with. The first look decides. */
 function takeHand(w, cls = Save.d.cls) { w.hands = w.hands || {}; return w.hands[cls] || (w.hands[cls] = carved(cls)); }
 /** What the names on this hero weigh in the map they stand in. */
-const weightHere = () => run && run.hand ? handWeight(run.hand) : 0;
+const weightHere = () => run && run.hand ? word('osmer') ? WEIGHT.max : handWeight(run.hand) : 0;
+/** What this hero's names would weigh in the next map. Osmer always weighs all there is. */
+const heroWeight = (h = hero()) => wordOn(h, 'osmer') ? WEIGHT.max : handWeight(carved());
 /** The same, and what a Remnant adds until it is put down. */
 const loadHere = () => { const w = onWay(); return w ? Math.min(WEIGHT.max, weightHere() + (w.fell ? WEIGHT.fallen : 0)) : 0; };
 /** How much faster the dead are for it, and what the names pay. Only names pay. */
@@ -10801,7 +10957,7 @@ const restsLeft = () => Math.max(0, stoneRests(weightHere()) - (onWay().rests ||
 /** What a Weight does, in words. */
 const weightWords = (w, more) => `The dead are ${Math.round((weightHaste(w) - 1) * 100)}% faster, and you earn ${Math.round(weightPay(w, more) * 100)}% more Soul Shards.${w >= 25 ? ` The Namestone has ${stoneRests(w)} rests instead of ${STONE_RESTS}.` : ''}`;
 /** For the pages where a map is opened. */
-const weightNote = () => { const w = handWeight(carved()); return pastNote() + (w ? `<p class="dim">Your names weigh ${w}. ${weightWords(w, atlNow('heavy'))}</p>` : ''); };
+const weightNote = () => { const w = heroWeight(); return pastNote() + (w ? `<p class="dim">Your names weigh ${w}. ${weightWords(w, atlNow('heavy'))}</p>` : ''); };
 
 /* ---------- Carried shards ---------- */
 const carrying = () => { const w = onWay(); return w ? w.carry || 0 : 0; };
@@ -11594,6 +11750,7 @@ function pitPays(n) {
   const q = Save.d.pot, k = n % PIT.every === 0, mats = Object.keys(MATS).filter(m => MATS[m].w), add = (m, c = 1) => { q.mat[m] = (q.mat[m] || 0) + c; }; q.sh += Math.round((8 + run.map.t * 1.5) * shardRate() * (1 + n * 0.08) * (k ? 2.5 : 1) * (1 + foeShards()));
   for (let i = share((k ? 5 : 2) * (1 + atl('mat')) * foeMats()); i > 0; i--) add(pick(mats)); for (let i = share((k ? 1.5 : 0.35) * (1 + atl('gem'))); i > 0; i--) q.gems.push([pick(Object.keys(GEMS)), 1 + (chance(0.2 + n * 0.02) ? 1 : 0) + (k ? 1 : 0)]);
   if (chaseHit(CHASE.pit * (1 + n * 0.1) * (k ? 3 : 1))) { const id = pickChase(); add(id); Snd.play('c_' + id); toast(`${MATS[id].n}, for the way out`, MATS[id].col, 5); }
+  if (chaseHit(CHASE.pit * SYL_RATE * 2 * (1 + n * 0.1) * (k ? 3 : 1))) { const id = pickSyl(); add(id); Snd.play('c_' + id); toast(`${MATS[id].n}, for the way out`, MATS[id].col, 3); }
   if (k) { q.jew.push([pick(Object.keys(JEWELS)), clamp(Math.floor(run.map.t / 4) + Math.floor(n / 10), 0, 4)]); if (chance(0.2 + n * 0.02)) add('chisel'); }
   for (let i = k ? 2 : chance(0.5) ? 1 : 0; i > 0; i--) { const it = makeItem(rollRarity(k && i === 2 ? 2 : n > 10 ? 1 : 0)); if (ul('load')) { add('chip', LOAD.chips[it.rar]); q.sh += salvageValue(it); } else if (!atl('uncarved') || it.rar === 3) q.it.push(it); }
 }
@@ -12392,7 +12549,7 @@ const lootKeys = () => { const f = Binds.say('KeyF'), x = Binds.say('KeyX'); ret
 /** Loot at your feet: only what would change if you put it on. */
 function comparePanel(it, vw, vh) {
   const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = hue(it), tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
-  const notes = [...(it.ult ? [[ULTRAS[it.ult].up, '#ffd9a0'], [ULTRAS[it.ult].dn, '#c9a0a0']].flatMap(q => wrap(q[0], w - 32).map(l => [l, q[1]])) : []), ...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(old ? [old.epi && EPIS[old.epi].n, old.over && NAMES[old.over].n] : []).filter(Boolean).flatMap(n => wrap('Loses: ' + n, w - 32).map(l => [l, '#ff9aa6'])), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
+  const notes = [...(it.ult ? [[ULTRAS[it.ult].up, '#ffd9a0'], [ULTRAS[it.ult].dn, '#c9a0a0']].flatMap(q => wrap(q[0], w - 32).map(l => [l, q[1]])) : []), ...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(old ? [old.epi && EPIS[old.epi].n, old.over && NAMES[old.over].n, old.word && WORDS[old.word].n] : []).filter(Boolean).flatMap(n => wrap('Loses: ' + n, w - 32).map(l => [l, '#ff9aa6'])), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
   g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 86).slice(0, 2), h = 50 + Math.max(2, name.length) * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); artAt(artOf(it), x + 38, y + 34, 48); if (it.uniq) artAt('power.' + it.uniq, x + 25, y + 21, 22); let yy = y + 26; for (const l of name) { label(l, x + 70, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, against yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 70, yy, 12, '#a79f8f'); yy += name.length > 1 ? 24 : 43;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
@@ -12589,7 +12746,7 @@ function hud(F) {
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
     g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; if (!maskIcon(i)) abilityIcon(id, col); g.globalAlpha = 1; g.restore();
     if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); if (cutOff(i)) cutMark(x, yy, S, i);
-    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(barKey(i), x, vh - 4, 12, '#cdc8c1', 'center');
+    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(barKey(i), x, vh - 4, 12, '#cdc8c1', 'center'); if (i === 4) dashMarks(x, yy - h2 - 5);
   });
   comboLinks(cx, vh - 64); extraSlots(cx, vh);
   { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = draughts() ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(draughts(), x + 18, yy + 18, 14, '#fff', 'right', SERIF); label(Binds.say('KeyR', undefined, true) || '-', x, vh - 4, 12, '#cdc8c1', 'center'); }
@@ -13031,6 +13188,18 @@ const ITEM_ART = {
   'mat.master': '0 3 8 9 10 58 83 86 87 88 89 91 95 96 97 98 163 168 169 170|.17ala.20alola.18alonq2a.17aloqtsqa.15agjlqsrqla.13agjkilq2n2l.10a.agjki3lnmla.9alagjki3h2l2a.9alpgjki3h2ga2.9alpgj2i3h2ga.11alpgji3h2ga.12ablgi3h2ga.12abedlgih2ga.12abededlg3la.11abeded3lola.5a.5abeded3cbla.5afa.4abe2d3cba2.5afafa.2abe2d2c2ba.8afa.2abefd2cb2a.10a.2abe2d2cba2.14abfd2cba.17abecba.19ab2a.21a2.19',
   'mat.stamp': '0 59 61 62 63 64 65 66 86 91 94 95 96 97 98 171 175 176 177 178|.8ab6a.15abh3g2fba.13abgh2g3feba.12abghg3f2eba.12abg4f2e2ba.12abg3f2e2dba.12abf2b4dcba.2a.6a.3ab2f4b2a.2aoa.4aoa.3abfe2dba.2aoaoa.2aoaoa.abfe3dba.3aoa.4aoa4bfe5ba3.a.6a2j14a.7ajon13ja.5ajo15mja.4ajn2m13lja.4ajnm13lkja.3ajnml13k2mja.3aj18a.3ap20a.apt16s4pa2pt4isi2sisi2sis2r2qpa2pts3i2riririri2r2q3pa.ap20a.3a20.2',
   'mat.slate': '0 19 21 22 23 24 25 51 56 57 58 119 120 128 181 182|.4a16.7ab16a.5abg5f11ba.4abgf5e9dba.4abgfm3l5p4e2fba.3abgfm2l5p5e2dba.3abgfml5p7edba.3abf2l5p8edba.3abfel4p8e2dba.3abfel3pn4p4e2dba.2abfe2l2pnp4np3e2dba.2abfe2lp6np4e2dba.2abfe2p6np5e2dba.2abfe2p12edba2.2abfe2p6np5edbh2a.abfep12oedhkjh.abfep11o2dhkjih.abfe2p9o3hkjiha.abfe2p8o3hkjiha.3abfep6e3dhkjiha.4abfe9dhkjihba.5abfd8hkjihcba.6ab8hkjihb2a.8a8hjiha3.4',
+  'mat.syl_r': '0 3 5 6 7 8 9 180|.8a11.8a5b11a.6ab5gf10ba.4abg5f2e9fba.3abgf5e2d6e3fba.2abgfe5d8e2dba.2abgfe4d10edba.2abgfe3dh6d4edba.2abf2e2d2hd4hd4edba.2abfe2d3hd4hd4edba.2abfed4h5d5edba.2abfed4hd2hd6edba.2abfed4hd3hd5edba.2abfed4hd4hd5ba.3abfed4hd4h2d2cdba.3abfed12cedba.3abfed11c2d2ba.3abfed10c3d2ba.3abfe2d8c4dcba.3abfe3d6ced4cba.4abfe9d3c3ba.5abfd9b5a.7ab10a5.9a10.9',
+  'mat.syl_le': '0 3 5 6 7 8 9 180|.5a10.13ab10a5.7abg3f7b5a.5abgf5e5f5ba.4abgfe5d2e6dba.4abgfe4d8edba.3abgf2e3d9edba.3abf2e3dhd8edba.3abf2e2d2hd2h3d3edba.3abfe2d3hd2hd7ba.3abfed4hd2h2d5efba.2abfed4hd2hd6edba.2abfed4hd2h3d4edba.2abfed4hd9edba.2abfed4h6d3cedba.2abfed12c2d2ba.2abfed11c3dcba.2abfed10c3d2cba.2abfed9c3d2cba.3abfe8dc3d2cba.4abfd6e4d3cba.6ab7fd4c2ba.8a7b7a.16a7.7',
+  'mat.syl_m': '0 3 5 6 7 8 9 180|.3a12.11ab12a.9abg6f6ba5.4abgf6e5fb5a.3abgfe6d3e2f5ba.2abgfe5d5e5dba.2abgfe4d10edba.2abgfe3hd6hd3edba.2abf2e2dh2d4h2d3edba.2abfe2d2hdhd2hdhd3edba.2abfed3hd2h2d2hd3edba.2abfed3hd6hd3edba.3abfd3hd6hd3edba.3abfd3hd2h2d2hd3edba.3abfed2hd2h2d2hd2cedba.3abfed11c2d2ba.3abfed10c3dcba.3abfed9c4dcba.3abfed8c5dcba.3abfe4d4c6dcba.3abfe9d6cba.3abfd10c6ba.4ab17a.6a17.3',
+  'mat.syl_in': '0 43 45 46 47 48 49 161|.8a11.8a5b11a.6ab5gf10ba.4abg5f2e9fba.3abgf5e2d6e3fba.2abgfe5d8e2dba.2abgfe4d10edba.2abgfe3h8d3edba.2abf2e2d4h2d6edba.2abfe2d3hdh2dhd4edba.2abfed4h2d2h2d4edba.2abfed4hdh2dhd4edba.2abfed4hdh2dhd4edba.2abfed6h2d7ba.3abfed3h8d2cdba.3abfed12cedba.3abfed11c2d2ba.3abfed10c3d2ba.3abfe2d8c4dcba.3abfe3d6ced4cba.4abfe9d3c3ba.5abfd9b5a.7ab10a5.9a10.9',
+  'mat.syl_ha': '0 43 45 46 47 48 49 161|.5a10.13ab10a5.7abg3f7b5a.5abgf5e5f5ba.4abgfe5d2e6dba.4abgfe4d8edba.3abgf2e3d9edba.3abf2e3hd2h2d2hd2edba.3abf2e2dhd2h2d2hd2edba.3abfe2d2hd6hd4ba.3abfed3h8d3efba.2abfed3hd6hd3edba.2abfed3hdh4dhd3edba.2abfed3hdhd2hdhd3edba.2abfed3hdhd2hdhd2cedba.2abfed12c2d2ba.2abfed11c3dcba.2abfed10c3d2cba.2abfed9c3d2cba.3abfe8dc3d2cba.4abfd6e4d3cba.6ab7fd4c2ba.8a7b7a.16a7.7',
+  'mat.syl_is': '0 43 45 46 47 48 49 161|.3a12.11ab12a.9abg6f6ba5.4abgf6e5fb5a.3abgfe6d3e2f5ba.2abgfe5d5e5dba.2abgfe4d10edba.2abgfe3d3h2d6edba.2abf2e2d2h6d4edba.2abfe2d3hd9edba.2abfed4h5d5edba.2abfed6h2d6edba.3abfd5h5d4edba.3abfd9hd4edba.3abfed3h6d3cedba.3abfed11c2d2ba.3abfed10c3dcba.3abfed9c4dcba.3abfed8c5dcba.3abfe4d4c6dcba.3abfe9d6cba.3abfd10c6ba.4ab17a.6a17.3',
+  'mat.syl_mar': '0 19 20 21 22 23 24 25 89|.8a11.8a5b11a.6ab5hg10ba.4abh5g2f9gba.3abhg5fed6f3gba.2abhge5d8f2eba.2abhge4d10feba.2abhge3id2i2d2id3feba.2abg2e2di2di2di2d3feba.2abgfed2idi4did3feba.2abgfd3id2i2d2id3feba.2abgfd6i2d6feba.2abgfd4i2d2i2d4feba.2abgfd4id4id4eba.3abgfd3i2d4i2d2ceba.3abgfd12cfeba.3abgfd11c2e2ba.3abgfd10c3e2ba.3abgf2d8c4edba.3abgf3d6cfe4dba.4abgf9e3d3ba.5abge9b5a.7ab10a5.9a10.9',
+  'mat.syl_ed': '0 19 20 21 22 23 24 25 89|.5a10.13ab10a5.7abh3g7b5a.5abhg5f5g5ba.4abhge5d2f6eba.4abhge4d8feba.3abhg2e3d9feba.3abg2e3i6d4feba.3abg2e2did4id4feba.3abgfed2i4did5eba.3abgfd3id4id5fgba.2abgfd3i6d5feba.2abgfd6i2d6feba.2abgfd5id2id5feba.2abgfd4id4id3cfeba.2abgfd12c2e2ba.2abgfd11c3edba.2abgfd10c3e2dba.2abgfd9c3e2dba.3abgf8dc3e2dba.4abge6f4e3dba.6ab7ge4d2ba.8a7b7a.16a7.7',
+  'mat.syl_er': '0 19 20 21 22 23 24 25 89|.3a12.11ab12a.9abh6g6ba5.4abhg6f5gb5a.3abhge6d3f2g5ba.2abhge5d5f5eba.2abhge4d10feba.2abhge3di5d5feba.2abg2e2d2id9feba.2abgfed3i4d6feba.2abgfd4id9feba.2abgfd4i6d4feba.3abgd9id4feba.3abgd5i4d5feba.3abgfd3id4id3cfeba.3abgfd11c2e2ba.3abgfd10c3edba.3abgfd9c4edba.3abgfd8c5edba.3abgf4d4c6edba.3abgf9e6dba.3abge10d6ba.4ab17a.6a17.3',
+  'mat.syl_va': '0 97 98 147 148 149 150 151 152 153|.8a11.8a5d11a.6ad5ji10da.4adj5i2h9ida.3adji5hgf6h3ida.2adjig5f8h2gda.2adjicg3f9chgda.2adjig3bf6bf3hgda.2adi2g2fbf6bf3hgda.2adihgf3bfb2fbf4hgda.2adihf4bfb2fbf4hgda.2adihf5bf2bf5hgda.2adihf5b4f5hgda.2adihf6b2f6gda.3adihf4b6f3egda.3adihf12ehgda.3adihf11e2g2da.3adihf10e3g2da.3adih2cf7e4cfda.3adih3f6ehg4fda.4adih9g3f3da.5adig9d5a.7ad10a5.9a10.9',
+  'mat.syl_row': '0 97 98 147 148 149 150 151 152 153|.5a10.13ad10a5.7adj3i7d5a.5adji5h5i5da.4adjig5f2h6gda.4adjig4f8hgda.3adjicg3f9cgda.3adi2g3fb6f3hgda.3adi2g2fbf6bf2hgda.3adihgf2bfb4fbf3gda.3adihf3bfbf2bfbf3hida.2adihf3bfb4fbf3hgda.2adihf3bf6bf3hgda.2adihf3b2fb2fb2f3hgda.2adihf4bfb2fbf3ehgda.2adihf12e2g2da.2adihf11e3gfda.2adihf10e3g2fda.2adihfcf7e3gcfda.3adih8fe3g2fda.4adig6h4g3fda.6ad7ig4f2da.8a7d7a.16a7.7',
+  'mat.syl_os': '0 97 98 147 148 149 150 151 152 153|.3a12.11ad12a.9adj6i6da5.4adji6h5id5a.3adjig6f3h2i5da.2adjig5f5h5gda.2adjicg3f9chgda.2adjig3f2b4f5hgda.2adi2g2f2bf4bf4hgda.2adihgf2bf2b2f2bf3hgda.2adihf3bfbf2bfbf3hgda.2adihf3bf2b2f2bf3hgda.3adif4bf4bf4hgda.3adif5b4f5hgda.3adihf3bfb2fbf3ehgda.3adihf11e2g2da.3adihf10e3gfda.3adihf9e4gfda.3adihcf7e4cgfda.3adih4f4e6gfda.3adih9g6fda.3adig10f6da.4ad17a.6a17.3',
   'tonic.vigor': '0 51 55 56 57 58 59 63 64 65 66 107 108 109 110 111 112 113|.9ag4a.17agkj3ga.16agji2hga.16agb4ga.16abfe3ba.16abed2cba.16abed2cba.15a2l6a2.13al2q5pl2a.11alr4q4p2la.9alr5q4p2ola.8alr2fr2q4p2ola.7alqrfr2q5p2o2la.6alq2fqe2qe2p3o2la.6alq4e5p2o2nla.6alq5e3p3o2nla.6alq5pep3o2n2la.6alp8o4nmla.7alp6o4n2la.8alo8n3mla.9alo5n3m2la.11al2n4m2l2a.13a2l6a2.16a6.9',
   'tonic.wrath': '0 51 55 56 57 58 59 63 64 65 66 97 163 165 166 167 168|.9ag4a.17agkj3ga.16agji2hga.16agb4ga.16abfe3ba.16abed2cba.16abm4ba.16amq4ma.15amqp4qma.14amqp4oma.13amqp6qma.12amqpfp4oma.11amqpfp6qma.10amqpfp3lp2oma.9amqp5l2p3qma.8amqp4l2p4oma.7amqp4l4p5ma.6amqp5l2p5oma.5amqp5l2p5o2pma.4amqp5lp5o3nma.3amqo13n3pma.3am18a.5a18.27',
   'tonic.wind': '0 51 54 55 56 57 58 59 63 64 65 66 123 125 126 127 128 129|.9ah3a.18ahlk2ha.17ahkjiha.11a.5ahm3ha.6a.3aba.4amr2qma.5aba.abgba2.2amrqpma.3a2bfba2bgfb2a.amqp2ma.2ab2fdba2bfef2ba2mqpoma.abf2edba.abfe2fbamqp2qmabfe2dba.2abfe3fbqp4qbfe3dba.2abfe3dbp6bfe3dba.3abfe2dbp6bfed2ba.5abedcbp6bfdb2a.7ab2ebgf2efpbfba2.9a2bqp4feoba.12amqp6oma.12amqp6oma.12amqpgf2efoma.12amqp5fnma.12amqp4o2nma.12amqp3o3nma.12amqo3n4ma.13am8a.15a8.8',
@@ -13682,6 +13851,14 @@ function holdRow(x, y, s) {
   label('not safe yet', x + l.length * (s + 8), y + 5, 13, '#ff9a90'); return s + 6;
 }
 /* =====================================================================
+   8w. TRUE WORDS IN THE WORLD: Varrow's thread, and the light of a woken Word on whoever wears it
+   ===================================================================== */
+ZONE.thread = (z, dt) => { if ((z.tick -= dt) > 0) return; z.tick = 0.3; for (const e of foes.slice()) if (awake(e) && segDist(e.x, e.y, z.x1, z.y1, z.x2, z.y2) < 14 + e.r) { e.burn = Math.max(e.burn, 1.5); hitFoe(e, WORD.thread, { dot: true, proc: true, col: '#5fe8b0' }); } };
+ZDRAW.thread = z => { const a = Math.min(1, z.t * 1.5); line([z.x1, z.y1, z.x2, z.y2], rgba('#1f6a50', 0.7 * a), 12); line([z.x1, z.y1, z.x2, z.y2], rgba('#5fe8b0', 0.85 * a), 5); for (let i = 0; i < 6; i++) { const q = (gameT * 0.5 + i / 6) % 1; g.fillStyle = rgba('#dcfff0', a); g.fillRect(lerp(z.x1, z.x2, q) - 3, lerp(z.y1, z.y2, q) - 3, 6, 6); } };
+ZCOL.thread = '#5fe8b0';
+/** How many dashes Varrow has ready, as marks over the dash button. */
+function dashMarks(x, y) { if (!word('varrow')) return; const n = dashesLeft(); for (let i = 0; i < 2; i++) { g.fillStyle = '#0a0908'; g.fillRect(x - 11 + i * 12, y - 2, 10, 7); g.fillStyle = i < n ? WORD_COL : '#4a4339'; g.fillRect(x - 10 + i * 12, y - 1, 8, 5); } }
+/* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
    ===================================================================== */
 const uiEl = document.getElementById('ui');
@@ -13723,7 +13900,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
-const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}${carveWords(it)}</p></div></div><ul>${it.stats.map((a, i) => `<li${isGilt(it, a) ? ' class="gilt"' : ''}>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${isGilt(it, a) ? ' <small>gilded</small>' : ''}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${ultraHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}${carveHtml(it)}</div>`;
+const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}${carveWords(it)}</p></div></div><ul>${it.stats.map((a, i) => `<li${isGilt(it, a) ? ' class="gilt"' : ''}>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${isGilt(it, a) ? ' <small>gilded</small>' : ''}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${ultraHtml(it)}${sylHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}${carveHtml(it)}</div>`;
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 
@@ -13798,7 +13975,7 @@ const split = (list, pane, key, col = '#c3b8a7') => `<div class="split" style="-
 const row = (act, on, col, name, right = '', pre = '', cls = '') => `<button class="r ${on ? 'sel' : ''} ${cls}" style="--c:${col}" data-act="${act}">${pre}<span>${name}</span><em>${right}</em></button>`;
 const cap = (t, right = '') => `<div class="cap"><span>${t}</span>${right}</div>`;
 const ptsTxt = n => `<b class="pts">${n} ${n === 1 ? 'point' : 'points'} to spend</b>`;
-const sockHtml = it => it.sock ? `<li class="socks">${Array.from({ length: it.sock }, (_, i) => { const j = (it.jew || [])[i]; return j ? `<span title="${JEWEL_Q[j[1]]} ${JEWELS[j[0]].n}">${artHtml('jewel.' + j[0], 'sm')}</span>` : '<i></i>'; }).join('')}${(it.jew || []).map(j => { const J = JEWELS[j[0]]; return `+${Math.round(J.v * (j[1] + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`; }).join(', ') || 'Empty socket'}</li>` : '';
+const sockHtml = it => it.sock ? `<li class="socks">${Array.from({ length: it.sock }, (_, i) => { const j = (it.jew || [])[i]; return j ? `<span title="${JEWEL_Q[j[1]]} ${JEWELS[j[0]].n}">${artHtml('jewel.' + j[0], 'sm')}</span>` : i < it.sock - holes(it) ? sylArt(it.syl[i - (it.jew || []).length], 'sm') : '<i></i>'; }).join('')}${(it.jew || []).map(j => { const J = JEWELS[j[0]]; return `+${Math.round(J.v * (j[1] + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`; }).concat((it.syl || []).filter(k => SYLS[k].st).map(k => MATS['syl_' + k].t.slice(0, -1))).join(', ') || (it.syl ? '' : 'Empty socket')}</li>` : '';
 const shortName = it => esc(it.name.replace(/ of .*/, ''));
 /** What changes if this replaces that: [stat, text, better]. */
 function deltas(it, old) { const sum = (q, k) => q ? itemStats(q).filter(a => a[0] === k).reduce((s, a) => s + a[1], 0) : 0; return [...new Set([...itemStats(it), ...(old ? itemStats(old) : [])].map(a => a[0]))].map(k => [k, sum(it, k) - sum(old, k)]).filter(q => q[1]).sort((a, b) => b[1] - a[1]).map(([k, d]) => [STATS[k][0], (d > 0 ? '+' : '−') + Math.abs(d) + (STATS[k][5] ? '%' : ''), d > 0]); }
@@ -13915,17 +14092,17 @@ const selItem = () => itemAt(Deep.sel);
 const craftRow = (art, act, col, name, text, have, ok) => `<button class="line" style="--c:${col}" data-act="${act}" ${ok ? '' : 'disabled'}>${artHtml(art)}<div><b>${name}</b><span>${text}</span></div><em>${have}</em></button>`;
 SCREENS.forge = () => {
   const list = forgeItems(), h = hero(); if (!selItem()) { const f = list.find(q => q.it); Deep.sel = f ? f.key : null; }
-  const q = selItem(), it = q && q.it; if (it && (Deep.aff >= it.stats.length || isGilt(it, it.stats[Deep.aff]))) Deep.aff = Math.max(1, it.stats.indexOf(loose(it)[0])); const notMine = wrongClass, jw = jewels(), roomy = it && (it.sock || 0) > (it.jew || []).length, mode = !it || (Deep.mode === 'jewel' && !roomy) ? 'item' : Deep.mode;
+  const q = selItem(), it = q && q.it; if (it && (Deep.aff >= it.stats.length || isGilt(it, it.stats[Deep.aff]))) Deep.aff = Math.max(1, it.stats.indexOf(loose(it)[0])); const notMine = wrongClass, jw = jewels(), roomy = it && holes(it) > 0, mode = !it || (Deep.mode === 'jewel' && !roomy) ? 'item' : Deep.mode;
   const line = f => f.it ? row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), notMine(f.it) ? CLASSES[f.it.cls].name : f.it.slot + (!f.w && f.it.score > itemScore(h.gear[f.it.slot]) ? ' <i class="up1">▲</i>' : ''), itemArt(f.it)) : '';
   let act = '';
   if (it) {
-    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) || ultraClash(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : ultraClash(it) ? 'One Ultra at a time' : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : Deep.sure === 'trash' + q.key ? 'Sure? It is gone for good' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
+    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) || ultraClash(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : ultraClash(it) ? clashSay(it).replace('one', 'One') : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : Deep.sure === 'trash' + q.key ? 'Sure? It is gone for good' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
     else if (locked(it)) act = `<p class="dn1">${lockWord(it)}</p>`;
     else if (mode === 'craft') act = (it.slate ? slatePane(it) : '') + fragRows(it) + Object.keys(CRAFT).map(k => { const M = MATS[k], c = craftCost(k, it), ok = mat(k) >= c && CRAFT[k].can(it); return craftRow('mat.' + k, 'craft:' + k, M.col, M.n, k === 'ash' ? 'Scrapes away the affix picked below.' : M.t, c > 1 ? `${mat(k)} of ${c}` : mat(k), ok) + (k === 'ash' && it.stats.length > 1 ? `<div class="affs">${it.stats.slice(1).map((a, i) => isGilt(it, a) ? '' : `<button class="${Deep.aff === i + 1 ? 'on' : ''}" data-act="aff:${i + 1}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''); }).join('') + chaseRows(it);
     else if (mode === 'temper') act = `<p class="dim">Tempering raises an item up to +20%. Each blow uses 2 ore and 3 scrap. You have ${mat('scrap')} scrap.</p>` + ORES.map((o, t) => craftRow('ore.' + t, 'temper:' + t, o.col, o.n, skill('smithing') < TIER_REQ[t] ? `Needs Smithing ${TIER_REQ[t]}` : `+${temperGain(t)}%`, mat('ore' + t), canTemper(it, t))).join('');
-    else act = Object.keys(JEWELS).flatMap(k => (jw[k] || []).map((n, z) => n ? craftRow('jewel.' + k, `jewel:${k}_${z}`, JEWELS[k].col, `${JEWEL_Q[z]} ${JEWELS[k].n}`, `+${Math.round(JEWELS[k].v * (z + 1))}${STATS[JEWELS[k].s][5] ? '%' : ''} ${STATS[JEWELS[k].s][0]}`, n, true) : '')).join('') || '<p class="dim">No jewels. Ore veins sometimes hold them.</p>';
+    else act = Object.keys(JEWELS).flatMap(k => (jw[k] || []).map((n, z) => n ? craftRow('jewel.' + k, `jewel:${k}_${z}`, JEWELS[k].col, `${JEWEL_Q[z]} ${JEWELS[k].n}`, `+${Math.round(JEWELS[k].v * (z + 1))}${STATS[JEWELS[k].s][5] ? '%' : ''} ${STATS[JEWELS[k].s][0]}`, n, true) : '')).join('') + sylRows(it) || '<p class="dim">No jewels or Syllables. Ore veins sometimes hold jewels, and maps hold Syllables.</p>';
   }
-  const pane = it ? `${itemHtml(it, it.slot, mode === 'craft')}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${chips('mode', mode, [['item', 'Item'], ['craft', 'Craft'], ['temper', 'Temper'], ...(roomy ? [['jewel', 'Jewels']] : [])])}${act}` : '<p class="dim">Nothing to work on yet. Bring back some gear.</p>';
+  const pane = it ? `${itemHtml(it, it.slot, mode === 'craft')}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${chips('mode', mode, [['item', 'Item'], ['craft', 'Craft'], ['temper', 'Temper'], ...(roomy ? [['jewel', 'Sockets']] : [])])}${act}` : '<p class="dim">Nothing to work on yet. Bring back some gear.</p>';
   return page(split(cap('Worn') + list.slice(0, 5).map(line).join('') + [['b', `Bag ${h.pack.length} / ${BAG_MAX}`], ['u', `Uniques ${Save.d.golds.length} / ${GOLD_MAX}`], ['s', `Stash ${Save.d.stash.length} / ${STASH_MAX}`]].map(([k, t]) => cap(t, junkBtn(k)) + (list.slice(5).filter(f => f.key[0] === k).map(line).join('') || '<p class="dim note">Empty</p>')).join(''), pane, Deep.sel + mode, it ? hue(it) : undefined));
 };
 
@@ -14738,7 +14915,7 @@ const comboNote = id => { const l = combosOf(id); if (!l.length) return ''; cons
 const pipsOf = d => `<i class="cuts" role="img" aria-label="Depth ${d} of ${DEPTH_AT.length}">${DEPTH_AT.map((n, i) => `<b class="${i < d ? 'on' : ''}"></b>`).join('')}</i>`;
 SCREENS.names = () => {
   const h = hero(), b = nameBook(), on = carved(), w = h.gear.weapon, all = Object.keys(NAMES), id = NAMES[Deep.name] ? Deep.name : on.g || namesHeld()[0] || all[0], N = NAMES[id], d = nameDepth(id), n = b[id] || 0, side = N.el ? 'l' : 'g', next = DEPTH_AT[d];
-  const fixed = namesFixed(), total = handWeight(on), open = Save.d.way && Save.d.way.hands && Save.d.way.hands[Save.d.cls];
+  const fixed = namesFixed(), total = heroWeight(), open = Save.d.way && Save.d.way.hands && Save.d.way.hands[Save.d.cls];
   const line = k => { const q = NAMES[k], e = nameDepth(k), cut = on.g === k || on.l === k; return row('name:' + k, k === id, e ? q.col : '#6f6a62', e ? q.n : 'Not yet taken', cut ? '<b class="pts">Carved</b>' : e ? pipsOf(e) : '', '', e ? '' : 'low'); };
   const list = (N && wearsUlt(h, 'own') ? '<p class="dn1 note">Your Own Name is worn. No great name works beside it.</p>' : '') + (w ? '' : '<p class="dim note">You need a weapon to carve.</p>') + (fixed ? '<p class="dim note">Names stay as they are while you are in a map.</p>' : open && !Save.d.way.done && (open.g !== on.g || open.l !== on.l || Object.keys(open.x || {}).join() !== Object.keys(on.x || {}).join()) ? '<p class="dim note">The map that is open keeps the names it was opened with.</p>' : '') + (Save.d.mapsOpen && total ? `<p class="note"><b>Weight ${total}.</b> ${weightWords(total, fixed ? atl('heavy') : atlNow('heavy'))}</p>` : '') + cap('Great names', `${all.filter(k => !NAMES[k].el && b[k]).length} of ${all.filter(k => !NAMES[k].el).length}`) + all.filter(k => !NAMES[k].el).map(line).join('') + cap('Small names', `${all.filter(k => NAMES[k].el && b[k]).length} of 6`) + all.filter(k => NAMES[k].el).map(line).join('');
   const A = AREAS.find(a => a.boss === N.boss), pane = !d ? `<h3>Not yet taken</h3><p>${N.el ? `Some elites called ${ELITE[N.el].n} give up this name when they fall.` : N.lord ? 'Someone behind one of the four corner doors of the Atlas has this one. It was scraped off everything else.' : `The keeper of ${A.n} has this one.`}</p>`
@@ -14987,10 +15164,10 @@ DEEP.push('bag', 'stash');
 ICON.bag = 'M6 9h12l2 11H4zM9 9V6a3 3 0 0 1 6 0v3M9 14h6';
 TABS.splice(1, 0, ['bag', 'Bag', 'bag', [['bag', 'Bag'], ['stash', 'Stash']]]);
 Object.assign(Deep, { pocket: 'items', carry: null, shelf: 'gear', kept: null, find: '', leaf: 0, sure: null, note: '' });
-const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['chase', 'Currencies'], ['mats', 'Materials'], ['herbs', 'Herbs'], ['gems', 'Gems'], ['maps', 'Maps']], POCKETS = ['chase', 'mats', 'herbs', 'gems'];
+const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['chase', 'Currencies'], ['syl', 'Syllables'], ['mats', 'Materials'], ['herbs', 'Herbs'], ['gems', 'Gems'], ['maps', 'Maps']], POCKETS = ['chase', 'syl', 'mats', 'herbs', 'gems'];
 /** Sorting is only how a shelf is shown, so it never changes a key. Nothing picked: the bag in the order things were found, the stash strongest first. */
 const SORTS = [['rarity', 'Rarity'], ['slot', 'Type'], ['tier', 'Tier']], sorted = () => Save.d.opt.sort || '';
-const BY = { '': (a, b) => b.it.score - a.it.score, slot: (a, b) => SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) || b.it.score - a.it.score, tier: (a, b) => b.it.pl - a.it.pl || b.it.score - a.it.score, rarity: (a, b) => !!b.it.ult - !!a.it.ult || b.it.rar - a.it.rar || b.it.score - a.it.score };
+const BY = { '': (a, b) => b.it.score - a.it.score, slot: (a, b) => SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) || b.it.score - a.it.score, tier: (a, b) => b.it.pl - a.it.pl || b.it.score - a.it.score, rarity: (a, b) => !!b.it.ult - !!a.it.ult || !!b.it.word - !!a.it.word || b.it.rar - a.it.rar || b.it.score - a.it.score };
 const sortBtns = () => `<div class="sorts" role="group" aria-label="Sort by"><small>Sort</small>${SORTS.map(q => `<button class="${sorted() === q[0] ? 'on' : ''}" data-act="sortby:${q[0]}" aria-pressed="${sorted() === q[0]}">${q[1]}</button>`).join('')}</div>`;
 const findBox = () => `<input type="search" data-find placeholder="Find by name or stat" aria-label="Find by name or stat" value="${esc(Deep.find)}" autocomplete="off" spellcheck="false">`;
 /** Everything an item can be found by: its name, kind, rarity, hero, stats and powers. */
@@ -15013,15 +15190,15 @@ function carryPane(q) {
   const it = q.it, bad = wrongClass(it), old = hero().gear[it.slot], d = bad ? [] : deltas(it, old), inBag = q.key[0] === 'b', busy = !canSwap();
   const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy || ultraClash(it) ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">${Deep.sure === 'trash' + q.key ? 'Sure? It is gone for good' : `Trash for ${salvageValue(it)}`}</button>`}</div>`;
   const change = bad ? `<p class="dim">Only the ${CLASSES[it.cls].name} can use this.</p>` : `${cap(old ? 'If you wear it' : `You wear no ${it.slot}`)}<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('') || '<li class="dim">Nothing changes</li>'}</ul>${old && powersOf(old).some(u => !powersOf(it).includes(u)) ? `<p class="dn1">Loses: ${powersOf(old).filter(u => !powersOf(it).includes(u)).map(u => UNIQUES[u][1]).join('. ')}</p>` : ''}${old && !bad ? carveLoss(old, it) : ''}`;
-  return `${itemHtml(it, it.slot)}${acts}${ultraClash(it) ? '<p class="dn1">You can wear one Ultra Unique at a time.</p>' : ''}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
+  return `${itemHtml(it, it.slot)}${acts}${ultraClash(it) ? `<p class="dn1">You can wear ${it.word ? 'one True Word' : 'one Ultra Unique'} at a time.</p>` : ''}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
 }
 /** Epitaphs and extra names that go with the item being replaced. */
-const carveLoss = (old, it) => { const l = [old.epi && old.epi !== it.epi && EPIS[old.epi].n, old.over && old.over !== it.over && NAMES[old.over].n, old.bind && old.bind !== it.bind && 'its Deep-Touched line'].filter(Boolean); return l.length ? `<p class="dn1">Goes with the old one: ${l.join(', ')}</p>` : ''; };
+const carveLoss = (old, it) => { const l = [old.epi && old.epi !== it.epi && EPIS[old.epi].n, old.over && old.over !== it.over && NAMES[old.over].n, old.bind && old.bind !== it.bind && 'its Deep-Touched line', old.word && WORDS[old.word].n, ...(old.syl || []).filter(k => SYLS[k].up && !old.word).map(k => 'Syllable ' + SYLS[k].say)].filter(Boolean); return l.length ? `<p class="dn1">Goes with the old one: ${l.join(', ')}</p>` : ''; };
 const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
 
 /* ---------- Things that stack: they take no room, so bag and stash show the same piles ---------- */
 const PILES = {
-  mats: () => [...Object.keys(MATS).filter(k => !MATS[k].chase).map(k => ({ n: MATS[k].n, t: MATS[k].t, art: 'mat.' + k, col: MATS[k].col, c: mat(k) })), ...Object.values(EPIS).map(E => ({ n: `Rubbing of ${E.n}`, t: `${E.t}. For the Chisel Bench.`, art: 'epi.' + E.id, col: E.col, c: mat('rub_' + E.id) })), ...ORES.map((o, i) => ({ n: o.n, t: 'Ore, for tempering.', art: 'ore.' + i, col: o.col, c: mat('ore' + i) }))],
+  mats: () => [...Object.keys(MATS).filter(k => !MATS[k].chase && !MATS[k].syl).map(k => ({ n: MATS[k].n, t: MATS[k].t, art: 'mat.' + k, col: MATS[k].col, c: mat(k) })), ...Object.values(EPIS).map(E => ({ n: `Rubbing of ${E.n}`, t: `${E.t}. For the Chisel Bench.`, art: 'epi.' + E.id, col: E.col, c: mat('rub_' + E.id) })), ...ORES.map((o, i) => ({ n: o.n, t: 'Ore, for tempering.', art: 'ore.' + i, col: o.col, c: mat('ore' + i) }))],
   herbs: () => [...Object.keys(TONICS).map(k => ({ n: TONICS[k].n, t: TONICS[k].t(tonicVal(k)), art: 'tonic.' + k, col: HERBS[TONICS[k].h].col, c: Save.d.tonics[k] || 0, btn: `<button class="alt" data-act="sip:${k}">${Save.d.sip === k ? 'Ready' : 'Pack'}</button>` })), ...Object.keys(DRAUGHTS).map(k => ({ n: DRAUGHTS[k].n, t: `${DRAUGHTS[k].t}. Pour it on a map.`, art: 'draught.' + k, col: DRAUGHTS[k].col, c: pours()[k] || 0 })), ...HERBS.map((o, i) => ({ n: o.n, t: 'Herb, for tonics and draughts.', art: 'herb.' + i, col: o.col, c: mat('herb' + i) }))],
   gems: () => [...Object.keys(JEWELS).flatMap(k => (jewels()[k] || []).map((c, z) => { const J = JEWELS[k]; return { n: `${JEWEL_Q[z]} ${J.n}`, t: `Jewel, +${Math.round(J.v * (z + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`, art: 'jewel.' + k, use: `jewel.${k}.${z}`, col: J.col, c }; })), ...Object.keys(GEMS).flatMap(k => (Save.d.bag[k] || []).map((c, r) => ({ n: `${GEMS[k].n} ${RANKS[r]}`, t: GEMS[k].t(GEMS[k].v(r + 1)), art: 'gem.' + k, col: GEMS[k].col, c })))],
   maps: () => {
@@ -15396,7 +15573,7 @@ function bindPane(it) {
 }
 SCREENS.bench = () => {
   if (!selItem()) { const f = forgeItems().find(q => q.it && !q.w || q.it && q.w !== 'weapon') || forgeItems().find(q => q.it); Deep.sel = f ? f.key : null; }
-  const q = selItem(), it = q && q.it, all = forgeItems().filter(f => f.it), say = f => f.it.mir ? 'Mirrored' : f.it.bind ? 'Soul-bound' : f.it.crk ? 'Cracked' : f.it.over ? 'Over-Carved' : f.it.epi ? 'Epitaph' : f.it.blk ? 'Blank' : f.w || f.it.slot, line = f => row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), say(f), itemArt(f.it));
+  const q = selItem(), it = q && q.it, all = forgeItems().filter(f => f.it), say = f => f.it.mir ? 'Mirrored' : f.it.word ? 'True Word' : f.it.bind ? 'Soul-bound' : f.it.crk ? 'Cracked' : f.it.over ? 'Over-Carved' : f.it.epi ? 'Epitaph' : f.it.blk ? 'Blank' : f.w || f.it.slot, line = f => row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), say(f), itemArt(f.it));
   const group = (k, t) => { const l = all.filter(f => k === 'g' ? f.w : f.key[0] === k); return l.length ? cap(t) + l.map(line).join('') : ''; };
   const pane = it ? `${itemHtml(it, it.slot)}${Deep.msg ? `<p class="msg ${Deep.bad ? 'dn1' : 'up1'}">${esc(Deep.msg)}</p>` : ''}${chips('bmode', Deep.bmode, [['epi', 'Epitaph'], ['over', 'Over-Carve'], ['bind', 'Soul-Bind']])}${Deep.bmode === 'bind' ? bindPane(it) : Deep.bmode === 'epi' ? locked(it) ? `<p class="dn1">${lockWord(it)}</p>` : epiPane(it) : overPane(it)}` : '<p class="dim">Nothing to cut yet. Bring back some gear.</p>';
   return page(split(cap(`Name Chisels ${mat('chisel')}`) + (mat('chisel') ? '' : '<p class="dim note">Map guardians and elites leave them, and Crowther gives one to whoever beats him.</p>') + group('g', 'Worn') + group('b', 'Bag') + group('u', 'Uniques') + group('s', 'Stash'), pane, Deep.sel + Deep.bmode, it ? hue(it) : undefined));
@@ -15631,7 +15808,7 @@ function menuStick(p) {
 /** The key of the item a square, a row or a niche stands for. */
 const itemIn = el => { const b = el.closest && el.closest('[data-act]'), m = b && b.dataset.act.match(/^(?:carry|keep|item|aimat):([bsu]\d+|g[a-z]+)$|^gear:([a-z]+)$/); return !m ? null : m[1] || (hero().gear[m[2]] ? 'g' + m[2] : null); };
 /** Things a menu should think twice about: they cannot be made again. */
-const precious = it => it.rar === 3 || !!(it.ult || it.epi || it.over || it.bind || it.mir || it.gilt || it.slate);
+const precious = it => it.rar === 3 || !!(it.ult || it.epi || it.over || it.bind || it.mir || it.gilt || it.slate || it.word || (it.syl || []).some(k => SYLS[k].t > 2));
 /** Asks once more before something precious is broken. True while the question stands. */
 function askFirst(k) { const q = itemAt(k); if (!q || q.it.fav || !precious(q.it) || Deep.sure === 'trash' + k) { Deep.sure = null; return false; } Deep.sure = 'trash' + k; redraw(); return true; }
 /** Corrupting a Mythic or carved item is a gamble with something that cannot be made again. */
@@ -15658,13 +15835,14 @@ uiEl.addEventListener('contextmenu', e => { e.preventDefault(); if (!Input.touch
  */
 const USES = {
   mat(k) {
+    if (MATS[k] && MATS[k].syl) return sylUse(MATS[k].syl);
     if (CHASE_USE[k]) return { n: MATS[k].n, t: MATS[k].t, left: () => mat(k), snd: 'c_' + k, gear: CHASE_USE[k].can, run: CHASE_USE[k].run, ask: k === 'mirror' && askMirror };
     if (k === 'chisel' || k === 'firstink') return { go: 'bench' }; if (!CRAFT[k] && !MAP_CRAFT[k]) return null; const n = it => craftCost(k, it);
     return { n: MATS[k].n, t: CRAFT[k] ? MATS[k].t : MAP_CRAFT[k].t, left: () => mat(k), snd: k === 'sigil' ? 'boom' : 'clank', gear: CRAFT[k] && (it => !locked(it) && mat(k) >= n(it) && CRAFT[k].can(it)), map: MAP_CRAFT[k] && (m => !m.cor && mat(k) > 0 && MAP_CRAFT[k].can(m)), run: (it, map) => map ? craftMap(k, it) : craft(k, it, 1), pick: k === 'ash' ? 'craft' : null, ask: k === 'sigil' && askSeal };
   },
   ore: t => ({ n: ORES[t].n, t: `Tempers gear by +${temperGain(+t)}%, for 2 ore and 3 scrap.`, left: () => mat('ore' + t), snd: 'clank', gear: it => canTemper(it, +t), run: it => temper(it, +t) }),
   epi: k => ({ n: `Rubbing of ${EPIS[k].n}`, t: `${EPIS[k].t}. Pick what to cut it into.`, left: () => mat('rub_' + k), gear: it => !epiBar(it, k, (it.stats.find(isAff) || [])[0]), pick: 'epi' }),
-  jewel: (k, z) => ({ n: `${JEWEL_Q[z]} ${JEWELS[k].n}`, t: 'Fills an empty socket.', left: () => (jewels()[k] || [])[z] || 0, snd: 'drop', gear: it => !locked(it) && (it.jew || []).length < (it.sock || 0), run: it => setJewel(it, k, +z) }),
+  jewel: (k, z) => ({ n: `${JEWEL_Q[z]} ${JEWELS[k].n}`, t: 'Fills an empty socket.', left: () => (jewels()[k] || [])[z] || 0, snd: 'drop', gear: it => !locked(it) && holes(it) > 0, run: it => setJewel(it, k, +z) }),
   draught: k => ({ n: DRAUGHTS[k].n, t: `${DRAUGHTS[k].t}. It cannot be poured back.`, left: () => pours()[k] || 0, snd: k === 'black' ? 'boom' : 'glass', map: m => canPour(k, m), run: m => pour(k, m) }),
   herb: () => ({ go: 'brew' }), wax: () => ({ go: 'maps' }), gem: () => ({ go: 'gems' }), map: () => ({ go: 'atlas' }), scrap: () => ({ go: 'atlas' }), frag: () => ({ go: 'atlas' }), lastkey: () => ({ go: 'atlas' })
 };
@@ -15686,7 +15864,7 @@ Object.assign(ACT, {
   aimat(k) {
     const U = useOf(Deep.aim), map = k[0] === 'm', q = map ? { it: Save.d.maps[+k.slice(1)], key: k } : itemAt(k); if (!q || !q.it || !handsFree() || !U.left() || !(map ? U.map && U.map(q.it) : U.gear && U.gear(q.it))) return no();
     if (U.pick) { const e = Deep.aim.split('.')[1], epi = U.pick === 'epi'; ACT.page(epi ? 'bench' : 'forge'); Deep.sel = k; if (epi) { Deep.bmode = 'epi'; Deep.epi = e; } else Deep.mode = 'craft'; return UI.refresh(); }
-    Deep.aimed = k; if (U.ask && !map && U.ask(q)) return; const r = atWork(() => U.run(q.it, map)); if (!r) return no(); Deep.msg = typeof r === 'string' ? r : 'Done'; changed(U.snd);
+    Deep.aimed = k; if (U.ask && !map && U.ask(q)) return; const was = q.it.word, r = atWork(() => U.run(q.it, map)); if (!r) return no(); Deep.msg = typeof r === 'string' ? r : 'Done'; changed(q.it.word && !was ? 'word' : U.snd);
   }
 });
 
@@ -15787,11 +15965,12 @@ ACT.undo = () => { if (Undo.back()) changed('ui'); else no(); };
 /* =====================================================================
    9ze. CHASE CURRENCIES UI: their shelf, their rows at the Forge, and what a Slate shows
    ===================================================================== */
-/** What is safe first, then what is still carried or held by a Remnant. */
-PILES.chase = () => {
-  const w = Save.d.way, line = (k, c, t, away) => { const M = matOf(k); return { n: M.n, t, art: orbArt({ kind: 'mat', id: k }), col: M.col, c, away }; }, all = (h, t) => heldList(h).map(([k, n]) => line(k, n, t, 1));
-  return [...CHASE_KEYS.map(k => line(k, mat(k), MATS[k].t)), ...all(w && w.hold, '<b class="dn1">Not safe yet.</b> Bank it at the Namestone, finish the map, or go home.'), ...all(w && w.fell && w.fell.hold, '<b class="dn1">Your Remnant has it.</b> It stands where you fell, in the map you have open.'), ...all(Save.d.past && Save.d.past.hold, `<b class="dn1">Your Remnant has it.</b> It waits in the next map you open at tier ${Save.d.past && Save.d.past.t} or above.`)];
+/** What is still carried or held by a Remnant, for the bottom of a shelf. want: which ids belong there. */
+const heldRows = want => {
+  const w = Save.d.way, all = (h, t) => heldList(h).filter(q => want(q[0])).map(([k, c]) => ({ n: matOf(k).n, t, art: orbArt({ kind: 'mat', id: k }), col: matOf(k).col, c, away: 1 }));
+  return [...all(w && w.hold, '<b class="dn1">Not safe yet.</b> Bank it at the Namestone, finish the map, or go home.'), ...all(w && w.fell && w.fell.hold, '<b class="dn1">Your Remnant has it.</b> It stands where you fell, in the map you have open.'), ...all(Save.d.past && Save.d.past.hold, `<b class="dn1">Your Remnant has it.</b> It waits in the next map you open at tier ${Save.d.past && Save.d.past.t} or above.`)];
 };
+PILES.chase = () => [...CHASE_KEYS.map(k => ({ n: MATS[k].n, t: MATS[k].t, art: 'mat.' + k, col: MATS[k].col, c: mat(k) })), ...heldRows(k => !MATS[k] || !MATS[k].syl)];
 NONE_YET.chase = 'Nothing yet. Anyone and anything in a map can leave one of these, and deeper maps more often. You will hear it.';
 { const page0 = ACT.page; ACT.page = k => { if (k !== 'chase') return page0(k); Deep.pocket = Deep.shelf = 'chase'; Deep.leaf = 0; page0(atStash() ? 'stash' : 'bag'); }; }
 /** A copy made in the Mirror can never be changed again, and there may never be another Mirror. */
@@ -15856,6 +16035,55 @@ addEventListener('mousedown', e => {
 }, true);
 for (const n of ['click', 'contextmenu', 'auxclick']) addEventListener(n, e => { if (bindEat && performance.now() - bindEat < 600) { bindEat = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 for (const n of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(n, () => { if (UI.open === 'controls') { Input.pollPad(); UI.refresh(); } });
+/* =====================================================================
+   9zg. SYLLABLES AND TRUE WORDS UI: their shelf, their page in Craft, their rows at the Forge, their words on an item
+   ===================================================================== */
+const sylArt = (k, c = '') => artHtml('mat.syl_' + k, c), sylText = k => SYLS[k].up ? SYLS[k].up : MATS['syl_' + k].t.slice(0, -1);
+PILES.syl = () => [...SYL_KEYS.map(k => { const M = MATS['syl_' + k]; return { n: `${M.n}, tier ${SYL_TIER[SYLS[k].t]}`, t: M.t, art: 'mat.syl_' + k, col: M.col, c: sylMat(k) }; }), ...heldRows(k => !!MATS[k] && !!MATS[k].syl)];
+NONE_YET.syl = 'Nothing yet. They turn up in maps and in the Bottomless Pit, and deeper ones hold rarer letters.';
+{ const page0 = ACT.page; ACT.page = k => { if (k !== 'syl') return page0(k); Deep.pocket = Deep.shelf = 'syl'; Deep.leaf = 0; page0(atStash() ? 'stash' : 'bag'); }; }
+
+/* ---------- On an item ---------- */
+const wordStats = (w, pl) => WORDS[w].st.map(k => `+${wordVal(k, pl)}${STATS[k][5] ? '%' : ''} ${STATS[k][0]}`).join(', ');
+const sylHtml = it => (it.word ? `<p class="trueword"><b>${spelt(WORDS[it.word].of)}</b> ${WORDS[it.word].up}.</p>${WORDS[it.word].dn ? `<p class="dn1">${WORDS[it.word].dn}.</p>` : ''}` : '') + [...new Set((it.syl || []).filter(k => SYLS[k].up))].map(k => `<p class="uq">${sylArt(k, 'sm')}<span>${SYLS[k].up}</span></p>`).join('');
+/** What setting this one leads to, before it is set. */
+function sylHint(it, k) {
+  const l = [...(it.syl || []), k], w = wordOf(it, l); if (w) return `<i class="up1">Wakes ${WORDS[w].n}</i>`; const n = wordsLeft(it, l); return n.length ? `<i class="up1">On the way to ${n.map(q => WORDS[q].n).join(' or ')}</i>` : '';
+}
+/** Asks once more before a rare one goes where it spells nothing. */
+function askSyl(k, q) { const id = 'syl' + k + q.key; if (SYLS[k].t < 3 || Deep.sure === id || sylHint(q.it, k)) { Deep.sure = null; return false; } Deep.sure = id; Deep.msg = `Sure? Pick again to set ${SYLS[k].say}. It never comes out, and it spells nothing in there`; redraw(); return true; }
+const sylRows = it => SYL_KEYS.filter(k => sylMat(k) > 0).map(k => { const bar = sylBar(it, k), h = sylHint(it, k); return craftRow('mat.syl_' + k, 'setsyl:' + k, SYL_COL[SYLS[k].t], MATS['syl_' + k].n, `${sylText(k)}.${bar ? ` <i class="dn1">${bar}</i>` : h ? ' ' + h : ''}`, sylMat(k), !bar); }).join('');
+const sylUse = k => ({ n: MATS['syl_' + k].n, t: `${sylText(k)}. Goes in an empty socket and never comes out.`, left: () => sylMat(k), snd: 'c_syl_' + k, gear: it => !sylBar(it, k), run: it => setSyl(it, k), ask: q => askSyl(k, q) });
+
+/* ---------- The page: every Syllable, every Word, and three into one ---------- */
+TABS.find(t => t[0] === 'craft')[3].push(['words', 'Syllables']); DEEP.push('words'); Deep.rune = null;
+/** Is there anything here that could become this Word, and what is short. */
+function wordNeeds(w) {
+  const W = WORDS[w], all = forgeItems().filter(f => f.it && WORDS[w].on.includes(f.it.slot) && !wrongClass(f.it) && cleanBase(f.it) && f.it.sock === W.of.length && !(f.it.jew || []).length && wordsLeft(f.it, f.it.syl || []).includes(w)); return all.length ? `You have ${all.length} ${all.length === 1 ? 'item' : 'items'} ready for it.` : 'You have nothing ready for it. A Mason\'s Drill bores sockets.';
+}
+function wordPane(w) {
+  const W = WORDS[w], n = W.of.length; return `<h3 style="color:${WORD_COL}">${W.n}</h3><div class="spell">${W.of.map(k => `<button data-act="rune:${k}" class="${sylMat(k) ? '' : 'low'}" style="--c:${SYL_COL[SYLS[k].t]}">${sylArt(k)}<b>${SYLS[k].say}</b><small>${sylMat(k) ? 'You have ' + sylMat(k) : 'None'}</small></button>`).join('')}</div>
+    <p class="up1">${W.up}.</p>${W.dn ? `<p class="dn1">${W.dn}.</p>` : ''}<p>${W.st.map(k => STATS[k][0]).join(', ')}, more on a stronger item. The Syllables keep their own powers.</p>
+    <p class="dim">Set them in this order in a Common ${W.on.map(s => s === 'armor' ? 'armour' : s).join(' or ')} with exactly ${n} sockets, no jewels and nothing carved in it. ${wordNeeds(w)}</p><p class="dim">Once it wakes, nothing can change the item. You can wear one True Word at a time, beside an Ultra Unique if you have one.</p>`;
+}
+function runePane(k) {
+  const S = SYLS[k], bar = forgeBar(k), F = SYL_FORGE[S.t], w = Object.keys(WORDS).filter(q => WORDS[q].of.includes(k)), from = SYL_KEYS.find(q => SYLS[q].to === k);
+  return `<div class="ihead">${sylArt(k)}<div><h3>Syllable ${S.say}</h3><p class="dim">Tier ${SYL_TIER[S.t]}, you have ${sylMat(k)}</p></div></div><p class="up1">${sylText(k)}.</p>${S.up ? '<p class="dim">Two of them do no more than one.</p>' : ''}
+    ${sylMat(k) ? `<div class="acts2"><button class="go" data-act="placesyl:${k}">Set it in an item</button></div>` : ''}${cap('Chisel Bench')}
+    ${S.to ? `<p class="dim has">${sylArt(S.to, 'sm')}<span>Three of these, ${F.n} ${ORES[F.ore].n} and ${F.dust} Bone Dust make one ${SYLS[S.to].say}.</span></p><div class="acts2"><button class="alt" data-act="forgesyl:${k}" ${bar ? 'disabled' : ''}>Forge ${SYLS[S.to].say}</button></div>${bar ? `<p class="dn1">${bar}</p>` : ''}` : '<p class="dim">Nothing is higher than this.</p>'}${from ? `<p class="dim">Made from three ${SYLS[from].say}.</p>` : ''}
+    ${cap('Spells')}<div class="affs">${w.map(q => `<button data-act="rune:w_${q}">${WORDS[q].n}</button>`).join('')}</div>`;
+}
+SCREENS.words = () => {
+  const on = Deep.rune || (Deep.rune = SYL_KEYS.find(k => sylMat(k)) || 'w_varrow'), w = on.startsWith('w_') ? on.slice(2) : null, full = q => WORDS[q].of.every(k => sylMat(k) >= WORDS[q].of.filter(s => s === k).length);
+  const runes = [4, 3, 2, 1].map(t => cap(`Tier ${SYL_TIER[t]}${t > 2 ? ', not safe until banked' : ''}`) + `<div class="runes">${SYL_KEYS.filter(k => SYLS[k].t === t).map(k => row('rune:' + k, on === k, SYL_COL[t], SYLS[k].say, sylMat(k) ? '×' + sylMat(k) : '', sylArt(k), sylMat(k) ? '' : 'low')).join('')}</div>`).join('');
+  return page(split(cap('True Words') + Object.keys(WORDS).map(q => row('rune:w_' + q, w === q, WORD_COL, WORDS[q].n, full(q) ? '<b class="pts">All found</b>' : spelt(WORDS[q].of), '', full(q) ? '' : 'low')).join('') + runes, `${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${w ? wordPane(w) : runePane(on)}`, on, w ? WORD_COL : SYL_COL[SYLS[on].t]));
+};
+Object.assign(ACT, {
+  rune(k) { Deep.rune = k; Deep.msg = ''; redraw(); },
+  forgesyl(k) { if (!atStash() || !handsFree()) return no(); const r = atWork(() => forgeSyl(k)); if (!r) return no(); Deep.msg = `${SYLS[k].say} went in three times. ${SYLS[r].say} came out`; changed('c_syl_' + r); },
+  placesyl(k) { ACT.page('syl'); ACT.use('mat.syl_' + k); },
+  setsyl(k) { const q = selItem(); if (!q || !atStash() || !handsFree() || sylBar(q.it, k)) return no(); if (askSyl(k, q)) return; const r = atWork(() => setSyl(q.it, k)); if (!r) return no(); Deep.msg = r; if (holes(q.it) < 1) Deep.mode = 'item'; changed(q.it.word ? 'word' : 'c_syl_' + k); }
+});
 /* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */

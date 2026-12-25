@@ -114,7 +114,7 @@ function menuStick(p) {
 /** The key of the item a square, a row or a niche stands for. */
 const itemIn = el => { const b = el.closest && el.closest('[data-act]'), m = b && b.dataset.act.match(/^(?:carry|keep|item|aimat):([bsu]\d+|g[a-z]+)$|^gear:([a-z]+)$/); return !m ? null : m[1] || (hero().gear[m[2]] ? 'g' + m[2] : null); };
 /** Things a menu should think twice about: they cannot be made again. */
-const precious = it => it.rar === 3 || !!(it.ult || it.epi || it.over || it.bind || it.mir || it.gilt || it.slate);
+const precious = it => it.rar === 3 || !!(it.ult || it.epi || it.over || it.bind || it.mir || it.gilt || it.slate || it.word || (it.syl || []).some(k => SYLS[k].t > 2));
 /** Asks once more before something precious is broken. True while the question stands. */
 function askFirst(k) { const q = itemAt(k); if (!q || q.it.fav || !precious(q.it) || Deep.sure === 'trash' + k) { Deep.sure = null; return false; } Deep.sure = 'trash' + k; redraw(); return true; }
 /** Corrupting a Mythic or carved item is a gamble with something that cannot be made again. */
@@ -141,13 +141,14 @@ uiEl.addEventListener('contextmenu', e => { e.preventDefault(); if (!Input.touch
  */
 const USES = {
   mat(k) {
+    if (MATS[k] && MATS[k].syl) return sylUse(MATS[k].syl);
     if (CHASE_USE[k]) return { n: MATS[k].n, t: MATS[k].t, left: () => mat(k), snd: 'c_' + k, gear: CHASE_USE[k].can, run: CHASE_USE[k].run, ask: k === 'mirror' && askMirror };
     if (k === 'chisel' || k === 'firstink') return { go: 'bench' }; if (!CRAFT[k] && !MAP_CRAFT[k]) return null; const n = it => craftCost(k, it);
     return { n: MATS[k].n, t: CRAFT[k] ? MATS[k].t : MAP_CRAFT[k].t, left: () => mat(k), snd: k === 'sigil' ? 'boom' : 'clank', gear: CRAFT[k] && (it => !locked(it) && mat(k) >= n(it) && CRAFT[k].can(it)), map: MAP_CRAFT[k] && (m => !m.cor && mat(k) > 0 && MAP_CRAFT[k].can(m)), run: (it, map) => map ? craftMap(k, it) : craft(k, it, 1), pick: k === 'ash' ? 'craft' : null, ask: k === 'sigil' && askSeal };
   },
   ore: t => ({ n: ORES[t].n, t: `Tempers gear by +${temperGain(+t)}%, for 2 ore and 3 scrap.`, left: () => mat('ore' + t), snd: 'clank', gear: it => canTemper(it, +t), run: it => temper(it, +t) }),
   epi: k => ({ n: `Rubbing of ${EPIS[k].n}`, t: `${EPIS[k].t}. Pick what to cut it into.`, left: () => mat('rub_' + k), gear: it => !epiBar(it, k, (it.stats.find(isAff) || [])[0]), pick: 'epi' }),
-  jewel: (k, z) => ({ n: `${JEWEL_Q[z]} ${JEWELS[k].n}`, t: 'Fills an empty socket.', left: () => (jewels()[k] || [])[z] || 0, snd: 'drop', gear: it => !locked(it) && (it.jew || []).length < (it.sock || 0), run: it => setJewel(it, k, +z) }),
+  jewel: (k, z) => ({ n: `${JEWEL_Q[z]} ${JEWELS[k].n}`, t: 'Fills an empty socket.', left: () => (jewels()[k] || [])[z] || 0, snd: 'drop', gear: it => !locked(it) && holes(it) > 0, run: it => setJewel(it, k, +z) }),
   draught: k => ({ n: DRAUGHTS[k].n, t: `${DRAUGHTS[k].t}. It cannot be poured back.`, left: () => pours()[k] || 0, snd: k === 'black' ? 'boom' : 'glass', map: m => canPour(k, m), run: m => pour(k, m) }),
   herb: () => ({ go: 'brew' }), wax: () => ({ go: 'maps' }), gem: () => ({ go: 'gems' }), map: () => ({ go: 'atlas' }), scrap: () => ({ go: 'atlas' }), frag: () => ({ go: 'atlas' }), lastkey: () => ({ go: 'atlas' })
 };
@@ -169,7 +170,7 @@ Object.assign(ACT, {
   aimat(k) {
     const U = useOf(Deep.aim), map = k[0] === 'm', q = map ? { it: Save.d.maps[+k.slice(1)], key: k } : itemAt(k); if (!q || !q.it || !handsFree() || !U.left() || !(map ? U.map && U.map(q.it) : U.gear && U.gear(q.it))) return no();
     if (U.pick) { const e = Deep.aim.split('.')[1], epi = U.pick === 'epi'; ACT.page(epi ? 'bench' : 'forge'); Deep.sel = k; if (epi) { Deep.bmode = 'epi'; Deep.epi = e; } else Deep.mode = 'craft'; return UI.refresh(); }
-    Deep.aimed = k; if (U.ask && !map && U.ask(q)) return; const r = atWork(() => U.run(q.it, map)); if (!r) return no(); Deep.msg = typeof r === 'string' ? r : 'Done'; changed(U.snd);
+    Deep.aimed = k; if (U.ask && !map && U.ask(q)) return; const was = q.it.word, r = atWork(() => U.run(q.it, map)); if (!r) return no(); Deep.msg = typeof r === 'string' ? r : 'Done'; changed(q.it.word && !was ? 'word' : U.snd);
   }
 });
 

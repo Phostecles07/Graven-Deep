@@ -4,8 +4,8 @@
    In the save: mat.chisel, mat.rub_<key> for rubbings, rubbed for stones that have given theirs, fate and cast for byFate.
    ===================================================================== */
 /** Nothing at the Forge or the bench can change this any more. */
-const locked = it => !!(it.cor || it.crk || it.bind || it.mir);
-const lockWord = it => it.mir ? 'A mirrored copy can never be changed.' : it.bind ? 'Soul-bound items cannot be changed.' : it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
+const locked = it => !!(it.cor || it.crk || it.bind || it.mir || it.word);
+const lockWord = it => it.mir ? 'A mirrored copy can never be changed.' : it.word ? 'A True Word has woken in it, and nothing can change it now.' : it.bind ? 'Soul-bound items cannot be changed.' : it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
 /** Something decided by the save file and not by the moment, so loading the same save again gives the same result. */
 function byFate(fn) { const n = Save.d.cast = (Save.d.cast || 0) + 1; return seeded((Save.d.fate ^ Math.imul(n, 0x9E3779B1)) >>> 0, () => (Math.random(), Math.random(), fn())); }
 
@@ -64,9 +64,9 @@ const epiArmor = () => epiOn('masons') ? Math.min(EPI.foes, P.close || 0) / 100 
 function epiTakes(d, dot) { if (dot || !epiOn('joan')) return d; const i = L.rooms.findIndex(r => inRoom(r, P.x, P.y, 0)), s = run.joan || (run.joan = {}); if (i < 0 || s[i]) return d; s[i] = 1; num(P.x, P.y - 18, 'halved', EPIS.joan.col, 14); return d * EPI.ward; }
 ON.dodge.push(() => { if (epiOn('ansa')) heal(P.st.maxHp * EPI.sip); });
 /** Healing draughts the hero sets out with. */
-const flasks = () => 3 + Save.up('flask') + (epiOn('bess') ? 1 : 0);
-/** Taking off Bess Holloway takes her draught along. Putting her on makes room for one but does not fill it. */
-function countFlasks() { const b = epiOn('bess') ? 1 : 0; if (P.maxPotions && b !== P.bess) { P.maxPotions += b - P.bess; P.potions = Math.min(P.potions, P.maxPotions); } P.bess = b; }
+const flasks = () => 3 + Save.up('flask') + (epiOn('bess') ? 1 : 0) + wordFlasks();
+/** Taking off Bess Holloway or Isham takes their draughts along. Putting them on makes room but does not fill it. */
+function countFlasks() { const b = (epiOn('bess') ? 1 : 0) + wordFlasks(); if (P.maxPotions && b !== P.bess) { P.maxPotions += b - P.bess; P.potions = Math.min(P.potions, P.maxPotions); } P.bess = b; }
 
 /* ---------- Finding chisels and rubbings, in maps only ---------- */
 const dropCarve = (e, id) => orbs.push({ kind: 'mat', id, x: e.x, y: e.y, vx: rand(-130, 130), vy: rand(-130, 130), t: 120, v: 1 });

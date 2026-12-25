@@ -1,11 +1,12 @@
 /* =====================================================================
    9ze. CHASE CURRENCIES UI: their shelf, their rows at the Forge, and what a Slate shows
    ===================================================================== */
-/** What is safe first, then what is still carried or held by a Remnant. */
-PILES.chase = () => {
-  const w = Save.d.way, line = (k, c, t, away) => { const M = matOf(k); return { n: M.n, t, art: orbArt({ kind: 'mat', id: k }), col: M.col, c, away }; }, all = (h, t) => heldList(h).map(([k, n]) => line(k, n, t, 1));
-  return [...CHASE_KEYS.map(k => line(k, mat(k), MATS[k].t)), ...all(w && w.hold, '<b class="dn1">Not safe yet.</b> Bank it at the Namestone, finish the map, or go home.'), ...all(w && w.fell && w.fell.hold, '<b class="dn1">Your Remnant has it.</b> It stands where you fell, in the map you have open.'), ...all(Save.d.past && Save.d.past.hold, `<b class="dn1">Your Remnant has it.</b> It waits in the next map you open at tier ${Save.d.past && Save.d.past.t} or above.`)];
+/** What is still carried or held by a Remnant, for the bottom of a shelf. want: which ids belong there. */
+const heldRows = want => {
+  const w = Save.d.way, all = (h, t) => heldList(h).filter(q => want(q[0])).map(([k, c]) => ({ n: matOf(k).n, t, art: orbArt({ kind: 'mat', id: k }), col: matOf(k).col, c, away: 1 }));
+  return [...all(w && w.hold, '<b class="dn1">Not safe yet.</b> Bank it at the Namestone, finish the map, or go home.'), ...all(w && w.fell && w.fell.hold, '<b class="dn1">Your Remnant has it.</b> It stands where you fell, in the map you have open.'), ...all(Save.d.past && Save.d.past.hold, `<b class="dn1">Your Remnant has it.</b> It waits in the next map you open at tier ${Save.d.past && Save.d.past.t} or above.`)];
 };
+PILES.chase = () => [...CHASE_KEYS.map(k => ({ n: MATS[k].n, t: MATS[k].t, art: 'mat.' + k, col: MATS[k].col, c: mat(k) })), ...heldRows(k => !MATS[k] || !MATS[k].syl)];
 NONE_YET.chase = 'Nothing yet. Anyone and anything in a map can leave one of these, and deeper maps more often. You will hear it.';
 { const page0 = ACT.page; ACT.page = k => { if (k !== 'chase') return page0(k); Deep.pocket = Deep.shelf = 'chase'; Deep.leaf = 0; page0(atStash() ? 'stash' : 'bag'); }; }
 /** A copy made in the Mirror can never be changed again, and there may never be another Mirror. */
