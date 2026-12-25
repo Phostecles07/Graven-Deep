@@ -5,29 +5,32 @@
 function onKeyAction(code) {
   if (Film.on) { if (/^(Escape|Space|Enter|KeyF)$/.test(code)) ACT.skip(); return true; }
   const playing = run && !UI.open && run.state === 'play';
-  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'files') ACT.unfiles(); else if (UI.open === 'talk') ACT.say(); else if (UI.open === 'chisel') ACT.resume(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
+  if (code === 'Escape' && UI.open) { stepBack(); return true; }
+  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run) UI.hide(); else ACT.back(); } else if (UI.open) stepBack(); else if (playing && !(code === 'Escape' && performance.now() - UI.shut < 250)) { UI.show('sheet'); Snd.play('ui'); } return true; } // a quick second Esc is still closing things
   if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) { if (!Talk.pick[0].fn) return false; ACT.pick(0); return true; } ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
   if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }
   if (UI.open === 'boon' && /^Digit[1-3]$/.test(code)) { const k = run.offer[+code[5] - 1]; if (k) takeBoon(k); return true; }
   if (UI.open === 'lesson') { const ev = eventHere('shrine'), k = /^Digit[1-3]$/.test(code) && ev && ev.offer[+code[5] - 1]; if (k) ACT.lesson(k); return /^Digit/.test(code); }
-  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names', KeyB: 'bag', KeyM: run && P && stepShown() ? 'step' : null }[code];
-  if (page && (playing || (run && DEEP.includes(UI.open)) || UI.open === 'sheet')) { if (UI.open === page) UI.hide(); else ACT.page(page); return true; }
+  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names', KeyB: 'bag', KeyT: 'stash', KeyO: 'oath', KeyM: run && P && stepShown() && UI.open !== 'step' && UI.open !== 'atlas' ? 'step' : 'atlas' }[code];
+  if (page && (playing || DEEP.includes(UI.open))) { goTo(page); return true; }
   if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) bagItem(f.item); return true; }
   if (playing && code === 'Wear') { const f = focus(); if (f && f.item) wearGround(f.item); return true; }
   if (playing && code === 'KeyF') { interact(); return true; }
   if (playing && code === 'KeyX') { const f = focus(); if (f && f.item) salvage(f.item); return true; }
-  return false;
+  return !!UI.open && menuKey(code);
 }
 addEventListener('keydown', e => {
-  if (e.code === 'F11' || e.ctrlKey || e.metaKey || e.altKey) return; Snd.init(); const inField = e.target && e.target.tagName === 'INPUT';
-  if (e.code === 'Tab' && UI.open && UI.open !== 'sheet' && !(run && DEEP.includes(UI.open))) return; // keep native focus movement in menus
+  if ((e.ctrlKey || e.metaKey) && UI.open && menuCombo(e)) return e.preventDefault();
+  if (e.code === 'F11' || e.ctrlKey || e.metaKey || e.altKey) return; Snd.init(); const inField = typing(e.target);
+  if (UI.open && menuRaw(e, inField)) return e.preventDefault();
+  if (e.code === 'Tab' && UI.open && (inField || (UI.open !== 'sheet' && !(run && DEEP.includes(UI.open))))) return; // keep native focus movement in menus
   if (!UI.open || e.code === 'Tab' || (UI.open === 'talk' && (e.code === 'Space' || e.code === 'Enter')) || (UI.open === 'tip' && e.code !== 'Tab') || UI.open === 'film') e.preventDefault();
-  if (e.repeat || (inField && e.code !== 'Escape' && e.code !== 'Tab')) return; Touch.set(false); Input.usingPad = false;
+  if (e.repeat || (inField && e.code !== 'Escape')) return; Touch.set(false); Input.usingPad = false;
   if (!onKeyAction(e.code) && !UI.open) Input.press(e.code);
 });
 addEventListener('keyup', e => Input.release(e.code));
-addEventListener('mousemove', e => { if (Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) Input.usingPad = false; });
+addEventListener('mousemove', e => { if (Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) { Input.usingPad = false; byKeys(false); } });
 cv.addEventListener('mousedown', e => { Snd.init(); e.preventDefault(); if (UI.open || Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); Input.usingPad = false; Input.press('M' + e.button); });
 addEventListener('mouseup', e => Input.release('M' + e.button));
 addEventListener('contextmenu', e => e.preventDefault());
