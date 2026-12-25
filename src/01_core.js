@@ -31,7 +31,7 @@ const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
 const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
 const newGame = opt => ({
   ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, wall: {}, atree: [], way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
-  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, scraps: {}, fragm: {}, felled: [], vowed: 0, key: null, last: { n: 0, u: 0 }, vowed3: 0, tonics: {}, sip: null, task: null, pour: {}, fate: 1 + Math.floor(Math.random() * 1e9),
+  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, scraps: {}, fragm: {}, felled: [], vowed: 0, key: null, pot: null, last: { n: 0, u: 0 }, vowed3: 0, tonics: {}, sip: null, task: null, pour: {}, fate: 1 + Math.floor(Math.random() * 1e9),
   opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
 });
 const Save = {

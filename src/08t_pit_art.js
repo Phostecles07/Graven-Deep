@@ -21,7 +21,7 @@ function storyOver() {
   for (const z of zones) if (z.type === 'realgate') barsAt(z.x, z.y, z.a, z.r, 66, '#cfc8b8', Math.min(1, z.t * 2, z.age * 8 + 0.2) * 0.95);
   if (P.door) barsAt(P.x + Math.cos(P.aim) * 30, P.y + Math.sin(P.aim) * 30, P.aim, 34, 66, P.door.hit > 0 || P.door.t < DOOR.win ? '#ffffff' : '#d8b26a', 0.95);
   if (ul('lamp') && !P.dead && !inHub()) planeAt(1, () => { g.setLineDash([10, 12]); circle(P.x, P.y, lampReach(), 'rgba(95,232,176,.4)', 2); g.setLineDash([]); });
-  if (ul('list') && !inHub()) { const q = listNext(), off = listShut(); for (const e of foes) if (e.no && !e.dead && inView(e.x, e.y)) label(e.no, IX(e.x, e.y), IY(e.x, e.y, e.boss ? 150 : 96 + e.r), e === q ? 24 : 18, off ? '#6f6a62' : e === q ? LISTED : '#b9ad98', 'center', SERIF); }
+  if (ul('list') && !inHub()) { const q = listNext(), off = listShut(); for (const e of foes) if (e.no && !e.dead && inView(e.x, e.y)) label(e.no, IX(e.x, e.y), IY(e.x, e.y, e.boss ? 172 : 124 + e.r), e === q ? 24 : 18, off ? '#6f6a62' : e === q ? LISTED : '#b9ad98', 'center', SERIF); }
   if (ul('order') && !P.dead && !inHub()) { const i = orderNext(); if (i) label(`${ABIL[P.kit[i]].n} in ${ORDER.every - (P.ordN || 0)}`, IX(P.x, P.y), IY(P.x, P.y) + 30, 13, '#d8cbb0', 'center'); }
   if (P.grave) { const X = IX(P.x, P.y), Y = IY(P.x, P.y, 84), k = P.grave.t / GRAVE.t; g.strokeStyle = INK; g.lineWidth = 8; g.beginPath(); g.arc(X, Y, 16, 0, TAU); g.stroke(); g.strokeStyle = '#b9d0e8'; g.lineWidth = 5; g.beginPath(); g.arc(X, Y, 16, -Math.PI / 2, -Math.PI / 2 + TAU * k); g.stroke(); label(`${P.grave.n} of ${GRAVE.foes}`, X, Y - 26, 15, '#d9e6f4', 'center', SERIF); }
 }

@@ -1,10 +1,10 @@
 /* =====================================================================
    2p. THE BOTTOMLESS PIT AND ECHOING RIFTS: numbers and words
    ===================================================================== */
-/** t: seconds a floor starts with. keep: the most that carries over. deep: how much harder each floor is, a third of a map tier. need: share of a floor's strength that has to fall. every: floors between keepers. odds: chance of a way in. sip: share of health a floor gives back. keeper: health beside one that keeps a map. */
-const PIT = { t: 90, keep: 60, deep: 0.24, need: 0.75, every: 5, odds: 0.04, rooms: 4, sip: 0.25, keeper: 0.4 };
+/** t: seconds a floor starts with. keep: the most that carries over. deep: how much harder each floor is, a third of a map tier. need: share of a floor's strength that has to fall. every: floors between keepers. odds: chance of a way in. packs: groups in a room. sip: share of health a floor gives back. keeper: health beside one that keeps a map. */
+const PIT = { t: 90, keep: 60, deep: 0.24, need: 0.6, every: 5, odds: 0.04, rooms: 3, packs: 2, sip: 0.25, keeper: 0.4 };
 /** t: seconds. more: combos to land. from: lowest tier. */
-const RIFT = { t: 90, combos: 5, from: 6, odds: 0.03, packs: 4 };
+const RIFT = { t: 90, combos: 5, from: 6, odds: 0.03, packs: 3 };
 /** What a jewel of each class does. */
 const TWISTED_T = {
   chrono: 'Your basic attack echoes once, at 30% damage', warden: 'Each foe close to you gives 2% armour, up to 10%', blight: 'Your worn skills leave a small puddle of acid where they land',
