@@ -30,10 +30,13 @@ function endgameHero(cls, set) {
   h.gear.ring = fitItem(set, 'ring', set.rar, ['dmg', 'crit', 'aspd'], 'giant', 'topaz'); h.gear.relic = fitItem(set, 'relic', set.rar, ['hp', 'dmg', 'cdr'], 'critRes', 'ruby');
   const c = camp(h); c.a = AREAS.length; c.began = 1; c.done = 1; c.f.truth = 1; c.end = { wren: 1 }; EPITAPHS.forEach((e, i) => { c.epi[i] = 1; });
 }
-/** What the last fights ask for: Scraps for two visits to every Lord, a key with the Fragments for another, wax, every name, and one of each Ultra Unique. */
+/** Materials that are a find in themselves. An ordinary start has none of them. */
+const PRIZE = k => !!MATS[k].chase || k === 'firstink' || k.startsWith('syl_');
+/** What the last fights ask for: Scraps for two visits to every Lord, a key with the Fragments for another, wax, every name, three of each rare material and one of each Ultra Unique. */
 function openLastDoors() {
   const d = Save.d; for (const k of LORD_KEYS) { d.scraps[k] = SCRAP.need * 2; d.fragm[k] = 1; } d.key = []; d.vowed = d.vowed3 = 1;
   if (typeof WAX !== 'undefined') for (const k in WAX) d.wax[k] = 5;
+  for (const k in MATS) if (PRIZE(k)) d.mat[k] = 3;
   const b = nameBook(); for (const k in NAMES) b[k] = DEPTH_AT[3];
   for (const k in ULTRAS) { d.ultras[k] = 1; toStash(makeUltra(k)); }
 }
@@ -43,7 +46,7 @@ function startEndgame(i, set = ENDGAME) {
   for (const k in SKILLS) d.sk[k] = XP_AT[CLASSES[k] ? set.mastery : set.skill]; Object.assign(d, { mapsOpen: 1, runs: 1, wins: 1, bestFloor: 5, shards: 3000 }); d.tut = { off: 1 };
   for (const u of UPGRADES) d.up[u.id] = Math.ceil(u.max / 2);
   run = { floor: 5, tier: set.tier, rar: 0 }; try { for (const k in CLASSES) endgameHero(k, set); d.cls = cls; P = { cls, gear: hero(cls).gear }; for (let n = 0; n < 12; n++) toStash(makeItem(n < 2 ? 3 : 2)); if (set.all) openLastDoors(); } finally { run = null; P = wasP; }
-  for (const k in MATS) d.mat[k] = k === 'scrap' ? 300 : 25; for (let t = 0; t < 5; t++) { d.mat['ore' + t] = 20; d.mat['herb' + t] = 20; } for (const k in JEWELS) for (const q of [1, 2, 3]) for (let n = 0; n < 2; n++) addJewel(k, q);
+  for (const k in MATS) if (!PRIZE(k)) d.mat[k] = k === 'scrap' ? 300 : 25; for (let t = 0; t < 5; t++) { d.mat['ore' + t] = 20; d.mat['herb' + t] = 20; } for (const k in JEWELS) for (const q of [1, 2, 3]) for (let n = 0; n < 2; n++) addJewel(k, q);
   for (const g in GEMS) for (const r of [1, 1, 2, 2, 3]) addGem(g, r); for (const t in TONICS) d.tonics[t] = 3;
   // The wall is carved as far as the tier before these maps, and every map leads to its own spot while there are enough
   for (const a of ATLAS) if (a.t < set.from) d.wall[a.i] = 1;

@@ -4,10 +4,15 @@
    In the save: mat.chisel, mat.rub_<key> for rubbings, rubbed for stones that have given theirs, fate and cast for byFate.
    ===================================================================== */
 /** Nothing at the Forge or the bench can change this any more. */
-const locked = it => !!(it.cor || it.crk || it.bind);
-const lockWord = it => it.bind ? 'Soul-bound items cannot be changed.' : it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
+const locked = it => !!(it.cor || it.crk || it.bind || it.mir || it.word);
+const lockWord = it => it.mir ? 'A mirrored copy can never be changed.' : it.word ? 'A True Word has woken in it, and nothing can change it now.' : it.bind ? 'Soul-bound items cannot be changed.' : it.crk ? 'Cracked items cannot be changed.' : 'Corrupted items cannot be changed.';
 /** Something decided by the save file and not by the moment, so loading the same save again gives the same result. */
 function byFate(fn) { const n = Save.d.cast = (Save.d.cast || 0) + 1; return seeded((Save.d.fate ^ Math.imul(n, 0x9E3779B1)) >>> 0, () => (Math.random(), Math.random(), fn())); }
+
+/** What an Uncarved Slate has settled about an item: the same answer each time it is asked, for looking and for doing. k: seal, over or bind. */
+const SLATE_FOR = { seal: 0x3C6EF372, over: 0x1B873593, bind: 0x5BD1E995 };
+const slateRun = (it, k, fn) => seeded((it.slate ^ SLATE_FOR[k]) >>> 0, fn);
+const freshSlate = () => byFate(() => randi(1, 2e9));
 
 /* ---------- Epitaphs ---------- */
 const epiOn = k => !!P && !!P.epi && !!P.epi[k];
@@ -40,11 +45,13 @@ function overBar(it) {
 }
 /** Names the hero could add: held, and not already at work. */
 const overPicks = (h = hero()) => { const c = carved(), on = new Set([c.g, c.l, ...SLOTS.map(s => h.gear[s] && h.gear[s].over)]); return namesHeld().filter(k => !on.has(k)); };
+/** How a try ends for a number from 0 to 1. */
+const overEnd = r => { const o = overOdds(); return r < o.hold ? 'hold' : r < o.hold + o.crack ? 'crack' : 'blank'; };
 /** One try. With First Ink it is sure to hold. Returns hold, crack or blank, or null when it cannot be done. */
 function overCarve(it, k, ink) {
-  if (overBar(it) || !overPicks().includes(k) || mat('chisel') < OVER.cost || (ink && mat('firstink') < 1)) return null; const o = overOdds(), r = ink ? 0 : byFate(() => Math.random()), end = ink || r < o.hold ? 'hold' : r < o.hold + o.crack ? 'crack' : 'blank';
-  if (ink) addMat('firstink', -1); addMat('chisel', -OVER.cost); spareMats([['chisel', OVER.cost]]); if (end === 'hold') it.over = k; else if (end === 'crack') it.crk = 1; else { it.blk = 1; it.stats.length = 1; delete it.epi; delete it.epa; }
-  recalc(it); gainSk('smithing', 300); return end;
+  if (overBar(it) || !overPicks().includes(k) || mat('chisel') < OVER.cost || (ink && mat('firstink') < 1)) return null; const end = ink ? 'hold' : overEnd(it.slate ? slateRun(it, 'over', () => Math.random()) : byFate(() => Math.random()));
+  if (ink) addMat('firstink', -1); addMat('chisel', -OVER.cost); spareMats([['chisel', OVER.cost]]); if (end === 'hold') it.over = k; else if (end === 'crack') it.crk = 1; else { it.blk = 1; strip(it); delete it.epi; delete it.epa; }
+  delete it.slate; recalc(it); gainSk('smithing', 300); return end;
 }
 
 /* ---------- What Epitaphs do ---------- */
@@ -57,9 +64,9 @@ const epiArmor = () => epiOn('masons') ? Math.min(EPI.foes, P.close || 0) / 100 
 function epiTakes(d, dot) { if (dot || !epiOn('joan')) return d; const i = L.rooms.findIndex(r => inRoom(r, P.x, P.y, 0)), s = run.joan || (run.joan = {}); if (i < 0 || s[i]) return d; s[i] = 1; num(P.x, P.y - 18, 'halved', EPIS.joan.col, 14); return d * EPI.ward; }
 ON.dodge.push(() => { if (epiOn('ansa')) heal(P.st.maxHp * EPI.sip); });
 /** Healing draughts the hero sets out with. */
-const flasks = () => 3 + Save.up('flask') + (epiOn('bess') ? 1 : 0);
-/** Taking off Bess Holloway takes her draught along. Putting her on makes room for one but does not fill it. */
-function countFlasks() { const b = epiOn('bess') ? 1 : 0; if (P.maxPotions && b !== P.bess) { P.maxPotions += b - P.bess; P.potions = Math.min(P.potions, P.maxPotions); } P.bess = b; }
+const flasks = () => 3 + Save.up('flask') + (epiOn('bess') ? 1 : 0) + wordFlasks();
+/** Taking off Bess Holloway or Isham takes their draughts along. Putting them on makes room but does not fill it. */
+function countFlasks() { const b = (epiOn('bess') ? 1 : 0) + wordFlasks(); if (P.maxPotions && b !== P.bess) { P.maxPotions += b - P.bess; P.potions = Math.min(P.potions, P.maxPotions); } P.bess = b; }
 
 /* ---------- Finding chisels and rubbings, in maps only ---------- */
 const dropCarve = (e, id) => orbs.push({ kind: 'mat', id, x: e.x, y: e.y, vx: rand(-130, 130), vy: rand(-130, 130), t: 120, v: 1 });

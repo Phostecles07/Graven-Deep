@@ -161,7 +161,7 @@ function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesF
 
 const has = k => nameShare(k) > 0;
 /** How much of its strength a name has on this hero: all of it on the weapon or from the Drunk Cup, less when Over-Carved, none if it is not there. */
-const nameShare = k => P.nm.g === k || P.nm.l === k || cupHas(k) ? 1 : P.nm.x && P.nm.x[k] ? OVER.share : 0;
+const nameShare = k => P.nm.g === k || P.nm.l === k || cupHas(k) ? 1 : P.nm.x && P.nm.x[k] ? word('osmer') ? 1 : OVER.share : 0;
 /** How deep a name is cut. One from the Drunk Cup is as deep as they go. */
 const nameD = k => cupHas(k) ? CUP_DEPTH : P.nm.g === k ? P.nm.gd : P.nm.l === k ? P.nm.ld : P.nm.x && P.nm.x[k] || 1;
 /** Force of a name on this hero. */
@@ -179,16 +179,19 @@ function nameDeath() {
   if (!has('buried') || run.unburied) return false; run.unburied = 1; P.hp = P.st.maxHp * nameHeal(nameD('buried')) * nameShare('buried'); P.inv = 2.2; P.dash = P.zip = null; toast('Buried, again', NAMES.buried.col, 2.6); Snd.play('seal'); burst(P.x, P.y, '#6a5a44', 60, 300, 5, 1, 300); shots = shots.filter(s => s.mine);
   after(0.7, () => { Snd.play('slam'); pop(P.x, P.y, 235, 70 * nameK('buried'), '#a9b6a0', { kb: 460, fn: e => { stunFoe(e, 1); } }); burst(P.x, P.y, '#6a5a44', 50, 420, 5, 0.8, 300); }); return true;
 }
+/** With Osmer worn, a skill does what the names do on an attack and on a dash as well. */
 function nameCast(i, aim) {
   if (i === 0) twistBasic(aim);
-  srcAb = -1;
-  if (i === 0) {
+  srcAb = -1; const all = isWorn(i) && word('osmer');
+  if (i === 4 || all) {
+    if (has('edrin')) P.edge = gameT + 2.5; if (has('hale')) rainTrail(P.castAt || P, all ? aim : null);
+    if (has('clerks')) { const s = P.castAt || P, cut = new Set(), a0 = aim + 0.52; Snd.play('scratch'); Snd.play('lance', 0.05); for (let j = 0; j < 6; j++) { const a = a0 + j * TAU / 6, d = rayDist(s.x, s.y, a, 250), x2 = s.x + Math.cos(a) * d, y2 = s.y + Math.sin(a) * d; beams.push({ fx: true, x: s.x, y: s.y, x2, y2, w: 9, col: '#b18cff', t: 0.3, m: 0.3 }); for (const e of foes) if (awake(e) && segDist(e.x, e.y, s.x, s.y, x2, y2) < 17 + e.r) cut.add(e); } for (const e of cut) hitFoe(e, 27 * nameK('clerks'), { proc: true, col: '#c9adff', ang: angTo(s, e) }); }
+  }
+  if (i === 0 || all) {
     if (has('marrec') && (P.gateN = (P.gateN || 0) + 1) >= 6) { P.gateN = 0; const d = Math.max(0, Math.min(95, rayDist(P.x, P.y, aim, 110) - 14)), x = P.x + Math.cos(aim) * d, y = P.y + Math.sin(aim) * d; zones.push({ type: 'gate', x, y, r: 60, a: aim, t: 0.7, m: 0.7, age: 0 }); after(0.14, () => { Snd.play('slam'); Snd.play('clank'); shake(8); burst(x, y, '#d9cdb8', 26, 340, 4, 0.5, 300); ringFx(x, y, 125, '#d9cdb8', 0.3, 8); blast(x, y, 122, 34 * nameK('marrec'), { proc: true, kb: 180, col: '#d9cdb8', fn: e => { stunFoe(e, 0.6); } }); }); }
     if (has('edrin') && P.edge > gameT) { P.edge = 0; const d = rayDist(P.x, P.y, aim, 330), x2 = P.x + Math.cos(aim) * d, y2 = P.y + Math.sin(aim) * d; Snd.play('swing'); Snd.play('lance', 0.05); beams.push({ fx: true, x: P.x, y: P.y, x2, y2, w: 24, col: '#ffe0a8', t: 0.3, m: 0.3 }); for (let j = 1; j < 7; j++) ghosts.push({ x: lerp(P.x, x2, j / 6), y: lerp(P.y, y2, j / 6), t: 0.12 + j * 0.04, m: 0.4, face: aim, col: '#ffe0a8' }); lineHit(P.x, P.y, x2, y2, 34, 48 * nameK('edrin'), { proc: true, kb: 200, col: '#ffe0a8' }); shake(5); }
-  } else if (i === 4) {
-    if (has('edrin')) P.edge = gameT + 2.5; if (has('hale')) rainTrail(P.castAt || P);
-    if (has('clerks')) { const s = P.castAt || P, cut = new Set(), a0 = aim + 0.52; Snd.play('scratch'); Snd.play('lance', 0.05); for (let j = 0; j < 6; j++) { const a = a0 + j * TAU / 6, d = rayDist(s.x, s.y, a, 250), x2 = s.x + Math.cos(a) * d, y2 = s.y + Math.sin(a) * d; beams.push({ fx: true, x: s.x, y: s.y, x2, y2, w: 9, col: '#b18cff', t: 0.3, m: 0.3 }); for (const e of foes) if (awake(e) && segDist(e.x, e.y, s.x, s.y, x2, y2) < 17 + e.r) cut.add(e); } for (const e of cut) hitFoe(e, 27 * nameK('clerks'), { proc: true, col: '#c9adff', ang: angTo(s, e) }); }
-  } else if (has('ysolde') && P.wisps > 0 && foes.some(e => awake(e) && !e.calm && dist(e, P) < 520)) { for (let j = 0; j < P.wisps; j++) { const q = wispAt(j); seeker(q.x, q.y, 24 * nameK('ysolde'), { on: lit(2), col: '#ffcf8a' }); } P.wisps = 0; Snd.play('light'); }
+  }
+  if (isWorn(i) && has('ysolde') && P.wisps > 0 && foes.some(e => awake(e) && !e.calm && dist(e, P) < 520)) { for (let j = 0; j < P.wisps; j++) { const q = wispAt(j); seeker(q.x, q.y, 24 * nameK('ysolde'), { on: lit(2), col: '#ffcf8a' }); } P.wisps = 0; Snd.play('light'); }
 }
 const wispAt = j => { const a = gameT * 2.2 + j * TAU / Math.max(1, P.wisps); return { x: P.x + Math.cos(a) * 46, y: P.y + Math.sin(a) * 46 }; };
 /** After any real hit by the hero. */
@@ -211,7 +214,7 @@ function tickNames(dt) {
   if (has('osmer') && fight) { P.kingT = ((P.kingT || 0) + dt) % 9; if (P.kingT < 4) { if (offCd('king', 0.2)) { const cut = new Set(); for (const [x2, y2] of kingBeams()) for (const e of foes) if (awake(e) && segDist(e.x, e.y, P.x, P.y, x2, y2) < 13 + e.r) cut.add(e); for (const e of cut) hitFoe(e, 12 * k, { proc: true, col: '#ffe0a0', ang: angTo(P, e) }); } Snd.play('laser', 0.6); } } else if (P.kingT < 4) P.kingT = 0;
   if (has('quill')) { if (offCd('list', 0.6)) { const c = foes.filter(e => awake(e) && !e.calm && dist(e, P) < 520).sort((a, b) => b.hp - a.hp)[0] || null; if (!P.listed || P.listed.dead || dist(P.listed, P) > 700) P.listed = c; } } else P.listed = null;
   if (has('molten') && P.dash && offCd('molten', 0.04)) embers(P.x, P.y, 34, 2 + 0.4 * nameD('molten') * nameShare('molten'));
-  if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(nameD('shielding')) * nameShare('shielding'); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT)) P.nward = 0;
+  if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(nameD('shielding')) * nameShare('shielding'); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT) && !word('hale')) P.nward = 0;
   lordNames(fight);
   if (has('mortar') && fight && offCd('mortar', 4)) { const got = shuffle(foes.filter(e => awake(e) && !e.calm && dist(e, P) < 430)).slice(0, 3); for (let i = 0; got.length && i < 3; i++) { const e = got[i % got.length], x = e.x + (i < got.length ? 0 : rand(-40, 40)), y = e.y + (i < got.length ? 0 : rand(-40, 40)); after(i * 0.16, () => { zones.push({ type: 'slag', x, y, r: 58, t: 0.4, m: 0.4, age: 0, col: '#d58bff' }); after(0.4, () => pop(x, y, 66, 27 * nameK('mortar'), '#d58bff')); }); } }
 }

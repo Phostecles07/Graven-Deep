@@ -6,17 +6,17 @@ const bound = k => !!P && !!P.bind && !!P.bind[k];
 /** Worn by a hero, for things worked out before or without the hero's stats. */
 const boundOn = (h, k) => SLOTS.some(s => h.gear[s] && h.gear[s].bind === k);
 const bindCost = it => BIND.cost * (it.rar + 1);
-/** Three lines for an item: the two made for its slot and one that belongs somewhere else. They hang on what the item was made as, so asking again never changes them. */
+/** Three lines for an item: the two made for its slot and one that belongs somewhere else. They hang on what the item was made as, so asking again never changes them. Under a Slate the third is drawn anew each time the item is rerolled. */
 function bindOffer(it) {
   const own = BIND_KEYS.filter(k => BINDS[k].on === it.slot), rest = BIND_KEYS.filter(k => BINDS[k].on !== it.slot); let h = 2166136261;
-  for (const c of `${it.name}|${it.slot}|${it.lvl}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return [...own, rest[(h >>> 0) % rest.length]];
+  for (const c of `${it.name}|${it.slot}|${it.lvl}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); if (it.slate) h = slateRun(it, 'bind', () => randi(0, 2e9)); return [...own, rest[(h >>> 0) % rest.length]];
 }
 /** Why this item cannot be bound now. Empty when it can. */
 function bindBar(it) {
   if (!it) return 'Pick an item.'; if (it.ult) return 'An Ultra Unique has no room for your soul.'; if (it.bind) return 'It is bound already.'; if (locked(it)) return lockWord(it);
   return skill('smithing') < BIND.lv ? `Needs Smithing ${BIND.lv}.` : Save.d.shards < bindCost(it) ? 'You do not have enough Soul Shards.' : '';
 }
-function soulBind(it, k) { if (bindBar(it) || !bindOffer(it).includes(k)) return false; Save.d.shards -= bindCost(it); it.bind = k; gainSk('smithing', 200); return true; }
+function soulBind(it, k) { if (bindBar(it) || !bindOffer(it).includes(k)) return false; Save.d.shards -= bindCost(it); it.bind = k; delete it.slate; gainSk('smithing', 200); return true; }
 
 /* ---------- What the lines do ---------- */
 const bindWin = () => bound('sight') ? BIND.win : 0;

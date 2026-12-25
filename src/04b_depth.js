@@ -106,10 +106,11 @@ function dropMat(x, y, n = 1) {
 /** A material by its id. Ores have a list of their own. */
 const matOf = id => id.startsWith('rub_') ? { n: `Rubbing of ${EPIS[id.slice(4)].n}`, col: EPIS[id.slice(4)].col } : MATS[id] || ORES[+id.slice(3)];
 function takeOrb(o) {
+  if (o.kind === 'mat' && staked(o.id)) return takeChase(o.id);
   if (o.kind === 'twist') return takeTwist(o.id); if (o.id === 'chip') return takeChips(o.n); if (o.kind === 'letter') return takeLetter(); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
   if (o.kind === 'gem') { addGem(o.id, o.r); gainSk('runecutting', 14 * o.r); num(P.x, P.y - 14, `${GEMS[o.id].n} ${RANKS[o.r - 1]}`, GEMS[o.id].col, 15); Snd.play('drop'); }
   else if (o.kind === 'jewel') { addJewel(o.id, o.q); num(P.x, P.y - 14, `${JEWEL_Q[o.q]} ${JEWELS[o.id].n}`, JEWELS[o.id].col, 15); Snd.play('drop'); }
-  else { const n = uq('wealth') && !/^(chisel|rub_)/.test(o.id) ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + matOf(o.id).n, matOf(o.id).col, 13); Snd.play('drop', 0.1); }
+  else { const n = uq('wealth') && !/^(chisel|rub_|syl_)/.test(o.id) ? 2 : 1; addMat(o.id, n); if (MATS[o.id] && MATS[o.id].syl) teach('syl'); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + matOf(o.id).n, matOf(o.id).col, 13); Snd.play('drop', 0.1); }
 }
 
 /* ---------- Passive tree ---------- */
@@ -131,6 +132,12 @@ function treePath(id, h = hero()) {
 /* ---------- Items: values are derived from rolls so crafting can recompute them ---------- */
 const affixMax = it => it.blk ? OVER.room : RARITY[it.rar].aff + 1;
 const isAff = a => a.length > 2;
+/** An affix a Gilded Stamp has turned to gold. Nothing rerolls, scrapes away or weakens it. */
+const isGilt = (it, a) => !!it.gilt && isAff(a) && it.gilt.includes(a[0]);
+/** The affixes that can still change. */
+const loose = it => it.stats.filter(a => isAff(a) && !isGilt(it, a));
+/** Take away every affix that is not gold. */
+const strip = it => { it.stats = it.stats.filter(a => !isAff(a) || isGilt(it, a)); };
 function recalc(it) {
   const R = RARITY[it.rar], [is, ib, ig] = IMPLICIT[it.slot];
   for (const a of it.stats) if (!isAff(a)) a[1] = Math.round((ib + ig * it.pl) * R.mul * (it.blk ? OVER.base : 1)); else { const S = STATS[a[0]]; a[1] = Math.max(1, Math.round((lerp(S[1] * 0.75, S[2] * 1.2, a[2]) + S[3] * it.pl * (0.75 + a[2] * 0.4)) * R.mul)); }
@@ -145,21 +152,21 @@ function addAffix(it, craft = 0) {
 const affTier = a => 'T' + (5 - Math.min(4, Math.floor(a[2] * 5)));
 /** Final item stats with quality and jewels included. */
 function itemStats(it) {
-  const o = it.stats.map(a => [a[0], Math.round(a[1] * (1 + (it.qual || 0) / 100) * (it.boost || 1) * (it.epa === a[0] && isAff(a) ? EPI.hand : 1))]);
-  for (const j of it.jew || []) { const J = JEWELS[j[0]]; o.push([J.s, Math.round(J.v * (j[1] + 1))]); } return o;
+  const o = it.stats.map(a => [a[0], Math.round(a[1] * (1 + (it.qual || 0) / 100) * (isGilt(it, a) ? Math.max(1, it.boost || 1) : it.boost || 1) * (it.epa === a[0] && isAff(a) ? EPI.hand : 1))]);
+  for (const j of it.jew || []) { const J = JEWELS[j[0]]; o.push([J.s, Math.round(J.v * (j[1] + 1))]); } if (it.syl) o.push(...sylStats(it)); return o;
 }
 const jewels = () => Save.d.mat.jew || (Save.d.mat.jew = {});
 function addJewel(k, q) { const j = jewels(); (j[k] || (j[k] = [0, 0, 0, 0, 0]))[q]++; }
 const salvageValue = it => [2, 5, 12, 30][it.rar] + Math.round(it.pl || 0);
-function scrapItem(it) { const v = salvageValue(it); addMat('scrap', [1, 2, 5, 12][it.rar]); for (const j of it.jew || []) addJewel(j[0], j[1]); gainSk('smithing', (3 + (it.pl || 0) * 0.8) * [1, 2, 4, 9][it.rar]); return v; }
+function scrapItem(it) { const v = salvageValue(it); addMat('scrap', [1, 2, 5, 12][it.rar]); if (!it.mir) for (const j of it.jew || []) addJewel(j[0], j[1]); if (it.syl && !it.mir && !it.word) for (const k of it.syl) addMat('syl_' + k); gainSk('smithing', (3 + (it.pl || 0) * 0.8) * [1, 2, 4, 9][it.rar]); return v; }
 
 /** Forge actions. Each returns true when it changed the item. */
 const CRAFT = {
-  ember: { can: it => it.stats.length > 1, fn(it) { const n = Math.max(it.stats.length - 1, RARITY[it.rar].aff); it.stats.length = 1; for (let i = 0; i < n; i++) addAffix(it, sm()); } },
+  ember: { can: it => loose(it).length > 0, fn(it) { const n = Math.max(it.stats.length - 1, RARITY[it.rar].aff); strip(it); for (let i = it.stats.length - 1; i < n; i++) addAffix(it, sm()); } },
   graft: { can: it => it.stats.length - 1 < affixMax(it), fn(it) { addAffix(it, sm()); } },
-  ash: { can: it => it.stats.length > 1, fn(it, i) { it.stats.splice(clamp(i || 1, 1, it.stats.length - 1), 1); } },
+  ash: { can: it => loose(it).length > 0, fn(it, i) { it.stats.splice(clamp(i || 1, 1, it.stats.length - 1), 1); } },
   kindle: { can: it => it.rar < 3, fn(it) { it.rar++; addAffix(it, sm()); if (it.rar === 3 && !it.uniq) it.uniq = pick(Object.keys(UNIQUES)); } },
-  dust: { can: it => it.stats.length > 1, fn(it) { for (const a of it.stats) if (isAff(a)) a[2] = roll(sm()); } },
+  dust: { can: it => loose(it).length > 0, fn(it) { for (const a of loose(it)) a[2] = roll(sm()); } },
   drill: { can: it => (it.sock || 0) < 3, need: it => (it.sock || 0) + 1, fn(it) { it.sock = (it.sock || 0) + 1; } },
   sigil: { can: it => !it.ult, fn(it) {
     it.cor = 1; const r = Math.random();
@@ -167,7 +174,7 @@ const CRAFT = {
     if (r < 0.28) { it.boost = 1.25; return 'Every value rose by a quarter'; }
     if (r < 0.55) { const o = it.uniq; it.uniq = pick(Object.keys(UNIQUES).filter(k => k !== o)); return o ? 'Its power became another' : 'A power woke inside it'; }
     if (r < 0.75) { addAffix(it, 0.5); addAffix(it, 0.5); return 'Two strange affixes grew'; }
-    if (r < 0.88) return 'The dark took no interest'; const n = it.stats.length - 1; it.stats.length = 1; for (let i = 0; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened'; } }
+    if (r < 0.88) return 'The dark took no interest'; const n = it.stats.length - 1; strip(it); for (let i = it.stats.length - 1; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened'; } }
 };
 /** The two special powers an item can have. */
 const powersOf = it => [it.uniq, it.uniq2].filter(Boolean);
@@ -178,19 +185,20 @@ function stainSeal(it, r) {
   if (r < 0.57) { addAffix(it, 0.5); addAffix(it, 0.5); return 'Two strange affixes grew'; }
   if (r < 0.65) { if (!it.uniq) it.uniq = power(); it.uniq2 = power(); return 'Two powers share it now'; }
   if (r < 0.73) { for (const a of it.stats) if (isAff(a)) a[2] = 1; return 'Every affix is as strong as it can be'; }
-  if (r < 0.83) return 'The dark took no interest'; const n = it.stats.length - 1; it.stats.length = 1; for (let i = 0; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened';
+  if (r < 0.83) return 'The dark took no interest'; const n = it.stats.length - 1; strip(it); for (let i = it.stats.length - 1; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened';
 }
 const sm = () => skillVal('smithing') / 100;
 const craftCost = (k, it) => CRAFT[k].need ? CRAFT[k].need(it) : 1;
 function craft(k, it, i) {
-  if (locked(it) || !CRAFT[k].can(it) || mat(k) < craftCost(k, it)) return false; addMat(k, -craftCost(k, it)); const msg = CRAFT[k].fn(it, i); recalc(it); spareMats([[k, craftCost(k, it)]]);
+  if (locked(it) || !CRAFT[k].can(it) || mat(k) < craftCost(k, it) || (k === 'ash' && isGilt(it, it.stats[clamp(i || 1, 1, it.stats.length - 1)]))) return false; addMat(k, -craftCost(k, it));
+  const msg = k === 'sigil' && it.slate ? slateRun(it, 'seal', () => CRAFT.sigil.fn(it)) : CRAFT[k].fn(it, i); if (k === 'sigil') delete it.slate; else if (it.slate && (k === 'ember' || k === 'dust')) it.slate = freshSlate(); recalc(it); spareMats([[k, craftCost(k, it)]]);
   gainSk('smithing', { ember: 30, graft: 40, ash: 30, kindle: 90, dust: 80, drill: 90, sigil: 140 }[k] * (1 + (it.pl || 0) * 0.08)); return msg || true;
 }
 /** Temper with ore: better ore adds more quality. Five scrap per blow. */
 const temperGain = t => 1 + t;
 const canTemper = (it, t) => !locked(it) && (it.qual || 0) < 20 && mat('ore' + t) >= 2 && mat('scrap') >= 3 && skill('smithing') >= TIER_REQ[t];
 function temper(it, t) { if (!canTemper(it, t)) return false; addMat('ore' + t, -2); addMat('scrap', -3); spareMats([['ore' + t, 2], ['scrap', 3]]); it.qual = Math.min(20, (it.qual || 0) + temperGain(t)); recalc(it); gainSk('smithing', 35 * Math.pow(1.9, t)); questEvent('temper'); return true; }
-function setJewel(it, k, q) { it.jew = it.jew || []; if (locked(it) || it.jew.length >= (it.sock || 0) || !(jewels()[k] && jewels()[k][q] > 0)) return false; jewels()[k][q]--; it.jew.push([k, q]); recalc(it); gainSk('smithing', 30 * (q + 1)); return true; }
+function setJewel(it, k, q) { it.jew = it.jew || []; if (locked(it) || it.jew.length + (it.syl || []).length >= (it.sock || 0) || !(jewels()[k] && jewels()[k][q] > 0)) return false; jewels()[k][q]--; it.jew.push([k, q]); recalc(it); gainSk('smithing', 30 * (q + 1)); return true; }
 
 /* ---------- Tonics ---------- */
 const tonicVal = id => Math.round(TONICS[id].s[1] * (1 + skillVal('alchemy') / 100));
@@ -218,7 +226,7 @@ function deepMult(e, o) {
   if (srcAb >= 0) {
     const from = ABIL[P.kit[srcAb]].cls, own = from === P.cls; m *= (1 + skillVal(from) / 100) * (1 + (own ? S.own : S.bor)) * (srcAb && P.boost[srcAb] || 1); if (ks('open')) m *= own ? 0.85 : 1.3; if (ks('vows')) m *= own ? 1.25 : 0.6; if (ks('breath') && !srcAb) m *= 0.7;
     m *= (1 + RANK_DMG * ((P.rank[srcAb] || 1) - 1)); if (P.mir && P.mir === P.kit[srcAb]) m *= 1 + MIRROR_CUT; const b = gem('brutal'), f = gem('focus'), k = gem('fork'); if (b) m *= 1 + b / 100; if (f) m *= 1 + f / 100; if (k) m *= 1 - k / 100; }
-  const hp = e.hp / e.max; if (ks('first') && !o.dot) m *= hp > 0.99 ? 2.2 : hp < 0.5 ? 0.85 : 1; if (ks('last')) m *= hp < 0.34 ? 1.6 : 0.9;
+  if (P.word) m *= wordMult(); const hp = e.hp / e.max; if (ks('first') && !o.dot) m *= hp > 0.99 ? 2.2 : hp < 0.5 ? 0.85 : 1; if (ks('last')) m *= hp < 0.34 ? 1.6 : 0.9;
   if (ks('host')) m *= P.close > 1 ? 1 + 0.05 * Math.min(8, P.close) : 0.8; if (ks('lone')) m *= P.close <= 1 ? 1.35 : P.close > 3 ? 0.85 : 1;
   return m;
 }
@@ -268,7 +276,7 @@ function startWork(p) {
   P.work = { p, t: 0, m: (p.node === 'ore' ? 1.5 : 0.9) * (1 - skill(nodeSkill(p)) * 0.005), k: 0 };
 }
 function tickWork(dt) {
-  const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || P.hitInv > 0) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
+  const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || (P.hitInv > 0 && !syl('ed'))) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
   w.t += dt; if ((w.k -= dt) <= 0) { w.k = 0.36; Snd.play(ore ? 'clank' : 'toss', 0.1); burst(w.p.x, w.p.y - 8, D.col, 7, 150, 3, 0.4, 300); }
   if (w.t < w.m) return; const s = nodeSkill(w.p), n = (1 + (chance(skillVal(s) / 100) ? 1 : 0)) * (uq('wealth') ? 2 : 1) * (w.p.twice ? 2 : 1); P.work = null; mark(w.p); w.p.use = null; questEvent(ore ? 'ore' : 'herb'); L.props.splice(L.props.indexOf(w.p), 1);
   addMat((ore ? 'ore' : 'herb') + w.p.t, n * 2); num(w.p.x, w.p.y, `+${n * 2} ${D.n}`, D.col, 16); if (!ore) firstHerb(); gainSk(s, 45 * Math.pow(1.85, w.p.t)); Snd.play('clear', 0.1); burst(w.p.x, w.p.y, D.col, 24, 240, 4, 0.6, 300);
@@ -283,7 +291,7 @@ function deepBag(s) {
   if (P.tonic && !ul('cup')) s[TONICS[P.tonic].s[0]] += tonicVal(P.tonic); s.armor += skillVal('warding'); s.crit += skillVal('precision'); s.move += skillVal('agility'); s.luck += skillVal('delving');
   if (ks('bastion')) s.armor += 8; if (ks('eye')) s.aspd -= 15;
   if (epiOn('queen') && !P.nm.l && !Object.keys(P.nm.x || {}).some(k => NAMES[k].el)) s.luck += EPI.luck;
-  P.kit = kitOf(P.cls); P.rank = P.kit.map((id, i) => id ? rankOf(id, h) + bindRank(h, i, id) : 0);
+  P.kit = kitOf(P.cls); P.rank = P.kit.map((id, i) => id ? rankOf(id, h) + bindRank(h, i, id) + sylRank(h, i, id) : 0);
   P.sips = !/chrono|warden|lamp/.test(P.cls) && P.kit.some(id => id && borrowed(id, P.cls) && ABIL[id].cost); P.cb = {}; for (const c of wornCombos(wornIds(h))) P.cb[c.id] = 1; P.tw = twistBag(h); P.mir = (wornCut(h) || {}).s || null; P.oath = oathBag(h);
   P.keeps = P.cls === 'bell' || P.kit.some(id => id && ABIL[id].cls === 'bell'); P.ct = (wornTwist(h) || {}).k || null; if (P.ct === 'bell') P.keeps = true;
   P.gemx = h.gems.map(a => { const o = {}; for (const q of a) if (q) o[q[0]] = q[1] + (uq('gemmed') ? 1 : 0); return o; }); if (ul('hand')) P.gemx[2] = P.gemx[3] = P.gemx[1];
