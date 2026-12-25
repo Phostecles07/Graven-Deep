@@ -10,9 +10,10 @@ function onKeyAction(code) {
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
   if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }
   if (UI.open === 'boon' && /^Digit[1-3]$/.test(code)) { const k = run.offer[+code[5] - 1]; if (k) takeBoon(k); return true; }
-  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names' }[code];
+  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names', KeyB: 'bag' }[code];
   if (page && (playing || (run && DEEP.includes(UI.open)) || UI.open === 'sheet')) { if (UI.open === page) UI.hide(); else ACT.page(page); return true; }
-  if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) stashItem(f.item); return true; }
+  if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) bagItem(f.item); return true; }
+  if (playing && code === 'Wear') { const f = focus(); if (f && f.item) wearGround(f.item); return true; }
   if (playing && code === 'KeyF') { interact(); return true; }
   if (playing && code === 'KeyX') { const f = focus(); if (f && f.item) salvage(f.item); return true; }
   return false;
@@ -42,6 +43,7 @@ let lastT = performance.now(), saveT = 0;
  * world by at most 50 ms, split into sub-steps no longer than 1/60 s, so physics cannot break.
  */
 function advance(raw) {
+  if (Grab) grabTick();
   let dt = clamp(raw, 0, 0.05); stepFx(dt);
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (slowmo > 0) { slowmo -= dt; dt *= 0.32; }

@@ -8,6 +8,7 @@ function hero(cls = Save.d.cls) {
   const h = Save.d.ch[cls] || (Save.d.ch[cls] = { lvl: 1, xp: 0, tree: [], gear: {}, gems: [[], [], [], []] });
   if (!h.gift) { h.gift = 1; addGem('brutal', 1); addGem(cls === 'warden' || cls === 'scriv' ? 'wide' : 'fork', 1); }
   if (!h.sk) giveSkills(h, cls);
+  if (!Array.isArray(h.pack)) h.pack = [];
   return h;
 }
 
@@ -139,8 +140,6 @@ function itemStats(it) {
 }
 const jewels = () => Save.d.mat.jew || (Save.d.mat.jew = {});
 function addJewel(k, q) { const j = jewels(); (j[k] || (j[k] = [0, 0, 0, 0, 0]))[q]++; }
-const STASH_MAX = 60;
-function toStash(it) { if (Save.d.stash.length >= STASH_MAX) return false; Save.d.stash.push(it); return true; }
 const salvageValue = it => [2, 5, 12, 30][it.rar] + Math.round(it.pl || 0);
 function scrapItem(it) { const v = salvageValue(it); addMat('scrap', [1, 2, 5, 12][it.rar]); for (const j of it.jew || []) addJewel(j[0], j[1]); gainSk('smithing', (3 + (it.pl || 0) * 0.8) * [1, 2, 4, 9][it.rar]); return v; }
 

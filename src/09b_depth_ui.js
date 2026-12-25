@@ -15,12 +15,12 @@ const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
 const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
-const HOTKEY = { hero: 'Tab', skill: 'J', tree: 'P', quest: 'L' };
+const HOTKEY = { hero: 'Tab', bag: 'B', skill: 'J', tree: 'P', quest: 'L' };
 /** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
 const roomy = () => innerWidth > 760 && innerHeight > 500;
 const Tab = {};
 /** Tabs that make sense here: crafting needs the Sanctuary, stats need a hero on their feet. */
-const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] !== 'stats' || run)]);
+const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] === 'stats' ? run : s[0] === 'stash' ? atStash() : true)]);
 const shell = (cls, tabs, bar, body, close) => `<div class="page ${cls}">${tabs}<div class="bar">${bar}</div><button class="x" data-act="${close}" aria-label="Close"></button><div class="body">${body}</div></div>`;
 const chips = (act, on, list) => `<div class="seg">${list.map(q => `<button class="${q[0] === on ? 'on' : ''}" data-act="${act}:${q[0]}" aria-pressed="${q[0] === on}">${q[1]}</button>`).join('')}</div>`;
 /** Saving also happens by itself; these are for being sure, and for leaving. */
@@ -51,7 +51,7 @@ function doll(h, on, held, foot, pane, col, key) {
 SCREENS.sheet = () => {
   const h = hero(), s = SLOTS.includes(Deep.gear) ? Deep.gear : SLOTS[0], it = h.gear[s], held = run && run.boons ? Object.keys(run.boons) : [], b = !SLOTS.includes(Deep.gear) && held.includes(Deep.gear) ? BOONS[Deep.gear] : null, map = run && run.mode === 'map' && !inHub();
   const list = SLOTS.map(k => { const q = h.gear[k]; return row('gear:' + k, !b && k === s, q ? RARITY[q.rar].col : '#6f6a62', q ? shortName(q) : 'Empty', k); }).join('') + (held.length ? cap('Bargains') + held.map(k => row('gear:' + k, b === BOONS[k], '#ff9ab0', BOONS[k].n, bn(k) > 1 ? '×' + bn(k) : '')).join('') : '');
-  const pane = b ? `<h3>${b.n}</h3><p class="up1">${b.up}.</p><p class="dn1">${b.dn}.</p>` : it ? itemHtml(it, s) + (s === 'weapon' ? carvedNote() : '') : `<h3>No ${s}</h3><p class="dim">Equip one from loot${!run || inHub() ? ' or your stash' : ''}.</p>`;
+  const pane = b ? `<h3>${b.n}</h3><p class="up1">${b.up}.</p><p class="dn1">${b.dn}.</p>` : it ? itemHtml(it, s) + (s === 'weapon' ? carvedNote() : '') : `<h3>No ${s}</h3><p class="dim">Equip one from loot${!run || inHub() ? ', your bag or the stash' : ' or your bag'}.</p>`;
   const foot = !run ? '' : `<div class="foot">${inHub() ? '<button class="quiet" data-act="hub">Change hero</button>' : `<button class="quiet" data-act="abandon">Leave for the Sanctuary</button>${map && !Save.d.way.done ? `<small>${Save.d.way.left} ${Save.d.way.left === 1 ? 'entry' : 'entries'} left</small>` : ''}`}</div>`; if (roomy()) return page(doll(h, b ? null : s, held, foot, pane, b ? '#ff9ab0' : it ? RARITY[it.rar].col : '#8b857b', b ? Deep.gear : s));
   return page(split(list + foot, pane, b ? Deep.gear : s, b ? '#ff9ab0' : it ? RARITY[it.rar].col : undefined));
 };
@@ -61,7 +61,7 @@ SCREENS.stats = () => {
   return page(`<div class="one" style="--c:${C.col}"><div class="who"><h3>${C.name}, level ${h.lvl}</h3>${h.lvl < CHAR_MAX ? `<u class="meter"><i style="width:${(h.xp / charNeed(h.lvl) * 100).toFixed(1)}%"></i></u>` : ''}<p class="dim">${at[0]}. ${fmtTime(run.time)}, ${run.kills} slain.</p></div><div class="cols">${cols.map(c => `<section>${cap(c[0])}<table>${c[1].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table></section>`).join('')}</div></div>`);
 };
 SCREENS.options = () => {
-  const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, equip, mine, gather'], ['X  G', 'Salvage or stash loot'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['C  N', 'Combos, names'], ['P  K', 'Passives, levels'], ['L', 'Quests']];
+  const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, pick up, mine, gather'], ['Hold F', 'Wear loot at once'], ['X', 'Salvage loot'], ['B', 'Bag'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['C  N', 'Combos, names'], ['P  K', 'Passives, levels'], ['L', 'Quests']];
   return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2">${roomy() ? '' : saveQuit}<button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table>`}</section></div></div>`);
 };
 
@@ -143,24 +143,24 @@ SCREENS.gems = () => {
 };
 
 /* ---------- Forge and stash ---------- */
-const forgeItems = () => { const h = hero(); return [...SLOTS.map(s => ({ it: h.gear[s], w: s, key: 'g' + s })), ...Save.d.stash.map((it, i) => ({ it, key: 's' + i }))]; };
-const selItem = () => { const q = forgeItems().find(f => f.key === Deep.sel); return q && q.it ? q : null; };
+const forgeItems = () => { const h = hero(); return [...SLOTS.map(s => ({ it: h.gear[s], w: s, key: 'g' + s })), ...['b', 'u', 's'].flatMap(shelfItems)]; };
+const selItem = () => itemAt(Deep.sel);
 /** One crafting material as a line: what it does, how many are left. */
 const craftRow = (act, col, name, text, have, ok) => `<button class="line" style="--c:${col}" data-act="${act}" ${ok ? '' : 'disabled'}><div><b>${name}</b><span>${text}</span></div><em>${have}</em></button>`;
 SCREENS.forge = () => {
   const list = forgeItems(), h = hero(); if (!selItem()) { const f = list.find(q => q.it); Deep.sel = f ? f.key : null; }
-  const q = selItem(), it = q && q.it; if (it && Deep.aff >= it.stats.length) Deep.aff = 1; const notMine = i => i.cls && i.cls !== Save.d.cls, jw = jewels(), roomy = it && (it.sock || 0) > (it.jew || []).length, mode = !it || (Deep.mode === 'jewel' && !roomy) ? 'item' : Deep.mode;
+  const q = selItem(), it = q && q.it; if (it && Deep.aff >= it.stats.length) Deep.aff = 1; const notMine = wrongClass, jw = jewels(), roomy = it && (it.sock || 0) > (it.jew || []).length, mode = !it || (Deep.mode === 'jewel' && !roomy) ? 'item' : Deep.mode;
   const line = f => f.it ? row('item:' + f.key, Deep.sel === f.key, RARITY[f.it.rar].col, shortName(f.it), notMine(f.it) ? CLASSES[f.it.cls].name : f.it.slot + (!f.w && f.it.score > itemScore(h.gear[f.it.slot]) ? ' <i class="up1">▲</i>' : '')) : '';
   let act = '';
   if (it) {
-    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : 'Equip'}</button><button class="alt" data-act="scrapit">Salvage</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
+    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
     else if (it.cor) act = '<p class="dn1">Corrupted items cannot be changed.</p>';
     else if (mode === 'craft') act = Object.keys(CRAFT).map(k => { const M = MATS[k], c = craftCost(k, it), ok = mat(k) >= c && CRAFT[k].can(it); return craftRow('craft:' + k, M.col, M.n, k === 'ash' ? 'Scrapes away the affix picked below.' : M.t, c > 1 ? `${mat(k)} of ${c}` : mat(k), ok) + (k === 'ash' && it.stats.length > 1 ? `<div class="affs">${it.stats.slice(1).map((a, i) => `<button class="${Deep.aff === i + 1 ? 'on' : ''}" data-act="aff:${i + 1}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''); }).join('');
     else if (mode === 'temper') act = `<p class="dim">Tempering raises an item up to +20%. Each blow uses 2 ore and 3 scrap. You have ${mat('scrap')} scrap.</p>` + ORES.map((o, t) => craftRow('temper:' + t, o.col, o.n, skill('smithing') < TIER_REQ[t] ? `Needs Smithing ${TIER_REQ[t]}` : `+${temperGain(t)}%`, mat('ore' + t), canTemper(it, t))).join('');
     else act = Object.keys(JEWELS).flatMap(k => (jw[k] || []).map((n, z) => n ? craftRow(`jewel:${k}_${z}`, JEWELS[k].col, `${JEWEL_Q[z]} ${JEWELS[k].n}`, `+${Math.round(JEWELS[k].v * (z + 1))}${STATS[JEWELS[k].s][5] ? '%' : ''} ${STATS[JEWELS[k].s][0]}`, n, true) : '')).join('') || '<p class="dim">No jewels. Ore veins sometimes hold them.</p>';
   }
-  const pane = it ? `${itemHtml(it, it.slot, mode === 'craft')}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${chips('mode', mode, [['item', 'Item'], ['craft', 'Craft'], ['temper', 'Temper'], ...(roomy ? [['jewel', 'Jewels']] : [])])}${act}` : '<p class="dim">Nothing to work on yet. Gear you find can be sent here from the field.</p>';
-  return page(split(cap('Worn') + list.slice(0, 5).map(line).join('') + cap(`Stash ${Save.d.stash.length} / ${STASH_MAX}`, Save.d.stash.some(s => s.rar < 2) ? '<button class="quiet" data-act="junk">Salvage common and rare</button>' : '') + (list.slice(5).map(line).join('') || '<p class="dim note">Empty</p>'), pane, Deep.sel + mode, it ? RARITY[it.rar].col : undefined));
+  const pane = it ? `${itemHtml(it, it.slot, mode === 'craft')}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${chips('mode', mode, [['item', 'Item'], ['craft', 'Craft'], ['temper', 'Temper'], ...(roomy ? [['jewel', 'Jewels']] : [])])}${act}` : '<p class="dim">Nothing to work on yet. Bring back some gear.</p>';
+  return page(split(cap('Worn') + list.slice(0, 5).map(line).join('') + [['b', `Bag ${h.pack.length} / ${BAG_MAX}`], ['u', `Uniques ${Save.d.golds.length} / ${GOLD_MAX}`], ['s', `Stash ${Save.d.stash.length} / ${STASH_MAX}`]].map(([k, t]) => cap(t, junkBtn(k)) + (list.slice(5).filter(f => f.key[0] === k).map(line).join('') || '<p class="dim note">Empty</p>')).join(''), pane, Deep.sel + mode, it ? RARITY[it.rar].col : undefined));
 };
 
 SCREENS.brew = () => {
@@ -197,10 +197,9 @@ Object.assign(ACT, {
   craft(k) { const q = selItem(); if (!q) return; const r = craft(k, q.it, Deep.aff); if (!r) return; Deep.msg = r === true ? '' : r; changed(k === 'sigil' ? 'boom' : 'clank'); },
   temper(t) { const q = selItem(); if (q && temper(q.it, +t)) changed('clank'); },
   jewel(v) { const [k, z] = pair(v), q = selItem(); if (q && setJewel(q.it, k, z)) changed('drop'); },
-  wear() { const q = selItem(), h = hero(); if (!q || q.w || (q.it.cls && q.it.cls !== Save.d.cls)) return; const i = +q.key.slice(1), old = h.gear[q.it.slot]; h.gear[q.it.slot] = q.it; if (old) Save.d.stash[i] = old; else Save.d.stash.splice(i, 1); Deep.sel = 'g' + q.it.slot; changed(); },
-  unequip() { const q = selItem(); if (!q || !q.w) return; if (!toStash(q.it)) { Snd.play('deny'); return; } delete hero().gear[q.w]; Deep.sel = 's' + (Save.d.stash.length - 1); changed(); },
-  scrapit() { const q = selItem(); if (!q || q.w) return; Save.d.stash.splice(+q.key.slice(1), 1); Save.d.shards += scrapItem(q.it); Deep.sel = null; changed('crate'); },
-  junk() { const keep = []; for (const s of Save.d.stash) if (s.rar < 2) Save.d.shards += scrapItem(s); else keep.push(s); Save.d.stash = keep; Deep.sel = null; changed('crate'); },
+  wear() { const q = selItem(); if (!q || !wearFrom(q.key)) return Snd.play('deny'); Deep.sel = 'g' + q.it.slot; changed(); },
+  unequip() { const q = selItem(), it = q && q.w && takeOff(q.w); if (!it) return Snd.play('deny'); Deep.sel = keyOf(it); changed(); },
+  scrapit() { if (!trash(Deep.sel)) return Snd.play('deny'); Deep.sel = null; changed('crate'); },
   brewit(id) { if (brew(id)) { if (!Save.d.sip) Save.d.sip = id; changed('glass'); } },
   sip(id) { Save.d.sip = Save.d.sip === id ? null : id; changed('ui'); }
 });

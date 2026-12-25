@@ -11,11 +11,12 @@ const UI = {
     const keep = [uiEl, ...uiEl.querySelectorAll('.list,.pane,.one')].map(e => [e === uiEl ? null : '.' + e.classList[0], e.scrollTop, e.dataset.k]), f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null; this.show(this.open);
     for (const [q, y, k] of keep) { const e = q ? uiEl.querySelector(q) : uiEl; if (e && e.dataset.k === k) e.scrollTop = y; } if (f) { const b = uiEl.querySelector(`[data-act="${f}"]`); if (b) b.focus({ preventScroll: true }); }
   },
+  acts(el) { el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { Snd.init(); const [a, v] = b.dataset.act.split(':'); ACT[a](v); })); },
   bind() {
-    uiEl.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { Snd.init(); const [a, v] = b.dataset.act.split(':'); ACT[a](v); }));
+    this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
     paintIcons();
-    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
+    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
   },
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
@@ -31,6 +32,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="shake" ${o.shake ? 'checked' : ''}> Screen shake</label>
   <label><input type="checkbox" data-opt="numbers" ${o.numbers ? 'checked' : ''}> Damage numbers</label>
   <label><input type="checkbox" data-opt="xp" ${o.xp ? 'checked' : ''}> Experience gains</label>
+  <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
 const itemHtml = (it, slot, tiers) => `<div class="gear" style="--c:${RARITY[it.rar].col}"><h3>${esc(it.name)}</h3><p class="dim">${RARITY[it.rar].name} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${it.uniq ? `<p class="uq">${UNIQUES[it.uniq][1]}</p>` : ''}</div>`;

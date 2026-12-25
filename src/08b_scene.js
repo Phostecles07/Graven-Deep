@@ -309,7 +309,7 @@ function syncActors(dt) {
   for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) { const s = splitSpot(); P.splitRig = P.splitRig || {}; gh(P.splitRig, s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
   syncProps();
-  for (const i of items) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
+  for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
   for (const s of shots) if (s.kind === 'anchor') { const r = rigFor(s, 'anchor'); r.place(s.x, s.y, 24, s.a); r.root.scale.setScalar(1.1); }
   sweep();
 }
@@ -337,7 +337,7 @@ function paintLights() {
   for (let ty = Math.max(0, Math.floor((Cam.y - 800) / T)); ty <= Math.min(MH - 1, (Cam.y + 800) / T); ty++) for (let tx = Math.max(0, Math.floor((Cam.x - 800) / T)); tx <= Math.min(MW - 1, (Cam.x + 800) / T); tx++) if (L.tile[ty * MW + tx] === 2) light((tx + .5) * T, (ty + .5) * T, 95, L.biome.haz, 0.3);
   for (const e of foes) if (inView(e.x, e.y)) { light(e.x, e.y, e.r * 4 + 40, e.elite ? ELITE[e.elite[0]].col : '#b9b2a8', e.boss ? 0.8 : 0.55); if (e.boss) light(e.x, e.y, 220, '#fff0e0', 0.7); }
   for (const s of shots) light(s.x, s.y, 95, s.mine ? s.col : '#ff4a66', 0.6); for (const q of zones) light(q.x, q.y, q.r * 1.7, q.type === 'puddle' ? FLASK[q.el].col : q.type === 'stasis' ? '#6fe0ff' : q.type === 'well' ? '#ff9d4d' : q.type === 'hot' ? '#ff3b4e' : ZCOL[q.type] || '#8a94a0', 0.45);
-  for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
+  for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
   for (const p of L.props) if (p.node) light(p.x, p.y, 85, (p.node === 'ore' ? ORES : HERBS)[p.t].col, 0.55);
   for (const p of L.props) if (p.kind === 'shrine' && !p.spent) light(p.x, p.y, 220, '#7dff9a', 0.7); else if (p.kind === 'chest') light(p.x, p.y, 150, '#ffe9c0', 0.55); else if (p.kind === 'stairs' || p.kind === 'door') light(p.x, p.y, 270, '#ffd89a', 1); else if (p.kind === 'rest') light(p.x + 20, p.y + 20, 230, '#ffd89a', 0.85); else if (p.npc || p.kind === 'epi' || p.kind === 'bargain') light(p.x, p.y, 130, '#ffe9c0', 0.6);
   for (const b of beams) { const x2 = b.fx ? b.x2 : b.x + Math.cos(b.a) * b.len, y2 = b.fx ? b.y2 : b.y + Math.sin(b.a) * b.len; for (let i = 0; i <= 5; i++) light(lerp(b.x || 0, x2 || 0, i / 5), lerp(b.y || 0, y2 || 0, i / 5), 130, b.fx ? b.col : '#ff3b5c', 0.4); }

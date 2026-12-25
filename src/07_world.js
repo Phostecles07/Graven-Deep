@@ -171,8 +171,8 @@ function stepFx(dt) {
 /** Nearest thing the F key would act on. */
 function focus() {
   let b = null, bd = 74;
-  for (const i of items) { const d = dist(i, P); if (d < bd && i.z <= 0) { bd = d; b = { item: i }; } }
+  for (const i of items) { const d = dist(i, P); if (d < bd && i.z <= 0 && lootShown(i)) { bd = d; b = { item: i }; } }
   if (!b) for (const p of L.props) if (p.use && !p.sealed) { const d = dist(p, P); if (d < bd + 4) { bd = d; b = { prop: p }; if (p.gate) p.use = barred(p) ? 'Barred from the other side' : 'Unbar the gate'; } }
   return b;
 }
-function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) equip(f.item); else if (L.locked || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }
+function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) grabStart(f.item); else if (L.locked || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }

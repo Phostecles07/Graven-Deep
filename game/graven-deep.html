@@ -10,7 +10,7 @@
   GRAVEN DEEP: a single-file action RPG. No external assets.
 
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
-             F equip, mine, gather or interact, X salvage, G stash, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause
+             F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause
              Touch: left thumb moves, right thumb attacks, slide off a button to aim
              Gamepad: sticks, RT / LT / X / B abilities, A dash, Y interact, LB draught, RB salvage
   Chronomancer  Stasis Field, volley so echoes overlap, Lance slowed foes, then Rewind to heal or ride into Overdrive
@@ -221,6 +221,19 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 @media(min-width:761px) and (max-width:1200px) and (min-height:501px){.doll{grid-template-columns:104px minmax(0,1fr) 104px;gap:6px}.under{flex-wrap:nowrap}.under dl{gap:14px}.under dd{font-size:16px}}
 /* a big monitor gets bigger menus instead of empty margins */
 @media(min-width:1700px) and (min-height:900px){.page:not(.p-tree),.quitbox{zoom:1.3}}
+
+/* ---------- Bag and stash ---------- */
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:420px}.grid.big{grid-template-columns:repeat(8,minmax(0,1fr));max-width:560px}.p-bag .list .cap,.p-stash .list .cap{padding-inline:0}.p-bag .gear h3,.p-stash .gear h3{font-size:16px}.p-bag .acts2,.p-stash .acts2{gap:8px;margin:10px 0}.p-bag .pane .acts2>*,.p-stash .pane .acts2>*{min-height:40px;padding:8px 12px}
+.cell{position:relative;aspect-ratio:1;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--c) 55%,#1a1510);background:radial-gradient(color-mix(in srgb,var(--c) 26%,#14100c),#0d0b09 78%)}i.cell{border:1px solid #2c2822;background:#110e0b}
+.cell canvas{width:74%;height:74%;image-rendering:pixelated}.cell:hover{border-color:var(--c)}.cell.on{border-color:#fff;box-shadow:0 0 0 2px #e3bd74}.cell.other canvas{opacity:.4}
+.cell b,.cell u,.cell em{position:absolute;font:400 11px/1 var(--sans);text-decoration:none}.cell b{right:2px;top:2px}.cell u{left:2px;top:1px;color:#ffd66b;font-size:13px}.cell em{left:3px;bottom:3px;width:7px;height:7px;background:#fff;border-radius:50%}
+.cell s{position:absolute;right:3px;bottom:3px;display:flex;gap:2px}.cell s i{width:4px;height:4px;background:var(--c)}
+.list>.seg{border-bottom:1px solid var(--line);margin-bottom:4px}.one>.seg{border-bottom:1px solid var(--line);margin-bottom:8px}
+.stashpage{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);max-width:1240px}.stashpage>.seg{border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.tools{display:flex;align-items:center;gap:16px;padding:10px 0}
+.tools input{flex:1;min-width:0;max-width:300px;height:44px;padding:0 12px;font:16px var(--sans);color:var(--bone);background:#0d0b09;border:1px solid #4a4339;border-radius:0;-webkit-user-select:text;user-select:text}.tools .alt{margin-left:auto}
+.piles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}.leaves{display:flex;gap:10px;margin-top:12px}.leaves .alt{min-height:36px;padding:6px 14px}.leaves .on{border-color:var(--gild,#a8864a);color:#ffe9c0}
+@media(min-width:761px) and (min-height:501px){.stashpage .split:not(.wide){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.p-bag .split>.pane,.p-stash .split>.pane{padding:16px 18px}.p-bag>.body,.p-stash>.body{padding-top:10px;padding-bottom:16px}}
+@media(max-width:760px){.piles{grid-template-columns:1fr}.stashpage>.seg,.tools{padding-inline:12px}.list>.seg{padding-inline:8px}}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -4637,7 +4650,7 @@ const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
 const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
 const newGame = opt => ({
   ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
-  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], tonics: {}, sip: null, task: null,
+  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], tonics: {}, sip: null, task: null,
   opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
 });
 const Save = {
@@ -4658,6 +4671,7 @@ const Save = {
   take(s) {
     const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
     for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps']) if (!Array.isArray(d[k])) d[k] = [];
+    if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
     this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
@@ -4697,11 +4711,11 @@ const Save = {
 const Input = {
   down: {}, buf: {}, mx: 0, my: 0, pad: null, padAim: null, touch: false, stick: null, tAim: null, usingPad: false, padPrev: [],
   press(code) { this.down[code] = true; this.buf[code] = 0.16; },
-  release(code) { this.down[code] = false; },
+  release(code) { this.down[code] = false; if (code === 'KeyF') grabEnd(); },
   /** True once per press; presses stay valid for 160 ms so inputs never get eaten. */
   take(code) { if (this.buf[code] > 0) { this.buf[code] = 0; return true; } return false; },
   tick(dt) { if (this.tAim && (this.tAim.t -= dt) <= 0) this.tAim = null; for (const k in this.buf) if (this.buf[k] > 0) this.buf[k] -= dt; },
-  clear() { this.down = {}; this.buf = {}; this.tAim = null; },
+  clear() { Grab = null; this.down = {}; this.buf = {}; this.tAim = null; },
   /** Pad buttons are mapped onto the same virtual keys the keyboard uses. */
   PADMAP: { 0: 'Space', 1: 'KeyE', 2: 'KeyQ', 3: 'KeyF', 4: 'KeyR', 5: 'KeyX', 6: 'M2', 7: 'M0', 8: 'Tab', 9: 'Escape' },
   pollPad() {
@@ -5491,12 +5505,13 @@ const LESSONS = {
   keen: { t: 'A perfect dodge', art: 'hero', p: () => ['Dash at the last moment before a blow lands. Time slows, and your next attack within two seconds deals 60% more damage.', 'Wait until the red mark on the floor is nearly full, then go. Too early is only a dash.'] },
   poise: { t: 'It can be staggered', art: 'hero', p: () => ['The thin bar under a keeper\'s health is its poise. Your hits wear it down. Heavy skills and stuns do it fastest, and so does a hit after a perfect dodge. Elites have a smaller one.', 'When it empties, the keeper stops for four seconds and takes 40% more damage. Leave it alone for five seconds and the bar fills again.'] },
   hurt: { t: 'You are hurt', art: 'rest', p: w => [{ touch: 'Tap the red bottle to drink a healing draught.', pad: 'Press the left shoulder button to drink a healing draught.', keys: 'Press R to drink a healing draught.' }[w], 'You carry only a few. Touch a namestone to fill them again, and to wake there if you fall. You keep everything you carry when you die.'] },
-  loot: { t: 'Something worth having', art: 'chest', p: w => [{ touch: 'Stand by an item for buttons to wear it, stash it, or break it for scrap.', pad: 'Press Y to wear an item, or the right shoulder button to break it for scrap.', keys: 'Stand by an item. F wears it, G sends it to your stash, X breaks it for scrap.' }[w], 'An arrow up means it is better than what you have on. Scrap and stashed gear go to the Forge in the Sanctuary.'] },
+  loot: { t: 'Something worth having', art: 'chest', p: w => [{ touch: 'Stand by an item for buttons to put it in your bag, wear it, or break it for scrap.', pad: 'Press Y to put an item in your bag, or hold Y to wear it at once. The right shoulder button breaks it for scrap.', keys: 'Stand by an item. F puts it in your bag, holding F wears it at once, and X breaks it for scrap.' }[w], 'An arrow up means it is better than what you have on. Scrap is for the Forge in the Sanctuary.'] },
+  bag: { t: 'Your bag', art: 'chest', p: w => [`${{ touch: 'Open the menu and pick Bag', pad: 'Open the menu and pick Bag', keys: 'Press B' }[w]} to look through what you carry. You can compare, wear and trash things there, but not change gear in the middle of a fight.`, 'It holds 24 items, and you keep it when you fall. Ore, herbs, gems and materials take no room. The chest beside Hessel in the Sanctuary holds the rest.'], go: ['Open the bag', 'bag'] },
   skill: { t: 'You remember something', art: 'hero', p: () => ['Each level gives you a skill point. Spend it to learn a new skill or strengthen one you know. You can take points back for free at any time.'], go: ['Choose a skill', 'learn'] },
   passive: { t: 'The passive tree', art: 'epi', p: () => ['Each level also gives a passive point. Your hero starts near the middle, and every point must touch one you already have.', 'It is far too large to fill. Look for the big diamonds, called keystones, and pick a direction.'], go: ['Open the tree', 'tree'] },
   borrow: { t: 'Nobody checks your papers', art: 'npc_tobin', p: () => ['From now on you can learn skills from every class, not only your own. Pick a class at the top of the Skills page.', 'You pay for borrowed skills with your own resource, and wear any three you like, in any mix.'], go: ['Look at the others', 'learn'] },
   quest: { t: 'Someone will be pleased', art: 'npc_hessel', p: () => ['You have finished a quest. Open Quests to collect what you were promised. Some of them pay in passive points.'], go: ['Open quests', 'quests'] },
-  hub: { t: 'The Sanctuary', art: 'npc_tobin', p: () => ['Nothing can hurt you here. Hessel works the forge, the still brews tonics from herbs, and the basin takes Soul Shards for lasting gifts.', 'The tall stone takes you back to where you left the story.'] },
+  hub: { t: 'The Sanctuary', art: 'npc_tobin', p: () => ['Nothing can hurt you here. Hessel works the forge, the chest keeps what you do not carry, the still brews tonics from herbs, and the basin takes Soul Shards for lasting gifts.', 'The tall stone takes you back to where you left the story.'] },
   /* The second tutorial: skill levels, in pages */
   levels: { t: 'Skill levels', pages: [
     { t: 'You get better at what you do', art: 'hero', p: () => ['Apart from your hero level, there are eighteen skill levels, from Mining to Onslaught. Each runs from 1 to 99.', 'Nobody hands you points for these. A skill grows when you use it, and all of your heroes share them.'] },
@@ -6019,14 +6034,13 @@ function dropItem(x, y, min = 0) {
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
   Snd.play(it.rar === 3 ? 'mythic' : it.rar > 0 ? 'drop' : 'ui', 0.1); if (it.rar === 3) { shake(6); flash(x, y, 300, RARITY[3].col, 0.6); }
 }
+/** Put on something from the ground. The caller has already found room for the old piece. */
 function equip(g) {
-  const old = P.gear[g.it.slot]; P.gear[g.it.slot] = g.it; items.splice(items.indexOf(g), 1);
-  if (old && !toStash(old)) items.push({ it: old, x: P.x, y: P.y + 26, vx: 0, vy: 0, z: 0, vz: 0, seed: rand(9), old: true });
+  P.gear[g.it.slot] = g.it; lift(g);
   const b = P.st.maxHp; computeStats(); if (P.st.maxHp > b) P.hp += P.st.maxHp - b;
   Snd.play('equip'); burst(P.x, P.y - 10, RARITY[g.it.rar].col, 16, 180); toast(g.it.name, RARITY[g.it.rar].col);
 }
 function salvage(g) { items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, RARITY[g.it.rar].col, 18, 220); }
-function stashItem(g) { if (!toStash(g.it)) { Snd.play('deny', 0.3); num(P.x, P.y, 'stash full', '#ff9aa6', 14); return; } items.splice(items.indexOf(g), 1); Snd.play('equip'); num(g.x, g.y, 'to stash', '#e0c68a', 14); }
 function bank(v) { Save.d.shards += v; run.shards += v; }
 /* =====================================================================
    4b. DEPTH: characters, skill experience, gems, tree, crafting, gathering
@@ -6038,6 +6052,7 @@ function hero(cls = Save.d.cls) {
   const h = Save.d.ch[cls] || (Save.d.ch[cls] = { lvl: 1, xp: 0, tree: [], gear: {}, gems: [[], [], [], []] });
   if (!h.gift) { h.gift = 1; addGem('brutal', 1); addGem(cls === 'warden' || cls === 'scriv' ? 'wide' : 'fork', 1); }
   if (!h.sk) giveSkills(h, cls);
+  if (!Array.isArray(h.pack)) h.pack = [];
   return h;
 }
 
@@ -6169,8 +6184,6 @@ function itemStats(it) {
 }
 const jewels = () => Save.d.mat.jew || (Save.d.mat.jew = {});
 function addJewel(k, q) { const j = jewels(); (j[k] || (j[k] = [0, 0, 0, 0, 0]))[q]++; }
-const STASH_MAX = 60;
-function toStash(it) { if (Save.d.stash.length >= STASH_MAX) return false; Save.d.stash.push(it); return true; }
 const salvageValue = it => [2, 5, 12, 30][it.rar] + Math.round(it.pl || 0);
 function scrapItem(it) { const v = salvageValue(it); addMat('scrap', [1, 2, 5, 12][it.rar]); for (const j of it.jew || []) addJewel(j[0], j[1]); gainSk('smithing', (3 + (it.pl || 0) * 0.8) * [1, 2, 4, 9][it.rar]); return v; }
 
@@ -6393,6 +6406,62 @@ Object.assign(SOUNDS, {
   keen: (s, p) => { s.tone(1760 * p, 700, 0.18, 'triangle', 0.12); s.noise(0.16, 6000, 900, 0.2, 'bandpass', 1.2); s.tone(110, 40, 0.25, 'sine', 0.3); },
   stagger: s => { s.noise(0.5, 3200, 120, 0.4); s.tone(160, 30, 0.7, 'sine', 0.5); for (const [f, d] of [[660, 0], [495, 0.07], [330, 0.15]]) s.tone(f, f * 0.96, 0.6, 'triangle', 0.12, d); }
 });
+/* =====================================================================
+   4d. BAG AND STASH: what a hero carries, what the Sanctuary keeps, and
+   how things move between the ground, the bag, the stash and the body
+   ===================================================================== */
+const BAG_MAX = 24, STASH_MAX = 120, GOLD_MAX = 40, STASH_PAGE = 60;
+/** Lists an item can lie in, by the first letter of its key: bag, stash, uniques. Worn gear uses g and the slot name. */
+const SHELF = { b: () => hero().pack, s: () => Save.d.stash, u: () => Save.d.golds };
+const shelfItems = k => SHELF[k]().map((it, i) => ({ it, key: k + i }));
+/** The item behind a key: { it, key, w: slot when worn, list, i }, or null. */
+function itemAt(key) {
+  if (!key) return null; if (key[0] === 'g') { const w = key.slice(1), it = hero().gear[w]; return it ? { it, key, w } : null; }
+  const list = SHELF[key[0]] && SHELF[key[0]](), i = +key.slice(1); return list && list[i] ? { it: list[i], key, list, i } : null;
+}
+const keyOf = it => { for (const k in SHELF) { const i = SHELF[k]().indexOf(it); if (i >= 0) return k + i; } return null; };
+const atStash = () => !run || inHub();
+/** Gear stays as it is while anything is fighting back. */
+const canSwap = () => atStash() || !inFight();
+const wrongClass = it => !!it.cls && it.cls !== Save.d.cls;
+
+function toBag(it, fresh = true) { const l = hero().pack; if (l.length >= BAG_MAX) return false; if (fresh) it.nw = 1; l.push(it); return true; }
+/** Mythic things have a tab of their own, and spill into the other when it is full. */
+function toStash(it) { const d = Save.d, l = it.rar === 3 && d.golds.length < GOLD_MAX ? d.golds : d.stash; if (l === d.stash && l.length >= STASH_MAX) return false; delete it.nw; l.push(it); return true; }
+/** Put on an item from the bag or stash. What was worn takes its place, so nothing can be lost. */
+function wearFrom(key) {
+  const q = itemAt(key); if (!q || q.w || wrongClass(q.it) || !canSwap()) return false; const G = hero().gear, old = G[q.it.slot]; q.list.splice(q.i, 1);
+  if (old) { if (key[0] === 'b') q.list.splice(q.i, 0, old); else if (!toStash(old) && !toBag(old, false)) { q.list.splice(q.i, 0, q.it); return false; } }
+  delete q.it.nw; G[q.it.slot] = q.it; return true;
+}
+function takeOff(slot) { const G = hero().gear, it = G[slot]; if (!it || !canSwap() || !((atStash() && toStash(it)) || toBag(it, false))) return null; delete G[slot]; return it; }
+/** Between bag and stash. */
+function moveItem(key) { const q = itemAt(key); if (!q || q.w || !atStash() || !(key[0] === 'b' ? toStash(q.it) : toBag(q.it, false))) return false; q.list.splice(q.i, 1); return true; }
+/** Empty the bag into the stash. Favourites stay. Returns [moved, no room for]. */
+function storeAll() { const h = hero(), keep = []; let n = 0, full = 0; if (!atStash()) return [0, 0]; for (const it of h.pack) if (it.fav) keep.push(it); else if (toStash(it)) n++; else { keep.push(it); full++; } h.pack = keep; return [n, full]; }
+function gainShards(v) { if (run && !inHub()) bank(v); else Save.d.shards += v; }
+function trash(key) { const q = itemAt(key); if (!q || q.w || q.it.fav) return false; q.list.splice(q.i, 1); gainShards(scrapItem(q.it)); return true; }
+const isJunk = it => it.rar < 2 && !it.fav;
+function trashJunk(k) { const l = SHELF[k](), out = l.filter(isJunk); for (const it of out) { l.splice(l.indexOf(it), 1); gainShards(scrapItem(it)); } return out.length; }
+
+/* ---------- From the ground: a tap puts it in the bag, holding wears it ---------- */
+const HOLD = 350; let Grab = null;
+const lootShown = g => !(Save.d.opt.noCommon && g.it.rar === 0);
+const lift = g => { items.splice(items.indexOf(g), 1); };
+function grabStart(g) { Grab = { g, at: performance.now() }; }
+const grabbed = () => Grab ? Math.min(1, (performance.now() - Grab.at) / HOLD) : 0;
+function grabEnd() { const q = Grab; Grab = null; if (q && run && !UI.open && !P.dead && items.includes(q.g)) bagItem(q.g); }
+function grabTick() { if (grabbed() < 1) return; const g = Grab.g; Grab = null; if (!P.dead && items.includes(g) && dist(g, P) < 130) wearGround(g); }
+/** With no room the item stays where it is, and the map remembers where. */
+function noRoom(g) { g.left = true; Snd.play('deny', 0.3); num(P.x, P.y, 'bag full, marked on the map', '#ff9aa6', 14); return false; }
+function bagItem(g) {
+  if (!toBag(g.it)) return noRoom(g); lift(g); Snd.play('equip'); num(g.x, g.y, `in the bag, ${hero().pack.length} of ${BAG_MAX}`, RARITY[g.it.rar].col, 14); teach('bag'); return true;
+}
+function wearGround(g) {
+  const old = P.gear[g.it.slot];
+  if (wrongClass(g.it) || (old && !canSwap())) { const why = wrongClass(g.it) ? 'not for this hero' : 'not with them so close'; if (bagItem(g)) num(P.x, P.y - 18, why, '#ffb06b', 13); return; }
+  if (old && !toBag(old, false)) return noRoom(g); equip(g);
+}
 /* =====================================================================
    5. PLAYER: movement and the three class kits
    ===================================================================== */
@@ -7463,11 +7532,11 @@ function stepFx(dt) {
 /** Nearest thing the F key would act on. */
 function focus() {
   let b = null, bd = 74;
-  for (const i of items) { const d = dist(i, P); if (d < bd && i.z <= 0) { bd = d; b = { item: i }; } }
+  for (const i of items) { const d = dist(i, P); if (d < bd && i.z <= 0 && lootShown(i)) { bd = d; b = { item: i }; } }
   if (!b) for (const p of L.props) if (p.use && !p.sealed) { const d = dist(p, P); if (d < bd + 4) { bd = d; b = { prop: p }; if (p.gate) p.use = barred(p) ? 'Barred from the other side' : 'Unbar the gate'; } }
   return b;
 }
-function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) equip(f.item); else if (L.locked || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }
+function interact() { const f = focus(); if (!f || P.dead) return; if (f.item) grabStart(f.item); else if (L.locked || (P.fight > gameT && /^(rest|npc)/.test(f.prop.kind))) { Snd.play('deny', 0.3); if (!L.locked) num(P.x, P.y, 'not with them so close', '#ffb06b', 13); } else if (f.prop.talk || f.prop.go || f.prop.gate || /^(rest|epi)/.test(f.prop.kind)) useStory(f.prop); else useProp(f.prop); }
 /* =====================================================================
    7b. JOURNEY: the campaign, the walkable Sanctuary, and maps
    ===================================================================== */
@@ -7602,7 +7671,7 @@ function enterHub() {
   newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
   const c = camp(), r = L.start, put = (kind, x, y, use, go, o) => L.props.push(Object.assign({ kind, x: r.px + x * T, y: r.py + y * T, r: 16, hp: 1e9, room: r, seed: 0, use, go }, o));
   put('rest', 0, -4.2, !c.began ? 'Begin the story' : c.a >= AREAS.length ? 'Walk the story again' : 'Continue the story', 'story', { r: 24 });
-  put('npc_hessel', -5, -2.6, 'Talk to Hessel', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4);
+  put('npc_hessel', -5, -2.6, 'Talk to Hessel', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4); put('chest', -2.8, -4.2, 'Open the stash', 'page', { page: 'stash', r: 20 });
   put('still', -5.4, 2.8, 'Brew tonics', 'page', { page: 'brew' }); put('basin', 5.4, 2.8, 'Offer Soul Shards', 'shrine', { r: 24 });
   put('npc_tobin', 5, -2.6, 'Talk to Tobin', 'page', { page: 'maps', npc: 'tobin' }); put('maptable', 6.4, -2.2);
   if (c.a >= 6 || c.done) put('npc_pim', -2.6, 3.6, 'Talk to Pim', 'page', { page: 'skills', npc: 'pim' });
@@ -8310,7 +8379,7 @@ function syncActors(dt) {
   for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) { const s = splitSpot(); P.splitRig = P.splitRig || {}; gh(P.splitRig, s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
   syncProps();
-  for (const i of items) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
+  for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(RARITY[i.it.rar].col) : Mat.std); r.root.scale.setScalar(1.15); }
   for (const s of shots) if (s.kind === 'anchor') { const r = rigFor(s, 'anchor'); r.place(s.x, s.y, 24, s.a); r.root.scale.setScalar(1.1); }
   sweep();
 }
@@ -8338,7 +8407,7 @@ function paintLights() {
   for (let ty = Math.max(0, Math.floor((Cam.y - 800) / T)); ty <= Math.min(MH - 1, (Cam.y + 800) / T); ty++) for (let tx = Math.max(0, Math.floor((Cam.x - 800) / T)); tx <= Math.min(MW - 1, (Cam.x + 800) / T); tx++) if (L.tile[ty * MW + tx] === 2) light((tx + .5) * T, (ty + .5) * T, 95, L.biome.haz, 0.3);
   for (const e of foes) if (inView(e.x, e.y)) { light(e.x, e.y, e.r * 4 + 40, e.elite ? ELITE[e.elite[0]].col : '#b9b2a8', e.boss ? 0.8 : 0.55); if (e.boss) light(e.x, e.y, 220, '#fff0e0', 0.7); }
   for (const s of shots) light(s.x, s.y, 95, s.mine ? s.col : '#ff4a66', 0.6); for (const q of zones) light(q.x, q.y, q.r * 1.7, q.type === 'puddle' ? FLASK[q.el].col : q.type === 'stasis' ? '#6fe0ff' : q.type === 'well' ? '#ff9d4d' : q.type === 'hot' ? '#ff3b4e' : ZCOL[q.type] || '#8a94a0', 0.45);
-  for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
+  for (const f of flashes) if (!f.line) light(f.x, f.y, f.r * 1.5, f.col, f.t / f.m); for (const i of items) if (lootShown(i)) light(i.x, i.y, 90, RARITY[i.it.rar].col, 0.5);
   for (const p of L.props) if (p.node) light(p.x, p.y, 85, (p.node === 'ore' ? ORES : HERBS)[p.t].col, 0.55);
   for (const p of L.props) if (p.kind === 'shrine' && !p.spent) light(p.x, p.y, 220, '#7dff9a', 0.7); else if (p.kind === 'chest') light(p.x, p.y, 150, '#ffe9c0', 0.55); else if (p.kind === 'stairs' || p.kind === 'door') light(p.x, p.y, 270, '#ffd89a', 1); else if (p.kind === 'rest') light(p.x + 20, p.y + 20, 230, '#ffd89a', 0.85); else if (p.npc || p.kind === 'epi' || p.kind === 'bargain') light(p.x, p.y, 130, '#ffe9c0', 0.6);
   for (const b of beams) { const x2 = b.fx ? b.x2 : b.x + Math.cos(b.a) * b.len, y2 = b.fx ? b.y2 : b.y + Math.sin(b.a) * b.len; for (let i = 0; i <= 5; i++) light(lerp(b.x || 0, x2 || 0, i / 5), lerp(b.y || 0, y2 || 0, i / 5), 130, b.fx ? b.col : '#ff3b5c', 0.4); }
@@ -8441,7 +8510,8 @@ function comparePanel(it, vw, vh) {
   g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 32).slice(0, 2), h = 50 + name.length * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); let yy = y + 26; for (const l of name) { label(l, x + 16, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, compared with yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 16, yy, 12, '#a79f8f'); yy += 24;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
-  if (!Input.touch) label(Input.usingPad ? '(Y) Equip' : 'F equip   G stash   X salvage', x + 16, y + h - 14, 13, '#a79f8f');
+  if (Grab && Grab.g.it === it) { g.fillStyle = c; g.fillRect(x, y + h - 3, w * grabbed(), 3); }
+  if (!Input.touch) label(Input.usingPad ? '(Y) Bag   Hold (Y) wear' : 'F bag   Hold F wear   X salvage', x + 16, y + h - 14, 13, '#a79f8f');
 }
 function glow(x, y, r, col, a = 1) { g.globalAlpha = a; g.drawImage(glowOf(col), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }
 /** Lantern and candle light, never quite steady. */
@@ -8505,7 +8575,7 @@ function foeOverlay(e) {
 }
 /** Loot names lie on the floor in rarity colours, stacked so they never overlap. */
 function lootLabels(F) {
-  const used = [], k = Input.touch ? Math.max(1, 0.95 / Cam.zoom) : 1; for (const i of items.slice().sort((a, b) => IY(b.x, b.y) - IY(a.x, a.y))) if (i.z <= 0 && inView(i.x, i.y)) {
+  const used = [], k = Input.touch ? Math.max(1, 0.95 / Cam.zoom) : 1; for (const i of items.slice().sort((a, b) => IY(b.x, b.y) - IY(a.x, a.y))) if (i.z <= 0 && lootShown(i) && inView(i.x, i.y)) {
     const c = RARITY[i.it.rar].col, on = F && F.item === i; g.font = `${fitSize(13 * k)}px ${SERIF}`; const up = i.it.score - itemScore(P.gear[i.it.slot]), txt = i.it.name.replace(/ of .*/, i.it.rar === 3 ? '$&' : ''), w = g.measureText(txt).width + 30 * k, X = IX(i.x, i.y); let Y = IY(i.x, i.y) - 28 * k;
     for (let n = 0; n < 8 && used.some(u => Math.abs(u[0] - X) < (u[2] + w) / 2 && Math.abs(u[1] - Y) < 19 * k); n++) Y -= 19 * k; used.push([X, Y, w]); g.fillStyle = on ? 'rgba(62,58,52,.94)' : 'rgba(19,16,12,.85)'; g.fillRect(X - w / 2, Y - 9 * k, w, 18 * k); if (on) { g.strokeStyle = c; g.lineWidth = 1.5; g.strokeRect(X - w / 2, Y - 9 * k, w, 18 * k); }
     label(txt, X - 7 * k, Y + 4.5 * k, 13 * k, c, 'center'); if (!i.old) label(up > 0 ? '▲' : '▼', X + w / 2 - 10 * k, Y + 4.5 * k, 13 * k, up > 0 ? '#7dff9a' : '#8d8478', 'center');
@@ -8593,6 +8663,7 @@ function drawMap(mx, my, ms) {
   g.save(); g.globalAlpha = 0.92; g.translate(mx + MH * R2 * ms, my); g.transform(R2 * ms, R2 * ms * 0.5, -R2 * ms, R2 * ms * 0.5, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(L.map, 0, 0); g.imageSmoothingEnabled = true; g.restore(); const mp = (x, y) => [mx + (MH + x - y) * R2 * ms, my + (x + y) * R2 * ms * 0.5];
   for (const r of L.rooms) if (L.seen[r.cy * MW + r.cx]) { const [x, y] = mp(r.cx + .5, r.cy + .5), has = k => L.props.some(p => p.room === r && p.kind === k && p.use); if (r.type === 'boss' && r.state !== 'clear') oval(x, y, 5, 5, '#ff3b2e', 1.5); else if (has('chest')) poly([x - 4, y - 3, x + 4, y - 3, x + 4, y + 3, x - 4, y + 3], '#c7b9a3', 1); else if (has('door')) oval(x, y, 4, 4, '#ffd89a', 1); else if (has('rest')) poly([x - 3, y + 5, x - 3, y - 4, x + 3, y - 4, x + 3, y + 5], '#ffd89a', 1); else if (has('epi')) poly([x - 2, y + 3, x - 2, y - 3, x + 2, y - 3, x + 2, y + 3], '#ffffff', 1); else if (has('shrine')) oval(x, y, 3.6, 3.6, '#7dff9a', 1); else if (has('stairs')) poly([x, y + 5, x + 5, y - 3, x - 5, y - 3], '#c7b9a3', 1); else if (r.type === 'elite' && r.state !== 'clear') poly([x, y - 5, x + 4.5, y, x, y + 5, x - 4.5, y], '#d58bff', 1); }
   for (const p of L.props) if (p.node && !p.sealed && L.seen[p.room.cy * MW + p.room.cx]) { const [x, y] = mp(p.x / T, p.y / T); g.fillStyle = (p.node === 'ore' ? ORES : HERBS)[p.t].col; g.fillRect(x - 1.8, y - 1.8, 3.6, 3.6); }
+  for (const i of items) if (i.left && lootShown(i)) { const [x, y] = mp(i.x / T, i.y / T); poly([x, y - 5, x + 4, y, x, y + 5, x - 4, y], RARITY[i.it.rar].col, 1.5, '#ffffff'); }
   for (const e of foes) if (!(e.spawn > 0) && !e.calm) { const [x, y] = mp(e.x / T, e.y / T); g.fillStyle = '#ff5a4a'; g.fillRect(x - 1.3, y - 1.3, 2.6, 2.6); } { const [x, y] = mp(P.x / T, P.y / T); line([x - 4, y, x + 4, y], '#ffffff', 2); line([x, y - 4, x, y + 4], '#ffffff', 2); }
 }
 /** How full the class resource is, 0 to 1. */
@@ -8869,11 +8940,12 @@ const UI = {
     const keep = [uiEl, ...uiEl.querySelectorAll('.list,.pane,.one')].map(e => [e === uiEl ? null : '.' + e.classList[0], e.scrollTop, e.dataset.k]), f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null; this.show(this.open);
     for (const [q, y, k] of keep) { const e = q ? uiEl.querySelector(q) : uiEl; if (e && e.dataset.k === k) e.scrollTop = y; } if (f) { const b = uiEl.querySelector(`[data-act="${f}"]`); if (b) b.focus({ preventScroll: true }); }
   },
+  acts(el) { el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { Snd.init(); const [a, v] = b.dataset.act.split(':'); ACT[a](v); })); },
   bind() {
-    uiEl.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { Snd.init(); const [a, v] = b.dataset.act.split(':'); ACT[a](v); }));
+    this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
     paintIcons();
-    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
+    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
   },
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
@@ -8889,6 +8961,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="shake" ${o.shake ? 'checked' : ''}> Screen shake</label>
   <label><input type="checkbox" data-opt="numbers" ${o.numbers ? 'checked' : ''}> Damage numbers</label>
   <label><input type="checkbox" data-opt="xp" ${o.xp ? 'checked' : ''}> Experience gains</label>
+  <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
 const itemHtml = (it, slot, tiers) => `<div class="gear" style="--c:${RARITY[it.rar].col}"><h3>${esc(it.name)}</h3><p class="dim">${RARITY[it.rar].name} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${it.uniq ? `<p class="uq">${UNIQUES[it.uniq][1]}</p>` : ''}</div>`;
@@ -8944,12 +9017,12 @@ const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
 const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
-const HOTKEY = { hero: 'Tab', skill: 'J', tree: 'P', quest: 'L' };
+const HOTKEY = { hero: 'Tab', bag: 'B', skill: 'J', tree: 'P', quest: 'L' };
 /** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
 const roomy = () => innerWidth > 760 && innerHeight > 500;
 const Tab = {};
 /** Tabs that make sense here: crafting needs the Sanctuary, stats need a hero on their feet. */
-const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] !== 'stats' || run)]);
+const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] === 'stats' ? run : s[0] === 'stash' ? atStash() : true)]);
 const shell = (cls, tabs, bar, body, close) => `<div class="page ${cls}">${tabs}<div class="bar">${bar}</div><button class="x" data-act="${close}" aria-label="Close"></button><div class="body">${body}</div></div>`;
 const chips = (act, on, list) => `<div class="seg">${list.map(q => `<button class="${q[0] === on ? 'on' : ''}" data-act="${act}:${q[0]}" aria-pressed="${q[0] === on}">${q[1]}</button>`).join('')}</div>`;
 /** Saving also happens by itself; these are for being sure, and for leaving. */
@@ -8980,7 +9053,7 @@ function doll(h, on, held, foot, pane, col, key) {
 SCREENS.sheet = () => {
   const h = hero(), s = SLOTS.includes(Deep.gear) ? Deep.gear : SLOTS[0], it = h.gear[s], held = run && run.boons ? Object.keys(run.boons) : [], b = !SLOTS.includes(Deep.gear) && held.includes(Deep.gear) ? BOONS[Deep.gear] : null, map = run && run.mode === 'map' && !inHub();
   const list = SLOTS.map(k => { const q = h.gear[k]; return row('gear:' + k, !b && k === s, q ? RARITY[q.rar].col : '#6f6a62', q ? shortName(q) : 'Empty', k); }).join('') + (held.length ? cap('Bargains') + held.map(k => row('gear:' + k, b === BOONS[k], '#ff9ab0', BOONS[k].n, bn(k) > 1 ? '×' + bn(k) : '')).join('') : '');
-  const pane = b ? `<h3>${b.n}</h3><p class="up1">${b.up}.</p><p class="dn1">${b.dn}.</p>` : it ? itemHtml(it, s) + (s === 'weapon' ? carvedNote() : '') : `<h3>No ${s}</h3><p class="dim">Equip one from loot${!run || inHub() ? ' or your stash' : ''}.</p>`;
+  const pane = b ? `<h3>${b.n}</h3><p class="up1">${b.up}.</p><p class="dn1">${b.dn}.</p>` : it ? itemHtml(it, s) + (s === 'weapon' ? carvedNote() : '') : `<h3>No ${s}</h3><p class="dim">Equip one from loot${!run || inHub() ? ', your bag or the stash' : ' or your bag'}.</p>`;
   const foot = !run ? '' : `<div class="foot">${inHub() ? '<button class="quiet" data-act="hub">Change hero</button>' : `<button class="quiet" data-act="abandon">Leave for the Sanctuary</button>${map && !Save.d.way.done ? `<small>${Save.d.way.left} ${Save.d.way.left === 1 ? 'entry' : 'entries'} left</small>` : ''}`}</div>`; if (roomy()) return page(doll(h, b ? null : s, held, foot, pane, b ? '#ff9ab0' : it ? RARITY[it.rar].col : '#8b857b', b ? Deep.gear : s));
   return page(split(list + foot, pane, b ? Deep.gear : s, b ? '#ff9ab0' : it ? RARITY[it.rar].col : undefined));
 };
@@ -8990,7 +9063,7 @@ SCREENS.stats = () => {
   return page(`<div class="one" style="--c:${C.col}"><div class="who"><h3>${C.name}, level ${h.lvl}</h3>${h.lvl < CHAR_MAX ? `<u class="meter"><i style="width:${(h.xp / charNeed(h.lvl) * 100).toFixed(1)}%"></i></u>` : ''}<p class="dim">${at[0]}. ${fmtTime(run.time)}, ${run.kills} slain.</p></div><div class="cols">${cols.map(c => `<section>${cap(c[0])}<table>${c[1].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table></section>`).join('')}</div></div>`);
 };
 SCREENS.options = () => {
-  const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, equip, mine, gather'], ['X  G', 'Salvage or stash loot'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['C  N', 'Combos, names'], ['P  K', 'Passives, levels'], ['L', 'Quests']];
+  const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, pick up, mine, gather'], ['Hold F', 'Wear loot at once'], ['X', 'Salvage loot'], ['B', 'Bag'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['C  N', 'Combos, names'], ['P  K', 'Passives, levels'], ['L', 'Quests']];
   return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2">${roomy() ? '' : saveQuit}<button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table>`}</section></div></div>`);
 };
 
@@ -9072,24 +9145,24 @@ SCREENS.gems = () => {
 };
 
 /* ---------- Forge and stash ---------- */
-const forgeItems = () => { const h = hero(); return [...SLOTS.map(s => ({ it: h.gear[s], w: s, key: 'g' + s })), ...Save.d.stash.map((it, i) => ({ it, key: 's' + i }))]; };
-const selItem = () => { const q = forgeItems().find(f => f.key === Deep.sel); return q && q.it ? q : null; };
+const forgeItems = () => { const h = hero(); return [...SLOTS.map(s => ({ it: h.gear[s], w: s, key: 'g' + s })), ...['b', 'u', 's'].flatMap(shelfItems)]; };
+const selItem = () => itemAt(Deep.sel);
 /** One crafting material as a line: what it does, how many are left. */
 const craftRow = (act, col, name, text, have, ok) => `<button class="line" style="--c:${col}" data-act="${act}" ${ok ? '' : 'disabled'}><div><b>${name}</b><span>${text}</span></div><em>${have}</em></button>`;
 SCREENS.forge = () => {
   const list = forgeItems(), h = hero(); if (!selItem()) { const f = list.find(q => q.it); Deep.sel = f ? f.key : null; }
-  const q = selItem(), it = q && q.it; if (it && Deep.aff >= it.stats.length) Deep.aff = 1; const notMine = i => i.cls && i.cls !== Save.d.cls, jw = jewels(), roomy = it && (it.sock || 0) > (it.jew || []).length, mode = !it || (Deep.mode === 'jewel' && !roomy) ? 'item' : Deep.mode;
+  const q = selItem(), it = q && q.it; if (it && Deep.aff >= it.stats.length) Deep.aff = 1; const notMine = wrongClass, jw = jewels(), roomy = it && (it.sock || 0) > (it.jew || []).length, mode = !it || (Deep.mode === 'jewel' && !roomy) ? 'item' : Deep.mode;
   const line = f => f.it ? row('item:' + f.key, Deep.sel === f.key, RARITY[f.it.rar].col, shortName(f.it), notMine(f.it) ? CLASSES[f.it.cls].name : f.it.slot + (!f.w && f.it.score > itemScore(h.gear[f.it.slot]) ? ' <i class="up1">▲</i>' : '')) : '';
   let act = '';
   if (it) {
-    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : 'Equip'}</button><button class="alt" data-act="scrapit">Salvage</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
+    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
     else if (it.cor) act = '<p class="dn1">Corrupted items cannot be changed.</p>';
     else if (mode === 'craft') act = Object.keys(CRAFT).map(k => { const M = MATS[k], c = craftCost(k, it), ok = mat(k) >= c && CRAFT[k].can(it); return craftRow('craft:' + k, M.col, M.n, k === 'ash' ? 'Scrapes away the affix picked below.' : M.t, c > 1 ? `${mat(k)} of ${c}` : mat(k), ok) + (k === 'ash' && it.stats.length > 1 ? `<div class="affs">${it.stats.slice(1).map((a, i) => `<button class="${Deep.aff === i + 1 ? 'on' : ''}" data-act="aff:${i + 1}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''); }).join('');
     else if (mode === 'temper') act = `<p class="dim">Tempering raises an item up to +20%. Each blow uses 2 ore and 3 scrap. You have ${mat('scrap')} scrap.</p>` + ORES.map((o, t) => craftRow('temper:' + t, o.col, o.n, skill('smithing') < TIER_REQ[t] ? `Needs Smithing ${TIER_REQ[t]}` : `+${temperGain(t)}%`, mat('ore' + t), canTemper(it, t))).join('');
     else act = Object.keys(JEWELS).flatMap(k => (jw[k] || []).map((n, z) => n ? craftRow(`jewel:${k}_${z}`, JEWELS[k].col, `${JEWEL_Q[z]} ${JEWELS[k].n}`, `+${Math.round(JEWELS[k].v * (z + 1))}${STATS[JEWELS[k].s][5] ? '%' : ''} ${STATS[JEWELS[k].s][0]}`, n, true) : '')).join('') || '<p class="dim">No jewels. Ore veins sometimes hold them.</p>';
   }
-  const pane = it ? `${itemHtml(it, it.slot, mode === 'craft')}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${chips('mode', mode, [['item', 'Item'], ['craft', 'Craft'], ['temper', 'Temper'], ...(roomy ? [['jewel', 'Jewels']] : [])])}${act}` : '<p class="dim">Nothing to work on yet. Gear you find can be sent here from the field.</p>';
-  return page(split(cap('Worn') + list.slice(0, 5).map(line).join('') + cap(`Stash ${Save.d.stash.length} / ${STASH_MAX}`, Save.d.stash.some(s => s.rar < 2) ? '<button class="quiet" data-act="junk">Salvage common and rare</button>' : '') + (list.slice(5).map(line).join('') || '<p class="dim note">Empty</p>'), pane, Deep.sel + mode, it ? RARITY[it.rar].col : undefined));
+  const pane = it ? `${itemHtml(it, it.slot, mode === 'craft')}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${chips('mode', mode, [['item', 'Item'], ['craft', 'Craft'], ['temper', 'Temper'], ...(roomy ? [['jewel', 'Jewels']] : [])])}${act}` : '<p class="dim">Nothing to work on yet. Bring back some gear.</p>';
+  return page(split(cap('Worn') + list.slice(0, 5).map(line).join('') + [['b', `Bag ${h.pack.length} / ${BAG_MAX}`], ['u', `Uniques ${Save.d.golds.length} / ${GOLD_MAX}`], ['s', `Stash ${Save.d.stash.length} / ${STASH_MAX}`]].map(([k, t]) => cap(t, junkBtn(k)) + (list.slice(5).filter(f => f.key[0] === k).map(line).join('') || '<p class="dim note">Empty</p>')).join(''), pane, Deep.sel + mode, it ? RARITY[it.rar].col : undefined));
 };
 
 SCREENS.brew = () => {
@@ -9126,10 +9199,9 @@ Object.assign(ACT, {
   craft(k) { const q = selItem(); if (!q) return; const r = craft(k, q.it, Deep.aff); if (!r) return; Deep.msg = r === true ? '' : r; changed(k === 'sigil' ? 'boom' : 'clank'); },
   temper(t) { const q = selItem(); if (q && temper(q.it, +t)) changed('clank'); },
   jewel(v) { const [k, z] = pair(v), q = selItem(); if (q && setJewel(q.it, k, z)) changed('drop'); },
-  wear() { const q = selItem(), h = hero(); if (!q || q.w || (q.it.cls && q.it.cls !== Save.d.cls)) return; const i = +q.key.slice(1), old = h.gear[q.it.slot]; h.gear[q.it.slot] = q.it; if (old) Save.d.stash[i] = old; else Save.d.stash.splice(i, 1); Deep.sel = 'g' + q.it.slot; changed(); },
-  unequip() { const q = selItem(); if (!q || !q.w) return; if (!toStash(q.it)) { Snd.play('deny'); return; } delete hero().gear[q.w]; Deep.sel = 's' + (Save.d.stash.length - 1); changed(); },
-  scrapit() { const q = selItem(); if (!q || q.w) return; Save.d.stash.splice(+q.key.slice(1), 1); Save.d.shards += scrapItem(q.it); Deep.sel = null; changed('crate'); },
-  junk() { const keep = []; for (const s of Save.d.stash) if (s.rar < 2) Save.d.shards += scrapItem(s); else keep.push(s); Save.d.stash = keep; Deep.sel = null; changed('crate'); },
+  wear() { const q = selItem(); if (!q || !wearFrom(q.key)) return Snd.play('deny'); Deep.sel = 'g' + q.it.slot; changed(); },
+  unequip() { const q = selItem(), it = q && q.w && takeOff(q.w); if (!it) return Snd.play('deny'); Deep.sel = keyOf(it); changed(); },
+  scrapit() { if (!trash(Deep.sel)) return Snd.play('deny'); Deep.sel = null; changed('crate'); },
   brewit(id) { if (brew(id)) { if (!Save.d.sip) Save.d.sip = id; changed('glass'); } },
   sip(id) { Save.d.sip = Save.d.sip === id ? null : id; changed('ui'); }
 });
@@ -9158,8 +9230,8 @@ const Touch = {
     if (this.cls !== P.kit.join() || this.dpr !== DPR) this.icons(); const bs = this.bs || (this.bs = [...padEl.querySelectorAll('.tb')]), A = P.kit.map(id => ABIL[id] || {}), lp = skillPoints(hero(P.cls));
     for (let i = 0; i < 5; i++) { const b = bs[i], f = i ? Math.ceil(clamp(P.cd[i] / P.cdm[i], 0, 1) * 40) / 40 || 0 : 0; this.put('f' + i, b, '--f', f); this.put('r' + i, b, 'off', i > 0 && (P.cd[i] > 0 || !!(P.kit[i] && P.res < costOf(P.kit[i])))); this.put('t' + i, b.lastElementChild, 'text', i && P.cd[i] > 0.9 ? String(Math.ceil(P.cd[i])) : P.kit[i] === 'rewind' && P.mark ? '!' : !P.kit[i] && lp > 0 ? '+' : ''); }
     for (let i = 1; i < 4; i++) this.put('c' + i, bs[i], 'can', !P.kit[i] && lp > 0); this.put('p', bs[5].lastElementChild, 'text', String(P.potions)); this.put('pe', bs[5], 'off', !P.potions); const n = pointsLeft(hero(P.cls)) + lp + questsToClaim(); this.put('m', bs[6].lastElementChild, 'text', n ? String(n) : '');
-    const list = !F || P.dead ? [] : F.item ? [[P.gear[F.item.it.slot] ? 'Swap' : 'Equip', 'KeyF'], ['Stash', 'KeyG'], ['Salvage', 'KeyX']] : [[touchVerb(F.prop), 'KeyF']], key = list.join();
-    if (key !== this.acts) { this.acts = key; const box = padEl.querySelector('.acts'); box.textContent = ''; for (const [t, code] of list) { const b = document.createElement('button'); b.textContent = t; b.className = code === 'KeyF' ? 'yes' : ''; b.tabIndex = -1; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); onKeyAction(code); }); box.append(b); } }
+    const list = !F || P.dead ? [] : F.item ? [['Bag', 'KeyG'], [P.gear[F.item.it.slot] ? 'Swap' : 'Equip', 'Wear'], ['Salvage', 'KeyX']] : [[touchVerb(F.prop), 'KeyF']], key = list.join();
+    if (key !== this.acts) { this.acts = key; const box = padEl.querySelector('.acts'); box.textContent = ''; for (const [t, code] of list) { const b = document.createElement('button'); b.textContent = t; b.className = code === 'KeyF' || code === 'KeyG' ? 'yes' : ''; b.tabIndex = -1; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); onKeyAction(code); }); box.append(b); } }
   }
 };
 {
@@ -10131,6 +10203,83 @@ SCREENS.title = () => {
   return `<div class="titlebox" style="--since:${-since.toFixed(2)}s"><h1><span>Graven</span><span>Deep</span></h1><i class="cut"></i><p>Every name in Varrow was cut into the Deep. Then someone began to scrape them out.</p><nav><button class="go" data-act="hub" data-main ${wait ? 'disabled' : ''}>${wait ? 'Loading progress…' : beginText()}</button>${!wait && Save.any() ? '<button class="quiet" data-act="files">Save files</button>' : ''}${Updates.link()}${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}</nav><claude-share></claude-share></div>`;
 };
 /* =====================================================================
+   9n. BAG AND STASH UI
+   ===================================================================== */
+DEEP.push('bag', 'stash');
+ICON.bag = 'M6 9h12l2 11H4zM9 9V6a3 3 0 0 1 6 0v3M9 14h6';
+TABS.splice(1, 0, ['bag', 'Bag', 'bag', [['bag', 'Bag'], ['stash', 'Stash']]]);
+Object.assign(Deep, { pocket: 'items', carry: null, shelf: 'gear', kept: null, sort: 'power', find: '', leaf: 0, sure: null, note: '' });
+const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['mats', 'Materials'], ['herbs', 'Herbs'], ['gems', 'Gems'], ['maps', 'Maps']], SORTS = ['slot', 'power', 'rarity'];
+
+/* ---------- Squares ---------- */
+/** Rarity shows as dots as well as colour. The arrow means better than what is worn. */
+const square = (q, on, act) => {
+  const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${RARITY[it.rar].name} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
+  return `<button class="cell ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${RARITY[it.rar].col}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}" title="${esc(it.name)}"><canvas data-slot="${it.slot}" data-col="${RARITY[it.rar].col}" width="44" height="44"></canvas><s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
+};
+const squares = (list, room, on, act) => list.map(q => square(q, q.key === on, act)).join('') + '<i class="cell"></i>'.repeat(Math.max(0, room - list.length));
+/** Breaking many things at once asks twice. */
+const junkBtn = k => { const n = SHELF[k]().filter(isJunk).length; return n ? `<button class="quiet" data-act="junk:${k}">${Deep.sure === k ? `Sure? Breaks ${n}` : 'Trash common and rare'}</button>` : ''; };
+
+/* ---------- The picked item, against what is worn ---------- */
+function carryPane(q) {
+  if (!q) return `<p class="dim">${hero().pack.length || UI.open === 'stash' ? 'Pick an item to see it beside what you wear.' : 'Your bag is empty. Things you pick up go here.'}</p>`;
+  const it = q.it, bad = wrongClass(it), old = hero().gear[it.slot], d = bad ? [] : deltas(it, old), inBag = q.key[0] === 'b', busy = !canSwap();
+  const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">Trash for ${salvageValue(it)}</button>`}</div>`;
+  const change = bad ? `<p class="dim">Only the ${CLASSES[it.cls].name} can use this.</p>` : `${cap(old ? 'If you wear it' : `You wear no ${it.slot}`)}<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('') || '<li class="dim">Nothing changes</li>'}</ul>${old && old.uniq && old.uniq !== it.uniq ? `<p class="dn1">Loses: ${UNIQUES[old.uniq][1]}</p>` : ''}`;
+  return `${itemHtml(it, it.slot)}${acts}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
+}
+const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
+
+/* ---------- Things that stack: they take no room, so bag and stash show the same piles ---------- */
+const PILES = {
+  mats: () => [...Object.keys(MATS).map(k => ({ n: MATS[k].n, t: MATS[k].t, col: MATS[k].col, c: mat(k) })), ...ORES.map((o, i) => ({ n: o.n, t: 'Ore, for tempering.', col: o.col, c: mat('ore' + i) }))],
+  herbs: () => [...Object.keys(TONICS).map(k => ({ n: TONICS[k].n, t: TONICS[k].t(tonicVal(k)), col: HERBS[TONICS[k].h].col, c: Save.d.tonics[k] || 0, btn: `<button class="alt" data-act="sip:${k}">${Save.d.sip === k ? 'Ready' : 'Pack'}</button>` })), ...HERBS.map((o, i) => ({ n: o.n, t: 'Herb, for tonics.', col: o.col, c: mat('herb' + i) }))],
+  gems: () => [...Object.keys(JEWELS).flatMap(k => (jewels()[k] || []).map((c, z) => { const J = JEWELS[k]; return { n: `${JEWEL_Q[z]} ${J.n}`, t: `Jewel, +${Math.round(J.v * (z + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`, col: J.col, c }; })), ...Object.keys(GEMS).flatMap(k => (Save.d.bag[k] || []).map((c, r) => ({ n: `${GEMS[k].n} ${RANKS[r]}`, t: GEMS[k].t(GEMS[k].v(r + 1)), col: GEMS[k].col, c })))],
+  maps: () => Save.d.maps.slice().sort(Deep.sort === 'rarity' ? (a, b) => b.r - a.r || b.t - a.t : Deep.sort === 'slot' ? (a, b) => a.b - b.b || b.t - a.t : (a, b) => b.t - a.t || b.r - a.r).map(m => ({ n: mapName(m), t: `Tier ${m.t}, ${RARITY[m.r].name}${m.cor ? ', corrupted' : ''}`, col: RARITY[m.r].col, c: 1, one: 1 }))
+};
+const finds = (...words) => { const f = Deep.find.trim().toLowerCase(); return !f || words.join(' ').toLowerCase().includes(f); };
+const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || finds(q.n, q.t))); return l.length ? `<div class="piles">${l.map(q => `<div class="line" style="--c:${q.col}"><div><b>${esc(q.n)}</b><span>${q.t}</span></div>${q.btn || ''}${q.one ? '' : `<em>${q.c}</em>`}</div>`).join('')}</div>` : `<p class="dim">${Deep.find && !all ? 'Nothing by that name.' : 'None yet.'}</p>`; };
+
+/* ---------- Bag ---------- */
+SCREENS.bag = () => {
+  const h = hero(), p = Deep.pocket, q = Deep.carry && Deep.carry[0] === 'b' ? itemAt(Deep.carry) : null, bar = chips('pocket', p, [['items', 'Items'], ...SHELVES.slice(2, 5)]);
+  if (p !== 'items') return page(`<div class="one tall" data-k="${p}">${bar}${pile(p, true)}</div>`);
+  return page(split(`${bar}${cap(`${h.pack.length} of ${BAG_MAX}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn('b'))}<div class="grid">${squares(shelfItems('b'), BAG_MAX, Deep.carry, 'carry')}</div>${atStash() && h.pack.length ? '<div class="acts2"><button class="alt" data-act="storeall">Store all</button></div>' : ''}${q ? wornCard(h.gear[q.it.slot]) : ''}`, carryPane(q), Deep.carry || p, q ? RARITY[q.it.rar].col : undefined));
+};
+
+/* ---------- Stash ---------- */
+function shelfHtml() {
+  const s = Deep.shelf; if (PILES[s]) return pile(s);
+  const k = s === 'golds' ? 'u' : 's', room = k === 'u' ? GOLD_MAX : STASH_MAX, by = { slot: (a, b) => SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) || b.it.score - a.it.score, power: (a, b) => b.it.score - a.it.score, rarity: (a, b) => b.it.rar - a.it.rar || b.it.score - a.it.score }[Deep.sort];
+  let l = shelfItems(k).filter(q => finds(q.it.name, q.it.slot, q.it.cls ? CLASSES[q.it.cls].name : '')).sort(by); const pages = Math.ceil(room / STASH_PAGE), all = !!Deep.find.trim(), leaf = all ? 0 : Math.min(Deep.leaf, pages - 1); if (!all) l = l.slice(leaf * STASH_PAGE, (leaf + 1) * STASH_PAGE);
+  return `${cap(`${SHELF[k]().length} of ${room}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn(k))}${all && !l.length ? '<p class="dim">Nothing by that name.</p>' : `<div class="grid big">${squares(l, all ? 0 : Math.min(room, STASH_PAGE), Deep.kept, 'keep')}</div>`}${pages > 1 && !all ? `<div class="leaves">${Array.from({ length: pages }, (_, i) => `<button class="alt ${i === leaf ? 'on' : ''}" data-act="leaf:${i}" aria-pressed="${i === leaf}">Page ${i + 1}</button>`).join('')}</div>` : ''}`;
+}
+SCREENS.stash = () => {
+  const s = Deep.shelf, gear = !PILES[s], q = gear && Deep.kept ? itemAt(Deep.kept) : null, n = hero().pack.filter(it => !it.fav).length;
+  const bar = `${chips('shelf', s, SHELVES)}<div class="tools"><input type="search" data-find placeholder="Find by name" aria-label="Find by name" value="${esc(Deep.find)}" autocomplete="off" spellcheck="false">${gear || s === 'maps' ? `<button class="quiet" data-act="sortby">By ${s === 'maps' ? { slot: 'place', power: 'tier', rarity: 'rarity' }[Deep.sort] : Deep.sort}</button>` : ''}<button class="alt" data-act="storeall" ${n ? '' : 'disabled'}>Store all${n ? ` (${n})` : ''}</button></div>`;
+  return page(`<div class="stashpage">${bar}${gear ? split(`<div id="shelf">${shelfHtml()}</div>`, carryPane(q) + (q ? wornCard(hero().gear[q.it.slot]) : ''), Deep.kept || s, q ? RARITY[q.it.rar].col : undefined) : `<div class="one" data-k="${s}" id="shelf">${shelfHtml()}</div>`}</div>`);
+};
+/** Typing only redraws the shelf, so the field keeps its focus. */
+function bindFind() { const f = uiEl.querySelector('[data-find]'); if (f) f.addEventListener('input', () => { Deep.find = f.value; const el = document.getElementById('shelf'); el.innerHTML = shelfHtml(); UI.acts(el); paintIcons(); }); }
+
+/* ---------- Actions ---------- */
+const redraw = () => { Snd.play('ui'); UI.refresh(); }, no = () => { Snd.play('deny'); };
+/** The pick lives in Deep.carry on the bag page and Deep.kept on the stash page. */
+const unpick = () => { Deep.carry = Deep.kept = Deep.sure = null; Deep.note = ''; };
+const seen = k => { const q = itemAt(k); if (q) delete q.it.nw; Deep.sure = null; Deep.note = ''; };
+Object.assign(ACT, {
+  pocket(k) { Deep.pocket = k; unpick(); redraw(); }, shelf(k) { Deep.shelf = k; Deep.leaf = 0; unpick(); redraw(); }, leaf(i) { Deep.leaf = +i; unpick(); redraw(); }, sortby() { Deep.sort = SORTS[(SORTS.indexOf(Deep.sort) + 1) % SORTS.length]; redraw(); },
+  carry(k) { Deep.carry = k; seen(k); redraw(); }, keep(k) { Deep.kept = k; seen(k); redraw(); },
+  puton(k) { if (!wearFrom(k)) return no(); unpick(); changed(); },
+  move(k) { if (moveItem(k)) { unpick(); return changed(); } Deep.note = k[0] === 'b' ? 'The stash is full' : 'Your bag is full'; no(); UI.refresh(); },
+  fav(k) { const it = itemAt(k).it; if (it.fav) delete it.fav; else it.fav = 1; changed('ui'); },
+  trash(k) { if (!trash(k)) return no(); unpick(); changed('crate'); },
+  junk(k) { if (Deep.sure !== k) { Deep.sure = k; return redraw(); } trashJunk(k); unpick(); Deep.sel = null; changed('crate'); },
+  storeall() { const [n, full] = storeAll(); unpick(); Deep.note = full ? `No room for ${full}` : n ? `Stored ${n}` : ''; changed(); }
+});
+{ const p = ACT.page, c = ACT.cls; ACT.page = k => { unpick(); Deep.find = ''; p(k); }; ACT.cls = k => { unpick(); c(k); }; }
+/* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
 /** Keys that act immediately instead of being buffered for the player update. */
@@ -10142,9 +10291,10 @@ function onKeyAction(code) {
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
   if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }
   if (UI.open === 'boon' && /^Digit[1-3]$/.test(code)) { const k = run.offer[+code[5] - 1]; if (k) takeBoon(k); return true; }
-  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names' }[code];
+  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names', KeyB: 'bag' }[code];
   if (page && (playing || (run && DEEP.includes(UI.open)) || UI.open === 'sheet')) { if (UI.open === page) UI.hide(); else ACT.page(page); return true; }
-  if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) stashItem(f.item); return true; }
+  if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) bagItem(f.item); return true; }
+  if (playing && code === 'Wear') { const f = focus(); if (f && f.item) wearGround(f.item); return true; }
   if (playing && code === 'KeyF') { interact(); return true; }
   if (playing && code === 'KeyX') { const f = focus(); if (f && f.item) salvage(f.item); return true; }
   return false;
@@ -10174,6 +10324,7 @@ let lastT = performance.now(), saveT = 0;
  * world by at most 50 ms, split into sub-steps no longer than 1/60 s, so physics cannot break.
  */
 function advance(raw) {
+  if (Grab) grabTick();
   let dt = clamp(raw, 0, 0.05); stepFx(dt);
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (slowmo > 0) { slowmo -= dt; dt *= 0.32; }
