@@ -52,7 +52,7 @@ function after(t, fn, owner) { sched.push({ t, fn, owner, ab: srcAb }); }
 
 /* ---------- Damaging foes ---------- */
 function hitFoe(e, dmg, o = {}) {
-  if (e.calm) rouse(e); if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
+  if (e.calm) rouse(e); e.spite = gameT + 4; if (e.dead || e.spawn > 0 || e.inv > 0) { if (e.inv > 0 && !o.dot) num(e.x, e.y, 'immune', '#9fb3d9', 12); return 0; }
   let d = dmg * P.st.dmg; if (!o.proc || o.dot) d *= deepMult(e, o);
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2; if (e.stagger > 0) d *= STAGGER_DMG; const keen = keenHit(o); if (keen) d *= KEEN_DMG;
@@ -65,7 +65,7 @@ function hitFoe(e, dmg, o = {}) {
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
-  if (e.linked) d *= 0.6;
+  if (e.linked) d *= 0.6; if (e.borne && e.borne.takes) d *= e.borne.takes;
   d *= rand(0.93, 1.07); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); if (e.hp > 0) hitPoise(e, o, keen);
   if (bn('blood')) heal(d * 0.03, true);
   if (!o.dot) {
@@ -76,7 +76,7 @@ function hitFoe(e, dmg, o = {}) {
     num(e.x, e.y, Math.round(d) + (crit ? '!' : ''), crit ? '#ffd84a' : '#f4f1e8', crit ? 25 : 15);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
-    if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); }
+    if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); if (e.borne) borneStruck(e); }
   } else if (d >= 1) { e.dotN = (e.dotN || 0) + d; if (!(e.dotT > gameT)) { num(e.x, e.y + 8, Math.round(e.dotN), o.col || '#b5ef5c', 12); e.dotN = 0; e.dotT = gameT + 0.45; } }
   if (uq('execute') && !e.boss && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
@@ -111,6 +111,7 @@ function killFoe(e, o = {}) {
   burst(e.x, e.y - 6, e.boss ? '#ffcf7a' : e.elite ? ELITE[e.elite[0]].col : L.biome.torch, e.boss ? 120 : e.elite ? 40 : 14, e.boss ? 620 : 300, 4, 0.7);
   burst(e.x, e.y - 6, '#b3203a', e.boss ? 60 : 12, 240, 4, 0.6, 500);
   Snd.play(e.boss ? 'boom' : 'kill', 0.05); stop(e.boss ? 0.3 : e.elite ? 0.11 : 0.04); shake(e.boss ? 24 : e.elite ? 9 : 3);
+  if (e.ring && L.ring) L.ring.worth += F.cost;
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
@@ -122,7 +123,7 @@ function killFoe(e, o = {}) {
   if (bn('volatile') && !e.boss) { const x = e.x, y = e.y; flash(x, y, 90, '#ff9b52', 0.3); after(0.22, () => { ringFx(x, y, 95, '#ffb35c'); burst(x, y, '#ff9b52', 14, 300); Snd.play('boom', 0.09); shake(3); blast(x, y, 90, 14 * bn('volatile') * (1 + run.floor * 0.12), { proc: true, col: '#ffb35c' }); }); }
   if (e.elite && e.elite.includes('splitting') && !e.mini) for (let i = 0; i < 3; i++) { const c = spawnFoe('mite', e.x + rand(-20, 20), e.y + rand(-20, 20), { quick: true }); c.room = e.room; }
   if (e.boss) return bossDown(e);
-  if (e.minion) return;
+  if (e.minion) return; eventKill(e); if (e.bare) return;
   if (mm('burst')) zones.push({ type: 'hot', x: e.x, y: e.y, r: 46, t: 2.6, age: -0.25, seed: rand(99), dmg: 6 * dmgScale() });
   if (e.elite && run.mode === 'map' && chance(0.12 * (1 + bounty()))) dropMap(e.x, e.y, run.map.t + (chance(0.2) ? 1 : 0));
   dropShards(e.x, e.y, F.sh * (e.elite ? 4 : 1), foeShards());
@@ -142,7 +143,7 @@ function hurt(amt, src, o = {}) {
   if (P.dead || P.inv > 0 || run.state !== 'play') return false;
   if (!o.dot && P.hitInv > 0) return false;
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
-  let d = amt * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
+  let d = amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
   if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1);
   d *= 1 - P.st.armor; if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
   if (P.cls === 'warden') {

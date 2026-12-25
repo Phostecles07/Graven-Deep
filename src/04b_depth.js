@@ -49,8 +49,10 @@ const mat = k => Save.d.mat[k] || 0;
 const addMat = (k, n = 1) => { Save.d.mat[k] = mat(k) + n; };
 
 /* ---------- Experience ---------- */
+/** What experience in a skill is multiplied by here. */
+const skillRate = id => (atl('learn') && /Gath|Craft/.test(SKILLS[id].g) ? 2 : 1) * (run && P && P.st ? 1 + (P.st.xp || 0) : 1);
 function gainSk(id, xp) {
-  if (!(xp > 0)) return; if (atl('learn') && /Gath|Craft/.test(SKILLS[id].g)) xp *= 2; if (run && P && P.st) xp *= 1 + (P.st.xp || 0);
+  if (!(xp > 0)) return; xp *= skillRate(id);
   const a = skill(id); Save.d.sk[id] = (Save.d.sk[id] || 0) + xp; const b = skill(id);
   if (run) run.drops[id] = (run.drops[id] || 0) + xp;
   if (b > a) {
@@ -101,7 +103,7 @@ function dropMat(x, y, n = 1) {
   for (let i = 0; i < n; i++) { let q = rand(tot), k = ks[0]; for (const c of ks) if ((q -= MATS[c].w) <= 0) { k = c; break; } orbs.push({ kind: 'mat', id: k, x, y, vx: rand(-130, 130), vy: rand(-130, 130), t: 120, v: 1 }); }
 }
 function takeOrb(o) {
-  if (o.kind === 'twist') return takeTwist(o.id); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
+  if (o.kind === 'twist') return takeTwist(o.id); if (o.kind === 'letter') return takeLetter(); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
   if (o.kind === 'gem') { addGem(o.id, o.r); gainSk('runecutting', 14 * o.r); num(P.x, P.y - 14, `${GEMS[o.id].n} ${RANKS[o.r - 1]}`, GEMS[o.id].col, 15); Snd.play('drop'); }
   else if (o.kind === 'jewel') { addJewel(o.id, o.q); num(P.x, P.y - 14, `${JEWEL_Q[o.q]} ${JEWELS[o.id].n}`, JEWELS[o.id].col, 15); Snd.play('drop'); }
   else { const n = uq('wealth') ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + MATS[o.id].n, MATS[o.id].col, 13); Snd.play('drop', 0.1); }
@@ -245,7 +247,7 @@ function deepKill(e) {
   if (e.minion) return; const F = e.boss ? null : FOES[e.type], k = (1 + (run.floor - 1) * 0.3) * (1 + run.tier * 0.4);
   if (!atl('learn')) gainXp((e.boss ? 90 : F.cost * 3 * (e.elite ? 4 : 1)) * k);
   if (e.boss) { if (atl('flood')) return; const more = 1 + atl('keep'); dropMat(e.x, e.y, 4 * more * foeMats()); findGem(e.x, e.y, 1.5 * more); if (chance(0.3 + run.tier * 0.08)) for (let n = share(more * foeMats() * (1 + atl('mat'))); n > 0; n--) orbs.push({ kind: 'mat', id: 'sigil', x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); return; }
-  taskKill(e); if (e.elite) { questEvent('elite'); dropMat(e.x, e.y, (1 + (chance(0.5) ? 1 : 0)) * foeMats()); findGem(e.x, e.y, 0.4); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y, foeMats()); findGem(e.x, e.y, 0.012); }
+  if (e.bare) return; taskKill(e); if (e.elite) { questEvent('elite'); dropMat(e.x, e.y, (1 + (chance(0.5) ? 1 : 0)) * foeMats()); findGem(e.x, e.y, 0.4); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y, foeMats()); findGem(e.x, e.y, 0.012); }
 }
 
 /* ---------- Gathering: ore veins and herbs, a few in every place ---------- */
