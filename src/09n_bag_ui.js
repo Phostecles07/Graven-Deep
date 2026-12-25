@@ -11,7 +11,7 @@ const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['mats', 'Materials'], 
 /** Rarity shows as dots as well as colour. The arrow means better than what is worn. */
 const square = (q, on, act) => {
   const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${RARITY[it.rar].name} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
-  return `<button class="cell ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${RARITY[it.rar].col}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}" title="${esc(it.name)}"><canvas data-slot="${it.slot}" data-col="${RARITY[it.rar].col}" width="44" height="44"></canvas><s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
+  return `<button class="cell ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${RARITY[it.rar].col}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}" title="${esc(it.name)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
 };
 const squares = (list, room, on, act) => list.map(q => square(q, q.key === on, act)).join('') + '<i class="cell"></i>'.repeat(Math.max(0, room - list.length));
 /** Breaking many things at once asks twice. */
@@ -29,13 +29,13 @@ const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
 
 /* ---------- Things that stack: they take no room, so bag and stash show the same piles ---------- */
 const PILES = {
-  mats: () => [...Object.keys(MATS).map(k => ({ n: MATS[k].n, t: MATS[k].t, col: MATS[k].col, c: mat(k) })), ...ORES.map((o, i) => ({ n: o.n, t: 'Ore, for tempering.', col: o.col, c: mat('ore' + i) }))],
-  herbs: () => [...Object.keys(TONICS).map(k => ({ n: TONICS[k].n, t: TONICS[k].t(tonicVal(k)), col: HERBS[TONICS[k].h].col, c: Save.d.tonics[k] || 0, btn: `<button class="alt" data-act="sip:${k}">${Save.d.sip === k ? 'Ready' : 'Pack'}</button>` })), ...HERBS.map((o, i) => ({ n: o.n, t: 'Herb, for tonics.', col: o.col, c: mat('herb' + i) }))],
-  gems: () => [...Object.keys(JEWELS).flatMap(k => (jewels()[k] || []).map((c, z) => { const J = JEWELS[k]; return { n: `${JEWEL_Q[z]} ${J.n}`, t: `Jewel, +${Math.round(J.v * (z + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`, col: J.col, c }; })), ...Object.keys(GEMS).flatMap(k => (Save.d.bag[k] || []).map((c, r) => ({ n: `${GEMS[k].n} ${RANKS[r]}`, t: GEMS[k].t(GEMS[k].v(r + 1)), col: GEMS[k].col, c })))],
-  maps: () => Save.d.maps.slice().sort(Deep.sort === 'rarity' ? (a, b) => b.r - a.r || b.t - a.t : Deep.sort === 'slot' ? (a, b) => a.b - b.b || b.t - a.t : (a, b) => b.t - a.t || b.r - a.r).map(m => ({ n: mapName(m), t: `Tier ${m.t}, ${RARITY[m.r].name}${m.cor ? ', corrupted' : ''}`, col: RARITY[m.r].col, c: 1, one: 1 }))
+  mats: () => [...Object.keys(MATS).map(k => ({ n: MATS[k].n, t: MATS[k].t, art: 'mat.' + k, col: MATS[k].col, c: mat(k) })), ...ORES.map((o, i) => ({ n: o.n, t: 'Ore, for tempering.', art: 'ore.' + i, col: o.col, c: mat('ore' + i) }))],
+  herbs: () => [...Object.keys(TONICS).map(k => ({ n: TONICS[k].n, t: TONICS[k].t(tonicVal(k)), art: 'tonic.' + k, col: HERBS[TONICS[k].h].col, c: Save.d.tonics[k] || 0, btn: `<button class="alt" data-act="sip:${k}">${Save.d.sip === k ? 'Ready' : 'Pack'}</button>` })), ...HERBS.map((o, i) => ({ n: o.n, t: 'Herb, for tonics.', art: 'herb.' + i, col: o.col, c: mat('herb' + i) }))],
+  gems: () => [...Object.keys(JEWELS).flatMap(k => (jewels()[k] || []).map((c, z) => { const J = JEWELS[k]; return { n: `${JEWEL_Q[z]} ${J.n}`, t: `Jewel, +${Math.round(J.v * (z + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`, art: 'jewel.' + k, col: J.col, c }; })), ...Object.keys(GEMS).flatMap(k => (Save.d.bag[k] || []).map((c, r) => ({ n: `${GEMS[k].n} ${RANKS[r]}`, t: GEMS[k].t(GEMS[k].v(r + 1)), art: 'gem.' + k, col: GEMS[k].col, c })))],
+  maps: () => Save.d.maps.slice().sort(Deep.sort === 'rarity' ? (a, b) => b.r - a.r || b.t - a.t : Deep.sort === 'slot' ? (a, b) => a.b - b.b || b.t - a.t : (a, b) => b.t - a.t || b.r - a.r).map(m => ({ n: mapName(m), t: `Tier ${m.t}, ${RARITY[m.r].name}${m.cor ? ', corrupted' : ''}`, art: 'map.' + m.b, cor: m.cor, col: RARITY[m.r].col, c: 1, one: 1 }))
 };
 const finds = (...words) => { const f = Deep.find.trim().toLowerCase(); return !f || words.join(' ').toLowerCase().includes(f); };
-const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || finds(q.n, q.t))); return l.length ? `<div class="piles">${l.map(q => `<div class="line" style="--c:${q.col}"><div><b>${esc(q.n)}</b><span>${q.t}</span></div>${q.btn || ''}${q.one ? '' : `<em>${q.c}</em>`}</div>`).join('')}</div>` : `<p class="dim">${Deep.find && !all ? 'Nothing by that name.' : 'None yet.'}</p>`; };
+const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || finds(q.n, q.t))); return l.length ? `<div class="piles">${l.map(q => `<div class="line" style="--c:${q.col}">${artHtml(q.art, '', q.cor ? 'data-cor="1"' : '')}<div><b>${esc(q.n)}</b><span>${q.t}</span></div>${q.btn || ''}${q.one ? '' : `<em>${q.c}</em>`}</div>`).join('')}</div>` : `<p class="dim">${Deep.find && !all ? 'Nothing by that name.' : 'None yet.'}</p>`; };
 
 /* ---------- Bag ---------- */
 SCREENS.bag = () => {
