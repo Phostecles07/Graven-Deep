@@ -25,25 +25,66 @@ function segDist(px, py, x1, y1, x2, y2) {
   return hypot(px - x1 - dx * t, py - y1 - dy * t);
 }
 
-/* ---------- Persistent save ---------- */
-const SAVE_KEY = 'gravenDeep.v1';
+/* ---------- Save files: each one holds a whole game of its own ---------- */
+const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
+/** The first file keeps the key from when there was only one save. */
+const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
+const newGame = opt => ({
+  ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
+  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], tonics: {}, sip: null, task: null,
+  opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
+});
 const Save = {
-  d: {
-    ver: 3, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
-    sk: {}, ch: {}, bag: {}, mat: {}, stash: [], tonics: {}, sip: null, task: null,
-    opt: { sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }
+  /** d: the game being played. i: its file. live: false until a file is open. files: every stored file, or null. */
+  d: newGame(), i: 0, live: false, files: Array(FILES).fill(null),
+  /** Skill experience only ever grows, so more of it means the save that is further along. */
+  score(d) { let s = 0; for (const k in d.sk || {}) s += +d.sk[k] || 0; return s; },
+  /** A stored file somebody has played, as opposed to an erased one or untouched defaults. */
+  used(d) { return !!d && !d.gone && !!(d.made || d.runs > 0 || d.shards > 0 || this.score(d) > 0 || Object.values(d.ch || {}).some(h => h && h.lvl > 1)); },
+  file(i) { return this.live && i === this.i ? this.d : this.files[i]; },
+  any() { return this.files.some((f, i) => this.used(this.file(i))); },
+  /** Whether copy a of a file replaces copy b. Starting over or erasing raises the era, so older progress never comes back. */
+  beats(a, b) {
+    if (!a || !b) return !!a; const e = (a.era || 0) - (b.era || 0); if (e) return e > 0; if (!a.gone !== !b.gone) return !a.gone;
+    const s = this.score(a) - this.score(b); return s ? s > 0 : (a.at || 0) >= (b.at || 0);
   },
-  /** Replace the current progress with a stored save, tolerating old or partial ones. */
+  /** Fill the current game from a stored one, tolerating old or partial ones. */
   take(s) {
-    const opt = Object.assign({}, this.d.opt, s.opt);
-    Object.assign(this.d, s); this.d.opt = opt; for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics']) if (!this.d[k] || typeof this.d[k] !== 'object') this.d[k] = {}; if (!Array.isArray(this.d.stash)) this.d.stash = []; this.d.up = s.up || {}; if (!Array.isArray(this.d.maps)) this.d.maps = []; if (!this.d.atlas || typeof this.d.atlas !== 'object') this.d.atlas = {}; this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { this.d.ver = 3; if (this.d.way) Object.assign(this.d.way, { left: 3, st: blank(), done: 0 }); }
+    const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
+    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps']) if (!Array.isArray(d[k])) d[k] = [];
+    this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
-  load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && typeof s === 'object') this.take(s); } catch (e) { /* corrupted or blocked storage: play with defaults */ } },
+  load() {
+    let cur = 0; try { cur = +localStorage.getItem(SAVE_KEY + '.file') || 0; } catch (e) { /* blocked storage: play with defaults */ }
+    for (let i = 0; i < FILES; i++) try { const s = JSON.parse(localStorage.getItem(fileKey(i)) || 'null'); if (!s || typeof s !== 'object') continue; if (i === cur && s.opt) Object.assign(this.d.opt, s.opt); if (s.gone || this.used(s)) this.files[i] = s; } catch (e) { /* corrupted file: leave it empty */ }
+    this.resume(cur);
+  },
+  /** Open the given file, or else the one played last. */
+  resume(i = this.i) { if (!this.used(this.files[i])) { i = -1; this.files.forEach((f, n) => { if (this.used(f) && (i < 0 || (f.at || 0) > (this.files[i].at || 0))) i = n; }); } if (i >= 0) this.open(i, true); },
+  /** Put the current game away and pick up another. Sound and picture settings carry over, unless the file's own are asked for. */
+  open(i, own) {
+    if (this.live) { this.write(); this.files[this.i] = this.d; } const s = this.files[i], opt = this.d.opt; this.i = i; this.live = true; this.take(own ? s : Object.assign({}, s, { opt }));
+    try { localStorage.setItem(SAVE_KEY + '.file', i); } catch (e) { /* private mode */ }
+  },
+  /** Begin a file from nothing. What was in it is gone. */
+  start(i) {
+    if (this.live) this.write(); const old = this.file(i), off = this.d.tut && this.d.tut.off, d = Object.assign(newGame(this.d.opt), { era: ((old && old.era) || 0) + (this.used(old) ? 1 : 0), made: 1 }); if (off) d.tut = { off };
+    if (this.live && this.i !== i) this.files[this.i] = this.d; this.live = false; this.files[i] = d; this.open(i); this.last = ''; this.write();
+  },
+  /** Empty a file. A small marker stays behind so other devices empty theirs too. */
+  erase(i) {
+    const old = this.file(i); this.files[i] = { gone: 1, era: ((old && old.era) || 0) + 1, at: Date.now(), opt: this.d.opt }; if (this.live && i === this.i) this.close(); this.keep(i); Cloud.dirty.add(i);
+  },
+  close() { this.live = false; this.d = newGame(this.d.opt); },
+  /** Accept a copy of a file from another device or window. */
+  adopt(i, s) { const on = this.live && i === this.i; if (on) this.live = false; this.files[i] = s; if (on) { if (this.used(s)) this.open(i, true); else this.close(); } this.keep(i); },
   body() { return JSON.stringify(this.d, (k, v) => k === 'at' ? undefined : v); },
-  keep() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.d)); } catch (e) { /* private mode */ } },
-  write() { const b = this.body(); if (b === this.last) return; this.last = b; this.d.at = Date.now(); this.keep(); Cloud.dirty = true; },
+  keep(i = this.i) { try { localStorage.setItem(fileKey(i), JSON.stringify(this.file(i))); } catch (e) { /* private mode */ } },
+  write() {
+    if (!this.live || Cloud.outdated()) return; const b = this.body(); if (b === this.last) return; this.last = b; this.d.at = Date.now(); this.keep(); Cloud.dirty.add(this.i);
+  },
   up(id) { return this.d.up[id] || 0; }
 };
 /* ---------- Input (keyboard, mouse, gamepad) with a short press buffer ---------- */
