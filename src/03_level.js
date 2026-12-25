@@ -117,6 +117,9 @@ function genLevel(floor, spec = {}) {
     }
   }
   if (run && run.boons.vault) for (let i = 0; i < 2; i++) { const r = pick(order.filter(q => q.type === 'combat')); put(r, 'chest', i ? 1 : -1, 0, 'Open the coffer', { r: 22, pid: 'vault' + i, sealed: true }); }
+  if (spec.map && spec.stone) {
+    const r = stoneRoom(order[0], boss), p = put(r, 'rest', 0, -1.7, 'Touch the Namestone', { r: 24 }); lv.traps = lv.traps.filter(t => hypot(t.x - p.x, t.y - p.y - T) > 170);
+  }
   if (A && A.gate) {
     const from = byKey[A.gate[0]], shut = byKey[A.gate[1]], side = from.gy === shut.gy, G = { from, shut, open: false, tiles: shut.doors.filter(d => side ? d[0] === (from.gx > shut.gx ? shut.x1 + 1 : shut.x0 - 1) : d[1] === (from.gy > shut.gy ? shut.y1 + 1 : shut.y0 - 1)) }; lv.gates.push(G);
     for (const d of G.tiles) { lv.bar[at(d[0], d[1])] = 1; lv.props.push({ kind: 'gate', x: (d[0] + .5) * T, y: (d[1] + .5) * T, r: 1, hp: 1e9, room: shut, rot: side ? 0 : Math.PI / 2, use: 'Unbar the gate', gate: G, pid: 'gate' }); }

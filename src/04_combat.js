@@ -226,4 +226,5 @@ function equip(g) {
   Snd.play('equip'); burst(P.x, P.y - 10, RARITY[g.it.rar].col, 16, 180); toast(g.it.name, RARITY[g.it.rar].col);
 }
 function salvage(g) { items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, RARITY[g.it.rar].col, 18, 220); }
-function bank(v) { Save.d.shards += v; run.shards += v; }
+/** Shards earned. In a map that is not finished they are only carried. */
+function bank(v) { const w = onWay(); if (w && !w.done) w.carry = (w.carry || 0) + v; else Save.d.shards += v; run.shards += v; }

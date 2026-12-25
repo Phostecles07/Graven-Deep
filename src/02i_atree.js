@@ -4,10 +4,10 @@
 const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
 /**
  * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
- * over: Over-Carving. chisel: Name Chisels. epitaph: Epitaph rubbings. shrine: Namestone Shrines. stone: Namestones in maps. weight: Weight of Names.
+ * over: Over-Carving. chisel: Name Chisels. epitaph: Epitaph rubbings. shrine: Namestone Shrines.
  * rift: Echoing Rifts. pit: the Bottomless Pit. remnant: your Remnant. wax: Atlas currency. scrap: Lords' Scraps and Fragments. ultra: Ultra Uniques.
  */
-const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'shrine', 'stone', 'weight', 'rift', 'pit', 'remnant', 'wax', 'scrap', 'ultra']);
+const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'shrine', 'rift', 'pit', 'remnant', 'wax', 'scrap', 'ultra']);
 /**
  * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
  * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.

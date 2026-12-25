@@ -12,8 +12,8 @@ function leaveNote() {
   const at = run && !inHub() ? esc(whereAmI()[0]) : '', w = Save.d.way; if (!at) return 'You will start again from the hero screen.'; if (run.mode !== 'map') return `Your story picks up again in ${at}.`;
   return !w || w.done ? `${at} is already finished.` : w.left > 0 ? `Going back into ${at} uses one of the ${w.left} ${w.left === 1 ? 'entry' : 'entries'} it has left.` : `${at} has no entries left, so quitting now gives it up.`;
 }
-/** A map with nothing left to do closes when its hero goes. */
-function shutWay() { const w = Save.d.way; if (run && run.mode === 'map' && w && (w.done || w.left <= 0)) Save.d.way = null; }
+/** The hero goes: what they carry is banked, and a map with nothing left to do closes. Returns the shards that brought home. */
+function shutWay() { const w = onWay(); return !w ? 0 : w.done || w.left <= 0 ? closeWay() : bankCarried(w); }
 SCREENS.quit = () => `<div class="quitbox" style="--c:${CLASSES[Save.d.cls].col}">${face(Save.d.cls)}<h2>Rest here?</h2><p>Your progress is saved in file ${Save.i + 1}.</p><p class="dim">${leaveNote()}</p><button class="go" data-act="back" data-main>Keep playing</button><button class="alt" data-act="totitle">Save and quit to title</button>${window.isDesktop ? '<button class="alt" data-act="quit">Save and close the game</button>' : ''}</div>`;
 Object.assign(ACT, {
   async save() {
