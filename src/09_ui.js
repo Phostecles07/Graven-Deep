@@ -41,7 +41,6 @@ const storyNote = () => { const c = camp(), e = epiCount(c); return `${!c.began 
 /** Toughness, speed, reach and difficulty out of five, for the hero screen. */
 const HEROFACTS = { chrono: [2, 4, 5, 3], warden: [5, 2, 2, 1], blight: [3, 3, 4, 3], bell: [4, 3, 3, 5], lamp: [3, 4, 4, 4], scriv: [3, 5, 2, 4] };
 const SCREENS = {
-  title: () => `<div class="titlebox"><h1>Graven Deep</h1><p>Every name in Varrow was cut into the Deep. Then someone began to scrape them out.</p><button class="go" data-act="hub" data-main ${Cloud.state === 'wait' ? 'disabled' : ''}>${Cloud.state === 'wait' ? 'Loading progress…' : beginText()}</button>${Cloud.state !== 'wait' && Save.any() ? '<button class="quiet" data-act="files">Save files</button>' : ''}${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}${Updates.link()}<claude-share></claude-share></div>`,
   hub() {
     const s = Save.d, C = CLASSES[s.cls];
     const M = HEROFACTS[s.cls], c0 = camp(), pips = (t, n) => `<div><dt>${t}</dt><dd aria-label="${n} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</dd></div>`;

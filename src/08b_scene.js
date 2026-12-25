@@ -359,15 +359,11 @@ function snapCam(fn) {
 }
 function clearOverlay() { mainG.setTransform(1, 0, 0, 1, 0, 0); mainG.clearRect(0, 0, cv.width, cv.height); fxG.setTransform(1, 0, 0, 1, 0, 0); fxG.clearRect(0, 0, fxCv.width, fxCv.height); }
 
-/* ---------- Menu scene: three heroes around a stand of candles, rendered live ---------- */
+/* ---------- Menu scene: the title, or the hero screen with its six graves ---------- */
 let menuL = null; const menuKeys = { chrono: {}, warden: {}, blight: {}, bell: {}, lamp: {}, scriv: {}, fire: {} };
 function drawMenu(t) {
   if (!gl) { mainG.setTransform(DPR, 0, 0, DPR, 0, 0); mainG.clearRect(0, 0, W, H); g = mainG; label(glError, W / 2, H * 0.2, 18, '#ffb0a0', 'center'); return; }
-  if (!menuL) { const keep = L; genLevel(1); menuL = L; L = keep; } L = menuL; frameNo++; const r = L.start, zoom = Cam.zoom; Cam.shake = Cam.sx = Cam.sy = 0;
-  const title = UI.open !== 'hub'; if (!title) { if (builtFor !== L) buildLevel(); drawWake(t, r, zoom); } else { Wake.x = null; Cam.zoom = zoom * (title ? 1.75 : 1.2); Cam.x = r.px + (title ? 62 : 0); Cam.y = r.py + (title ? 62 : 0);
-  if (builtFor !== L) buildLevel(); beginLights('#23242c'); const f = 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 27) * 0.02; light(r.px, r.py, 340 * f, '#ffc878', 1); light(r.px, r.py, 190 * f, '#fff0d8', 0.8); torchLights(t);
-  const at = (sx, d, a) => [(d + sx) / 2, (d - sx) / 2, a], spots = { bell: at(-176, 26, 1.1), chrono: at(-108, -30, 0.95), warden: at(-38, -58, 0.82), scriv: at(38, -58, 0.74), blight: at(108, -30, 0.6), lamp: at(176, 26, 0.45) }; rigFor(menuKeys.fire, 'brazier').place(r.px + 34, r.py + 34, 0, 0);
-  for (const k in spots) { const s = spots[k], q = rigFor(menuKeys[k], k); q.material(Mat.std); q.place(r.px + s[0], r.py + s[1], 0, s[2]); q.tilt.rotation.z = 0; q.tilt.position.set(0, 0, 0); q.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t + s[0], cast: k === 'blight' ? 0.3 : 0, hold: 0.45 }); } }
-  const fx = title ? 34 : 0;
-  syncProps(); sweep(); clearOverlay(); snapCam(() => { overlayT(); motes(t); if (!title) for (const p of parts) { g.globalAlpha = Math.min(1, p.t * 2); g.fillStyle = p.col; g.fillRect(IX(p.x, p.y), IY(p.x, p.y, 10 + (p.m - p.t) * 60), 3, 3); } g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; flame(r.px + fx, r.py + fx, 36, t, 1.7); for (const q of L.torches) flame(q.fx, q.fy, q.fh, t + q.seed, 1); g.globalCompositeOperation = 'source-over'; beginGround(); draw3D(t); }); Cam.zoom = zoom;
+  if (UI.open !== 'hub') { Wake.x = null; Title.draw(t); return; }
+  if (!menuL) { const keep = L; genLevel(1); menuL = L; L = keep; } L = menuL; frameNo++; const r = L.start, zoom = Cam.zoom; Cam.shake = Cam.sx = Cam.sy = 0; if (builtFor !== L) buildLevel(); drawWake(t, r, zoom);
+  syncProps(); sweep(); clearOverlay(); snapCam(() => { overlayT(); motes(t); for (const p of parts) { g.globalAlpha = Math.min(1, p.t * 2); g.fillStyle = p.col; g.fillRect(IX(p.x, p.y), IY(p.x, p.y, 10 + (p.m - p.t) * 60), 3, 3); } g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; flame(r.px, r.py, 36, t, 1.7); for (const q of L.torches) flame(q.fx, q.fy, q.fh, t + q.seed, 1); g.globalCompositeOperation = 'source-over'; beginGround(); draw3D(t); }); Cam.zoom = zoom;
 }
