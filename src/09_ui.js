@@ -35,7 +35,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
-const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p></div></div><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${ultraHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}</div>`;
+const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}${carveWords(it)}</p></div></div><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${ultraHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}${carveHtml(it)}</div>`;
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 
@@ -63,7 +63,7 @@ const ACT = {
   cls(k) { Save.d.cls = k; Save.write(); Snd.play('ui'); UI.refresh(); },
   turn(d) { const k = Object.keys(CLASSES); ACT.cls(k[(k.indexOf(Save.d.cls) + +d + k.length) % k.length]); },
   shrine() { Snd.play('ui'); UI.show('shrine'); },
-  unshrine() { Snd.play('ui'); if (run) { computeStats(); P.hp = P.st.maxHp; P.maxPotions = P.potions = 3 + Save.up('flask'); UI.hide(); } else UI.show('hub'); },
+  unshrine() { Snd.play('ui'); if (run) { computeStats(); P.hp = P.st.maxHp; P.maxPotions = P.potions = flasks(); UI.hide(); } else UI.show('hub'); },
   buy(id) { const u = UPGRADES.find(q => q.id === id), c = upCost(u); if (Save.up(id) >= u.max || Save.d.shards < c) return; Save.d.shards -= c; Save.d.up[id] = Save.up(id) + 1; Save.write(); Snd.play('buy'); UI.refresh(); },
   boon(k) { takeBoon(k); },
   reroll() { if (run.rerolls <= 0) return; run.rerolls--; run.offer = rollBoons(); Snd.play('ui'); UI.refresh(); },

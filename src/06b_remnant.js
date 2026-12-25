@@ -20,7 +20,7 @@ function lookNow() {
   for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; s += itemScore(it); gear[k] = it.stats.filter(isAff).map(a => a.slice()); }
   for (let i = 0; i < 5; i++) if (P.kit[i]) s += (i && i < 4 ? 40 : 0) + 4 * (P.rank[i] || 0); for (const q of gems) for (const k in q) s += 6 * q[k];
   const sum = k => SLOTS.reduce((n, q) => n + (P.gear[q] ? itemStats(P.gear[q]).reduce((m, a) => m + (a[0] === k ? a[1] : 0), 0) : 0), 0);
-  return { c: P.cls, kit: P.kit.slice(), gems, n: { g: P.nm.g, l: P.nm.l }, o: h.oath || null, gear, aspd: sum('aspd'), cdr: sum('cdr'), move: sum('move'), s: Math.round(s) };
+  return { c: P.cls, kit: P.kit.slice(), gems, n: { g: P.nm.g, l: P.nm.l, x: Object.keys(P.nm.x || {}) }, o: h.oath || null, gear, aspd: sum('aspd'), cdr: sum('cdr'), move: sum('move'), s: Math.round(s) };
 }
 /** Remember the strongest look of this map. Changing into rags before a fall changes nothing. */
 function seeLook() { const w = onWay(); if (!w || w.done || !P.st) return; const l = w.look || (w.look = {}), q = lookNow(); if (!l[P.cls] || q.s > l[P.cls].s) l[P.cls] = q; }
@@ -40,10 +40,12 @@ function placeRemnant() {
   const f = w.fell; if (!f) return; if (!f.l) Object.assign(f, { l: w.look[P.cls] || lookNow(), k: 1, t: w.m.t });   // from before Remnants, when only the shards lay there
   Object.assign(f, fallSpot(f.x, f.y, PAST.room)); foes.push(remnantFoe(f)); teach('remnant');
 }
+/** Every name it carries, the extra ones on its gear included. */
+const pastNames = l => [l.n.g, l.n.l, ...(l.n.x || [])], pastNamed = (l, k) => pastNames(l).includes(k);
 function remnantFoe(f) {
   const l = f.l, e = Object.assign(baseFoe(f.x, f.y, 15), { type: 'remnant_' + l.c, past: 1, look: l, heavy: true, calm: true, home: { x: f.x, y: f.y }, room: null, face: rand(TAU), idle: 2, who: 'your own Remnant', title: 'Your Remnant', cd: [0, 1.5, 3, 4.5, 1], at: {}, basics: 0, sip: 0, sips: PAST.sips, breath: 0,
-    spd: 125 * (1 + Math.min(0.25, l.move / 200)) * (l.n.l === 'hasted' ? 1.12 : 1), step(a, d, t) { t = Math.max(0.05, t); e.slide = { a: e.turn === undefined ? a : e.turn, v: d / t, t }; }, mend(k) { e.sip = Math.min(e.sips, e.sip + k); }, struck: dot => pastStruck(e, dot) });
-  e.max = e.hp = PAST.hp * keeperHp(BOSSES[MAPS[run.map.b].boss]); givePoise(e, PAST.poise); if (l.n.l === 'shielding') e.wardHp = e.wardMax = e.max * 0.15; return e;
+    spd: 125 * (1 + Math.min(0.25, l.move / 200)) * (pastNamed(l, 'hasted') ? 1.12 : 1), step(a, d, t) { t = Math.max(0.05, t); e.slide = { a: e.turn === undefined ? a : e.turn, v: d / t, t }; }, mend(k) { e.sip = Math.min(e.sips, e.sip + k); }, struck: dot => pastStruck(e, dot) });
+  e.max = e.hp = PAST.hp * keeperHp(BOSSES[MAPS[run.map.b].boss]); givePoise(e, PAST.poise); if (pastNamed(l, 'shielding')) e.wardHp = e.wardMax = e.max * 0.15; return e;
 }
 const remnantHere = () => foes.find(e => e.past && !e.dead);
 
@@ -107,7 +109,7 @@ const PAST_NAME = {
   mortar: { tick(e) { if (pastDue(e, 'mortar', 6)) for (let i = 0; i < 3; i++) after(i * 0.3, () => mSpot(e, P.x + rand(-80, 80), P.y + rand(-80, 80), 55, 1, 0.13, { col: '#d58bff' }), e); } }
 };
 /** How hard it hits for its Oath, on top of the name that already helps it. */
-const pastForce = (e, more) => { e.force = (e.look.n.g === 'quill' ? 1.12 : 1) * (1 + more); };
+const pastForce = (e, more) => { e.force = (pastNamed(e.look, 'quill') ? 1.12 : 1) * (1 + more); };
 const pastEvery = (e, k, n) => (e[k] = (e[k] || 0) + 1) % n === 0;
 /** The same for the Oath it had sworn, by the key in hero().oath. Each one keeps the idea of its core rule. */
 const PAST_OATH = {
@@ -130,13 +132,13 @@ const PAST_OATH = {
   ledger: { struck(e) { if (pastDue(e, 'write', 1.2)) mWrite(e, 1); } },
   palimpsest: { skill(e) { const x = P.x, y = P.y; after(0.6, () => mSpot(e, x, y, 90, 0.8, 0.14, { col: '#b18cff', snd: 'scratch' }), e); } }
 };
-const pastParts = l => [PAST_NAME[l.n.g], PAST_NAME[l.n.l], PAST_OATH[l.o]].filter(Boolean);
+const pastParts = l => [...pastNames(l).map(k => PAST_NAME[k]), PAST_OATH[l.o]].filter(Boolean);
 function pastHook(e, on, ...o) { for (const q of pastParts(e.look)) if (q[on]) q[on](e, ...o); }
 /** Share of the harm that gets through: its own guards and names. */
 const pastTakes = e => pastParts(e.look).reduce((k, q) => k * (q.takes ? q.takes(e) : 1), mOn(e, 'guard') ? 0.5 : mOn(e, 'stand') ? 0.6 : 1);
 /** The Twice-Buried's name: it gets up once. */
 function pastClimbs(e) {
-  if (e.look.n.g !== 'buried' || e.climbed) return false; e.climbed = 1; e.hp = e.max * 0.25; e.inv = 1.2; num(e.x, e.y - 30, 'Buried, again', NAMES.buried.col, 18); Snd.play('seal'); burst(e.x, e.y, '#6a5a44', 50, 280, 5, 1, 300); mSpot(e, e.x, e.y, 170, 0.9, 0.2, { col: '#a9b6a0' }); return true;
+  if (!pastNamed(e.look, 'buried') || e.climbed) return false; e.climbed = 1; e.hp = e.max * 0.25; e.inv = 1.2; num(e.x, e.y - 30, 'Buried, again', NAMES.buried.col, 18); Snd.play('seal'); burst(e.x, e.y, '#6a5a44', 50, 280, 5, 1, 300); mSpot(e, e.x, e.y, 170, 0.9, 0.2, { col: '#a9b6a0' }); return true;
 }
 
 /* ---------- What it gives back ---------- */
@@ -156,7 +158,7 @@ function dropPastMat(e, l) {
 const fragText = q => `${STATS[q.a[0]][0]}, ${affTier(q.a)}`;
 /** Where a fragment would go on an item: over the same affix if it is weaker, into free room, or over the weakest. -1 when it would do no good. */
 function fragPlace(q, it) {
-  if (!it || it.cor || it.slot !== q.slot) return -1; const same = it.stats.findIndex(a => a[0] === q.a[0] && isAff(a)); if (same > 0) return it.stats[same][2] < q.a[2] ? same : -1; if (it.stats.length - 1 < affixMax(it)) return it.stats.length;
+  if (!it || locked(it) || it.slot !== q.slot) return -1; const same = it.stats.findIndex(a => a[0] === q.a[0] && isAff(a)); if (same > 0) return it.stats[same][2] < q.a[2] ? same : -1; if (it.stats.length - 1 < affixMax(it)) return it.stats.length;
   let b = -1; it.stats.forEach((a, i) => { if (isAff(a) && (b < 0 || a[2] < it.stats[b][2])) b = i; }); return b;
 }
 function setFrag(i, it) { const q = frags()[i], at = q ? fragPlace(q, it) : -1; if (at < 0) return false; it.stats[at] = q.a.slice(); frags().splice(i, 1); recalc(it); gainSk('smithing', 120); return true; }

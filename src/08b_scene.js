@@ -333,7 +333,7 @@ function beginLights(amb) { lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalComposit
 function torchLights(t0) { for (const t of L.torches) if (Math.abs(t.lx - Cam.x) < LMW / 2 + 330 && Math.abs(t.ly - Cam.y) < LMW / 2 + 330) polyLight(t.poly, t.lx, t.ly, 330 * (0.95 + Math.sin(t0 * 9 + t.seed) * 0.03 + Math.sin(t0 * 23 + t.seed) * 0.02), L.biome.torch, 0.9); }
 function paintLights() {
   const C = CLASSES[P.cls], A = parseInt(L.biome.amb.slice(1), 16), am = `rgb(${(A >> 16) * 0.62 | 0},${(A >> 8 & 255) * 0.62 | 0},${(A & 255) * 0.62 | 0})`; beginLights(am);
-  const dim = gloom(), lr = (bn('dark') ? 380 : 620) * dim * (mm('dim') ? 0.65 : 1) * (1 + Math.sin(gameT * 3) * 0.012), poly1 = castLight(P.x, P.y, lr, 150, true); polyLight(poly1, P.x, P.y, lr, '#fff0d8', 1); polyLight(poly1, P.x, P.y, lr, '#ffe8c8', 0.3); polyLight(poly1, P.x, P.y, lr * 0.55, C.col, 0.13);
+  const dim = gloom(), lr = lightReach() * dim * (1 + Math.sin(gameT * 3) * 0.012), poly1 = castLight(P.x, P.y, lr, 150, true); polyLight(poly1, P.x, P.y, lr, '#fff0d8', 1); polyLight(poly1, P.x, P.y, lr, '#ffe8c8', 0.3); polyLight(poly1, P.x, P.y, lr * 0.55, C.col, 0.13);
   if (dim > 0.7) torchLights(gameT);
   for (let ty = Math.max(0, Math.floor((Cam.y - 800) / T)); ty <= Math.min(MH - 1, (Cam.y + 800) / T); ty++) for (let tx = Math.max(0, Math.floor((Cam.x - 800) / T)); tx <= Math.min(MW - 1, (Cam.x + 800) / T); tx++) if (L.tile[ty * MW + tx] === 2) light((tx + .5) * T, (ty + .5) * T, 95, L.biome.haz, 0.3);
   for (const e of foes) if (inView(e.x, e.y)) { light(e.x, e.y, e.r * 4 + 40, e.elite ? ELITE[e.elite[0]].col : '#b9b2a8', e.boss ? 0.8 : 0.55); if (e.boss) light(e.x, e.y, 220, '#fff0e0', 0.7); }

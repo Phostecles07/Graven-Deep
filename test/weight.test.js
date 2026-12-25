@@ -1,7 +1,7 @@
 // Carried shards, rests, Weight and the Remnant: what a fall costs, and what the Remnant wears.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
-const load = () => vm.runInNewContext(`const Save = { d: { cls: 'warden', shards: 100, way: null, ch: {} }, write() {} }, NAMES = { osmer: {}, molten: { el: 'molten' } }, LESSONS = {}, GO = {}, toast = () => {}, fmt = String, atl = () => 0, atlNow = () => 0;
+const load = () => vm.runInNewContext(`const Save = { d: { cls: 'warden', shards: 100, way: null, ch: {} }, write() {} }, NAMES = { osmer: {}, molten: { el: 'molten' } }, locked = it => !!(it.cor || it.crk), LESSONS = {}, GO = {}, toast = () => {}, fmt = String, atl = () => 0, atlNow = () => 0;
   let run = null, P = { x: 0, y: 0, cls: 'warden', st: {}, kit: ['flail', 'well', null, null, 'rush'], rank: [1, 2, 0, 0, 1], gemx: [{}, { wide: 3 }, {}, {}], nm: { g: 'osmer', l: 'molten' }, gear: {} }, names = { g: 'osmer', l: 'molten', gd: 5, ld: 5 }; const carved = () => names, hero = c => Save.d.ch[c] || (Save.d.ch[c] = {}), SLOTS = ['weapon', 'ring'], itemScore = it => it.v, isAff = a => a.length > 2, itemStats = it => it.stats, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), affixMax = () => 2, recalc = () => {}, gainSk = () => {}, CLASSES = { warden: {}, bell: {} }, FOES = {}, AI = {};
   ${src('07f_weight.js').replace(/^function fallSpot\(x, y, away = 0\) \{[\s\S]*?^\}/m, 'function fallSpot(x, y) { return { x, y }; }')}
   ${src('06b_remnant.js')}

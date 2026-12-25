@@ -58,7 +58,7 @@ function endDuel(won) {
   const R = L.duel, e = R.e, st = duelBook(), p = R.prop; L.duel = null; mirrorHush(e); e.dead = true; foes = foes.filter(q => q !== e); shots = shots.filter(s => s.by !== e); Input.clear();
   burst(e.x, e.y, '#e8e2d2', 50, 260, 4, 0.9, 300); ringFx(R.x, R.y, R.r, won ? '#ffd89a' : '#a79f8f', 0.8, 8);
   if (won) {
-    P.cut = null; Save.d.crow = (Save.d.crow || 0) + 1; st.prize = 1; L.props.push(Object.assign(p, DUEL_STONE)); Snd.play('mythic'); flash(R.x, R.y, 380, '#ffd89a', 0.5);
+    P.cut = null; Save.d.crow = (Save.d.crow || 0) + 1; st.prize = 1; addMat('chisel'); toast('He leaves you a Name Chisel', MATS.chisel.col, 3); L.props.push(Object.assign(p, DUEL_STONE)); Snd.play('mythic'); flash(R.x, R.y, 380, '#ffd89a', 0.5);
     const l = [['crowther', Save.d.crow === 1 ? 'Well cut. That is a tidy hand. Show me something you are wearing, and pick a line. I will cut it deeper, or cut you another.' : 'There it goes again. It grows back, you know. Pick your line.']];
     if (Save.d.crow === 5) l.unshift(['crowther', 'Five times. All right. You have earned a straight answer. I do not cut names out for the king. He only signed for it.'], ['crowther', 'There is something under the Deep that never had a name, and it wants to know what they taste like. I call it the Unwritten. It has never complained.']);
     soon(0.9, () => say(l, () => { if (!duelBook().done) UI.show('chisel'); }));
@@ -98,7 +98,7 @@ FOES.crowther = { n: 'Crowther', r: 15, cost: 1, sh: 0, heavy: true }; AI.crowth
 
 /* ---------- The prize: one line of something worn ----------
    a: [stat, value, roll, times raised]. The roll runs from 0 to 1 over the affix's range. */
-const cuttable = it => !!it && !it.cor;
+const cuttable = it => !!it && !locked(it);
 const canRaise = (it, i) => cuttable(it) && isAff(it.stats[i] || []) && it.stats[i][2] < 1 && (it.stats[i][3] || 0) < LINE_CUTS;
 const canRecut = (it, i) => cuttable(it) && isAff(it.stats[i] || []);
 function raiseLine(it, i) { if (!canRaise(it, i)) return false; const a = it.stats[i]; a[2] = Math.min(1, a[2] + LINE_STEP); a[3] = (a[3] || 0) + 1; recalc(it); return true; }
