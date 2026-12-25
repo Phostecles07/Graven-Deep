@@ -103,6 +103,20 @@ const THEMES = [
   { n: 'Fortune', col: '#e0c68a', a: ['luck', 6], b: ['shard', 5], note: ['Tomb Diver', { luck: 20, shard: 15 }], key: ['gambler', "Gambler's Hands", 'Every hit deals between 40% and 200% damage', 'You never know which'] },
   { n: 'Storm', col: '#bfe9ff', a: ['boss', 3], b: ['aspd', 2], note: ['Stormtouched', { boss: 8, dmg: 8 }], key: ['conduit', 'Conduit', 'Every 5th hit arcs lightning into 3 foes for 70% damage', 'Lose 15% max health'] }
 ];
+/** Notables at the heart of the outer wheels: one per theme, then one between each pair of neighbours. */
+const FAR = [['Borrowed Hour', { cdr: 8, res: 12 }], ['The Fine Point', { crit: 7, critDmg: 20 }], ['Never Still', { aspd: 9, move: 5 }], ['Quarry Arm', { dmg: 16, boss: 8 }], ['Gatehouse', { armor: 7, hp: 35 }], ['Old Wood', { hpP: 9, regen: 10 }], ['Hedge of Knives', { thorns: 35, hpP: 4 }], ['Wet Season', { dot: 24, area: 5 }], ['Flood Stage', { area: 12, dot: 10 }], ['Gleaner', { leech: 4, shard: 15 }], ['Loose Earth', { luck: 25, xp: 6 }], ['Weather Eye', { boss: 14, aspd: 5 }]];
+const BETWEEN = [["Clockmaker's Eye", { cdr: 5, crit: 5 }], ['Quick Study', { crit: 5, aspd: 6 }], ['Running Start', { move: 4, dmg: 12 }], ['Shield Arm', { dmg: 10, armor: 4 }], ['Bedrock', { armor: 4, hpP: 7 }], ['Bramble Heart', { regen: 8, thorns: 25 }], ['Rusty Nail', { thorns: 20, dot: 15 }], ['Spilled Cup', { dot: 15, area: 7 }], ['Wide Scythe', { area: 8, leech: 2 }], ['Grave Goods', { leech: 2, luck: 18 }], ['Lucky Strike', { luck: 12, boss: 8 }], ['Storm Clock', { aspd: 5, cdr: 5 }]];
+/** The outermost notables, for heroes who mix trades and heroes who do not. */
+const TRADE = [['Two Trades', { bor: 25 }], ['True to the Trade', { own: 20 }], ['Odd Jobs', { bor: 15, cdr: 5 }], ['Master Mason', { own: 14, dmg: 8 }], ['Lent Armour', { bor: 14, armor: 4 }], ['Deep Habit', { own: 14, hpP: 6 }], ['Picked Up on the Way', { bor: 14, regen: 8 }], ['Slow Craft', { own: 13, dot: 14 }], ['Other People\'s Tools', { bor: 16, area: 6 }], ['Family Business', { own: 14, leech: 2 }], ['Jack of All', { bor: 15, luck: 15 }], ['Last of the Line', { own: 14, boss: 9 }]];
+/** Keystones on the outer edge. */
+const FARKEY = [
+  ['breath', 'Long Breath', 'Abilities recover 25% faster', 'Your basic attack deals 30% less damage'], ['first', 'First Word', 'Hits on a foe at full health deal 120% more damage', 'Hits on a foe below half health deal 15% less'],
+  ['host', 'Among Many', '5% more damage for each foe close to you, up to 8', 'Deal 20% less damage to a foe that stands alone'], ['thin', 'Thin Skin', 'Deal 40% more damage', 'Have 30% less health'],
+  ['stone', 'Weight of Stone', 'Take 20% less damage', 'Attack 10% slower and move 5% slower'], ['tread', 'Heavy Tread', 'Have 30% more health', 'Move 15% slower'],
+  ['vows', 'Old Vows', 'Skills of your own class deal 25% more damage', 'Borrowed skills deal 40% less'], ['last', 'Last Word', 'Hits on a foe below a third of its health deal 60% more damage', 'Other hits deal 10% less'],
+  ['open', 'Open Hand', 'Borrowed skills deal 30% more damage', 'Skills of your own class deal 15% less'], ['tide', 'Slow Tide', 'Health regeneration is tripled', 'You gain no health from kills'],
+  ['purse', 'Deep Pockets', '60% more Soul Shards and 40% more loot rarity', 'Deal 10% less damage'], ['lone', 'Single Combat', 'Deal 35% more damage while only one foe is close', 'Deal 15% less while more than three are']
+];
 const TREE_START = { chrono: 0, bell: 2, warden: 4, lamp: 6, blight: 8, scriv: 10 };
 /** Build nodes and links once. Coordinates are in tree units with the centre at 0,0. */
 const TREE = (() => {
@@ -124,12 +138,31 @@ const TREE = (() => {
     link(i + 'j', n + 'i'); link(i + 'u', n + 'o');
   }
   for (const c in TREE_START) link('s_' + c, TREE_START[c] + 'i');
+  // --- The far country: a second ring, twenty-four wheels, and what lies past them ---
+  const mix = (r, deg, id, i, st, n) => add(id, r, deg, { kind: 'small', n: n || THEMES[i].n, col: THEMES[i].col, th: i, st });
+  for (let i = 0; i < 12; i++) {
+    const t = THEMES[i], u = THEMES[(i + 1) % 12], d = i * 30, half = k => S(k, 1);
+    mix(478, d + 15, i + 'b1', i, half(t.b)); mix(545, d + 15, i + 'b2', i, half(u.a)); link(i + 'u', i + 'b1'); link(i + 'b1', i + 'b2');
+    mix(620, d, i + 'ga', i, S(t.a, 1.2)); mix(612, d + 7.5, i + 'gb', i, { own: 4 }, 'Own trade'); mix(620, d + 15, i + 'gc', i, { hp: 8 }, 'Long road'); mix(612, d + 22.5, i + 'gd', i, { bor: 5 }, 'Borrowed trade');
+    link(i + 'b2', i + 'gc'); link(i + 'ga', i + 'gb'); link(i + 'gb', i + 'gc'); link(i + 'gc', i + 'gd');
+    // wheels: enter at the hub side, circle round, take the notable in the middle
+    [[d, 'x', FAR[i], t, t], [d + 15, 'y', BETWEEN[i], t, u]].forEach(([deg, w, note, p, q]) => {
+      const W0 = i + w, a0 = deg * Math.PI / 180, cx = Math.sin(a0) * 795, cy = -Math.cos(a0) * 795; mix(690, deg, W0 + 'e', i, S(p.b)); link(i + (w === 'x' ? 'ga' : 'gc'), W0 + 'e');
+      for (let k = 0; k < 6; k++) { const a = a0 + Math.PI + k * Math.PI / 3, th = k % 2 ? q : p; N[W0 + k] = { id: W0 + k, kind: 'small', n: th.n, col: th.col, th: i, x: cx + Math.sin(a) * 58, y: cy - Math.cos(a) * 58, to: [], st: S(k % 3 ? th.a : th.b, 1.2) }; if (k) link(W0 + (k - 1), W0 + k); } link(W0 + '5', W0 + '0'); link(W0 + 'e', W0 + '0');
+      N[W0 + 'n'] = { id: W0 + 'n', kind: 'note', n: note[0], st: note[1], col: p.col, th: i, x: cx, y: cy, to: [] }; link(W0 + '2', W0 + 'n'); link(W0 + '4', W0 + 'n');
+      mix(905, deg, W0 + 'o', i, S(q.a, 1.3)); link(W0 + '3', W0 + 'o');
+    });
+    const K = FARKEY[i]; add(i + 'K', 972, d, { kind: 'key', n: K[1], ks: K[0], up: K[2], dn: K[3], col: t.col, th: i }); link(i + 'xo', i + 'K');
+    add(i + 'N', 972, d + 15, { kind: 'note', n: TRADE[i][0], st: TRADE[i][1], col: u.col, th: i }); link(i + 'yo', i + 'N');
+  }
+  for (let i = 0; i < 12; i++) link(i + 'gd', (i + 1) % 12 + 'ga');
   return N;
 })();
 const STAT_TXT = {
   dmg: v => `+${v}% damage`, aspd: v => `+${v}% attack speed`, crit: v => `+${v}% crit chance`, critDmg: v => `+${v}% crit damage`, hp: v => `+${v} max health`, hpP: v => `+${v}% max health`,
   armor: v => `+${v}% armour`, move: v => `+${v}% move speed`, cdr: v => `+${v}% cooldown reduction`, area: v => `+${v}% area of effect`, res: v => `+${v}% resource gain`, regen: v => `+${v} health per 5s`,
-  luck: v => `+${v}% loot rarity`, thorns: v => `+${v} thorns`, dot: v => `+${v}% damage over time`, leech: v => `+${v} health per kill`, boss: v => `+${v}% damage to elites and guardians`, shard: v => `+${v}% Soul Shards`
+  luck: v => `+${v}% loot rarity`, thorns: v => `+${v} thorns`, dot: v => `+${v}% damage over time`, leech: v => `+${v} health per kill`, boss: v => `+${v}% damage to elites and guardians`, shard: v => `+${v}% Soul Shards`,
+  own: v => `+${v}% damage with skills of your own class`, bor: v => `+${v}% damage with borrowed skills`, xp: v => `+${v}% experience`
 };
 
 /* ---------- Additions to the existing tables ---------- */

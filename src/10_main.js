@@ -5,9 +5,11 @@
 function onKeyAction(code) {
   const playing = run && !UI.open && run.state === 'play';
   if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'talk') ACT.say(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
-  if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) return false; ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
+  if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) { if (!Talk.pick[0].fn) return false; ACT.pick(0); return true; } ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
+  if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
+  if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }
   if (UI.open === 'boon' && /^Digit[1-3]$/.test(code)) { const k = run.offer[+code[5] - 1]; if (k) takeBoon(k); return true; }
-  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems' }[code];
+  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests' }[code];
   if (page && (playing || (run && DEEP.includes(UI.open)) || UI.open === 'sheet')) { if (UI.open === page) UI.hide(); else ACT.page(page); return true; }
   if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) stashItem(f.item); return true; }
   if (playing && code === 'KeyF') { interact(); return true; }
@@ -17,7 +19,7 @@ function onKeyAction(code) {
 addEventListener('keydown', e => {
   if (e.code === 'F11' || e.ctrlKey || e.metaKey || e.altKey) return; Snd.init(); const inField = e.target && e.target.tagName === 'INPUT';
   if (e.code === 'Tab' && UI.open && UI.open !== 'sheet' && !(run && DEEP.includes(UI.open))) return; // keep native focus movement in menus
-  if (!UI.open || e.code === 'Tab' || (UI.open === 'talk' && (e.code === 'Space' || e.code === 'Enter') && !Talk.pick)) e.preventDefault();
+  if (!UI.open || e.code === 'Tab' || (UI.open === 'talk' && (e.code === 'Space' || e.code === 'Enter')) || (UI.open === 'tip' && e.code !== 'Tab')) e.preventDefault();
   if (e.repeat || (inField && e.code !== 'Escape' && e.code !== 'Tab')) return; Touch.set(false); Input.usingPad = false;
   if (!onKeyAction(e.code) && !UI.open) Input.press(e.code);
 });
@@ -47,8 +49,9 @@ function advance(raw) {
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - lastT) / 1000; lastT = now;
   Input.pollPad(); Perf.frame(raw); Cloud.tick(now); if (run && now > saveT) { saveT = now + 15000; Save.write(); }
-  if (run && L && run.state !== 'over') { if (!UI.open) advance(raw); if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
-  else { if (UI.open === 'hub') drawCards(now / 1000); drawMenu(now / 1000); }
-  Snd.music(run && !UI.open && L && L.locked ? (L.locked.type === 'boss' ? 2 : 1) : 0);
+  if (UI.open) drawFaces(now / 1000);
+  if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
+  else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
+  Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
 Save.load(); if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();

@@ -7,8 +7,8 @@ function whereAmI() {
   return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
 }
 SCREENS.talk = () => {
-  const [who, words] = Talk.l[Talk.i], last = Talk.i === Talk.l.length - 1, name = PEOPLE[who] || who;
-  return `<div class="talk"><div>${name ? `<h3>${esc(name)}</h3>` : ''}<p class="${name ? '' : 'tellp'}">${esc(words)}</p>${last && Talk.pick ? `<div class="picks">${Talk.pick.map((q, i) => `<button class="alt" data-act="pick:${i}" ${i ? '' : 'data-main'}>${esc(q.t)}</button>`).join('')}</div>` : `<button class="quiet next" data-act="say" data-main>${last ? 'Done' : 'Next'}</button>`}</div></div>`;
+  const [who, words] = Talk.l[Talk.i], last = Talk.i === Talk.l.length - 1, name = PEOPLE[who] || who, pic = faceOf(who) || Talk.face;
+  return `<div class="talk"><div class="${pic ? 'has' : ''}">${pic ? face(pic) : ''}<div class="words">${name ? `<h3>${esc(name)}</h3>` : ''}<p class="${name ? '' : 'tellp'}">${esc(words)}</p>${last && Talk.pick ? `<div class="picks">${Talk.pick.map((q, i) => `<button class="alt" data-act="pick:${i}" ${i ? '' : 'data-main'}>${esc(q.t)}</button>`).join('')}</div>` : `<button class="quiet next" data-act="say" data-main>${last ? 'Done' : 'Next'}</button>`}</div></div></div>`;
 };
 SCREENS.story = () => `<div class="wrap narrow card"><h2>${Card.t}</h2><p class="sub">${Card.s}</p>${Card.p.map((p, i) => `<p style="animation-delay:${i * 0.7}s">${esc(p)}</p>`).join('')}<footer><button class="go" data-act="next" data-main>Continue</button></footer></div>`;
 SCREENS.ending = () => { const n = epiCount(), all = n >= EPITAPHS.length; return `<div class="wrap narrow card"><h2>The last stone</h2><p>It is taller than you are, and perfectly smooth. The girl does not say anything. She has waited eleven years, and she can wait a little longer.</p><div class="ends">
