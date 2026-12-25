@@ -20,7 +20,7 @@ Object.assign(ACT, {
     const ok = await saveNow(); Snd.play(ok ? 'buy' : 'deny');
     uiEl.querySelectorAll('[data-act="save"]').forEach(b => { const s = b.querySelector('span'); s.textContent = ok ? 'Saved' : 'Could not save'; b.classList.toggle('did', ok); clearTimeout(b.wait); b.wait = setTimeout(() => { s.textContent = 'Save game'; b.classList.remove('did'); }, 2200); });
   },
-  leave() { saveNow(); Snd.play('ui'); UI.show('quit'); },
+  leave() { Deep.from = UI.open; saveNow(); Snd.play('ui'); UI.show('quit'); },
   totitle() { shutWay(); saveNow(); run = null; Snd.play('seal'); UI.show('title'); }
 });
 { const quit = ACT.quit; ACT.quit = () => { shutWay(); quit(); }; }

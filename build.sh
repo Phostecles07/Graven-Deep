@@ -16,8 +16,10 @@ export LC_ALL=C
 
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
              F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause
+             M Atlas, O Oath, T stash. In menus: arrows or WASD move, Enter picks, Q / E turn pages, Esc steps back, / searches
+             Shift click moves an item between bag and stash, right click wears, uses or refunds, Ctrl Z takes a point back
              Touch: left thumb moves, right thumb attacks, slide off a button to aim
-             Gamepad: sticks, RT / LT / X / B abilities, A dash, Y interact, LB draught, RB salvage
+             Gamepad: sticks, RT / LT / X / B abilities, A dash, Y interact, LB draught, RB salvage. In menus: D-pad moves, A picks, B steps back, X moves over, Y uses, LB / RB pages
   Chronomancer  Stasis Field, volley so echoes overlap, Lance slowed foes, then Rewind to heal or ride into Overdrive
   Riftwarden    Anchor the pack in, collapse a Graviton Well, finish flail combos for charges, Bulwark while swarmed
   Blightcaller  Paint Acid, add Frost to shatter or Fire to detonate, hold for Critical Mass, raise the corpses
