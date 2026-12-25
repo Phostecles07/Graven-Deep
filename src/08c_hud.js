@@ -27,7 +27,7 @@ function flushText() {
 }
 
 function drawTele(t) {
-  const k = clamp(t.t / t.dur, 0, 1), c = '#ff2f48'; if (t.soft) { g.strokeStyle = rgba('#ff8a9a', 0.5 + k * 0.5); g.lineWidth = 3; g.beginPath(); g.arc(t.x, t.y, t.r * (1.4 - k * 0.6), 0, TAU); g.stroke(); return; }
+  const k = clamp(t.t / t.dur, 0, 1), c = '#ff2f48'; if (t.nip) { g.strokeStyle = rgba('#ff5a6e', 0.35 + k * 0.6); g.lineWidth = 2; g.beginPath(); g.arc(t.x, t.y, t.r, 0, TAU); g.stroke(); return; } if (t.soft) { g.strokeStyle = rgba('#ff8a9a', 0.5 + k * 0.5); g.lineWidth = 3; g.beginPath(); g.arc(t.x, t.y, t.r * (1.4 - k * 0.6), 0, TAU); g.stroke(); return; }
   g.lineWidth = 2.5;
   if (t.type === 'circle') {
     g.fillStyle = rgba(c, 0.13); g.beginPath(); g.arc(t.x, t.y, t.r, 0, TAU); g.fill(); g.strokeStyle = rgba('#ff5a6e', 0.95); g.stroke(); g.fillStyle = rgba(c, 0.25); g.beginPath(); g.arc(t.x, t.y, t.r * k, 0, TAU); g.fill();
@@ -103,7 +103,7 @@ function paintGround() {
   for (const e of foes) if (e.wait) continue; else if (e.spawn > 0) { const k = clamp(e.spawn / 0.85, 0, 1), r = e.r + 14; g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath(); g.arc(e.x, e.y, r, 0, TAU * (1 - k) + 0.3); g.stroke(); g.fillStyle = 'rgba(255,40,40,.16)'; g.fill(); } else if (e.elite || e.past) { g.strokeStyle = e.past ? '#ff5a6e' : ELITE[e.elite[0]].col; g.lineWidth = 3; g.setLineDash([10, 7]); g.lineDashOffset = -gameT * 26; g.beginPath(); g.arc(e.x, e.y, e.r * 1.6, 0, TAU); g.stroke(); g.setLineDash([]); }
   paintRing(); paintDuel(); paintWater(); if (!P.dead) kitGround();
   if (P.mark) { const m = P.mark; g.strokeStyle = '#e8d39a'; g.lineWidth = 3; g.beginPath(); g.arc(m.x, m.y, 20, 0, TAU); g.stroke(); g.beginPath(); g.arc(m.x, m.y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * m.t / 8); g.stroke(); }
-  for (const t of teles) drawTele(t);
+  for (const t of teles) { const q = warnShown(t); if (q === 1) drawTele(t); else if (q) faintTele(t); }
   for (const r of rings) if (r.fx) { const a = r.t / r.m; g.strokeStyle = rgba(r.col, a); g.lineWidth = r.w * a + 1.5; g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke(); } else { const a0 = r.gap ? r.ga + r.gap / 2 : 0, a1 = r.gap ? r.ga - r.gap / 2 + TAU : TAU; g.lineCap = 'butt'; for (const [c, w] of [['#0a0908', r.w * 2 + 5], ['#ff3b3a', r.w * 1.8], ['#ffd6c0', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(r.x, r.y, r.r, a0, a1); g.stroke(); } }
   if (L.locked) for (const q of L.locked.doors) { const x = q[0] * T, y = q[1] * T; g.fillStyle = 'rgba(255,60,40,.2)'; g.fillRect(x, y, T, T); }
   for (const i of items) if (see(i) && i.it.rar) { g.fillStyle = rgba(hue(i.it), 0.22); g.beginPath(); g.arc(i.x, i.y, 20, 0, TAU); g.fill(); g.strokeStyle = rgba(hue(i.it), 0.8); g.lineWidth = 2; g.stroke(); }
@@ -118,7 +118,7 @@ function paintGround() {
 function planeAt(h, fn) { const m = g.getTransform(); g.transform(R2, R2 * 0.5, -R2, R2 * 0.5, 0, -h * 0.866); fn(); g.setTransform(m); }
 function drawShot(s) {
   if (s.kind === 'anchor') { const n = Math.max(3, Math.ceil(hypot(s.x - P.x, s.y - P.y) / 13)); for (let i = 0; i < n; i++) { const k = i / n, x = lerp(P.x, s.x, k), y = lerp(P.y, s.y, k), X = IX(x, y), Y = IY(x, y, lerp(30, 24, k)), a = Math.atan2(IY(s.x, s.y) - IY(P.x, P.y), IX(s.x, s.y) - IX(P.x, P.y)); oval(X, Y, 5.4, i % 2 ? 1.6 : 3, i % 2 ? '#6d7078' : '#aeaca8', 1.4, INK, a); } return; }
-  if (kitShot(s) || mirrorShot(s) || inkShot(s)) return;
+  if (longShot(s) || kitShot(s) || mirrorShot(s) || inkShot(s)) return;
   if (s.kind === 'flask') { const X = IX(s.x, s.y), Y = IY(s.x, s.y, 26 + s.z * 1.1); glow(X, Y, 22, s.col, 0.6); g.save(); g.translate(X, Y); g.rotate(s.t * 9); oval(0, 0, 5.5, 6.4, s.col, 1.6, '#f3ffe0'); line([0, -6, 0, -10], '#d8cba6', 3.4); g.restore(); return; }
   const X = IX(s.x, s.y), Y = IY(s.x, s.y, 22), a = Math.atan2((Math.cos(s.a) + Math.sin(s.a)) * 0.5, Math.cos(s.a) - Math.sin(s.a)); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(X, IY(s.x, s.y), 6, 3, 0, 0, TAU); g.fill();
   g.globalCompositeOperation = 'lighter'; glow(X, Y, s.mine ? 26 : 22, s.mine ? s.col : '#ff3a2a', 0.7); g.globalCompositeOperation = 'source-over'; g.save(); g.translate(X, Y); g.rotate(a);
@@ -169,7 +169,7 @@ function paintOver() {
   for (const p of parts) { const a = p.t / p.m, hh = p.grav > 0 ? 26 * a : 20 + (p.grav < 0 ? (1 - a) * 40 : 0), X = IX(p.x, p.y), Y = IY(p.x, p.y, hh); g.globalAlpha = Math.min(1, a * 1.6); g.fillStyle = p.col; const vx = IX(p.vx, p.vy), vy = IY(p.vx, p.vy), v = hypot(vx, vy); if (v > 60) { g.save(); g.translate(X, Y); g.rotate(Math.atan2(vy, vx)); g.fillRect(-v * 0.024, -p.size * a * 0.45, v * 0.048, p.size * a * 0.9); g.restore(); } else g.fillRect(X - p.size * a / 2, Y - p.size * a / 2, p.size * a, p.size * a); } g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   for (const f of flashes) if (f.line) { const x1 = IX(f.x, f.y), x2 = IX(f.x2, f.y2), sky = f.y2 - f.y > 380 && Math.abs(f.x2 - f.x) < 60, y2 = IY(f.x2, f.y2, sky ? 0 : 24), X1 = sky ? x2 + (f.x - f.x2) : x1, Y1 = sky ? y2 - 440 : IY(f.x, f.y, 24), p = [X1, Y1], n = 7; for (let i = 1; i < n; i++) { const k = i / n; p.push(lerp(X1, x2, k) + (hash2(i, f.seed | 0) - 0.5) * 30, lerp(Y1, y2, k) + (hash2(f.seed | 0, i) - 0.5) * 30); } p.push(x2, y2); line(p, rgba(f.col, 0.5 * f.t / f.m), 9); line(p, '#fff', 2.5 * f.t / f.m); }
-  for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver();
+  for (const e of foes) if (inView(e.x, e.y)) foeOverlay(e); walkerOver(); waterOver(); faceOver();
   if (!UI.open && !L.duel) lootLabels(F);
   for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 3.5), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
   if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label((Input.usingPad ? '(Y) ' : '[F] ') + o.use, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
@@ -250,7 +250,7 @@ function hud(F) {
   const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.forEach((id, i) => {
     const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
-    g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; abilityIcon(id, col); g.globalAlpha = 1; g.restore();
+    g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; if (!maskIcon(i)) abilityIcon(id, col); g.globalAlpha = 1; g.restore();
     if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); if (cutOff(i)) cutMark(x, yy, S, i);
     if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
   });

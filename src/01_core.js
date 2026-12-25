@@ -162,7 +162,10 @@ const Snd = {
     const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 80; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
     this.vol();
   },
-  vol() { if (!this.ac) return; const o = Save.d.opt; this.sfx.gain.value = o.sfx * 0.9; this.mus.gain.value = o.music * 0.9; },
+  mute: false,
+  vol() { if (!this.ac) return; const o = Save.d.opt, k = this.mute ? 0 : 0.9; this.sfx.gain.value = o.sfx * k; this.mus.gain.value = o.music * k; },
+  /** In a Silence Zone nothing is heard. The echo of what came before dies away by itself. */
+  quiet(on) { if (this.mute === !!on) return; this.mute = !!on; this.vol(); },
   tone(f, f2, t, type = 'sine', g = 0.2, delay = 0, bus) {
     const ac = this.ac, s = ac.currentTime + delay, o = ac.createOscillator(), a = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(Math.max(20, f), s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), s + t);
