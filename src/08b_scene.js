@@ -182,23 +182,34 @@ const PALETTE = (() => {
 })();
 const LUTN = 32, lutTex = (() => { const N = LUTN, d = new Uint8Array(N * N * N * 4); for (let b = 0; b < N; b++) for (let gg = 0; gg < N; gg++) for (let r = 0; r < N; r++) { const R = r * 255 / (N - 1), G = gg * 255 / (N - 1), B = b * 255 / (N - 1); let bd = 1e9, bi = 0; for (let i = 0; i < PALETTE.length; i++) { const p = PALETTE[i], m = (R + p[0]) / 2, x = R - p[0], y = G - p[1], z = B - p[2], q = (2 + m / 256) * x * x + 4 * y * y + (2 + (255 - m) / 256) * z * z; if (q < bd) { bd = q; bi = i; } } const o = (gg * N * N + b * N + r) * 4; d.set([...PALETTE[bi], 255], o); } const t = new THREE.DataTexture(d, N * N, N); t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; })();
 const fxTex = new THREE.CanvasTexture(fxCv); fxTex.premultiplyAlpha = true; fxTex.generateMipmaps = false; fxTex.minFilter = fxTex.magFilter = THREE.NearestFilter; fxTex.colorSpace = THREE.NoColorSpace;
+/* Film paintings get their own sheet, so they take the same contrast, dither and palette as the scene, and words laid on top stay clean. */
+const ptCv = document.createElement('canvas'), ptG = ptCv.getContext('2d'), ptTex = new THREE.CanvasTexture(ptCv); ptTex.generateMipmaps = false; ptTex.minFilter = ptTex.magFilter = THREE.NearestFilter; ptTex.colorSpace = THREE.NoColorSpace;
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), postScene = new THREE.Scene(), postMat = new THREE.ShaderMaterial({
-  uniforms: { t: { value: null }, dp: { value: null }, fx: { value: fxTex }, lut: { value: lutTex }, px: { value: new THREE.Vector2(1, 1) }, fxOn: { value: 1 } }, depthTest: false, depthWrite: false, transparent: true, blending: THREE.NoBlending,
+  uniforms: { t: { value: null }, dp: { value: null }, fx: { value: fxTex }, lut: { value: lutTex }, pt: { value: ptTex }, ptOn: { value: 0 }, gr: { value: V3(1, 1, 1) }, gw: { value: V3(0.06, 0.1, 0.5) }, dim: { value: 1 }, rip: { value: V3(0, 0, 0) }, px: { value: new THREE.Vector2(1, 1) }, fxOn: { value: 1 } }, depthTest: false, depthWrite: false, transparent: true, blending: THREE.NoBlending,
   vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-  fragmentShader: `varying vec2 v; uniform sampler2D t, dp, fx, lut; uniform vec2 px; uniform float fxOn;
+  fragmentShader: `varying vec2 v; uniform sampler2D t, dp, fx, lut, pt; uniform vec2 px; uniform float fxOn, ptOn, dim; uniform vec3 gr, gw, rip;
+    float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    // gr: gain, gamma, saturation. gw: stone texture, worn edges, vignette. The texture is fixed to the picture, or the palette would flicker
+    vec3 plate(vec2 u){
+      vec3 a = texture2D(pt, u).rgb, m = (texture2D(pt, u + vec2(px.x, 0.0)).rgb + texture2D(pt, u - vec2(px.x, 0.0)).rgb + texture2D(pt, u + vec2(0.0, px.y)).rgb + texture2D(pt, u - vec2(0.0, px.y)).rgb) * 0.25;
+      vec2 q = floor(u / px); float n = h2(floor(q / 2.0)) * 0.6 + h2(floor(q / 7.0)) * 0.4 - 0.5, e = smoothstep(0.04, 0.16, length(a - m));
+      a = gr.x * pow(max(a + (a - m) * 0.45, 0.0), vec3(gr.y)); float l = dot(a, vec3(0.2126, 0.7152, 0.0722)); a = mix(vec3(l), a, gr.z);
+      a += n * gw.x * (0.35 + l); a *= 1.0 - e * gw.y * step(0.0, n) * 4.0; a *= 1.0 - gw.z * smoothstep(0.18, 0.62, length((u - 0.5) * vec2(1.0, 1.15))); return max(a, 0.0);
+    }
     float bayer(vec2 p){ p = mod(floor(p), 4.0); vec2 a = mod(p, 2.0), b = floor(p / 2.0); float m = mod(a.x * 2.0 + a.y * 3.0, 4.0), n = mod(b.x * 2.0 + b.y * 3.0, 4.0); return (m * 4.0 + n + 0.5) / 16.0 - 0.5; }
     void main(){
-      vec4 c = texture2D(t, v); float d = texture2D(dp, v).r, gap = 0.0;
-      for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0); gap = max(gap, d - texture2D(dp, v + o * px).r); }
+      vec2 w = v + vec2(sin(v.y * rip.y + rip.z) * rip.x * px.x, 0.0); vec4 c = texture2D(t, w); float d = texture2D(dp, w).r, gap = 0.0;
+      for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0); gap = max(gap, d - texture2D(dp, w + o * px).r); }
       float un = fxOn < 0.5 ? 1000.0 : 6000.0; gap *= un;
       // hand-drawn contrast: each pixel is pushed away from its neighbours before it picks a palette colour
-      vec3 av = (texture2D(t, v + vec2(px.x, 0.0)).rgb + texture2D(t, v - vec2(px.x, 0.0)).rgb + texture2D(t, v + vec2(0.0, px.y)).rgb + texture2D(t, v - vec2(0.0, px.y)).rgb) * 0.25; if (fxOn > 0.5) c.rgb = max(c.rgb + (c.rgb - av) * 0.45, 0.0);
+      vec3 av = (texture2D(t, w + vec2(px.x, 0.0)).rgb + texture2D(t, w - vec2(px.x, 0.0)).rgb + texture2D(t, w + vec2(0.0, px.y)).rgb + texture2D(t, w - vec2(0.0, px.y)).rgb) * 0.25; if (fxOn > 0.5) c.rgb = max(c.rgb + (c.rgb - av) * 0.45, 0.0);
       // lit edge up and to the left, thin seams between limbs, dark outline around the whole sprite
-      float up = (max(texture2D(dp, v + vec2(0.0, px.y)).r, texture2D(dp, v - vec2(px.x, 0.0)).r) - d) * un, edge = step(15.0, gap), seam = step(4.5, gap) * (1.0 - edge); if (fxOn < 0.5) c.a = max(c.a, edge);
+      float up = (max(texture2D(dp, w + vec2(0.0, px.y)).r, texture2D(dp, w - vec2(px.x, 0.0)).r) - d) * un, edge = step(15.0, gap), seam = step(4.5, gap) * (1.0 - edge); if (fxOn < 0.5) c.a = max(c.a, edge);
       c.rgb = mix(c.rgb, c.rgb * 1.32 + 0.035 * step(0.03, c.r + c.g), step(15.0, up) * (1.0 - edge)); c.rgb *= 1.0 - seam * 0.42;
       c.rgb = mix(c.rgb, c.rgb * 0.16 + vec3(0.012, 0.012, 0.03), edge);
+      if (ptOn > 0.0) { c.rgb = mix(c.rgb, plate(v), ptOn); c.a = 1.0; } c.rgb *= dim;
       vec4 f = texture2D(fx, v) * fxOn; c.rgb = c.rgb * (1.0 - f.a) + f.rgb;
-      vec3 q = clamp(c.rgb + bayer(gl_FragCoord.xy) * 0.042 * (1.0 - f.a), 0.0, 1.0); q = floor(q * 31.0 + 0.5);
+      vec3 q = clamp(c.rgb + bayer(gl_FragCoord.xy) * mix(0.042, 0.075, ptOn) * (1.0 - f.a), 0.0, 1.0); q = floor(q * 31.0 + 0.5);
       gl_FragColor = vec4(texture2D(lut, vec2((q.b * 32.0 + q.r + 0.5) / 1024.0, (q.g + 0.5) / 32.0)).rgb, 1.0) * step(0.5, c.a);
     }` });
 { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat); q.frustumCulled = false; postScene.add(q); }
