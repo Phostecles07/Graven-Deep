@@ -68,7 +68,7 @@ function wrap(txt, w) { const out = []; let l = ''; for (const s of txt.split(' 
 function comparePanel(it, vw, vh) {
   const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = RARITY[it.rar].col, tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
   const notes = [...(it.uniq ? wrap(UNIQUES[it.uniq][1], w - 32).map(l => [l, '#ffcf7a']) : []), ...(old && old.uniq ? wrap('Loses: ' + UNIQUES[old.uniq][1], w - 32).map(l => [l, '#ff9aa6']) : []), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
-  g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 32).slice(0, 2), h = 50 + name.length * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 140 : 20);
+  g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 32).slice(0, 2), h = 50 + name.length * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); let yy = y + 26; for (const l of name) { label(l, x + 16, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, compared with yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 16, yy, 12, '#a79f8f'); yy += 24;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
   if (!Input.touch) label(Input.usingPad ? '(Y) Equip' : 'F equip   G stash   X salvage', x + 16, y + h - 14, 13, '#a79f8f');
@@ -176,22 +176,46 @@ function paintOver() {
 }
 
 /* ---------- Carved HUD ---------- */
-const PANEL_H = 116, ORB_X = 236, SLOT_X = i => -135 + i * 54;
+const WIN_X = 172, WIN_W = 42, WIN_H = 82, SLOT_S = 42, SLOT_X = i => -115 + i * 46;
 /** Things worth a glance only when they change: 0 is hidden, 1 is fully shown. */
 const Glance = {};
 function glance(k, v, hold = 4) { const q = Glance[k]; if (!q || q.run !== run) { Glance[k] = { v, t: -99, run }; return 0; } if (q.v !== v) { q.v = v; q.t = gameT; } return clamp((hold - gameT + q.t) * 2, 0, 1); }
 /** Points waiting to be spent, as one short line, only once the room is quiet. */
 const pointsNote = h => { const s = skillPoints(h), p = pointsLeft(h), n = s + p; return n > 0 && !inFight() ? `${n} ${n > 1 ? 'points' : 'point'} to spend` : ''; };
-/** Draw the bottom panel once per resize: two slate rings and six sockets. */
+/** A pointed church window: centre, sill, width and height. */
+function lancet(c, x, y, w, h) { const r = w / 2, t = y - h, s = t + w * 0.92; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x - r, s); c.quadraticCurveTo(x - r, t + w * 0.3, x, t); c.quadraticCurveTo(x + r, t + w * 0.3, x + r, s); c.lineTo(x + r, y); c.closePath(); }
+/** Draw the bottom panel once per resize: a stone ledge with six niches between two leaded windows. */
+let leadCv = null, leadFor = '';
 function bakePanel(u) {
-  const s = u * DPR * KP, w = 720, c = panelCv = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(170 * s); c.s = s; const x = c.getContext('2d'); x.scale(s, s); const cx = w / 2, by = 170;
-  x.fillStyle = x.createPattern(stoneCv, 'repeat'); x.fillRect(cx - 200, by - 70, 400, 70); const sh = x.createLinearGradient(0, by - 70, 0, by); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,.8)'); x.fillStyle = sh; x.fillRect(cx - 200, by - 70, 400, 70);
-  for (const k of [-1, 1]) { const ox = cx + k * ORB_X, oy = by - 62, rg = x.createLinearGradient(ox - 50, oy - 60, ox + 50, oy + 60); rg.addColorStop(0, '#8d877c'); rg.addColorStop(0.5, '#5a554c'); rg.addColorStop(1, '#2e2a24'); x.lineWidth = 12; x.strokeStyle = '#0c0a08'; x.beginPath(); x.arc(ox, oy, 58, 0, TAU); x.stroke(); x.lineWidth = 7; x.strokeStyle = rg; x.beginPath(); x.arc(ox, oy, 58, 0, TAU); x.stroke(); }
-  for (let i = 0; i < 6; i++) { const X = cx + SLOT_X(i) - 24, Y = by - 64; x.fillStyle = '#0b0a08'; x.fillRect(X, Y, 48, 48); x.strokeStyle = 'rgba(190,175,153,.28)'; x.lineWidth = 1; x.strokeRect(X - 0.5, Y - 0.5, 49, 49); }
+  const s = u * DPR * KP, w = 480, h = 130, cx = w / 2, by = h - 14, sheet = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); c.s = s; const x = c.getContext('2d'); x.scale(s, s); return [c, x]; };
+  let x; [panelCv, x] = sheet(); const stone = x.createPattern(stoneCv, 'repeat'), shade = (y0, y1, a, b) => { const q = x.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(1, `rgba(0,0,0,${b})`); return q; };
+  // the ledge, with a gilded lip and stepped ends
+  x.fillStyle = '#080706'; x.fillRect(cx - 150, h - 74, 300, 74); x.fillStyle = stone; x.fillRect(cx - 148, h - 72, 296, 72); x.fillStyle = shade(h - 72, h, 0.35, 0.82); x.fillRect(cx - 148, h - 72, 296, 72); x.fillStyle = '#6d5631'; x.fillRect(cx - 148, h - 72, 296, 1);
+  for (let i = 0; i < 6; i++) { const X = cx + SLOT_X(i), r = SLOT_S / 2 + 2, Y = h - 39; x.fillStyle = '#080706'; x.fillRect(X - r, Y - r, r * 2, r * 2); x.fillStyle = '#7a6238'; for (const a of [-1, 1]) for (const b of [-1, 1]) { x.fillRect(X + a * r - (a > 0 ? 7 : 0), Y + b * r - (b > 0 ? 1 : 0), 7, 1); x.fillRect(X + a * r - (a > 0 ? 1 : 0), Y + b * r - (b > 0 ? 7 : 0), 1, 7); } }
+  for (const k of [-1, 1]) {
+    const X = cx + k * WIN_X; // window frame: dark edge, stone, gilding, a finial and a sill
+    lancet(x, X, by + 4, WIN_W + 16, WIN_H + 17); x.fillStyle = '#080706'; x.fill(); lancet(x, X, by + 3, WIN_W + 12, WIN_H + 13); x.fillStyle = stone; x.fill(); x.fillStyle = shade(by - WIN_H, by, 0, 0.55); x.fill(); lancet(x, X, by + 1, WIN_W + 4, WIN_H + 4); x.fillStyle = '#a8864a'; x.fill(); lancet(x, X, by, WIN_W, WIN_H); x.fillStyle = '#0a0807'; x.fill();
+    x.fillStyle = '#080706'; x.fillRect(X - 34, by + 2, 68, 14); x.fillStyle = stone; x.fillRect(X - 32, by + 4, 64, 10); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(X - 32, by + 9, 64, 5); x.fillStyle = '#a8864a'; x.fillRect(X - 32, by + 3, 64, 1);
+    const t = by - WIN_H - 13; x.fillStyle = '#080706'; x.beginPath(); x.moveTo(X, t - 9); x.lineTo(X + 7, t); x.lineTo(X, t + 9); x.lineTo(X - 7, t); x.fill(); x.fillStyle = '#d8b26a'; x.beginPath(); x.moveTo(X, t - 6); x.lineTo(X + 4, t); x.lineTo(X, t + 6); x.lineTo(X - 4, t); x.fill();
+  }
+  // lead strips, uneven panes and one emblem in each window: a heart, and the hero's own sign
+  [leadCv, x] = sheet(); leadFor = P.cls;
+  for (const k of [-1, 1]) {
+    const X = cx + k * WIN_X; x.save(); lancet(x, X, by, WIN_W, WIN_H); x.clip();
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const X0 = X + (i - j) * 10.5, Y0 = by - 40 + (i + j) * 10.5, a = hash2(i + 20, j + 40 + k); x.fillStyle = a > 0.5 ? `rgba(255,255,255,${(a - 0.5) * 0.3})` : `rgba(0,0,0,${(0.5 - a) * 0.55})`; x.beginPath(); x.moveTo(X0, Y0 - 10.5); x.lineTo(X0 + 10.5, Y0); x.lineTo(X0, Y0 + 10.5); x.lineTo(X0 - 10.5, Y0); x.fill(); }
+    x.strokeStyle = 'rgba(8,6,5,.6)'; x.lineWidth = 1; for (let i = -8; i <= 8; i++) for (const q of [-1, 1]) { x.beginPath(); x.moveTo(X + i * 21 - 70, by - 40 - q * 70 + 10.5); x.lineTo(X + i * 21 + 70, by - 40 + q * 70 + 10.5); x.stroke(); }
+    const g0 = x.createLinearGradient(X - 21, 0, X + 21, 0); g0.addColorStop(0, 'rgba(255,255,255,.22)'); g0.addColorStop(0.3, 'rgba(255,255,255,0)'); g0.addColorStop(0.65, 'rgba(0,0,0,0)'); g0.addColorStop(1, 'rgba(0,0,0,.5)'); x.fillStyle = g0; x.fillRect(X - 21, by - WIN_H, 42, WIN_H);
+    x.translate(X - 14.4, by - 63); x.scale(1.2, 1.2); x.lineCap = x.lineJoin = 'round'; const sign = new Path2D(ICON[k < 0 ? 'vitality' : P.cls]); x.strokeStyle = 'rgba(10,7,6,.85)'; x.lineWidth = 5; x.stroke(sign); x.strokeStyle = 'rgba(255,244,222,.92)'; x.lineWidth = 1.7; x.stroke(sign); x.restore();
+  }
 }
-function orb(x, y, r, f, c1, c2, txt) {
-  g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip(); g.fillStyle = '#0a0607'; g.fillRect(x - r, y - r, r * 2, r * 2); const top = y + r - f * r * 2, now = performance.now() / 1000, gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.beginPath(); g.moveTo(x - r, y + r); for (let i = 0; i <= 12; i++) g.lineTo(x - r + i / 12 * r * 2, top + Math.sin(now * 2.6 + i * 0.9) * 2 * (f > 0.02 && f < 0.98 ? 1 : 0)); g.lineTo(x + r, y + r); g.fill();
-  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const a = now * 0.5 + i * 1.7, q = y + Math.sin(a * 1.3) * r * 0.6; if (q > top + 8) glow(x + Math.cos(a) * r * 0.45, q, r * 0.55, c1, 0.16); } g.globalCompositeOperation = 'source-over'; const sh = g.createRadialGradient(x, y, r * 0.6, x, y, r); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(x - r * 0.34, y - r * 0.5, r * 0.3, r * 0.15, -0.6, 0, TAU); g.fill(); g.restore(); label(txt, x, y + 6, 18, '#fff', 'center', SERIF, 700);
+/** Light behind the glass, as high as f. What was just lost stays pale for a moment. */
+const Pane = {};
+function windowLight(k, x, y, f, c1, c2, steps) {
+  const now = performance.now() / 1000, q = Pane[k] || (Pane[k] = { v: f }); if (q.run !== run || f >= q.v) q.v = f; q.run = run; q.v = Math.max(f, q.v - clamp(now - (q.t || now), 0, 0.1) * 0.45); q.t = now;
+  const top = y - f * WIN_H, l = x - WIN_W / 2, wave = f > 0.02 && f < 0.98 ? 1.6 : 0; g.save(); lancet(g, x, y, WIN_W, WIN_H); g.clip(); g.fillStyle = '#120d0b'; g.fillRect(l, y - WIN_H, WIN_W, WIN_H); if (q.v > f) { g.fillStyle = '#e8d6bc'; g.fillRect(l, y - q.v * WIN_H, WIN_W, (q.v - f) * WIN_H + 2); }
+  const gr = g.createLinearGradient(0, y - WIN_H, 0, y); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.beginPath(); g.moveTo(l, y); for (let i = 0; i <= 6; i++) g.lineTo(l + i * WIN_W / 6, top + Math.sin(now * 2.6 + i) * wave); g.lineTo(l + WIN_W, y); g.fill();
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const Y = y - ((now * (7 + i * 3) + i * 29) % WIN_H); if (Y > top + 6) glow(x + Math.sin(now + i * 2) * 11, Y, 13, c1, 0.3); } g.globalCompositeOperation = 'source-over';
+  if (steps > 1) { g.fillStyle = '#0a0706'; for (let i = 1; i < steps; i++) g.fillRect(l, Math.round(y - i / steps * WIN_H) - 1, WIN_W, 2); } g.restore();
 }
 /** Automap, turned to match the view. */
 function drawMap(mx, my, ms) {
@@ -209,31 +233,31 @@ function hud(F) {
   const low = P.hp / P.st.maxHp < 0.3 && !P.dead ? 0.24 + Math.sin(gameT * 6) * 0.1 : 0, ra = Math.max(low, redFlash * 0.55);
   const vg = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.42, cv.width / 2, cv.height / 2, cv.width * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, ra > 0 ? `rgba(160,8,30,${ra + 0.2})` : P.over > 0 ? 'rgba(91,78,58,.5)' : 'rgba(0,0,0,.5)'); g.fillStyle = vg; g.fillRect(0, 0, cv.width, cv.height);
   const us = u * DPR * KP; g.setTransform(us, 0, 0, us, 0, 0); g.imageSmoothingEnabled = false; const cx = vw / 2;
-  // stone panel, orbs, sockets
-  if (!panelCv || Math.abs(panelCv.s - us) > 0.001) bakePanel(u); const by = vh - 62; g.drawImage(panelCv, cx - 360, vh - 170, panelCv.width / panelCv.s, panelCv.height / panelCv.s);
-  orb(cx - ORB_X, by, 54, clamp(P.hp / P.st.maxHp, 0, 1), P.hitInv > 0.3 ? '#ffb0a0' : '#ff4a38', '#5c0508', Math.ceil(P.hp) + '');
-  const rf = resFrac(), oc = P.over > 0 ? ['#ffffff', '#b09977'] : ORBCOL[P.cls];
-  orb(cx + ORB_X, by, 54, clamp(rf, 0, 1), oc[0], oc[1], P.cls === 'warden' ? Math.floor(P.res) + ' / ' + P.st.maxCharge : P.cls === 'bell' ? Math.floor(P.res) + ' / 8' : P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res) + '%');
-  (P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= 100 ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : '').split(/ (?!of|3)/).forEach((w, i) => label(w, cx + ORB_X, by + 25 + i * 13, 12, '#f8f3ed', 'center', SERIF));
-  const lp = skillPoints(hero(P.cls)); P.kit.forEach((id, i) => {
-    if (!id) { const x = cx + SLOT_X(i), on = lp > 0; g.fillStyle = 'rgba(20,17,13,.92)'; g.fillRect(x - 24, vh - 64, 48, 48); if (on) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - 22, vh - 62, 44, 44); label('+', x, vh - 32, 24, '#ffd66b', 'center', SERIF); } label(KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
-    const a = ABIL[id];
-    const x = cx + SLOT_X(i), y = vh - 82 + 42, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1), yy = vh - 40; g.save(); g.beginPath(); g.rect(x - 24, vh - 64, 48, 48); g.clip(); const bg = g.createRadialGradient(x, yy, 2, x, yy, 34); bg.addColorStop(0, ready ? rgba(CLASSES[a.cls].col, 0.34) : 'rgba(69,63,55,.5)'); bg.addColorStop(1, 'rgba(20,17,13,.92)'); g.fillStyle = bg; g.fillRect(x - 24, vh - 64, 48, 48);
-    g.translate(x, yy); g.scale(1.15, 1.15); g.globalAlpha = ready || i === 0 ? 1 : 0.38; abilityIcon(id, CLASSES[a.cls].col); g.globalAlpha = 1; g.restore();
-    if (f > 0 && i > 0) { g.save(); g.beginPath(); g.rect(x - 24, vh - 64, 48, 48); g.clip(); g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 40, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); g.restore(); if (P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); }
-    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - 24, vh - 19, 48 * P.mark.t / 8, 3); } label(KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
+  // a stone ledge between two windows: health on the left, the hero's own resource on the right
+  if (!panelCv || leadFor !== P.cls || Math.abs(panelCv.s - us) > 0.001) bakePanel(u); const by = vh - 14, hf = clamp(P.hp / P.st.maxHp, 0, 1), sheet = c => g.drawImage(c, cx - 240, vh - 130, c.width / c.s, c.height / c.s); sheet(panelCv);
+  if (hf < 0.3 && !P.dead) glow(cx - WIN_X, by - 40, 66, '#ff3a2a', 0.35 + Math.sin(gameT * 6) * 0.2);
+  windowLight('hp', cx - WIN_X, by, hf, P.hitInv > 0.3 ? '#ffb0a0' : '#ff5a40', '#7a0a10', 1);
+  const oc = P.over > 0 ? ['#ffffff', '#b09977'] : ORBCOL[P.cls]; windowLight('res', cx + WIN_X, by, resFrac(), oc[0], oc[1], P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 1); sheet(leadCv);
+  label(Math.ceil(P.hp), cx - WIN_X, by - 6, 14, '#fff', 'center', SERIF); label(P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res), cx + WIN_X, by - 6, 14, '#fff', 'center', SERIF);
+  const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= 100 ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
+  const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.forEach((id, i) => {
+    const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
+    const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
+    g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; abilityIcon(id, col); g.globalAlpha = 1; g.restore();
+    if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700);
+    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
   });
-  comboLinks(cx, vh - 68);
-  { const x = cx + SLOT_X(5); g.save(); g.translate(x, vh - 38); g.scale(1.25, 1.25); g.globalAlpha = P.potions ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(P.potions, x + 20, vh - 20, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
+  comboLinks(cx, vh - 64);
+  { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = P.potions ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(P.potions, x + 18, yy + 18, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
   // automap, turned to match the view
   const ms = PIX() ? 1.18 : 1.26, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 14, my = 12; drawMap(mx, my, ms);
   const at = whereAmI(), bk = Object.keys(run.boons); bk.forEach((k, i) => { label(BOONS[k].ic, 28 + i * 26, 34, 17, '#ff9ab0', 'center', '"Segoe UI Symbol",' + SANS, 400); if (run.boons[k] > 1) label(run.boons[k], 38 + i * 26, 42, 10, '#fff', 'center'); });
   // shards and the slayer task: shown when they change
   let y0 = bk.length ? 68 : 36; const sa = inHub() ? 1 : glance('shards', Save.d.shards); if (sa > 0) { g.globalAlpha = sa; poly([24, y0 - 15, 30, y0 - 6, 24, y0 + 4, 18, y0 - 6], '#9fe8ff', 1.4, '#fff'); label(Save.d.shards, 38, y0, 16, '#e6faff'); y0 += 26; }
   if (Save.d.task) { const t = Save.d.task, a = glance('task', t.k + t.n); if (a > 0) { g.globalAlpha = a; label(`${FOES[t.k].n} ${t.n} of ${t.need}`, 18, y0, 13, '#cdc8c1'); } } g.globalAlpha = 1;
-  if (bn('frenzy') && P.frenzy) label('Running Tally ' + P.frenzy, cx, vh - 120, 13, '#ff9ab0', 'center'); if (P.cls === 'warden' && P.crowd > 1) label('Surrounded: ' + Math.round(Math.min(0.5, P.crowd * 0.08) * 100) + '% less damage', cx, vh - 104, 13, '#c7b9a3', 'center');
-  const he = hero(P.cls), pn = pointsNote(he); g.fillStyle = '#0a0908'; g.fillRect(cx - 163, vh - 77, 326, 5); g.fillStyle = '#a79273'; g.fillRect(cx - 162, vh - 76, 324 * clamp(he.lvl >= CHAR_MAX ? 1 : he.xp / charNeed(he.lvl), 0, 1), 3);
-  if (pn) label(`${pn} [${skillPoints(he) > 0 ? 'J' : 'P'}]`, cx, vh - 86, 13, '#ffd66b', 'center', SERIF);
+  if (bn('frenzy') && P.frenzy) label('Running Tally ' + P.frenzy, cx, vh - 112, 13, '#ff9ab0', 'center'); if (P.cls === 'warden' && P.crowd > 1) label('Surrounded: ' + Math.round(Math.min(0.5, P.crowd * 0.08) * 100) + '% less damage', cx, vh - 98, 13, '#c7b9a3', 'center');
+  const he = hero(P.cls), pn = pointsNote(he); g.fillStyle = '#0a0908'; g.fillRect(cx - 141, vh - 78, 282, 5); g.fillStyle = '#a79273'; g.fillRect(cx - 140, vh - 77, 280 * clamp(he.lvl >= CHAR_MAX ? 1 : he.xp / charNeed(he.lvl), 0, 1), 3);
+  if (pn) label(`${pn} [${skillPoints(he) > 0 ? 'J' : 'P'}]`, cx, vh - 84, 13, '#ffd66b', 'center', SERIF);
   // the quest being followed, under the map, while nothing is trying to kill you
   if (!inFight()) { const q = followed(); label(q[0], vw - 16, my + mh + 20, 13, '#ffd89a', 'right'); label(q[1], vw - 16, my + mh + 37, 13, '#cdc8c1', 'right'); }
   if (Save.d.opt.xp) run.feed.slice(-4).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 16, my + mh + 60 + i * 18, 13, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;
