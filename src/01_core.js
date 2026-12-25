@@ -31,7 +31,7 @@ const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
 const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
 const newGame = opt => ({
   ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, wall: {}, atree: [], way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
-  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, scraps: {}, fragm: {}, felled: [], vowed: 0, tonics: {}, sip: null, task: null, pour: {}, fate: 1 + Math.floor(Math.random() * 1e9),
+  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, scraps: {}, fragm: {}, felled: [], vowed: 0, key: null, last: { n: 0, u: 0 }, vowed3: 0, tonics: {}, sip: null, task: null, pour: {}, fate: 1 + Math.floor(Math.random() * 1e9),
   opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
 });
 const Save = {
@@ -51,10 +51,10 @@ const Save = {
   /** Fill the current game from a stored one, tolerating old or partial ones. */
   take(s) {
     const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
-    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras', 'pour', 'scraps', 'fragm']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps', 'felled']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null;
+    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras', 'pour', 'scraps', 'fragm']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps', 'felled']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null; if (!Array.isArray(d.key)) d.key = null; if (!d.last || typeof d.last !== 'object') d.last = { n: 0, u: 0 };
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
     this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
-    if (!s.wall || typeof s.wall !== 'object') creditWall(); if (!Array.isArray(s.felled)) d.vowed = s.mapsOpen && carvedCount() >= 50 ? 1 : 0; mendMarks(); mendFacets(); rubStones(); placeMaps();
+    if (!s.wall || typeof s.wall !== 'object') creditWall(); if (!Array.isArray(s.felled)) d.vowed = s.mapsOpen && carvedCount() >= 50 ? 1 : 0; if (!s.last) d.vowed3 = s.mapsOpen && carvedCount() >= 80 ? 1 : 0; mendMarks(); mendFacets(); rubStones(); placeMaps();
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
@@ -99,7 +99,7 @@ const Input = {
   tick(dt) { if (this.tAim && (this.tAim.t -= dt) <= 0) this.tAim = null; for (const k in this.buf) if (this.buf[k] > 0) this.buf[k] -= dt; },
   clear() { Grab = null; this.down = {}; this.buf = {}; this.tAim = null; },
   /** Pad buttons are mapped onto the same virtual keys the keyboard uses. */
-  PADMAP: { 0: 'Space', 1: 'KeyE', 2: 'KeyQ', 3: 'KeyF', 4: 'KeyR', 5: 'KeyX', 6: 'M2', 7: 'M0', 8: 'Tab', 9: 'Escape' },
+  PADMAP: { 0: 'Space', 1: 'KeyE', 2: 'KeyQ', 3: 'KeyF', 4: 'KeyR', 5: 'KeyX', 6: 'M2', 7: 'M0', 8: 'Tab', 9: 'Escape', 10: 'KeyZ', 11: 'KeyV' },
   pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let p = null; for (const q of pads) if (q && q.connected) { p = q; break; }

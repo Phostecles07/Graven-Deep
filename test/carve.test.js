@@ -38,3 +38,6 @@ test('draughts: one for each map, and the Black Draught keeps every line', () =>
   for (let i = 0; i < 60; i++) { const m = G.makeMap(8, 2), had = m.m.slice(); assert.ok(G.pour('black', m)); assert.ok(m.cor); const now = G.mapMods(m); for (const k of had) assert.ok(now.includes(k)); assert.equal(new Set(now).size, now.length); }
   d.pour = { tea: 2, black: 1 }; const m = G.makeMap(3, 0); assert.ok(G.pour('tea', m)); assert.ok(!G.pour('tea', m)); m.d = null; m.cor = 1; assert.ok(!G.pour('black', m)); assert.ok(G.canPour('tea', m));
 });
+test('First Ink makes the next cut hold, whatever the odds, and is used up', () => {
+  for (let f = 1; f < 40; f++) { const G = load(); G.Save.d.fate = f * 991; G.set({ lv: 1 }); const it = relic(G); G.h.gear = { weapon: { slot: 'weapon' }, relic: it }; Object.assign(G.Save.d.mat, { chisel: 9, firstink: 1 }); assert.equal(G.overCarve(it, 'quill', true), 'hold'); assert.equal(G.Save.d.mat.firstink, 0); assert.equal(it.over, 'quill'); assert.equal(G.Save.d.mat.chisel, 9 - G.OVER.cost); const b = relic(G); assert.equal(G.overCarve(b, 'quill', true), null, 'no ink left'); }
+});

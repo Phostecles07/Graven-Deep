@@ -8,11 +8,11 @@ const oa = k => !!P && !!P.oath && !!P.oath[k];
 
 /* ---------- Swearing ---------- */
 const oathOpen = (h = hero()) => !!Save.d.mapsOpen && h.lvl >= OATH_LEVEL;
-/** What opens a notable. They are counted together, and each stays done once it is, so none that was open ever shuts. vowed: see 07m. */
+/** What opens a notable. They are counted together, and each stays done once it is, so none that was open ever shuts. vowed: see 07m. vowed3: see 07n. */
 const oathSteps = () => [
   { on: carvedCount() >= OATH_AT[0], t: `${OATH_AT[0]} names carved into the Atlas` },
   { on: !!(Save.d.felled || []).length || !!Save.d.vowed, t: 'One of the four Erased Lords beaten' },
-  { on: carvedCount() >= OATH_AT[1], t: `${OATH_AT[1]} names carved into the Atlas` }
+  { on: lastWins() > 0 || !!Save.d.vowed3, t: 'The Unwritten beaten' }
 ];
 const oathPlaces = () => oathSteps().filter(s => s.on).length;
 const vowsOf = (k, h = hero()) => ((h.vows && h.vows[k]) || []).filter(n => OATHS[k].nt[n]).slice(0, oathPlaces());
@@ -30,7 +30,7 @@ function swear(k) { const h = hero(); if (!canSwear(k, h)) return false; if (oat
 const canVow = (n, h = hero()) => { const k = oathOf(h); if (!k || !OATHS[k].nt[n]) return false; const l = vowsOf(k, h); return l.includes(n) ? oathHome() : l.length < oathPlaces(); };
 function vow(n) { const h = hero(); if (!canVow(n, h)) return false; const l = vowsOf(h.oath, h), v = h.vows || (h.vows = {}); v[h.oath] = l.includes(n) ? l.filter(q => q !== n) : [...l, n]; oathReset(); return true; }
 function oathReset() { if (run && P && P.cls === Save.d.cls) { P.rot = P.tense = P.anvil = 0; P.stacks = []; computeStats(); } }
-function oathBag(h) { const k = oathOf(h); if (!k) return null; const o = { [k]: 1 }; for (const n of vowsOf(k, h)) o[k + '.' + n] = 1; return o; }
+function oathBag(h) { const k = oathOf(h); if (!k) return null; const o = { [k]: 1 }; const two = oathTwo(h, OATHS[k].cls); for (const n of two ? Object.keys(OATHS[k].nt) : vowsOf(k, h)) o[k + '.' + n] = 1; if (two) { o[two] = 1; for (const n in OATHS[two].nt) o[two + '.' + n] = 1; } return o; }
 
 /* ---------- Casting something again from another place ---------- */
 /** Run fn as if the hero stood somewhere else. What it throws, plants or schedules keeps the strength of the cast it belongs to. */
@@ -138,7 +138,7 @@ ON.dodge.push(() => {
   if (oa('second')) {
     ringFx(P.x, P.y, 270, '#b9a5ff', 0.6, 8); flash(P.x, P.y, 420, '#6fe0ff', 0.3); Snd.play('stasis', 0.2);
     for (const e of near(P.x, P.y, 270)) { e.halt = gameT + 0.8; freezeFoe(e, 0.8); } for (const s of shots) if (!s.mine && hypot(s.x - P.x, s.y - P.y) < 270) s.stopT = gameT + 0.8;
-    for (let i = 1; i < 5; i++) P.cd[i] = Math.max(0, P.cd[i] - 1);
+    for (let i = 1; i < P.cd.length; i++) P.cd[i] = Math.max(0, P.cd[i] - 1);
     if (oa('second.pocket')) P.pocket = Math.min(3, (P.pocket || 0) + 1); if (oa('second.change')) addEntropy(25); if (oa('second.thief') && offCd('thief', 3)) P.cd[4] = 0;
   }
   if (oa('rot.fever') && P.rot >= 10) heal(P.st.maxHp * 0.05);
@@ -191,7 +191,7 @@ function oathDrink() { if (!oa('rot.purge') || !(P.rot >= 1)) return; const n = 
 function oathBeat() { if (oa('chime.run') && P.res >= 8) after(0.16, () => { for (const z of bells()) ringBell(z, 11, 108); }); }
 const TENSE_DMG = 13;
 function tension(id, i) {
-  if (i > 3) return; if (!P.onB[i]) { P.tense = Math.min(10, (P.tense || 0) + (oa('clapper.wrong') && P.lastId && P.lastId !== id ? 2 : 1)); P.lastId = id; return; }
+  if (i === 4) return; if (!P.onB[i]) { P.tense = Math.min(10, (P.tense || 0) + (oa('clapper.wrong') && P.lastId && P.lastId !== id ? 2 : 1)); P.lastId = id; return; }
   P.lastId = id; const n = P.tense || 0; if (!n) return; P.tense = 0; const x = P.x, y = P.y, r = (105 + n * 9) * P.st.area, twice = n >= 10 && oa('clapper.held');
   const go = () => { ringFx(x, y, r, '#fff6c8', 0.35, 5 + n); flash(x, y, r * 1.4, '#ffe07a', 0.25); Snd.play('gong', 0.1); if (n > 4) Snd.play('boom', 0.08); shake(2 + n * 0.8); blast(x, y, r, TENSE_DMG * (1 + 0.15 * n), { col: '#fff6c8', kb: 60 + n * 14, oath: 1, fn: e => { if (oa('clapper.rim')) e.vuln = Math.max(e.vuln, 3); } }); };
   go(); if (twice) { after(0.18, go); P.hp = Math.max(1, P.hp - P.st.maxHp * 0.05); num(P.x, P.y - 18, 'held too long', '#ff9a6a', 14); } if (oa('clapper.ragged')) P.res = Math.min(resMax(), P.res + 4);
@@ -258,7 +258,7 @@ Object.defineProperty(ELITE, 'struck', { value: { n: 'Struck', col: '#8d8478' },
 
 /* ---------- When the hero casts, hits and kills ---------- */
 function oathCast(id, i, aim) {
-  if (oa('rewind')) { if (i < 4 && id !== 'rewind') (P.casts || (P.casts = [])).push({ t: gameT, id, i, aim, far: hypot(P.ax - P.x, P.ay - P.y) }); if (id === 'rewind' && !P.mark) cleanSlate(); }
+  if (oa('rewind')) { if (i !== 4 && id !== 'rewind') (P.casts || (P.casts = [])).push({ t: gameT, id, i, aim, far: hypot(P.ax - P.x, P.ay - P.y) }); if (id === 'rewind' && !P.mark) cleanSlate(); }
   if (id === 'rewind' && P.snap && P.snap.t === gameT) cleanSlate();
   if (id === 'bulwark') P.braceAt = gameT;
   if (oa('anvil') && id === 'flail' && P.combo === 2) after(0.1, letOut);
@@ -267,7 +267,7 @@ function oathCast(id, i, aim) {
   if (id === 'round') P.roundAt = gameT;
 }
 function oathHit(e, d, crit, o) {
-  const id = srcAb > 0 && srcAb < 4 ? P.kit[srcAb] : null;
+  const id = isWorn(srcAb) ? P.kit[srcAb] : null;
   if (oa('moth') && (id === 'drawn' || id === 'moths') && !o.dot) blindFoe(e);
   if (oa('maw') && (id === 'anchor' || id === 'stand') && !o.dot) pulled(e);
   if (oa('palimpsest') && id && borrowed(id, P.cls) && castShare === 1 && !e.dead) {

@@ -22,11 +22,11 @@ const ULTRAS = {
   vein: { n: 'Heart of the Vein', slot: 'armor', guard: 'ore', up: 'A shell as strong as your health takes every hit first, and is whole again 4 seconds after the last one', dn: 'When it breaks you are stunned for 1.5 seconds. Only draughts and Namestones heal you', say: 'Still warm. Still digging.' }
 };
 const ULTRA_COL = '#ff4256';
-const ultraBoss = u => u.lord ? LORDS[u.lord] : u.guard ? GUARDS[u.guard] : BOSSES[u.boss];
+const ultraBoss = u => u.uber ? LAST_FULL : u.lord ? LORDS[u.lord] : u.guard ? GUARDS[u.guard] : BOSSES[u.boss];
 /** The colour an item is shown in, and the word for how rare it is. */
 const hue = it => it.ult ? ULTRA_COL : RARITY[it.rar].col, rareName = it => it.ult ? 'Ultra' : RARITY[it.rar].name;
-/** Chance from one kill: 4% from an Erased Lord, 3% from a Guardian, and from a story boss 0.5% at tier 11 rising to 1% at tier 16. */
-const ultraOdds = (u, t) => u.lord ? 0.04 : u.guard ? 0.03 : t < 11 ? 0 : 0.005 * (1 + Math.min(1, (t - 11) / 5));
+/** Chance from one kill: 10% from the Unwritten read in full, 5% from it otherwise, 4% from an Erased Lord, 3% from a Guardian, and from a story boss 0.5% at tier 11 rising to 1% at tier 16. */
+const ultraOdds = (u, t) => u.uber ? 0.1 : u.lord === 'unwritten' ? 0.05 : u.lord ? 0.04 : u.guard ? 0.03 : t < 11 ? 0 : 0.005 * (1 + Math.min(1, (t - 11) / 5));
 /** Chance of this kill when x is how far bad luck has come, from 0 to 1. It creeps up first and climbs steeply at the end. */
 const ultraNow = (p, x) => x >= 1 ? 1 : p + (1 - p) * Math.pow(x, 6);
 Object.assign(LESSONS, {

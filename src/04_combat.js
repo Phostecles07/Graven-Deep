@@ -169,7 +169,7 @@ function hurt(amt, src, o = {}) {
     if (uq('nova')) { ringFx(P.x, P.y, 150, CLASSES[P.cls].col); blast(P.x, P.y, 150, 22, { proc: true, kb: 260 }); }
   } else { P.dotN = (P.dotN || 0) + d; redFlash = Math.max(redFlash, 0.22); if (!(P.dotT > gameT)) { num(P.x, P.y, '-' + Math.max(1, Math.round(P.dotN)), '#ff5a6e', 14); P.dotN = 0; P.dotT = gameT + 0.4; } }
   if (P.hp <= 0) {
-    if (oathDeath() || twistDeath() || nameDeath()) { /* back on their feet */ } else if (Save.up('wind') && !run.winded) { run.winded = true; P.hp = P.st.maxHp * 0.5; P.inv = 2; flash(P.x, P.y, 420, '#fff', 0.5); ringFx(P.x, P.y, 320, '#fff', 0.6); blast(P.x, P.y, 260, 40, { kb: 500 }); shots = shots.filter(s => s.mine); toast('Second Breath'); Snd.play('mythic'); }
+    if (lastWord()) playerDies(src || o.by); else if (oathDeath() || twistDeath() || nameDeath()) { /* back on their feet */ } else if (Save.up('wind') && !run.winded) { run.winded = true; P.hp = P.st.maxHp * 0.5; P.inv = 2; flash(P.x, P.y, 420, '#fff', 0.5); ringFx(P.x, P.y, 320, '#fff', 0.6); blast(P.x, P.y, 260, 40, { kb: 500 }); shots = shots.filter(s => s.mine); toast('Second Breath'); Snd.play('mythic'); }
     else playerDies(src || o.by);
   }
   return true;

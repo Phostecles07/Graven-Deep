@@ -26,7 +26,7 @@ function overPane(it) {
   const o = overOdds(), l = overPicks(), k = l.includes(Deep.over) ? Deep.over : l[0], bar = overBar(it), poor = mat('chisel') < OVER.cost, sure = Deep.sure === 'over';
   const chancesHtml = `<ul class="delta odds"><li class="up1"><span><b>It holds</b>The name works at ${inShare}% strength and half its Weight</span>${odds100(o.hold)}</li><li><span><b>It cracks</b>No name, and the item can never be changed again</span>${odds100(o.crack)}</li><li class="dn1"><span><b>It goes blank</b>Loses its affixes and Epitaph. Its built-in stat is 60% stronger, with room for three new affixes</span>${odds100(o.blank)}</li></ul>`;
   return `${bar ? `<p class="${it.over ? 'dim' : 'dn1'}">${bar}</p>` : l.length ? `<div class="affs">${l.map(q => `<button class="${q === k ? 'on' : ''}" data-act="over:${q}">${NAMES[q].n}</button>`).join('')}</div><p>${inNames(k)}, depth ${nameDepth(k)}. ${NAMES[k].t(nameDepth(k))}</p>` : '<p class="dim">You hold no name that is not already at work.</p>'}${chancesHtml}
-    ${bar || !l.length ? '' : `<div class="acts2 hold"><button class="go" data-act="overcut:${k}" ${poor ? 'disabled' : ''}>${sure ? `Sure? ${odds100(1 - o.hold)} chance to lose something` : 'Over-Carve'}</button></div>`}<p class="${poor && !bar ? 'dn1' : 'dim'}">Uses ${OVER.cost} Name Chisels, one try for each item. You have ${mat('chisel')}. Two extra names can work at once.</p>`;
+    ${bar || !l.length ? '' : `<div class="acts2 hold"><button class="go" data-act="overcut:${k}" ${poor ? 'disabled' : ''}>${sure ? `Sure? ${odds100(1 - o.hold)} chance to lose something` : 'Over-Carve'}</button>${mat('firstink') ? `<button class="alt" data-act="overink:${k}" ${poor ? 'disabled' : ''}>Use First Ink, sure to hold</button>` : ''}</div>${mat('firstink') ? `<p class="up1">You have ${mat('firstink')} First Ink.</p>` : ''}`}<p class="${poor && !bar ? 'dn1' : 'dim'}">Uses ${OVER.cost} Name Chisels, one try for each item. You have ${mat('chisel')}. Two extra names can work at once.</p>`;
 }
 function bindPane(it) {
   if (it.bind) return '<p class="dim">It is bound to you for good.</p>'; const l = bindOffer(it), k = l.includes(Deep.bind) ? Deep.bind : null, bar = bindBar(it), sure = Deep.sure === 'bind';
@@ -49,6 +49,9 @@ Object.assign(ACT, {
     Deep.sure = null; soulBind(q.it, k); Deep.bad = 0; Deep.msg = 'Bound. It is warmer than it was'; changed('mythic');
   },
   cutepi() { const q = selItem(), k = Deep.epi; if (!q) return; const affs = q.it.stats.filter(isAff), stat = affs.some(a => a[0] === Deep.epa) ? Deep.epa : affs[0] && affs[0][0]; if (!cutEpi(q.it, k, stat)) return no(); Deep.bad = 0; Deep.msg = 'Cut, and the spacing is good'; changed('scratch'); },
+  overink(k) {
+    const q = selItem(); if (!q || !overCarve(q.it, k, true)) return no(); Deep.sure = null; Deep.bad = 0; Deep.msg = `The ink goes in and stays. ${NAMES[k].n} is in there now`; changed('mythic');
+  },
   overcut(k) {
     const q = selItem(); if (!q || overBar(q.it) || mat('chisel') < OVER.cost) return no(); if (Deep.sure !== 'over') { Deep.sure = 'over'; Deep.msg = ''; return redraw(); } Deep.sure = null; const r = overCarve(q.it, k); if (!r) return no();
     Deep.bad = r === 'hold' ? 0 : 1; Deep.msg = { hold: `It holds. ${NAMES[k].n} is in there now`, crack: 'It cracks. Nothing can change it any more', blank: 'It goes blank. There is only plaster left, but good plaster' }[r]; changed({ hold: 'mythic', crack: 'shatter', blank: 'boom' }[r]);

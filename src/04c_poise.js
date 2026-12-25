@@ -26,7 +26,7 @@ function perfectDodge(src) {
 }
 /** Is this hit the empowered one? It has to come from something cast after the dodge. Everyone struck in the same instant shares it. */
 function keenHit(o) {
-  if (o.dot || o.proc || !(srcAb >= 0 && srcAb < 4) || !P.castT0 || !(P.castT0[srcAb] >= P.keenFrom)) return false;
+  if (o.dot || o.proc || !(srcAb >= 0 && srcAb !== 4) || !P.castT0 || !(P.castT0[srcAb] >= P.keenFrom)) return false;
   if (P.keenHit === gameT) return true; if (!(P.keen > gameT)) return false;
   P.keen = 0; P.keenHit = gameT; Snd.play('keen'); stop(0.06); shake(5); return true;
 }

@@ -35,7 +35,7 @@ function placeMirror(w, dt) {
 }
 /** The hero has used a skill. Counted for the jewel in any map, and remembered by the water. */
 function castSeen(id, i) {
-  const w = onWay(); if (w && i > 0 && i < 4) { const c = w.cast || (w.cast = {}); c[id] = (c[id] || 0) + 1; }
+  const w = onWay(); if (w && isWorn(i)) { const c = w.cast || (w.cast = {}); c[id] = (c[id] || 0) + 1; }
   if (L.water && L.water.on) L.water.seen.push({ id, k: P.k, t: ECHO_LATE });
 }
 /** Foes in the water only feel skills, and what skills leave on them. Returns false when a blow does nothing. */

@@ -23,7 +23,7 @@ const bindWin = () => bound('sight') ? BIND.win : 0;
 const bindDmg = () => bound('burden') && loadHere() >= BIND.load ? BIND.dmg : 1;
 const bindPoise = () => bound('fist') ? BIND.poise : 1;
 /** Ranks on top of what was learned: slot 1 to 3 of the worn skills. */
-const bindRank = (h, i, id) => id && i > 0 && i < 4 ? (i === 1 && boundOn(h, 'first') ? 1 : 0) + (borrowed(id, P.cls) && boundOn(h, 'debt') ? 1 : 0) : 0;
+const bindRank = (h, i, id) => id && isWorn(i) ? (i === 1 && boundOn(h, 'first') ? 1 : 0) + (borrowed(id, P.cls) && boundOn(h, 'debt') ? 1 : 0) : 0;
 const bindTakes = by => bound('nape') && by && by.x !== undefined && Math.abs(angDiff(P.aim, angTo(P, by))) > Math.PI / 2 ? BIND.back : 1;
 function bindRinse() { if (!bound('rinse')) return; sched = sched.filter(s => !s.sore); P.slow = 0; }
 /** The tonic for this entry, or null. One with a second entry in it is finished first, and costs nothing. */
