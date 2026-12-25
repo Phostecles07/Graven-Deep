@@ -24,7 +24,8 @@ function genLevel(floor, spec = {}) {
   else if (A) {
     for (const k in A.rooms) { const [xy, type, ...opt] = A.rooms[k].split(' '), [x, y] = xy.split(',').map(Number), q = add(x, y); byKey[k] = q; q.key = k; q.type = type === 'fight' ? 'combat' : type; q.opt = opt; const w = opt.find(o => o.startsWith('w:')); if (w) q.script = w.slice(2).split('|'); if (type === 'boss') boss = q; }
     const join = p => { const a = byKey[p[0]], b = byKey[p[1]]; a.links.push(b); b.links.push(a); }; A.links.split(' ').forEach(join); if (A.gate) join(A.gate);
-  } else {
+  } else if (spec.hall) { boss = add(2, 1, add(1, 1)); order[0].type = 'start'; boss.type = 'boss'; }
+  else {
     add(randi(0, GW - 1), pick([0, GH - 1]));
     while (order.length < want) {
       const src = chance(0.6) ? order[order.length - 1] : pick(order);

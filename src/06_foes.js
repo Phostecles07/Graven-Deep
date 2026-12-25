@@ -14,7 +14,7 @@ function spawnFoe(type, x, y, o = {}) {
   const F = FOES[type], e = Object.assign(baseFoe(x, y, F.r), { type, heavy: F.heavy, spd: F.spd * rand(0.92, 1.08), dmg: F.dmg * dmgScale() });
   e.max = e.hp = F.hp * hpScale(); e.spawn = o.quick ? 0.25 : 0.85;
   if (o.elite) {
-    const n = mm('twice') ? 2 : 1; e.elite = shuffle(Object.keys(ELITE)).slice(0, n); e.r *= 1.28; e.max = e.hp = e.hp * 3.1; e.dmg *= 1.25;
+    const n = mm('twice') || o.elite === 2 || (atl('two') && chance(0.2)) ? 2 : 1; e.elite = shuffle(Object.keys(ELITE)).slice(0, n); e.r *= 1.28; e.max = e.hp = e.hp * 3.1; e.dmg *= 1.25;
     givePoise(e, ELITE_POISE); if (e.elite.includes('hasted')) e.spd *= 1.3; if (e.elite.includes('shielding')) e.wardHp = e.wardMax = e.max * 0.35;
   }
   foes.push(e); return e;
@@ -26,12 +26,12 @@ function besideOf(c, r0, r1) { for (let i = 0; i < 24; i++) { const a = rand(TAU
 function setPack(kinds, c, room) {
   const pack = {}; kinds.slice().sort((a, b) => (b[1] || 0) - (a[1] || 0) || FOES[b[0]].cost - FOES[a[0]].cost).forEach(([k, elite], i) => { const p = i ? besideOf(c, 34, 60 + kinds.length * 11) : c, e = spawnFoe(k, p.x, p.y, { elite }); Object.assign(e, { room, pack, calm: true, spawn: 0, home: { x: p.x, y: p.y }, face: rand(TAU), idle: rand(4) }); });
 }
-/** One pack's worth of foes for this depth. */
-function rollPack(r, n, last) {
-  const out = [], add = (k, elite) => out.push([k, elite]); let pts = (5.5 + run.floor * 1.7 + n * 1.2) * (1 + 0.4 * bn('swarm')) * (1 + run.tier * 0.04) * (mm('crowd') ? 1.4 : 1);
+/** One pack's worth of foes for this depth. led: with an elite of two affixes at its head. */
+function rollPack(r, n, last, led) {
+  const out = [], add = (k, elite) => out.push([k, elite]); let pts = (5.5 + run.floor * 1.7 + n * 1.2) * (1 + 0.4 * bn('swarm')) * (1 + run.tier * 0.04) * (mm('crowd') ? 1.4 : 1) * (1 + atl('foe'));
   const pool = []; for (const k in L.biome.foes) for (let i = 0; i < L.biome.foes[k]; i++) pool.push(k);
-  let eP = 0.09 + run.floor * 0.015; if (mm('proud')) eP *= 2; if (bn('elite')) eP = eP * 1.8 + 0.18;
-  if ((r.type === 'elite' && last) || chance(eP)) { add(pick(pool.filter(k => k !== 'mite' && k !== 'pod')), true); pts -= 4; }
+  let eP = 0.09 + run.floor * 0.015; if (mm('proud')) eP *= 2; if (bn('elite')) eP = eP * 1.8 + 0.18; eP *= 1 + atl('elite');
+  if (led || (r.type === 'elite' && last) || chance(eP)) { add(pick(pool.filter(k => k !== 'mite' && k !== 'pod')), led ? 2 : true); pts -= 4; }
   while (pts > 0) { let k = pick(pool); if ((k === 'necro' || k === 'pod') && out.filter(q => q[0] === k).length > 1) k = 'ghoul'; if (k === 'mite') { for (let i = 0; i < 3; i++) add('mite'); pts -= 3; } else { add(k); pts -= FOES[k].cost; } }
   return out;
 }
@@ -40,14 +40,14 @@ function populate() {
   for (const r of L.rooms) {
     if (r.state !== 'idle' || calm(r)) continue;
     const c = run.mode === 'story' && camp(), stand = r.type === 'boss' && c && run.area === 6 && c.f.truth;
-    if (r.type === 'boss' && !stand) { spawnBoss(r); continue; }
+    if (r.type === 'boss' && !stand) { const two = run.mode === 'map' && secondKeeper(), a = spawnBoss(r); if (two) { const b = spawnBoss(r, two); a.x -= 100; b.x += 100; for (const e of [a, b]) e.max = e.hp *= 0.7; } continue; }
     if (stand) { L.ally = { kind: 'npc_edrin', npc: 'edrin', x: r.px, y: r.py, r: 12, hp: 1e9, room: r, seed: 0, cd: 0, face: 0 }; L.props.push(L.ally); }
-    const packs = r.script ? r.script.map(parseWave) : Array.from({ length: stand ? 4 : r.type === 'elite' ? 3 : pick([2, 2, 3]) }, (_, i, a) => rollPack(r, i + 1, i === 2)), at = [];
+    const n = r.script ? 0 : stand ? 4 : packsIn(r.type === 'elite' ? 3 : pick([2, 2, 3])), packs = r.script ? r.script.map(parseWave) : Array.from({ length: n }, (_, i) => rollPack(r, i % 3 + 1, i === n - 1, atl('rank'))), at = [];
     for (const k of packs) { let best = null, bd = -1; for (let i = 0; i < 14; i++) { const p = roomPoint(r), d = Math.min(...at.map(q => dist(p, q)), stand ? hypot(p.x - r.px, p.y - r.py) : 420); if (d > bd) { bd = d; best = p; } } at.push(best); setPack(k, best, r); }
   }
   // a few stragglers in the passages between
   const light = Object.keys(L.biome.foes).filter(k => FOES[k].cost <= 3 && k !== 'pod');
-  for (const h of L.halls) if (!calm(h.a) + !calm(h.b) > 0 && h.a.type !== 'start' && h.b.type !== 'start' && h.a.type !== 'boss' && h.b.type !== 'boss' && h.a.state !== 'clear' && h.b.state !== 'clear' && tileAt(h.x, h.y) === 1 && chance(0.55)) setPack(Array.from({ length: randi(2, 3) }, () => [pick(light)]), { x: h.x, y: h.y }, null);
+  for (const h of L.halls) if (!calm(h.a) + !calm(h.b) > 0 && h.a.type !== 'start' && h.b.type !== 'start' && h.a.type !== 'boss' && h.b.type !== 'boss' && h.a.state !== 'clear' && h.b.state !== 'clear' && tileAt(h.x, h.y) === 1 && chance(0.55 * (atl('flood') ? 2 : 1) * (atl('rank') ? 0.5 : 1))) setPack(Array.from({ length: randi(2, 3) }, (_, i) => [pick(light), !i && atl('rank') ? 2 : false]), { x: h.x, y: h.y }, null);
 }
 /** Rouse a foe and everyone standing with it. */
 function rouse(e) {
@@ -198,9 +198,9 @@ const AI = {
 };
 
 /* ---------- Bosses ---------- */
-function spawnBoss(room) {
-  const B = BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
-  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise()); foes.push(e);
+function spawnBoss(room, other) {
+  const B = other || BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
+  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1) * (atl('deep') ? 1.5 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
   return e;
 }
 function bossAI(e, dt, edt, d) {

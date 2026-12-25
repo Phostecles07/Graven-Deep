@@ -227,5 +227,7 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .wall{position:relative;flex:1 1 0;min-height:0;height:100%;overflow:hidden;background:#15161a}.wall>*{position:absolute;inset:0;width:100%;height:100%}#wall{cursor:grab;touch-action:none}#wall:active{cursor:grabbing}.p-chart .wall{position:absolute;inset:0}
 #wall [data-spot]{cursor:pointer;outline:0}#wall rect{fill:transparent;stroke:transparent;stroke-width:4}#wall [data-spot]:hover rect{stroke:#8f8370}#wall [data-spot]:focus-visible rect{stroke:#e8e4de}#wall .sel rect{stroke:#fff3d6}
 #wall text{font:400 24px var(--px);text-anchor:middle;pointer-events:none;fill:#cfc5b2;paint-order:stroke;stroke:#0b0a08;stroke-width:7px;stroke-linejoin:round}#wall .s3 text{fill:#f0c265}#wall .tn{font-size:18px;fill:#a2947b}#wall.far text{display:none}#wall .held{fill:#6fd0ff;stroke:#07151c;stroke-width:4;pointer-events:none}
+/* The Atlas Tree */
+#tree.marks{background:#0b0a08}#tree.marks image{image-rendering:pixelated;pointer-events:none}#tree.marks line{stroke:#4a4236;stroke-width:5}#tree.marks line.on{stroke:#e0cfae;stroke-width:7}#tree.marks line.pt{stroke:#a19788}#tree.marks text{font-size:52px}
 #wall .fresh text{animation:carve 1.6s steps(8)}@keyframes carve{from{opacity:0;fill:#fff}}@media(prefers-reduced-motion:reduce){#wall .fresh text{animation:none}}
 .p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}

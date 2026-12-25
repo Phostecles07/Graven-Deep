@@ -7,19 +7,23 @@ const WALL_X = 2200, WALL_Y = 1600; // half the wall's width and height, so also
 /** 3 carved, 2 open, 1 next to an open one, 0 under the fog. */
 const spotState = i => isCarved(i) ? 3 : spotOpen(i) ? 2 : ATLAS[i].to.some(spotOpen) ? 1 : 0;
 
+/** Courses of dressed stone over a picture w by h. */
+function courses(x, w0, h0) {
+  const box = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  box('#0c0a08', 0, 0, w0, h0);
+  for (let y = -6; y < h0;) {
+    const h = randi(24, 34); for (let u = -randi(0, 50); u < w0;) {
+      const w = randi(38, 84), l = randi(0, 9); box(`rgb(${36 + l},${32 + l},${27 + l})`, u + 1, y + 1, w - 2, h - 2); box(`rgb(${49 + l},${44 + l},${37 + l})`, u + 1, y + 1, w - 2, 1); box(`rgb(${24 + l},${21 + l},${17 + l})`, u + 1, y + h - 2, w - 2, 1);
+      for (let n = w * h / 60; n > 0; n--) box(chance(0.6) ? 'rgba(10,8,6,.4)' : 'rgba(120,108,90,.16)', u + randi(2, w - 4), y + randi(2, h - 4), randi(1, 3), 1);
+      if (chance(0.12)) { let cx = u + randi(6, w - 6), cy = y + 2; for (let n = randi(8, h - 4); n > 0; n--) { box('#0f0c09', cx, cy, 1, 1); cy++; cx += randi(-1, 1); } } u += w;
+    } y += h;
+  }
+}
 function paintWall() {
   const state = ATLAS.map(a => spotState(a.i)), way = Save.d.way ? Save.d.way.m.s : -1, key = state.join('') + way; if (Wall.cv && Wall.key === key) return Wall.cv;
   const c = Wall.cv || document.createElement('canvas'), x = c.getContext('2d'), at = v => Math.round((v + WALL_X) / 2), down = v => Math.round((v + WALL_Y) / 2), box = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); }; c.width = WALL_X; c.height = WALL_Y; Wall.cv = c; Wall.key = key;
   seeded(1127, () => {
-    // Courses of dressed stone
-    box('#0c0a08', 0, 0, WALL_X, WALL_Y);
-    for (let y = -6; y < WALL_Y;) {
-      const h = randi(24, 34); for (let u = -randi(0, 50); u < WALL_X;) {
-        const w = randi(38, 84), l = randi(0, 9); box(`rgb(${36 + l},${32 + l},${27 + l})`, u + 1, y + 1, w - 2, h - 2); box(`rgb(${49 + l},${44 + l},${37 + l})`, u + 1, y + 1, w - 2, 1); box(`rgb(${24 + l},${21 + l},${17 + l})`, u + 1, y + h - 2, w - 2, 1);
-        for (let n = w * h / 60; n > 0; n--) box(chance(0.6) ? 'rgba(10,8,6,.4)' : 'rgba(120,108,90,.16)', u + randi(2, w - 4), y + randi(2, h - 4), randi(1, 3), 1);
-        if (chance(0.12)) { let cx = u + randi(6, w - 6), cy = y + 2; for (let n = randi(8, h - 4); n > 0; n--) { box('#0f0c09', cx, cy, 1, 1); cy++; cx += randi(-1, 1); } } u += w;
-      } y += h;
-    }
+    courses(x, WALL_X, WALL_Y);
     // The middle of the wall, scraped smooth
     const mx = WALL_X / 2, my = WALL_Y / 2; for (let y = -130; y <= 130; y++) { const w = Math.round(Math.sqrt(130 * 130 - y * y)); box(y % 7 ? '#1d1915' : '#26211b', mx - w, my + y, w * 2, 1); }
     for (let n = 0; n < 170; n++) { const a = rand(0, TAU), d = Math.sqrt(Math.random()) * 112, w = randi(6, 30); box(chance(0.5) ? '#2f2922' : '#13100d', Math.round(mx + Math.cos(a) * d - w / 2), Math.round(my + Math.sin(a) * d), w, 1); }
@@ -66,7 +70,7 @@ SCREENS.atlas = () => {
   const pickd = held.length > 1 ? `<div class="rubs">${held.map((q, k) => row('wmap:' + k, q === m, RARITY[q.r].col, RARITY[q.r].name, q.m.length ? `${q.m.length} ${q.m.length === 1 ? 'line' : 'lines'}` : 'plain')).join('')}</div>` : '';
   const rest = st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
     : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button></div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
-  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${i}">${cap(`${n} of ${ATLAS.length} carved`, `<b class="pts">${atlasPoints()} Atlas ${n === 1 ? 'Point' : 'Points'}</b>`)}${pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Deepest</button></div></div><div id="nodetip" hidden></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${i}">${cap(`${n} of ${ATLAS.length} carved`, marksLeft() > 0 ? `<button class="quiet" data-act="page:atree">${marksLeft()} ${marksLeft() === 1 ? 'point' : 'points'} to spend</button>` : '')}${pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Deepest</button></div></div><div id="nodetip" hidden></div></div>`);
 };
 
 /** Paint the part of the wall that the view shows, exactly under the names. */

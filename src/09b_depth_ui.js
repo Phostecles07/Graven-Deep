@@ -1,7 +1,7 @@
 /* =====================================================================
    9b. DEPTH UI: skills, passive tree, gems, forge and stash, alchemy
    ===================================================================== */
-const DEEP = ['sheet', 'stats', 'options', 'learn', 'skills', 'tree', 'gems', 'forge', 'brew', 'maps', 'atlas'];
+const DEEP = ['sheet', 'stats', 'options', 'learn', 'skills', 'tree', 'gems', 'forge', 'brew', 'maps', 'atlas', 'atree'];
 const Deep = { sel: null, gear: 'weapon', look: null, tonic: null, mode: 'item', mmode: 'map', basin: null, more: false, map: 0, ab: 0, slot: 0, school: null, node: null, view: null, msg: '', aff: 1, skill: 'onslaught' };
 /** Line icons for skills, drawn on a 24 unit grid. */
 const ICON = {
@@ -14,7 +14,7 @@ const ICON = {
 const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke:${col}"><path d="${ICON[k]}"/></svg>`;
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
-const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Atlas'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
+const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Wall'], ['atree', 'Tree'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
 const HOTKEY = { hero: 'Tab', bag: 'B', skill: 'J', tree: 'P', quest: 'L' };
 /** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
 const roomy = () => innerWidth > 760 && innerHeight > 500;
@@ -26,9 +26,9 @@ const chips = (act, on, list) => `<div class="seg">${list.map(q => `<button clas
 /** Saving also happens by itself; these are for being sure, and for leaving. */
 const saveQuit = `<button class="alt" data-act="save" title="Save game">${icon('save', 'currentColor')}<span>Save game</span></button><button class="alt" data-act="leave" title="Quit">${icon('leave', 'currentColor')}<span>Quit</span></button>`;
 const page = body => {
-  const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints() + twistsWaiting().length, tree: pointsLeft(), quest: questsToClaim() }; Tab[cur[0]] = on;
+  const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints() + twistsWaiting().length, tree: pointsLeft(), quest: questsToClaim(), maps: marksLeft() }; Tab[cur[0]] = on;
   const h = hero(), C = CLASSES[Save.d.cls], me = `<div class="me" style="--c:${C.col}">${face(Save.d.cls)}<p><b>${C.name}</b><span>Level ${h.lvl}</span><u class="meter"><i style="width:${h.lvl < CHAR_MAX ? (h.xp / charNeed(h.lvl) * 100).toFixed(1) : 100}%"></i></u></p></div>`;
-  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
+  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
 };
 /** A list on one side, the picked thing on the other. On an upright phone the details dock at the bottom. */
 const split = (list, pane, key, col = '#c3b8a7') => `<div class="split" style="--c:${col}"><div class="list">${list}</div><div class="pane" data-k="${key}">${pane}</div></div>`;
@@ -92,8 +92,10 @@ SCREENS.tree = () => {
 function treeView() { if (roomy()) { const s = TREE[treeStart(Save.d.cls)]; return [s.x * 2.4 - 500, s.y * 2.4 - 400, 1000, 800]; } const s = TREE[treeStart(Save.d.cls)], w = Math.min(innerWidth, innerHeight) >= 600 ? 1150 : 760; return [s.x * 2.4 - w / 2, s.y * 2.4 - w * 0.44, w, w * 0.88]; }
 /** Step back to see all of it, or return to the hero's own corner. */
 const treeAll = () => [roomy() ? -900 : -1200, -1180, 2400, 2360]; // on a wide window, clear of the details card
+/** The charts that work like this one, by page: their nodes, the part in view, what is picked and what is owned. */
+const CHART = { tree: { nodes: TREE, view: () => Deep.view || (Deep.view = treeView()), on: id => id ? Deep.node = id : Deep.node, has: id => hero().tree.includes(id), path: id => treePath(id), take: () => ACT.node(), text: n => nodeText(n) } };
 function bindTree() {
-  const svg = document.getElementById('tree'); if (!svg) return; const V = Deep.view || (Deep.view = treeView()); let drag = null; const put = () => svg.setAttribute('viewBox', V.join(' '));
+  const svg = document.getElementById('tree'); if (!svg) return; const C = CHART[UI.open], V = C.view(); let drag = null; const put = () => svg.setAttribute('viewBox', V.join(' '));
   svg.addEventListener('wheel', e => { e.preventDefault(); const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m), k = clamp(e.deltaY > 0 ? 1.15 : 1 / 1.15, 380 / V[2], 2900 / V[2]); V[0] = p.x - (p.x - V[0]) * k; V[1] = p.y - (p.y - V[1]) * k; V[2] *= k; V[3] *= k; put(); }, { passive: false });
   // One finger or the mouse pans, two fingers pinch
   const pts = new Map(), zoomAt = (cx, cy, k0) => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(cx, cy).matrixTransform(m), k = clamp(k0, 300 / V[2], 2900 / V[2]); V[0] = p.x - (p.x - V[0]) * k; V[1] = p.y - (p.y - V[1]) * k; V[2] *= k; V[3] *= k; put(); }; let gap = 0;
@@ -102,13 +104,13 @@ function bindTree() {
   svg.addEventListener('pointermove', e => { if (!drag || !pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()], d = hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (d > 10 && gap > 10) zoomAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, gap / d); gap = d; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (hypot(dx, dy) > (Input.touch ? 10 : 5)) { if (!drag.far) try { svg.setPointerCapture(e.pointerId); } catch (x) { /* released */ } drag.far = true; } if (drag.far) { V[0] = clamp(drag.v[0] - dx * drag.k, -1150 - V[2] / 2, 1150 - V[2] / 2); V[1] = clamp(drag.v[1] - dy * drag.k, -1150 - V[3] / 2, 1150 - V[3] / 2); put(); } });
   for (const n of ['pointerup', 'pointercancel']) svg.addEventListener(n, e => { pts.delete(e.pointerId); if (pts.size) { const q = [...pts.values()][0]; grab(q); drag.far = true; } });
   /** Fingers are wider than nodes: take the closest one within reach. */
-  const nearNode = e => { const hit = e.target.closest('[data-node]'); if (hit || !Input.touch) return hit; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), reach = 26 / svg.getScreenCTM().a; let b = null, bd = reach; for (const id in TREE) { const d = hypot(TREE[id].x - p.x, TREE[id].y - p.y); if (d < bd) { bd = d; b = id; } } return b && svg.querySelector(`[data-node="${b}"]`); };
-  const choose = g0 => { const id = g0.dataset.node; if (Deep.node === id && !hero().tree.includes(id)) ACT.node(); else { Deep.node = id; Snd.play('ui'); UI.refresh(); } const f = uiEl.querySelector(`[data-node="${id}"]`); if (f && Input.usingPad) f.focus(); };
+  const nearNode = e => { const hit = e.target.closest('[data-node]'); if (hit || !Input.touch) return hit; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), reach = 26 / svg.getScreenCTM().a; let b = null, bd = reach; for (const id in C.nodes) { const d = hypot(C.nodes[id].x - p.x, C.nodes[id].y - p.y); if (d < bd) { bd = d; b = id; } } return b && svg.querySelector(`[data-node="${b}"]`); };
+  const choose = g0 => { const id = g0.dataset.node; if (C.on() === id && !C.has(id)) C.take(); else { C.on(id); Snd.play('ui'); UI.refresh(); } const f = uiEl.querySelector(`[data-node="${id}"]`); if (f && Input.usingPad) f.focus(); };
   // What a node does, beside the pointer, before anything is picked
   const tip = document.getElementById('nodetip'), hush = () => { tip.hidden = true; };
   svg.addEventListener('pointermove', e => {
-    const d = !Input.touch && !(drag && drag.far && pts.size) && e.target.closest('[data-node]'), n = d && TREE[d.dataset.node]; if (!n || n.kind === 'start') return hush();
-    if (tip.dataset.n !== n.id || tip.hidden) { const own = hero().tree.includes(n.id), c = own ? 0 : treePath(n.id).length; tip.dataset.n = n.id; tip.style.setProperty('--c', n.col); tip.innerHTML = `<h3>${n.n}</h3>${nodeText(n)}<p class="dim">${own ? 'Taken' : `${c} ${c === 1 ? 'point' : 'points'} away`}</p>`; tip.hidden = false; }
+    const d = !Input.touch && !(drag && drag.far && pts.size) && e.target.closest('[data-node]'), n = d && C.nodes[d.dataset.node]; if (!n || n.kind === 'start') return hush();
+    if (tip.dataset.n !== n.id || tip.hidden) { const own = C.has(n.id), c = own ? 0 : C.path(n.id).length; tip.dataset.n = n.id; tip.style.setProperty('--c', n.col); tip.innerHTML = `<h3>${n.n}</h3>${C.text(n)}<p class="dim">${own ? 'Taken' : `${c} ${c === 1 ? 'point' : 'points'} away`}</p>`; tip.hidden = false; }
     const b = tip.getBoundingClientRect(), k = e.clientX + 22 + b.width > innerWidth - 12; tip.style.left = (k ? e.clientX - b.width - 18 : e.clientX + 22) + 'px'; tip.style.top = clamp(e.clientY - 20, 12, innerHeight - b.height - 12) + 'px';
   });
   svg.addEventListener('pointerleave', hush); svg.addEventListener('pointerdown', hush); svg.addEventListener('wheel', hush, { passive: true });
@@ -180,7 +182,7 @@ Object.assign(ACT, {
   skill(k) { Deep.skill = k; Snd.play('ui'); UI.refresh(); },
   task() { if (Save.d.shards < 25) { Snd.play('deny'); return; } Save.d.shards -= 25; newTask(); changed('buy'); },
   treeview(k) { Deep.view = k === 'all' ? treeAll() : treeView(); Snd.play('ui'); UI.refresh(); },
-  treezoom(d) { const V = Deep.view, k = clamp(d === 'in' ? 1 / 1.35 : 1.35, 380 / V[2], 2900 / V[2]); V[0] += V[2] * (1 - k) / 2; V[1] += V[3] * (1 - k) / 2; V[2] *= k; V[3] *= k; Snd.play('ui'); document.getElementById('tree').setAttribute('viewBox', V.join(' ')); },
+  treezoom(d) { const V = CHART[UI.open].view(), k = clamp(d === 'in' ? 1 / 1.35 : 1.35, 380 / V[2], 2900 / V[2]); V[0] += V[2] * (1 - k) / 2; V[1] += V[3] * (1 - k) / 2; V[2] *= k; V[3] *= k; Snd.play('ui'); document.getElementById('tree').setAttribute('viewBox', V.join(' ')); },
   node() { const p = treePath(Deep.node); if (!p.length || p.length > pointsLeft()) { Snd.play('deny'); return; } hero().tree.push(...p); changed('buy'); },
   unnode() { if (!canRefund(Deep.node)) return; const h = hero(); h.tree = h.tree.filter(k => k !== Deep.node); changed('ui'); },
   untree() { hero().tree = []; changed('ui'); },

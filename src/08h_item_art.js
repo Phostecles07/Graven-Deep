@@ -188,4 +188,4 @@ function paintArt(el = uiEl) { el.querySelectorAll('canvas[data-art]').forEach(c
 /** The same picture over the 3D view, centred on x, y. */
 function artAt(key, x, y, s = 24) { const p = artPic(key); if (!p) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(p, Math.round(x - s / 2), Math.round(y - s / 2), s, s); g.imageSmoothingEnabled = sm; }
 /** What an orb on the ground holds. */
-const orbArt = o => o.kind === 'gem' ? 'gem.' + o.id : o.kind === 'map' ? 'map.' + o.m.b : o.kind === 'twist' ? 'twist.' + o.id : 'mat.' + o.id;
+const orbArt = o => o.kind === 'gem' ? 'gem.' + o.id : o.kind === 'map' ? 'map.' + o.m.b : o.kind === 'twist' ? 'twist.' + o.id : o.kind === 'jewel' ? 'jewel.' + o.id : 'mat.' + o.id;

@@ -323,7 +323,7 @@ function twistKill(e) {
   if (tw('frost.brittle') && (e.chill > 0 || e.freeze > 0) && offCd('bodies', 0.08)) { const x = e.x, y = e.y, s = slotOf('frost'), keep = srcAb; srcAb = s; after(0.1, () => { Snd.play('shatter', 0.1); burst(x, y, '#c9f6ff', 18, 340, 4); ringFx(x, y, 80, '#c9f6ff', 0.3, 6); blast(x, y, 80, 12, { proc: true, col: '#c9f6ff', fn: q => chillFor(q, 1.5) }); }); srcAb = keep; }
   if (tw('spore.bud')) { const z = zones.find(q => q.type === 'spore' && q.t > 1 && dist(q, e) < q.r + e.r); if (z && (z.buds || 0) < 3) { z.buds = (z.buds || 0) + 1; const a = rand(TAU); zones.push(Object.assign({}, z, { x: e.x, y: e.y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70, r: z.r * 0.7, grow: 0, buds: 9, seed: rand(99), drip: 0.8 })); burst(e.x, e.y, '#a8f04a', 16, 240, 4); } }
   if (tw('blot.legacy') && e.let > 0 && zones.some(q => q.type === 'blot' && q.t > 0 && dist(q, e) < q.r + e.r)) foes.filter(q => q !== e && awake(q) && dist(q, e) < 380).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, 3).forEach(q => { bolt(e.x, e.y - 10, q.x, q.y - 10, '#c9adff'); write(q, Math.ceil(e.let / (P.red > 0 ? 2 : 1))); });
-  if (e.elite && !e.minion && chance(TWIST_DROP) && rareLeft().length) dropTwist(e.x, e.y);
+  if (e.elite && !e.minion && chance(TWIST_DROP + (atl('odd') ? 0.02 : 0)) && rareLeft().length) dropTwist(e.x, e.y);
 }
 /** After a worn skill strikes. raw: the blow before the hero's damage bonus. */
 function twistHit(e) {

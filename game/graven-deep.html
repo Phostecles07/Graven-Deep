@@ -248,6 +248,8 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .wall{position:relative;flex:1 1 0;min-height:0;height:100%;overflow:hidden;background:#15161a}.wall>*{position:absolute;inset:0;width:100%;height:100%}#wall{cursor:grab;touch-action:none}#wall:active{cursor:grabbing}.p-chart .wall{position:absolute;inset:0}
 #wall [data-spot]{cursor:pointer;outline:0}#wall rect{fill:transparent;stroke:transparent;stroke-width:4}#wall [data-spot]:hover rect{stroke:#8f8370}#wall [data-spot]:focus-visible rect{stroke:#e8e4de}#wall .sel rect{stroke:#fff3d6}
 #wall text{font:400 24px var(--px);text-anchor:middle;pointer-events:none;fill:#cfc5b2;paint-order:stroke;stroke:#0b0a08;stroke-width:7px;stroke-linejoin:round}#wall .s3 text{fill:#f0c265}#wall .tn{font-size:18px;fill:#a2947b}#wall.far text{display:none}#wall .held{fill:#6fd0ff;stroke:#07151c;stroke-width:4;pointer-events:none}
+/* The Atlas Tree */
+#tree.marks{background:#0b0a08}#tree.marks image{image-rendering:pixelated;pointer-events:none}#tree.marks line{stroke:#4a4236;stroke-width:5}#tree.marks line.on{stroke:#e0cfae;stroke-width:7}#tree.marks line.pt{stroke:#a19788}#tree.marks text{font-size:52px}
 #wall .fresh text{animation:carve 1.6s steps(8)}@keyframes carve{from{opacity:0;fill:#fff}}@media(prefers-reduced-motion:reduce){#wall .fresh text{animation:none}}
 .p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
@@ -4665,7 +4667,7 @@ const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
 /** The first file keeps the key from when there was only one save. */
 const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
 const newGame = opt => ({
-  ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, wall: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
+  ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, wall: {}, atree: [], way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
   sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], tonics: {}, sip: null, task: null,
   opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
 });
@@ -4689,7 +4691,7 @@ const Save = {
     for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps']) if (!Array.isArray(d[k])) d[k] = [];
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
     this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
-    if (!s.wall || typeof s.wall !== 'object') creditWall(); placeMaps();
+    if (!s.wall || typeof s.wall !== 'object') creditWall(); mendMarks(); placeMaps();
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
@@ -5720,6 +5722,63 @@ const ATLAS = (() => {
   return list;
 })();
 /* =====================================================================
+   2i. ATLAS TREE: four branches of 45 marks, bought with Atlas Points
+   ===================================================================== */
+const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
+/**
+ * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
+ * over: Over-Carving. chisel: Name Chisels. epitaph: Epitaph rubbings. shrine: Namestone Shrines. stone: Namestones in maps. weight: Weight of Names.
+ * rift: Echoing Rifts. pit: the Bottomless Pit. remnant: your Remnant. wax: Atlas currency. scrap: Lords' Scraps and Fragments. ultra: Ultra Uniques.
+ */
+const ATLAS_SOON = new Set(['over', 'chisel', 'epitaph', 'shrine', 'stone', 'weight', 'rift', 'pit', 'remnant', 'wax', 'scrap', 'ultra']);
+/**
+ * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
+ * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.
+ */
+const ATLAS_BRANCHES = {
+  c: { n: 'Chisel', t: 'crafting', col: '#d9a066', ic: 'smithing', deg: -45, limbs: [
+    { n: 'Offcuts', k: 'mat', add: 2, t: v => `+${v}% crafting materials`, notes: [
+      ['waste', 'Nothing Wasted', 'Crafting, tempering, brewing and rewriting maps have a 15% chance to return the material'],
+      ['steady', 'Steady Hand', 'Over-Carving is 8 points less likely to Crack', 'over']], keys: [['uncarved', 'The Uncarved', 'Crafting materials and Soul Shards from foes are tripled', 'No gear drops except Mythic']] },
+    { n: 'Seams', k: 'node', add: 2, t: v => `+${v}% chance of an extra ore vein or herb patch`, notes: [
+      ['quarry', 'Quarryman\'s Eye', 'Every map has 1 more ore vein, always the best kind you can work'], ['seed', 'Seed Drawer', 'Every map has 1 more herb patch, and 15% of patches give double']],
+      keys: [['learn', 'The Long Apprenticeship', 'Experience in gathering and crafting skills is doubled in maps', 'Foes in maps give no character experience']] },
+    { n: 'Rough Cuts', k: 'pre', add: 1, t: v => `+${v}% chance that a map drops pre-carved`, more: 'A pre-carved map has one line more than it should hold, and 10% more loot.', notes: [
+      ['first', 'First Cut', '15% more of your map drops are pre-carved'], ['spare', 'Spare Chisels', 'Map guardians have an 8% chance to drop a Name Chisel', 'chisel'], ['rubbing', 'Rubbing Table', 'Map guardians have a 12% chance to drop an Epitaph rubbing', 'epitaph']] }] },
+  l: { n: 'Lantern', t: 'crowds', col: '#ffd66b', ic: 'lamp', deg: 45, limbs: [
+    { n: 'Company', k: 'foe', add: 1.5, t: v => `+${v}% foes`, notes: [['stair', 'Crowded Stair', 'Each room has a 40% chance of one more pack'], ['wick', 'Long Wick', '40 kills in 20 seconds call an elite pack, up to 3 times a map']],
+      keys: [['flood', 'The Overflowing Stair', 'Twice as many packs', 'Map guardians drop nothing except maps and names']] },
+    { n: 'Titles', k: 'elite', add: 2, t: v => `+${v}% more elites`, notes: [['two', 'Two Names Each', '20% of elites carry two affixes'], ['odd', 'Odd Habits', 'Elites have a 2% higher chance to drop a Rare Twist'], ['last', 'Last One Standing', 'The last elite in a map always drops a Support Gem of rank II or better']],
+      keys: [['rank', 'Persons of Rank', 'Every pack is led by an elite with two affixes', 'Half as many packs']] },
+    { n: 'Facets', k: 'gem', add: 2, t: v => `+${v}% Support Gems found`, notes: [['cutter', 'Gem Cutter\'s Lamp', 'Elites have a further 10% chance to drop a Support Gem'], ['shrine', 'Shrine Keeper', '+20% chance of a Namestone Shrine', 'shrine']] }] },
+  r: { n: 'Relic', t: 'guardians', col: '#e8707c', ic: 'slayer', deg: 135, limbs: [
+    { n: 'The Keeper\'s Share', k: 'keep', add: 2, t: v => `+${v}% loot from map guardians`, notes: [['second', 'Second Keeper', '10% chance that a map has two guardians at once'], ['grudge', 'Old Grudge', 'A guardian whose name you hold at depth 5 drops one more item']],
+      keys: [['deep', 'The Overcrowded Deep', 'Each map guardian drops a jewel or a rare crafting material', 'Map guardians have 50% more health and poise'], ['kings', 'Nothing but Kings', 'Maps are only the guardian\'s hall', 'A map gives one entry']] },
+    { n: 'Scraps', k: 'scrap', add: 1, need: 'scrap', t: v => `+${v}% chance of a Lord's Scrap`, notes: [['loose', 'Loose Scraps', '+10% chance of a Lord\'s Scrap'], ['marked', 'Marked Stones', '4 maps are influenced at a time instead of 3'], ['seal', 'Broken Seal', 'Erased Lords have a 15% chance to drop a second Fragment']] },
+    { n: 'Wax', k: 'wax', add: 1, need: 'wax', t: v => `+${v}% chance of Atlas currency`, notes: [['merchant', 'Wax Merchant', 'Map guardians have a 10% chance to drop Atlas currency'], ['trophy', 'Trophy Shelf', 'Ultra Uniques are 25% more likely', 'ultra']] }] },
+  h: { n: 'Hollow', t: 'risk', col: '#b18cff', ic: 'delving', deg: 225, limbs: [
+    { n: 'Small Print', k: 'boon', add: 2, t: v => `+${v}% loot while you hold a bargain`, notes: [['bad', 'Bad Bargain', 'Start every map with a random bargain, drawback included'], ['stain', 'Deep Stain', 'A Nameless Seal can also give an item a second special power, or every affix at its maximum. Ruin is 5 points more likely'],
+      ['toss', 'Double or Nothing', 'Once per map, toss a coin for what is in a coffer: double or empty'], ['heavy', 'Heavy Hand on the Stone', 'Weight of Names gives 25% more reward', 'weight']], keys: [['dark', 'The Dark Road', 'All loot is increased by 60%', 'Maps have no Namestones', 'stone']] },
+    { n: 'Loose Boards', k: 'pit', add: 1, need: 'pit', t: v => `+${v}% chance of a hidden Pit entrance`, notes: [['floor', 'Loose Floor', '+4% chance of a hidden Pit entrance']], keys: [['open', 'The Open Floor', 'Every map has a Pit entrance', 'Maps have no guardian, so no Scraps, maps or Atlas Points']] },
+    { n: 'Thin Walls', k: 'rift', add: 1, need: 'rift', t: v => `+${v}% chance of an Echoing Rift`, notes: [['thin', 'Thin Places', '+4% chance of an Echoing Rift'], ['reckon', 'Dead Reckoning', 'Your Remnant gives 50% more bonus shards', 'remnant']] }] }
+};
+/** Every mark by id: small ones are branch, limb and number, the others their own word. Saves hold these ids, so never rename one. */
+const ATREE = (() => {
+  const N = { seat: { id: 'seat', kind: 'start', n: 'The Atlas Tree', x: 0, y: 0, to: [], col: '#d9ccb4' } }, link = (a, b) => { N[a].to.push(b); N[b].to.push(a); };
+  // How far out along its limb each small mark is, and how far to the side
+  const at = [[150, 0], [205, 0], [262, 0], [322, -40], [385, -58], [448, -40], [322, 40], [385, 58], [448, 40], [510, 0], [570, 0], [632, 0]];
+  for (const b in ATLAS_BRANCHES) ATLAS_BRANCHES[b].limbs.forEach((M, i) => {
+    const B = ATLAS_BRANCHES[b], a = (B.deg - 29 + i * 29 - 90) * Math.PI / 180, add = (id, [r, s], o) => { N[id] = Object.assign({ id, b, limb: i, col: B.col, need: M.need, x: Math.cos(a) * r - Math.sin(a) * s, y: Math.sin(a) * r + Math.cos(a) * s, to: [] }, o); }, s = n => `${b}${i}.${n}`;
+    at.forEach((p, n) => add(s(n + 1), p, { kind: 'small', n: M.n, k: M.k, add: M.add, t: M.t, more: M.more }));
+    link('seat', s(1)); for (const [p, q] of [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [3, 7], [7, 8], [8, 9], [6, 10], [9, 10], [10, 11], [11, 12]]) link(s(p), s(q));
+    M.notes.forEach(([id, n, up, need], j) => { add(id, [[385, 0], [585, 76], [585, -76], [250, -62]][j], { kind: 'note', n, up, need: need || M.need }); for (const q of [[5, 8], [11], [11], [3]][j]) link(id, s(q)); });
+    (M.keys || []).forEach(([id, n, up, dn, need], j, all) => { add(id, [710, all.length > 1 ? j * 100 - 50 : 0], { kind: 'key', n, up, dn, need: need || M.need }); link(id, s(12)); });
+  });
+  return N;
+})();
+/** The marks that can be seen and bought. */
+const markShown = id => !!ATREE[id] && !ATLAS_SOON.has(ATREE[id].need);
+/* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
 const CW = 34, CH = 28, GW = 4, GH = 4, MW = CW * GW, MH = CH * GH;
@@ -5745,7 +5804,8 @@ function genLevel(floor, spec = {}) {
   else if (A) {
     for (const k in A.rooms) { const [xy, type, ...opt] = A.rooms[k].split(' '), [x, y] = xy.split(',').map(Number), q = add(x, y); byKey[k] = q; q.key = k; q.type = type === 'fight' ? 'combat' : type; q.opt = opt; const w = opt.find(o => o.startsWith('w:')); if (w) q.script = w.slice(2).split('|'); if (type === 'boss') boss = q; }
     const join = p => { const a = byKey[p[0]], b = byKey[p[1]]; a.links.push(b); b.links.push(a); }; A.links.split(' ').forEach(join); if (A.gate) join(A.gate);
-  } else {
+  } else if (spec.hall) { boss = add(2, 1, add(1, 1)); order[0].type = 'start'; boss.type = 'boss'; }
+  else {
     add(randi(0, GW - 1), pick([0, GH - 1]));
     while (order.length < want) {
       const src = chance(0.6) ? order[order.length - 1] : pick(order);
@@ -5951,7 +6011,7 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
   P.uniq = {};
-  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; if (it.uniq) P.uniq[it.uniq] = (P.uniq[it.uniq] || 0) + 1; }
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; }
   deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
@@ -6048,7 +6108,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  deepKill(e); fuseKill(e); twistKill(e); dropNames(e);
+  deepKill(e); fuseKill(e); twistKill(e); dropNames(e); atlasKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -6059,12 +6119,13 @@ function killFoe(e, o = {}) {
   if (e.minion) return;
   if (mm('burst')) zones.push({ type: 'hot', x: e.x, y: e.y, r: 46, t: 2.6, age: -0.25, seed: rand(99), dmg: 6 * dmgScale() });
   if (e.elite && run.mode === 'map' && chance(0.12 * (1 + bounty()))) dropMap(e.x, e.y, run.map.t + (chance(0.2) ? 1 : 0));
-  dropShards(e.x, e.y, F.sh * (e.elite ? 4 : 1));
+  dropShards(e.x, e.y, F.sh * (e.elite ? 4 : 1), foeShards());
   if (!bn('blood') && chance(e.elite ? 0.6 : 0.055)) orbs.push({ kind: 'hp', x: e.x, y: e.y, vx: rand(-60, 60), vy: rand(-60, 60), t: 20, v: 0.12 });
   if (e.elite) dropItem(e.x, e.y, bn('elite') ? 2 : 1); else if (chance(0.055 * (1 + 0.7 * bn('swarm')) * (1 + bounty()))) dropItem(e.x, e.y);
 }
-function dropShards(x, y, n) {
-  n *= (1 + Save.up('greed') * 0.12 + P.st.shard) * (1 + run.tier * 0.35) * (1 + bounty()) * (uq('greed') ? 1.5 : 1) * (1 + 0.7 * bn('swarm'));
+/** more: a bonus of its own, added to the others. */
+function dropShards(x, y, n, more = 0) {
+  n *= shardRate(more);
   const c = Math.floor(n) + (chance(n % 1) ? 1 : 0); let left = c;
   while (left > 0) { const v = left > 12 ? 5 : left > 5 ? 2 : 1; left -= v; const a = rand(TAU), s = rand(60, 190); orbs.push({ kind: 'shard', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 60, v }); }
 }
@@ -6119,10 +6180,17 @@ function hitProp(p, dmg) {
     if (chance(0.3)) dropShards(p.x, p.y, 1); if (chance(0.045) && !bn('blood')) orbs.push({ kind: 'hp', x: p.x, y: p.y, vx: 0, vy: 0, t: 20, v: 0.1 });
   }
 }
+/** k: how many times over the coffer pays, 0 for an empty one. */
+function openChest(p, k = 1) {
+  mark(p); gainSk('delving', 40 * (1 + run.floor * 0.2 + run.tier * 0.3)); p.use = null; p.open = true; p.kind = 'openchest'; if (k !== 1) num(p.x, p.y - 30, k ? 'DOUBLE' : 'empty', k ? '#ffd66b' : '#a79f8f', 21);
+  if (!k) { Snd.play('crate'); burst(p.x, p.y, '#8a6a48', 14, 160, 3, 0.6); return; } Snd.play('clear'); burst(p.x, p.y, '#ffd66b', 40, 340, 3, 0.8); flash(p.x, p.y, 200, '#ffd66b', 0.4);
+  for (; k > 0; k--) { dropMat(p.x, p.y, 2); findGem(p.x, p.y, 0.45); if (run.mode === 'map' && chance(0.25)) dropMap(p.x, p.y, run.map.t); dropItem(p.x, p.y + 20, 1); dropItem(p.x, p.y + 20); dropShards(p.x, p.y, 8 + run.floor * 2); }
+}
 function useProp(p) {
   if (p.node) return startWork(p);
-  mark(p); if (p.kind === 'chest') { gainSk('delving', 40 * (1 + run.floor * 0.2 + run.tier * 0.3)); dropMat(p.x, p.y, 2); if (chance(0.45)) dropGem(p.x, p.y); p.use = null; p.open = true; p.kind = 'openchest'; Snd.play('clear'); burst(p.x, p.y, '#ffd66b', 40, 340, 3, 0.8); if (run.mode === 'map' && chance(0.25)) dropMap(p.x, p.y, run.map.t); flash(p.x, p.y, 200, '#ffd66b', 0.4); dropItem(p.x, p.y + 20, 1); dropItem(p.x, p.y + 20); dropShards(p.x, p.y, 8 + run.floor * 2); }
-  else if (p.kind === 'shrine') { p.use = null; p.spent = true; Snd.play('heal'); ringFx(p.x, p.y, 160, '#7dff9a', 0.7); burst(p.x, p.y, '#7dff9a', 50, 240, 3, 1); heal(P.st.maxHp * 0.6); P.potions = P.maxPotions; }
+  if (p.kind === 'chest' && atl('toss') && !Save.d.way.toss) return say([['', 'You could open it. Or you could toss a coin for it: twice what is inside, or nothing at all.']], null, [{ t: 'Open it', fn: () => openChest(p) }, { t: 'Toss the coin', fn: () => { Save.d.way.toss = 1; openChest(p, fated(5) < 0.5 ? 2 : 0); } }]);
+  if (p.kind === 'chest') return openChest(p);
+  mark(p); if (p.kind === 'shrine') { p.use = null; p.spent = true; Snd.play('heal'); ringFx(p.x, p.y, 160, '#7dff9a', 0.7); burst(p.x, p.y, '#7dff9a', 50, 240, 3, 1); heal(P.st.maxHp * 0.6); P.potions = P.maxPotions; }
 }
 
 /* ---------- Item generation ---------- */
@@ -6139,9 +6207,9 @@ function makeItem(rar, slot = pick(SLOTS)) {
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + pick(names) : pick(ITEM_PRE) + ' ' + pick(names) + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (it.uniq ? 38 : 0)) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + powersOf(it).length * 38) : 0;
 function dropItem(x, y, min = 0) {
-  const it = makeItem(rollRarity(min)), a = rand(TAU);
+  const it = makeItem(rollRarity(min)); if (atl('uncarved') && it.rar < 3) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
   Snd.play(it.rar === 3 ? 'mythic' : it.rar > 0 ? 'drop' : 'ui', 0.1); if (it.rar === 3) { shake(6); flash(x, y, 300, RARITY[3].col, 0.6); }
 }
@@ -6205,7 +6273,7 @@ const addMat = (k, n = 1) => { Save.d.mat[k] = mat(k) + n; };
 
 /* ---------- Experience ---------- */
 function gainSk(id, xp) {
-  if (!(xp > 0)) return; if (run && P && P.st) xp *= 1 + (P.st.xp || 0);
+  if (!(xp > 0)) return; if (atl('learn') && /Gath|Craft/.test(SKILLS[id].g)) xp *= 2; if (run && P && P.st) xp *= 1 + (P.st.xp || 0);
   const a = skill(id); Save.d.sk[id] = (Save.d.sk[id] || 0) + xp; const b = skill(id);
   if (run) run.drops[id] = (run.drops[id] || 0) + xp;
   if (b > a) {
@@ -6244,17 +6312,21 @@ function fuseGem(id, r) {
   const b = Save.d.bag[id]; if (!b || r > 4 || b[r - 1] < 3 || skill('runecutting') < FUSE_AT[r - 1]) return false;
   b[r - 1] -= chance(skillVal('runecutting') / 100) ? 2 : 3; addGem(id, r + 1); gainSk('runecutting', 45 * Math.pow(3, r - 1)); return true;
 }
-function dropGem(x, y) {
-  const p = run.floor + run.tier * 2, r = chance(0.03 * p) ? (chance(0.02 * p) ? 3 : 2) : 1;
+function dropGem(x, y, min = 1) {
+  const p = run.floor + run.tier * 2, r = Math.max(min, chance(0.03 * p) ? (chance(0.02 * p) ? 3 : 2) : 1);
   orbs.push({ kind: 'gem', id: pick(Object.keys(GEMS)), r, x, y, vx: rand(-120, 120), vy: rand(-120, 120), t: 120, v: 1 });
 }
+/** Support gems by chance, helped along by the Atlas Tree. */
+function findGem(x, y, p) { for (let n = share(p * (1 + atl('gem'))); n > 0; n--) dropGem(x, y); }
 function dropMat(x, y, n = 1) {
+  n = share(n * (1 + atl('mat')));
   const ks = Object.keys(MATS).filter(k => MATS[k].w), tot = ks.reduce((s, k) => s + MATS[k].w, 0);
   for (let i = 0; i < n; i++) { let q = rand(tot), k = ks[0]; for (const c of ks) if ((q -= MATS[c].w) <= 0) { k = c; break; } orbs.push({ kind: 'mat', id: k, x, y, vx: rand(-130, 130), vy: rand(-130, 130), t: 120, v: 1 }); }
 }
 function takeOrb(o) {
   if (o.kind === 'twist') return takeTwist(o.id); if (o.kind === 'map') { const kept = giveMap(o.m); num(P.x, P.y - 14, kept ? `${mapName(o.m)}, tier ${o.m.t}` : 'map case full, sold', '#ffd89a', 15); Snd.play('drop'); return; }
   if (o.kind === 'gem') { addGem(o.id, o.r); gainSk('runecutting', 14 * o.r); num(P.x, P.y - 14, `${GEMS[o.id].n} ${RANKS[o.r - 1]}`, GEMS[o.id].col, 15); Snd.play('drop'); }
+  else if (o.kind === 'jewel') { addJewel(o.id, o.q); num(P.x, P.y - 14, `${JEWEL_Q[o.q]} ${JEWELS[o.id].n}`, JEWELS[o.id].col, 15); Snd.play('drop'); }
   else { const n = uq('wealth') ? 2 : 1; addMat(o.id, n); num(P.x, P.y - 14, (n > 1 ? n + ' ' : '') + MATS[o.id].n, MATS[o.id].col, 13); Snd.play('drop', 0.1); }
 }
 
@@ -6308,27 +6380,39 @@ const CRAFT = {
   drill: { can: it => (it.sock || 0) < 3, need: it => (it.sock || 0) + 1, fn(it) { it.sock = (it.sock || 0) + 1; } },
   sigil: { can: () => true, fn(it) {
     it.cor = 1; const r = Math.random();
+    if (atlNow('stain')) return stainSeal(it, r);
     if (r < 0.28) { it.boost = 1.25; return 'Every value rose by a quarter'; }
     if (r < 0.55) { const o = it.uniq; it.uniq = pick(Object.keys(UNIQUES).filter(k => k !== o)); return o ? 'Its power became another' : 'A power woke inside it'; }
     if (r < 0.75) { addAffix(it, 0.5); addAffix(it, 0.5); return 'Two strange affixes grew'; }
     if (r < 0.88) return 'The dark took no interest'; const n = it.stats.length - 1; it.stats.length = 1; for (let i = 0; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened'; } }
 };
+/** The two special powers an item can have. */
+const powersOf = it => [it.uniq, it.uniq2].filter(Boolean);
+/** The Nameless Seal with Deep Stain: two more things it can do, and ruin a little more often. */
+function stainSeal(it, r) {
+  if (r < 0.22) { it.boost = 1.25; return 'Every value rose by a quarter'; } const power = () => pick(Object.keys(UNIQUES).filter(k => !powersOf(it).includes(k)));
+  if (r < 0.41) { const o = it.uniq; it.uniq = power(); return o ? 'Its power became another' : 'A power woke inside it'; }
+  if (r < 0.57) { addAffix(it, 0.5); addAffix(it, 0.5); return 'Two strange affixes grew'; }
+  if (r < 0.65) { if (!it.uniq) it.uniq = power(); it.uniq2 = power(); return 'Two powers share it now'; }
+  if (r < 0.73) { for (const a of it.stats) if (isAff(a)) a[2] = 1; return 'Every affix is as strong as it can be'; }
+  if (r < 0.83) return 'The dark took no interest'; const n = it.stats.length - 1; it.stats.length = 1; for (let i = 0; i < n; i++) addAffix(it); it.boost = 0.9; return 'The item warped and weakened';
+}
 const sm = () => skillVal('smithing') / 100;
 const craftCost = (k, it) => CRAFT[k].need ? CRAFT[k].need(it) : 1;
 function craft(k, it, i) {
-  if (it.cor || !CRAFT[k].can(it) || mat(k) < craftCost(k, it)) return false; addMat(k, -craftCost(k, it)); const msg = CRAFT[k].fn(it, i); recalc(it);
+  if (it.cor || !CRAFT[k].can(it) || mat(k) < craftCost(k, it)) return false; addMat(k, -craftCost(k, it)); const msg = CRAFT[k].fn(it, i); recalc(it); spareMats([[k, craftCost(k, it)]]);
   gainSk('smithing', { ember: 30, graft: 40, ash: 30, kindle: 90, dust: 80, drill: 90, sigil: 140 }[k] * (1 + (it.pl || 0) * 0.08)); return msg || true;
 }
 /** Temper with ore: better ore adds more quality. Five scrap per blow. */
 const temperGain = t => 1 + t;
 const canTemper = (it, t) => !it.cor && (it.qual || 0) < 20 && mat('ore' + t) >= 2 && mat('scrap') >= 3 && skill('smithing') >= TIER_REQ[t];
-function temper(it, t) { if (!canTemper(it, t)) return false; addMat('ore' + t, -2); addMat('scrap', -3); it.qual = Math.min(20, (it.qual || 0) + temperGain(t)); recalc(it); gainSk('smithing', 35 * Math.pow(1.9, t)); questEvent('temper'); return true; }
+function temper(it, t) { if (!canTemper(it, t)) return false; addMat('ore' + t, -2); addMat('scrap', -3); spareMats([['ore' + t, 2], ['scrap', 3]]); it.qual = Math.min(20, (it.qual || 0) + temperGain(t)); recalc(it); gainSk('smithing', 35 * Math.pow(1.9, t)); questEvent('temper'); return true; }
 function setJewel(it, k, q) { it.jew = it.jew || []; if (it.cor || it.jew.length >= (it.sock || 0) || !(jewels()[k] && jewels()[k][q] > 0)) return false; jewels()[k][q]--; it.jew.push([k, q]); recalc(it); gainSk('smithing', 30 * (q + 1)); return true; }
 
 /* ---------- Tonics ---------- */
 const tonicVal = id => Math.round(TONICS[id].s[1] * (1 + skillVal('alchemy') / 100));
 const canBrew = id => skill('alchemy') >= TONICS[id].lv && mat('herb' + TONICS[id].h) >= 3;
-function brew(id) { if (!canBrew(id)) return false; addMat('herb' + TONICS[id].h, -3); Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); questEvent('brew'); return true; }
+function brew(id) { if (!canBrew(id)) return false; addMat('herb' + TONICS[id].h, -3); spareMats([['herb' + TONICS[id].h, 3]]); Save.d.tonics[id] = (Save.d.tonics[id] || 0) + 1; gainSk('alchemy', 40 * Math.pow(1.9, TONICS[id].h) + TONICS[id].lv * 3); questEvent('brew'); return true; }
 
 /* ---------- Slayer tasks ---------- */
 function newTask() {
@@ -6382,17 +6466,18 @@ function deepKill(e) {
   if (P.st.leech) heal(P.st.leech, true); if (ks('under')) { heal(P.st.maxHp * 0.02, true); gainRes(0.04); }
   if (srcAb >= 0 && gem('reap')) P.cd[srcAb] = Math.max(0, P.cd[srcAb] - gem('reap'));
   if (e.minion) return; const F = e.boss ? null : FOES[e.type], k = (1 + (run.floor - 1) * 0.3) * (1 + run.tier * 0.4);
-  gainXp((e.boss ? 90 : F.cost * 3 * (e.elite ? 4 : 1)) * k);
-  if (e.boss) { dropMat(e.x, e.y, 4); dropGem(e.x, e.y); if (chance(0.5)) dropGem(e.x, e.y); if (chance(0.3 + run.tier * 0.08)) orbs.push({ kind: 'mat', id: 'sigil', x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); return; }
-  taskKill(e); if (e.elite) { questEvent('elite'); dropMat(e.x, e.y, 1 + (chance(0.5) ? 1 : 0)); if (chance(0.4)) dropGem(e.x, e.y); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y); if (chance(0.012)) dropGem(e.x, e.y); }
+  if (!atl('learn')) gainXp((e.boss ? 90 : F.cost * 3 * (e.elite ? 4 : 1)) * k);
+  if (e.boss) { if (atl('flood')) return; const more = 1 + atl('keep'); dropMat(e.x, e.y, 4 * more * foeMats()); findGem(e.x, e.y, 1.5 * more); if (chance(0.3 + run.tier * 0.08)) for (let n = share(more * foeMats() * (1 + atl('mat'))); n > 0; n--) orbs.push({ kind: 'mat', id: 'sigil', x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); return; }
+  taskKill(e); if (e.elite) { questEvent('elite'); dropMat(e.x, e.y, (1 + (chance(0.5) ? 1 : 0)) * foeMats()); findGem(e.x, e.y, 0.4); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y, foeMats()); findGem(e.x, e.y, 0.012); }
 }
 
 /* ---------- Gathering: ore veins and herbs, a few in every place ---------- */
 function placeNodes(st) {
-  const rooms = L.rooms.filter(r => !calm(r) && r.type !== 'boss'), n = 4;
+  const rooms = L.rooms.filter(r => !calm(r) && r.type !== 'boss'), n = 4, luck = atl('node') && fated(3) < atl('node') ? fated(4) < 0.5 ? 'ore' : 'herb' : '';
   for (const kind of ['ore', 'herb']) { const lv = skill(kind === 'ore' ? 'mining' : 'herbalism'), usable = TIER_REQ.filter(q => q <= lv).length - 1, deep = Math.min(4, Math.floor((run.floor + 1) / 2) + Math.floor(run.tier / 3));
-    for (let i = 0; i < n; i++) { const pid = 'node_' + kind + i; if (st && st.used.includes(pid)) continue; const r = !i && run.mode === 'story' && !run.area ? L.rooms[1] : pick(rooms); if (!r) return; const p = roomPoint(r, 90); if (L.props.some(q => dist(q, p) < 60) || L.traps.some(q => dist(q, p) < 60) || hypot(p.x - r.px, p.y - r.py) < 60) continue; const t = clamp(chance(0.2) ? deep : Math.min(deep, usable), 0, 4) - (chance(0.25) ? 1 : 0), k = Math.max(0, t), D = (kind === 'ore' ? ORES : HERBS)[k];
-      L.props.push({ kind: kind + (k + 1), node: kind, t: k, x: p.x, y: p.y, r: kind === 'ore' ? 17 : 11, hp: 1e9, room: r, seed: Math.random(), pid, use: (kind === 'ore' ? 'Mine ' : 'Pick ') + D.n + (lv < TIER_REQ[k] ? `: needs ${kind === 'ore' ? 'Mining' : 'Herbalism'} ${TIER_REQ[k]}` : '') }); } }
+    const own = atl(kind === 'ore' ? 'quarry' : 'seed'), all = n + own + (luck === kind ? 1 : 0); let tries = 0;
+    for (let i = 0; i < all; i++) { const pid = 'node_' + kind + i; if (st && st.used.includes(pid)) continue; const r = !i && run.mode === 'story' && !run.area ? L.rooms[1] : pick(rooms); if (!r) return; const p = roomPoint(r, 90); if (L.props.some(q => dist(q, p) < 60) || L.traps.some(q => dist(q, p) < 60) || hypot(p.x - r.px, p.y - r.py) < 60) { if (i >= n && ++tries < 60) i--; continue; } const t = clamp(chance(0.2) ? deep : Math.min(deep, usable), 0, 4) - (chance(0.25) ? 1 : 0), k = own && kind === 'ore' && i === n ? Math.max(0, usable) : Math.max(0, t), twice = own && kind === 'herb' && fated(10 + i) < 0.15 ? 1 : 0, D = (kind === 'ore' ? ORES : HERBS)[k];
+      L.props.push({ kind: kind + (k + 1), node: kind, t: k, x: p.x, y: p.y, r: kind === 'ore' ? 17 : 11, hp: 1e9, room: r, seed: Math.random(), pid, twice, use: (kind === 'ore' ? 'Mine ' : 'Pick ') + D.n + (twice ? ', a thick patch' : '') + (lv < TIER_REQ[k] ? `: needs ${kind === 'ore' ? 'Mining' : 'Herbalism'} ${TIER_REQ[k]}` : '') }); } }
 }
 const nodeSkill = p => p.node === 'ore' ? 'mining' : 'herbalism';
 function startWork(p) {
@@ -6402,7 +6487,7 @@ function startWork(p) {
 function tickWork(dt) {
   const w = P.work, m = Input.move(); if (!w) return; if (m.x || m.y || P.dash || P.castT > 0 || P.hitInv > 0) { P.work = null; return; } const ore = w.p.node === 'ore', D = (ore ? ORES : HERBS)[w.p.t];
   w.t += dt; if ((w.k -= dt) <= 0) { w.k = 0.36; Snd.play(ore ? 'clank' : 'toss', 0.1); burst(w.p.x, w.p.y - 8, D.col, 7, 150, 3, 0.4, 300); }
-  if (w.t < w.m) return; const s = nodeSkill(w.p), n = (1 + (chance(skillVal(s) / 100) ? 1 : 0)) * (uq('wealth') ? 2 : 1); P.work = null; mark(w.p); w.p.use = null; questEvent(ore ? 'ore' : 'herb'); L.props.splice(L.props.indexOf(w.p), 1);
+  if (w.t < w.m) return; const s = nodeSkill(w.p), n = (1 + (chance(skillVal(s) / 100) ? 1 : 0)) * (uq('wealth') ? 2 : 1) * (w.p.twice ? 2 : 1); P.work = null; mark(w.p); w.p.use = null; questEvent(ore ? 'ore' : 'herb'); L.props.splice(L.props.indexOf(w.p), 1);
   addMat((ore ? 'ore' : 'herb') + w.p.t, n * 2); num(w.p.x, w.p.y, `+${n * 2} ${D.n}`, D.col, 16); gainSk(s, 45 * Math.pow(1.85, w.p.t)); Snd.play('clear', 0.1); burst(w.p.x, w.p.y, D.col, 24, 240, 4, 0.6, 300);
   if (ore && chance(0.3 + skill('mining') * 0.003)) { const k = pick(Object.keys(JEWELS)), q = clamp(w.p.t - (chance(0.5) ? 1 : 0), 0, 4); addJewel(k, q); num(w.p.x, w.p.y - 20, `${JEWEL_Q[q]} ${JEWELS[k].n}`, JEWELS[k].col, 16); }
 }
@@ -7598,7 +7683,7 @@ function twistKill(e) {
   if (tw('frost.brittle') && (e.chill > 0 || e.freeze > 0) && offCd('bodies', 0.08)) { const x = e.x, y = e.y, s = slotOf('frost'), keep = srcAb; srcAb = s; after(0.1, () => { Snd.play('shatter', 0.1); burst(x, y, '#c9f6ff', 18, 340, 4); ringFx(x, y, 80, '#c9f6ff', 0.3, 6); blast(x, y, 80, 12, { proc: true, col: '#c9f6ff', fn: q => chillFor(q, 1.5) }); }); srcAb = keep; }
   if (tw('spore.bud')) { const z = zones.find(q => q.type === 'spore' && q.t > 1 && dist(q, e) < q.r + e.r); if (z && (z.buds || 0) < 3) { z.buds = (z.buds || 0) + 1; const a = rand(TAU); zones.push(Object.assign({}, z, { x: e.x, y: e.y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70, r: z.r * 0.7, grow: 0, buds: 9, seed: rand(99), drip: 0.8 })); burst(e.x, e.y, '#a8f04a', 16, 240, 4); } }
   if (tw('blot.legacy') && e.let > 0 && zones.some(q => q.type === 'blot' && q.t > 0 && dist(q, e) < q.r + e.r)) foes.filter(q => q !== e && awake(q) && dist(q, e) < 380).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, 3).forEach(q => { bolt(e.x, e.y - 10, q.x, q.y - 10, '#c9adff'); write(q, Math.ceil(e.let / (P.red > 0 ? 2 : 1))); });
-  if (e.elite && !e.minion && chance(TWIST_DROP) && rareLeft().length) dropTwist(e.x, e.y);
+  if (e.elite && !e.minion && chance(TWIST_DROP + (atl('odd') ? 0.02 : 0)) && rareLeft().length) dropTwist(e.x, e.y);
 }
 /** After a worn skill strikes. raw: the blow before the hero's damage bonus. */
 function twistHit(e) {
@@ -7635,7 +7720,7 @@ function spawnFoe(type, x, y, o = {}) {
   const F = FOES[type], e = Object.assign(baseFoe(x, y, F.r), { type, heavy: F.heavy, spd: F.spd * rand(0.92, 1.08), dmg: F.dmg * dmgScale() });
   e.max = e.hp = F.hp * hpScale(); e.spawn = o.quick ? 0.25 : 0.85;
   if (o.elite) {
-    const n = mm('twice') ? 2 : 1; e.elite = shuffle(Object.keys(ELITE)).slice(0, n); e.r *= 1.28; e.max = e.hp = e.hp * 3.1; e.dmg *= 1.25;
+    const n = mm('twice') || o.elite === 2 || (atl('two') && chance(0.2)) ? 2 : 1; e.elite = shuffle(Object.keys(ELITE)).slice(0, n); e.r *= 1.28; e.max = e.hp = e.hp * 3.1; e.dmg *= 1.25;
     givePoise(e, ELITE_POISE); if (e.elite.includes('hasted')) e.spd *= 1.3; if (e.elite.includes('shielding')) e.wardHp = e.wardMax = e.max * 0.35;
   }
   foes.push(e); return e;
@@ -7647,12 +7732,12 @@ function besideOf(c, r0, r1) { for (let i = 0; i < 24; i++) { const a = rand(TAU
 function setPack(kinds, c, room) {
   const pack = {}; kinds.slice().sort((a, b) => (b[1] || 0) - (a[1] || 0) || FOES[b[0]].cost - FOES[a[0]].cost).forEach(([k, elite], i) => { const p = i ? besideOf(c, 34, 60 + kinds.length * 11) : c, e = spawnFoe(k, p.x, p.y, { elite }); Object.assign(e, { room, pack, calm: true, spawn: 0, home: { x: p.x, y: p.y }, face: rand(TAU), idle: rand(4) }); });
 }
-/** One pack's worth of foes for this depth. */
-function rollPack(r, n, last) {
-  const out = [], add = (k, elite) => out.push([k, elite]); let pts = (5.5 + run.floor * 1.7 + n * 1.2) * (1 + 0.4 * bn('swarm')) * (1 + run.tier * 0.04) * (mm('crowd') ? 1.4 : 1);
+/** One pack's worth of foes for this depth. led: with an elite of two affixes at its head. */
+function rollPack(r, n, last, led) {
+  const out = [], add = (k, elite) => out.push([k, elite]); let pts = (5.5 + run.floor * 1.7 + n * 1.2) * (1 + 0.4 * bn('swarm')) * (1 + run.tier * 0.04) * (mm('crowd') ? 1.4 : 1) * (1 + atl('foe'));
   const pool = []; for (const k in L.biome.foes) for (let i = 0; i < L.biome.foes[k]; i++) pool.push(k);
-  let eP = 0.09 + run.floor * 0.015; if (mm('proud')) eP *= 2; if (bn('elite')) eP = eP * 1.8 + 0.18;
-  if ((r.type === 'elite' && last) || chance(eP)) { add(pick(pool.filter(k => k !== 'mite' && k !== 'pod')), true); pts -= 4; }
+  let eP = 0.09 + run.floor * 0.015; if (mm('proud')) eP *= 2; if (bn('elite')) eP = eP * 1.8 + 0.18; eP *= 1 + atl('elite');
+  if (led || (r.type === 'elite' && last) || chance(eP)) { add(pick(pool.filter(k => k !== 'mite' && k !== 'pod')), led ? 2 : true); pts -= 4; }
   while (pts > 0) { let k = pick(pool); if ((k === 'necro' || k === 'pod') && out.filter(q => q[0] === k).length > 1) k = 'ghoul'; if (k === 'mite') { for (let i = 0; i < 3; i++) add('mite'); pts -= 3; } else { add(k); pts -= FOES[k].cost; } }
   return out;
 }
@@ -7661,14 +7746,14 @@ function populate() {
   for (const r of L.rooms) {
     if (r.state !== 'idle' || calm(r)) continue;
     const c = run.mode === 'story' && camp(), stand = r.type === 'boss' && c && run.area === 6 && c.f.truth;
-    if (r.type === 'boss' && !stand) { spawnBoss(r); continue; }
+    if (r.type === 'boss' && !stand) { const two = run.mode === 'map' && secondKeeper(), a = spawnBoss(r); if (two) { const b = spawnBoss(r, two); a.x -= 100; b.x += 100; for (const e of [a, b]) e.max = e.hp *= 0.7; } continue; }
     if (stand) { L.ally = { kind: 'npc_edrin', npc: 'edrin', x: r.px, y: r.py, r: 12, hp: 1e9, room: r, seed: 0, cd: 0, face: 0 }; L.props.push(L.ally); }
-    const packs = r.script ? r.script.map(parseWave) : Array.from({ length: stand ? 4 : r.type === 'elite' ? 3 : pick([2, 2, 3]) }, (_, i, a) => rollPack(r, i + 1, i === 2)), at = [];
+    const n = r.script ? 0 : stand ? 4 : packsIn(r.type === 'elite' ? 3 : pick([2, 2, 3])), packs = r.script ? r.script.map(parseWave) : Array.from({ length: n }, (_, i) => rollPack(r, i % 3 + 1, i === n - 1, atl('rank'))), at = [];
     for (const k of packs) { let best = null, bd = -1; for (let i = 0; i < 14; i++) { const p = roomPoint(r), d = Math.min(...at.map(q => dist(p, q)), stand ? hypot(p.x - r.px, p.y - r.py) : 420); if (d > bd) { bd = d; best = p; } } at.push(best); setPack(k, best, r); }
   }
   // a few stragglers in the passages between
   const light = Object.keys(L.biome.foes).filter(k => FOES[k].cost <= 3 && k !== 'pod');
-  for (const h of L.halls) if (!calm(h.a) + !calm(h.b) > 0 && h.a.type !== 'start' && h.b.type !== 'start' && h.a.type !== 'boss' && h.b.type !== 'boss' && h.a.state !== 'clear' && h.b.state !== 'clear' && tileAt(h.x, h.y) === 1 && chance(0.55)) setPack(Array.from({ length: randi(2, 3) }, () => [pick(light)]), { x: h.x, y: h.y }, null);
+  for (const h of L.halls) if (!calm(h.a) + !calm(h.b) > 0 && h.a.type !== 'start' && h.b.type !== 'start' && h.a.type !== 'boss' && h.b.type !== 'boss' && h.a.state !== 'clear' && h.b.state !== 'clear' && tileAt(h.x, h.y) === 1 && chance(0.55 * (atl('flood') ? 2 : 1) * (atl('rank') ? 0.5 : 1))) setPack(Array.from({ length: randi(2, 3) }, (_, i) => [pick(light), !i && atl('rank') ? 2 : false]), { x: h.x, y: h.y }, null);
 }
 /** Rouse a foe and everyone standing with it. */
 function rouse(e) {
@@ -7819,9 +7904,9 @@ const AI = {
 };
 
 /* ---------- Bosses ---------- */
-function spawnBoss(room) {
-  const B = BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
-  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise()); foes.push(e);
+function spawnBoss(room, other) {
+  const B = other || BOSSES[L.spec.area ? L.spec.area.boss : L.spec.map ? L.spec.map.boss : (run.floor - 1) % 5], e = Object.assign(baseFoe(room.px, room.py, B.r), { boss: B, type: 'boss', spd: B.spd, dmg: B.dmg * dmgScale(), phase: 0, heavy: true, room });
+  e.max = e.hp = B.hp * hpScale() * (1.9 + run.floor * 0.12) * (mm('warder') ? 1.35 : 1) * (atl('deep') ? 1.5 : 1); e.spawn = 1.6; e.wait = e.shown = true; e.face = 0.785; e.t = 1.4; givePoise(e, bossPoise() * (atl('deep') ? 1.5 : 1)); foes.push(e);
   return e;
 }
 function bossAI(e, dt, edt, d) {
@@ -7875,9 +7960,11 @@ function playerDies(src) {
   Save.write(); run.dieT = 1.9;
 }
 function bossDown(e) {
+  const other = foes.find(o => o !== e && o.boss && !o.dead && o.room === e.room);
+  if (other) { run.boss = other; beams = beams.filter(b => b.owner !== e); keeperLoot(e); toast('There is still the other one', '#ffd66b', 3); Save.write(); return; }
   run.boss = null; for (const o of foes.slice()) if (o !== e && !o.dead && o.room === e.room) { o.minion = true; o.hp = 0; killFoe(o); }
   shots = shots.filter(s => s.mine); teles = []; beams = beams.filter(b => b.fx); rings = rings.filter(r => r.fx); zones = zones.filter(z => z.type !== 'hot'); sched = sched.filter(s => !s.owner);
-  dropShards(e.x, e.y, 26 + run.floor * 9); dropItem(e.x - 30, e.y, 2); dropItem(e.x + 30, e.y, 1); if (chance(0.5)) dropItem(e.x, e.y + 20);
+  keeperLoot(e);
   heal(P.st.maxHp * 0.35); toast(run.mode === 'story' ? 'It is quiet now' : 'The keeper is gone', '#ffd66b', 3); if (run.mode === 'map') mapBossDown(e);
   Save.write();
 }
@@ -7889,7 +7976,7 @@ function lockRoom(r) {
   if (P.mark && !inRoom(r, P.mark.x, P.mark.y)) { P.mark.x = P.x; P.mark.y = P.y; }
   const c = run.mode === 'story' && camp(), first = c && !c.f['met' + run.area]; if (c) { c.f['met' + run.area] = 1; Save.write(); }
   if (L.ally) { if (first) say(EDRIN_STAND); return; }
-  const e = foes.find(q => q.wait); if (e) { teach('poise'); e.wait = false; e.spawn = 0.9; run.boss = e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
+  for (const e of foes.filter(q => q.wait)) { teach('poise'); e.wait = false; e.spawn = 0.9; run.boss = run.boss || e; Snd.play('roar'); shake(14); } if (first) say(BOSS_WORDS[AREAS[run.area].boss], null, null, 'boss_' + BOSSES[AREAS[run.area].boss].art);
 }
 function clearRoom(r) {
   r.state = 'clear'; Snd.play('clear'); gainSk('delving', (r.type === 'boss' ? 50 : 13) * (1 + run.floor * 0.2 + run.tier * 0.3));
@@ -8055,7 +8142,7 @@ const inHub = () => !!run && run.mode === 'hub';
 /** Saved state of the place the hero stands in, or null in the Sanctuary. */
 const place = () => run.mode === 'story' ? camp().st : run.mode === 'map' && Save.d.way ? Save.d.way.st : null;
 const mm = id => !!(run && run.mods && run.mods[id]);
-const bounty = () => run.q || 0;
+const bounty = () => (run.q || 0) + (Object.keys(run.boons).length ? atl('boon') : 0);
 
 function newRun(mode, o = {}) {
   Tips.q.length = 0; const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
@@ -8195,28 +8282,32 @@ const mapGain = m => mapMods(m).reduce((s, k) => [s[0] + MAP_MODS[k][2], s[1] + 
 function giveMap(m) { if (Save.d.maps.length >= MAPS_MAX) { bank(mapWorth(m)); return false; } Save.d.maps.push(m); return true; }
 const mapWorth = m => 4 + m.t * 3 + m.r * 4;
 /** Maps only ever drop for a spot that is open, so none is useless. */
-function dropMap(x, y, t, r, s = openSpot(t)) { if (Save.d.mapsOpen) orbs.push({ kind: 'map', m: makeMap(t, r, s), x, y, vx: rand(-150, 150), vy: rand(-150, 150), t: 180, v: 1 }); }
+function dropMap(x, y, t, r, s = openSpot(t)) { if (!Save.d.mapsOpen) return; const m = makeMap(t, r, s); if (chance(atl('pre') + (atl('first') ? 0.15 : 0))) preCarve(m); orbs.push({ kind: 'map', m, x, y, vx: rand(-150, 150), vy: rand(-150, 150), t: 180, v: 1 }); }
 const MAP_CRAFT = {
   kindle: { t: 'Raises rarity by one step and adds a line.', can: m => m.r < 3, fn(m) { m.r++; rollMods(m, 1); } },
-  ember: { t: 'Rewrites every line.', can: m => m.r > 0, fn(m) { const n = randi(m.r * 2 - 1, m.r * 2); m.m = []; rollMods(m, n); } },
+  ember: { t: 'Rewrites every line.', can: m => m.r > 0, fn(m) { const n = randi(m.r * 2 - 1, m.r * 2); m.m = []; rollMods(m, n + (m.pre ? 1 : 0)); } },
   graft: { t: 'Adds a line if there is room.', can: m => m.m.length < MAP_MAXMODS[m.r], fn(m) { rollMods(m, 1); } },
   ash: { t: 'Scrapes away the last line.', can: m => m.m.length > 0, fn(m) { m.m.pop(); } },
-  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; m.m = []; rollMods(m, 6); return 'Every line changed at once'; } }
+  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = (m.x || 0) + 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; m.m = []; rollMods(m, 6); return 'Every line changed at once'; } }
 };
-function craftMap(k, m) { if (m.cor || !MAP_CRAFT[k].can(m) || mat(k) < 1) return false; addMat(k, -1); const s = MAP_CRAFT[k].fn(m); gainSk('smithing', 25 + m.t * 6); return s || true; }
+function craftMap(k, m) { if (m.cor || !MAP_CRAFT[k].can(m) || mat(k) < 1) return false; addMat(k, -1); const s = MAP_CRAFT[k].fn(m); spareMats([[k, 1]]); gainSk('smithing', 25 + m.t * 6); return s || true; }
 /** Three maps of one tier buy one of the next. */
 function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
-function openMap(m) { Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, done: 0 }; Save.d.runs++; Save.write(); openDoor(); }
+/** The way keeps the Atlas Tree as it is now, so changing the tree changes the next map and not this one. */
+function openMap(m) {
+  const tree = Save.d.atree.slice(), boons = tree.includes('bad') ? { [pick(Object.keys(BOONS).filter(k => k !== 'vault'))]: 1 } : {};
+  Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; Save.d.runs++; Save.write(); openDoor();
+}
 function enterMap() {
   const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1;
-  newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
-  enterLevel(w.seed, { b: M.b, map: M }); drinkTonic(); if (!w.gift) { w.gift = 1; const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+  newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree) }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
+  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings') }); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
   const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
   const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
-  dropShards(e.x, e.y, 20 + m.t * 3);
+  if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
 }
 
 /* ---------- Waves written by hand ---------- */
@@ -8325,6 +8416,71 @@ const mapPrice = i => 10 + ATLAS[i].t * 8;
 function buyMap(i) { if (!spotOpen(i) || Save.d.shards < mapPrice(i) || Save.d.maps.length >= MAPS_MAX) return null; Save.d.shards -= mapPrice(i); const m = makeMap(ATLAS[i].t, 0, i); giveMap(m); return m; }
 /** Whether three maps of a tier can be traded: somewhere one tier deeper has to be open. */
 const canTrade = t => t < MAP_TIERS && Save.d.maps.filter(m => m.t === t).length >= 3 && ATLAS.some(a => a.t === t + 1 && spotOpen(a.i));
+/* =====================================================================
+   7e. ATLAS TREE RULES: buying marks, and what they do to a map
+   Save.d.atree lists the marks bought. A map keeps the marks it was opened with, in way.tree, and run.at holds what they add up to.
+   ===================================================================== */
+const marksLeft = () => atlasPoints() - Save.d.atree.length;
+const keysHeld = () => Save.d.atree.filter(id => ATREE[id].kind === 'key').length;
+/** Which of these marks are joined to the middle through each other. */
+function marksJoined(list) { const o = new Set(list), seen = new Set(['seat']), q = ['seat']; while (q.length) for (const t of ATREE[q.pop()].to) if (o.has(t) && !seen.has(t)) { seen.add(t); q.push(t); } return list.filter(id => seen.has(id)); }
+/** Shortest way from what is bought to a mark. */
+function markPath(id) {
+  const own = new Set(Save.d.atree); own.add('seat'); if (own.has(id) || !markShown(id)) return []; const from = {}, q = [id], seen = new Set(q);
+  while (q.length) { const c = q.shift(); for (const t of ATREE[c].to) { if (own.has(t)) { const p = [c]; let k = c; while (from[k]) { k = from[k]; p.push(k); } return p; } if (!seen.has(t) && markShown(t)) { seen.add(t); from[t] = c; q.push(t); } } } return [];
+}
+const keyBarred = id => ATREE[id].kind === 'key' && keysHeld() >= MARK_KEYS;
+function buyMark(id) { const p = markPath(id); if (!p.length || p.length > marksLeft() || keyBarred(id)) return false; Save.d.atree.push(...p); return true; }
+const canReturn = id => Save.d.atree.includes(id) && marksJoined(Save.d.atree.filter(k => k !== id)).length === Save.d.atree.length - 1;
+function returnMark(id) { if (!canReturn(id) || Save.d.shards < MARK_REFUND) return false; Save.d.shards -= MARK_REFUND; Save.d.atree = Save.d.atree.filter(k => k !== id); return true; }
+function returnMarks() { const d = Save.d, n = d.atree.length * MARK_REFUND; if (!n || d.shards < n) return false; d.shards -= n; d.atree = []; return true; }
+/** Drop anything a save should not hold: unknown marks, loose ones, and more than its points pay for. */
+function mendMarks() { const d = Save.d, l = Array.isArray(d.atree) ? [...new Set(d.atree)].filter(markShown) : []; let keys = 0; d.atree = marksJoined(marksJoined(l.filter(id => ATREE[id].kind !== 'key' || ++keys <= MARK_KEYS)).slice(0, atlasPoints())); }
+
+/** What a list of marks adds up to: shares by kind of small mark, and 1 for each notable or keystone. */
+function markSums(list) { const o = {}; for (const id of list || []) { const n = ATREE[id]; if (n && markShown(id)) if (n.k) o[n.k] = (o[n.k] || 0) + n.add / 100; else o[id] = 1; } return o; }
+/** A mark's worth in the map the hero stands in, 0 anywhere else. */
+const atl = k => run && run.at && run.at[k] || 0;
+/** The same for the work done between maps, which follows the tree as it is now. */
+const atlNow = k => Save.d.atree.includes(k);
+/** A number from 0 to 1 that stays the same for one map, however often it is entered. */
+function fated(salt) { return seeded((Save.d.way.seed ^ Math.imul(salt + 1, 0x9E3779B1)) >>> 0, () => (Math.random(), Math.random())); }
+/** A share of a thing as a count: 2.3 is two, and three every third time or so. */
+const share = n => Math.floor(n) + (chance(n % 1) ? 1 : 0);
+
+/* ---------- Loot ---------- */
+/** How much of its worth a pile of shards has. In maps every bonus is added together, and the sum stops at four times. */
+function shardRate(more = 0) {
+  const own = Save.up('greed') * 0.12 + P.st.shard, deep = 1 + run.tier * 0.35; if (run.mode !== 'map') return (1 + own) * deep * (1 + bounty()) * (uq('greed') ? 1.5 : 1) * (1 + 0.7 * bn('swarm'));
+  return deep * Math.min(SHARD_CAP, 1 + own + bounty() + (uq('greed') ? 0.5 : 0) + 0.7 * bn('swarm') + more);
+}
+/** The Uncarved: what foes carry is worth three times as much. */
+const foeMats = () => atl('uncarved') ? 3 : 1, foeShards = () => atl('uncarved') ? 2 : 0;
+/** Loot a guardian leaves. */
+function keeperLoot(e) {
+  if (atl('flood')) return; const more = atl('keep'), item = (x, y, min) => { for (let n = share(1 + more); n > 0; n--) dropItem(x, y, min); };
+  dropShards(e.x, e.y, 26 + run.floor * 9, more + foeShards()); item(e.x - 30, e.y, 2); item(e.x + 30, e.y, 1); if (chance(0.5)) item(e.x, e.y + 20);
+  if (atl('grudge')) { const i = BOSSES.indexOf(e.boss), k = Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k && nameDepth(k) >= 5) dropItem(e.x, e.y - 26, 1); }
+  if (atl('deep')) orbs.push(Object.assign(chance(0.5) ? { kind: 'jewel', id: pick(Object.keys(JEWELS)), q: clamp(Math.floor(run.map.t / 4) + randi(0, 1), 1, 4) } : { kind: 'mat', id: pick(['kindle', 'dust', 'drill', 'sigil']) }, { x: e.x, y: e.y, vx: rand(-90, 90), vy: rand(-90, 90), t: 120, v: 1 }));
+}
+/** After crafting: sometimes the material is still in your hand. used: [[material, how many]]. */
+function spareMats(used) { if (!atlNow('waste') || !chance(0.15)) return; for (const [k, n] of used) addMat(k, n); toast('Nothing wasted', ATLAS_BRANCHES.c.col, 2); }
+/** One more line than the map should hold, and more loot. */
+function preCarve(m) { m.pre = 1; m.x = (m.x || 0) + 10; return rollMods(m, MAP_MAXMODS[m.r] + 1 - m.m.length); }
+
+/* ---------- Foes ---------- */
+/** How many packs a room gets. */
+const packsIn = n => Math.max(1, share((n + (atl('stair') && chance(0.4) ? 1 : 0)) * (atl('flood') ? 2 : 1) * (atl('rank') ? 0.5 : 1)));
+/** The second guardian of a map, or null: never the same one twice. */
+function secondKeeper() { if (!atl('second') || fated(1) >= 0.1) return null; const l = BOSSES.filter((B, i) => i !== MAPS[run.map.b].boss); return l[Math.floor(fated(2) * l.length)]; }
+/** Something has fallen in a map. */
+function atlasKill(e) {
+  const w = run.mode === 'map' && Save.d.way; if (!w || e.minion || e.boss) return;
+  if (e.elite) { if (atl('cutter') && chance(0.1)) dropGem(e.x, e.y); if (atl('last') && !w.last && !foes.some(o => o !== e && !o.dead && o.elite && !o.minion)) { w.last = 1; dropGem(e.x, e.y, 2); toast('The last one standing', ATLAS_BRANCHES.l.col, 2.4); } }
+  if (!atl('wick') || (w.wicks || 0) >= 3) return; const l = run.wick = (run.wick || []).filter(t => gameT - t < 20); l.push(gameT); if (l.length < 40 || L.locked) return;
+  w.wicks = (w.wicks || 0) + 1; run.wick = []; toast('Someone has seen your light', ATLAS_BRANCHES.l.col, 2.6); Snd.play('warn');
+  after(0.8, () => { const p = besideOf(P, 190, 320), n = foes.length; setPack(rollPack({ type: 'combat' }, 2, false, true), p, null); for (const o of foes.slice(n)) o.spawn = 0.85; rouse(foes[n]); });
+}
 /* =====================================================================
    8a. MODELS: every figure and prop is modelled in code, then posed per frame
    Models face +X, +Y is up, +Z is the figure's right hand.
@@ -9059,7 +9215,7 @@ function wrap(txt, w) { const out = []; let l = ''; for (const s of txt.split(' 
 /** Loot at your feet: only what would change if you put it on. */
 function comparePanel(it, vw, vh) {
   const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = RARITY[it.rar].col, tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
-  const notes = [...(it.uniq ? wrap(UNIQUES[it.uniq][1], w - 32).map(l => [l, '#ffcf7a']) : []), ...(old && old.uniq ? wrap('Loses: ' + UNIQUES[old.uniq][1], w - 32).map(l => [l, '#ff9aa6']) : []), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
+  const notes = [...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
   g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 86).slice(0, 2), h = 50 + Math.max(2, name.length) * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); artAt(artOf(it), x + 38, y + 34, 48); if (it.uniq) artAt('power.' + it.uniq, x + 25, y + 21, 22); let yy = y + 26; for (const l of name) { label(l, x + 70, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, against yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 70, yy, 12, '#a79f8f'); yy += name.length > 1 ? 24 : 43;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
@@ -9145,7 +9301,7 @@ function paintOver() {
   overlayT(); motes(gameT); const F = UI.open ? null : focus();
   if (L.locked) sealDoors();
   for (const i of items) if (i.it.rar > 0 && inView(i.x, i.y)) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), h = [0, 70, 130, 220][i.it.rar], c = RARITY[i.it.rar].col, q = g.createLinearGradient(0, Y, 0, Y - h); q.addColorStop(0, rgba(c, 0.6)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(X - 1 - i.it.rar, Y - h, 2 + i.it.rar * 2, h); }
-  for (const o of orbs) { const X = IX(o.x, o.y), Y = IY(o.x, o.y, 9 + Math.sin(gameT * 4 + o.x) * 2); if (o.kind === 'hp') { glow(X, Y, 26, '#ff3a3a', 0.6); oval(X, Y, 7.5, 7.5, '#b0141c', 1.8, '#ffd0b0'); oval(X - 2.4, Y - 2.6, 2, 1.6, '#ffc0b0', 0); } else if (o.kind !== 'shard') { const D = o.kind === 'gem' ? GEMS[o.id] : o.kind === 'map' ? { col: RARITY[o.m.r].col } : o.kind === 'twist' ? { col: '#ffb3e6' } : MATS[o.id]; glow(X, Y - 4, 28, D.col, 0.7); artAt(orbArt(o), X, Y - 4); } else { const s = 4 + Math.min(4, o.v); glow(X, Y, 15, '#6fd0ff', 0.5); poly([X, Y - s, X + s * 0.6, Y, X, Y + s, X - s * 0.6, Y], '#9fe8ff', 1.2, '#eafcff'); } }
+  for (const o of orbs) { const X = IX(o.x, o.y), Y = IY(o.x, o.y, 9 + Math.sin(gameT * 4 + o.x) * 2); if (o.kind === 'hp') { glow(X, Y, 26, '#ff3a3a', 0.6); oval(X, Y, 7.5, 7.5, '#b0141c', 1.8, '#ffd0b0'); oval(X - 2.4, Y - 2.6, 2, 1.6, '#ffc0b0', 0); } else if (o.kind !== 'shard') { const D = o.kind === 'gem' ? GEMS[o.id] : o.kind === 'map' ? { col: RARITY[o.m.r].col } : o.kind === 'twist' ? { col: '#ffb3e6' } : o.kind === 'jewel' ? JEWELS[o.id] : MATS[o.id]; glow(X, Y - 4, 28, D.col, 0.7); artAt(orbArt(o), X, Y - 4); } else { const s = 4 + Math.min(4, o.v); glow(X, Y, 15, '#6fd0ff', 0.5); poly([X, Y - s, X + s * 0.6, Y, X, Y + s, X - s * 0.6, Y], '#9fe8ff', 1.2, '#eafcff'); } }
   if (P.swing) { const s = P.swing, k = 1 - s.t / s.m, a0 = s.aim - s.half * s.dir, sp = s.half * 2 * s.dir, a = a0 + sp * ease(k); planeAt(24, () => { for (let i = 0; i < 9; i++) { const q = a - sp * 0.05 * i; g.lineCap = 'butt'; g.strokeStyle = rgba(s.third ? '#ffe0b8' : '#e8d8c0', (1 - i / 9) * 0.5); g.lineWidth = 20 - i * 2; g.beginPath(); g.arc(P.x, P.y, s.r - 14, Math.min(q, q - sp * 0.06), Math.max(q, q - sp * 0.06)); g.stroke(); } }); const x = P.x + Math.cos(a) * (s.r - 12), y = P.y + Math.sin(a) * (s.r - 12), n = 8; for (let i = 2; i < n; i++) { const q = i / n; oval(IX(lerp(P.x, x, q), lerp(P.y, y, q)), IY(lerp(P.x, x, q), lerp(P.y, y, q), 26), 3.6, 2.4, i % 2 ? '#6d7078' : '#aeaca8', 1.2); } oval(IX(x, y), IY(x, y, 24), 9, 9, '#95938f', 2); oval(IX(x, y) - 3, IY(x, y, 24) - 3, 3, 2.4, '#ebe9e7', 0); }
   if (bn('blades')) for (let i = 0; i < 3; i++) { const a = gameT * 3.1 + i * TAU / 3, r = 86 * P.st.area, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; glow(IX(x, y), IY(x, y, 22), 24, '#e5d7c2', 0.6); planeAt(22, () => { g.save(); g.translate(x, y); g.rotate(a + 1.9); poly([0, -22, 6, 5, 0, 14, -6, 5], '#f6f1e9', 1.5, '#b4a48b'); g.restore(); }); }
   if (!P.dead) { const X = IX(P.x, P.y), Y = IY(P.x, P.y, 32); if (P.bulwark > 0) { g.strokeStyle = 'rgba(255,217,168,.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(X, Y, 36, 42 + Math.sin(gameT * 14) * 2, 0, 0, TAU); g.stroke(); g.fillStyle = 'rgba(255,157,77,.14)'; g.fill(); } if (uq('ward') && P.wardT <= 0) { g.strokeStyle = 'rgba(217,243,255,.55)'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(X, Y, 28, 37, 0, 0, TAU); g.stroke(); } }
@@ -9257,7 +9413,7 @@ function hud(F) {
   if (!inFight()) { const q = followed(); label(q[0], vw - 16, my + mh + 20, 13, '#ffd89a', 'right'); label(q[1], vw - 16, my + mh + 37, 13, '#cdc8c1', 'right'); }
   if (Save.d.opt.xp) run.feed.slice(-4).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 16, my + mh + 60 + i * 18, 13, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;
   // boss bar
-  const b = run.boss; if (b && !b.dead) { const w = Math.min(420, vw * 0.46), x = cx - w / 2, y = 44; label(b.boss.n, cx, 34, 16, '#efece8', 'center', SERIF); g.fillStyle = '#0a0908'; g.fillRect(x - 3, y - 3, w + 6, 17); b.lag = lerp(b.lag === undefined ? 1 : b.lag, b.hp / b.max, 0.06); g.fillStyle = '#d9d1c6'; g.fillRect(x, y, w * clamp(b.lag, 0, 1), 11); g.fillStyle = b.inv > 0 ? '#aaa49a' : '#d42a44'; g.fillRect(x, y, w * clamp(b.hp / b.max, 0, 1), 11); g.fillStyle = '#0a0908'; g.fillRect(x + w * 0.33 - 1, y, 2.5, 11); g.fillRect(x + w * 0.66 - 1, y, 2.5, 11); poiseBar(b, x, y + 17, w); }
+  if (run.boss && !run.boss.dead) foes.filter(b => b === run.boss || (b.boss && !b.wait && !b.dead)).forEach((b, i) => { const w = Math.min(420, vw * 0.46), x = cx - w / 2, y = 44 + i * 56; label(b.boss.n, cx, y - 10, 16, '#efece8', 'center', SERIF); g.fillStyle = '#0a0908'; g.fillRect(x - 3, y - 3, w + 6, 17); b.lag = lerp(b.lag === undefined ? 1 : b.lag, b.hp / b.max, 0.06); g.fillStyle = '#d9d1c6'; g.fillRect(x, y, w * clamp(b.lag, 0, 1), 11); g.fillStyle = b.inv > 0 ? '#aaa49a' : '#d42a44'; g.fillRect(x, y, w * clamp(b.hp / b.max, 0, 1), 11); g.fillStyle = '#0a0908'; g.fillRect(x + w * 0.33 - 1, y, 2.5, 11); g.fillRect(x + w * 0.66 - 1, y, 2.5, 11); poiseBar(b, x, y + 17, w); });
   // banners
   toasts.forEach((t, i) => { g.globalAlpha = Math.min(1, t.t * 2.5, (t.m - t.t) * 8); label(t.txt, cx, (run.intro > 0 ? vh * 0.27 + 72 : 118) + i * 28, 20, t.col, 'center', SERIF); }); g.globalAlpha = 1;
   if (run.intro > 0) { g.globalAlpha = clamp(Math.min(run.intro, 3.2 - run.intro) * 2, 0, 1); label(at[0], cx, vh * 0.27, PIX() ? 40 : 56, '#eae7e3', 'center', SERIF, 400); label(at[1], cx, vh * 0.27 + 32, 19, '#b6aea2', 'center', SERIF, 400); g.globalAlpha = 1; }
@@ -9671,7 +9827,7 @@ function paintArt(el = uiEl) { el.querySelectorAll('canvas[data-art]').forEach(c
 /** The same picture over the 3D view, centred on x, y. */
 function artAt(key, x, y, s = 24) { const p = artPic(key); if (!p) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(p, Math.round(x - s / 2), Math.round(y - s / 2), s, s); g.imageSmoothingEnabled = sm; }
 /** What an orb on the ground holds. */
-const orbArt = o => o.kind === 'gem' ? 'gem.' + o.id : o.kind === 'map' ? 'map.' + o.m.b : o.kind === 'twist' ? 'twist.' + o.id : 'mat.' + o.id;
+const orbArt = o => o.kind === 'gem' ? 'gem.' + o.id : o.kind === 'map' ? 'map.' + o.m.b : o.kind === 'twist' ? 'twist.' + o.id : o.kind === 'jewel' ? 'jewel.' + o.id : 'mat.' + o.id;
 /* =====================================================================
    8i. ART for skill twists
    ===================================================================== */
@@ -9735,7 +9891,7 @@ const UI = {
     this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
     paintIcons();
-    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); if (this.open === 'atlas') bindWall(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
+    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree' || this.open === 'atree') bindTree(); if (this.open === 'atlas') bindWall(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
   },
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
@@ -9754,7 +9910,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
-const itemHtml = (it, slot, tiers) => `<div class="gear" style="--c:${RARITY[it.rar].col}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${RARITY[it.rar].name} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p></div></div><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${it.uniq ? `<p class="uq">${artHtml('power.' + it.uniq, 'mk')}${UNIQUES[it.uniq][1]}</p>` : ''}</div>`;
+const itemHtml = (it, slot, tiers) => `<div class="gear" style="--c:${RARITY[it.rar].col}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${RARITY[it.rar].name} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}</p></div></div><ul>${it.stats.map((a, i) => `<li>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}</div>`;
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 
@@ -9793,7 +9949,7 @@ const ACT = {
 /* =====================================================================
    9b. DEPTH UI: skills, passive tree, gems, forge and stash, alchemy
    ===================================================================== */
-const DEEP = ['sheet', 'stats', 'options', 'learn', 'skills', 'tree', 'gems', 'forge', 'brew', 'maps', 'atlas'];
+const DEEP = ['sheet', 'stats', 'options', 'learn', 'skills', 'tree', 'gems', 'forge', 'brew', 'maps', 'atlas', 'atree'];
 const Deep = { sel: null, gear: 'weapon', look: null, tonic: null, mode: 'item', mmode: 'map', basin: null, more: false, map: 0, ab: 0, slot: 0, school: null, node: null, view: null, msg: '', aff: 1, skill: 'onslaught' };
 /** Line icons for skills, drawn on a 24 unit grid. */
 const ICON = {
@@ -9806,7 +9962,7 @@ const ICON = {
 const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke:${col}"><path d="${ICON[k]}"/></svg>`;
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
-const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Atlas'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
+const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Wall'], ['atree', 'Tree'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
 const HOTKEY = { hero: 'Tab', bag: 'B', skill: 'J', tree: 'P', quest: 'L' };
 /** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
 const roomy = () => innerWidth > 760 && innerHeight > 500;
@@ -9818,9 +9974,9 @@ const chips = (act, on, list) => `<div class="seg">${list.map(q => `<button clas
 /** Saving also happens by itself; these are for being sure, and for leaving. */
 const saveQuit = `<button class="alt" data-act="save" title="Save game">${icon('save', 'currentColor')}<span>Save game</span></button><button class="alt" data-act="leave" title="Quit">${icon('leave', 'currentColor')}<span>Quit</span></button>`;
 const page = body => {
-  const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints() + twistsWaiting().length, tree: pointsLeft(), quest: questsToClaim() }; Tab[cur[0]] = on;
+  const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints() + twistsWaiting().length, tree: pointsLeft(), quest: questsToClaim(), maps: marksLeft() }; Tab[cur[0]] = on;
   const h = hero(), C = CLASSES[Save.d.cls], me = `<div class="me" style="--c:${C.col}">${face(Save.d.cls)}<p><b>${C.name}</b><span>Level ${h.lvl}</span><u class="meter"><i style="width:${h.lvl < CHAR_MAX ? (h.xp / charNeed(h.lvl) * 100).toFixed(1) : 100}%"></i></u></p></div>`;
-  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
+  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
 };
 /** A list on one side, the picked thing on the other. On an upright phone the details dock at the bottom. */
 const split = (list, pane, key, col = '#c3b8a7') => `<div class="split" style="--c:${col}"><div class="list">${list}</div><div class="pane" data-k="${key}">${pane}</div></div>`;
@@ -9884,8 +10040,10 @@ SCREENS.tree = () => {
 function treeView() { if (roomy()) { const s = TREE[treeStart(Save.d.cls)]; return [s.x * 2.4 - 500, s.y * 2.4 - 400, 1000, 800]; } const s = TREE[treeStart(Save.d.cls)], w = Math.min(innerWidth, innerHeight) >= 600 ? 1150 : 760; return [s.x * 2.4 - w / 2, s.y * 2.4 - w * 0.44, w, w * 0.88]; }
 /** Step back to see all of it, or return to the hero's own corner. */
 const treeAll = () => [roomy() ? -900 : -1200, -1180, 2400, 2360]; // on a wide window, clear of the details card
+/** The charts that work like this one, by page: their nodes, the part in view, what is picked and what is owned. */
+const CHART = { tree: { nodes: TREE, view: () => Deep.view || (Deep.view = treeView()), on: id => id ? Deep.node = id : Deep.node, has: id => hero().tree.includes(id), path: id => treePath(id), take: () => ACT.node(), text: n => nodeText(n) } };
 function bindTree() {
-  const svg = document.getElementById('tree'); if (!svg) return; const V = Deep.view || (Deep.view = treeView()); let drag = null; const put = () => svg.setAttribute('viewBox', V.join(' '));
+  const svg = document.getElementById('tree'); if (!svg) return; const C = CHART[UI.open], V = C.view(); let drag = null; const put = () => svg.setAttribute('viewBox', V.join(' '));
   svg.addEventListener('wheel', e => { e.preventDefault(); const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m), k = clamp(e.deltaY > 0 ? 1.15 : 1 / 1.15, 380 / V[2], 2900 / V[2]); V[0] = p.x - (p.x - V[0]) * k; V[1] = p.y - (p.y - V[1]) * k; V[2] *= k; V[3] *= k; put(); }, { passive: false });
   // One finger or the mouse pans, two fingers pinch
   const pts = new Map(), zoomAt = (cx, cy, k0) => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(cx, cy).matrixTransform(m), k = clamp(k0, 300 / V[2], 2900 / V[2]); V[0] = p.x - (p.x - V[0]) * k; V[1] = p.y - (p.y - V[1]) * k; V[2] *= k; V[3] *= k; put(); }; let gap = 0;
@@ -9894,13 +10052,13 @@ function bindTree() {
   svg.addEventListener('pointermove', e => { if (!drag || !pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()], d = hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (d > 10 && gap > 10) zoomAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, gap / d); gap = d; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (hypot(dx, dy) > (Input.touch ? 10 : 5)) { if (!drag.far) try { svg.setPointerCapture(e.pointerId); } catch (x) { /* released */ } drag.far = true; } if (drag.far) { V[0] = clamp(drag.v[0] - dx * drag.k, -1150 - V[2] / 2, 1150 - V[2] / 2); V[1] = clamp(drag.v[1] - dy * drag.k, -1150 - V[3] / 2, 1150 - V[3] / 2); put(); } });
   for (const n of ['pointerup', 'pointercancel']) svg.addEventListener(n, e => { pts.delete(e.pointerId); if (pts.size) { const q = [...pts.values()][0]; grab(q); drag.far = true; } });
   /** Fingers are wider than nodes: take the closest one within reach. */
-  const nearNode = e => { const hit = e.target.closest('[data-node]'); if (hit || !Input.touch) return hit; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), reach = 26 / svg.getScreenCTM().a; let b = null, bd = reach; for (const id in TREE) { const d = hypot(TREE[id].x - p.x, TREE[id].y - p.y); if (d < bd) { bd = d; b = id; } } return b && svg.querySelector(`[data-node="${b}"]`); };
-  const choose = g0 => { const id = g0.dataset.node; if (Deep.node === id && !hero().tree.includes(id)) ACT.node(); else { Deep.node = id; Snd.play('ui'); UI.refresh(); } const f = uiEl.querySelector(`[data-node="${id}"]`); if (f && Input.usingPad) f.focus(); };
+  const nearNode = e => { const hit = e.target.closest('[data-node]'); if (hit || !Input.touch) return hit; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), reach = 26 / svg.getScreenCTM().a; let b = null, bd = reach; for (const id in C.nodes) { const d = hypot(C.nodes[id].x - p.x, C.nodes[id].y - p.y); if (d < bd) { bd = d; b = id; } } return b && svg.querySelector(`[data-node="${b}"]`); };
+  const choose = g0 => { const id = g0.dataset.node; if (C.on() === id && !C.has(id)) C.take(); else { C.on(id); Snd.play('ui'); UI.refresh(); } const f = uiEl.querySelector(`[data-node="${id}"]`); if (f && Input.usingPad) f.focus(); };
   // What a node does, beside the pointer, before anything is picked
   const tip = document.getElementById('nodetip'), hush = () => { tip.hidden = true; };
   svg.addEventListener('pointermove', e => {
-    const d = !Input.touch && !(drag && drag.far && pts.size) && e.target.closest('[data-node]'), n = d && TREE[d.dataset.node]; if (!n || n.kind === 'start') return hush();
-    if (tip.dataset.n !== n.id || tip.hidden) { const own = hero().tree.includes(n.id), c = own ? 0 : treePath(n.id).length; tip.dataset.n = n.id; tip.style.setProperty('--c', n.col); tip.innerHTML = `<h3>${n.n}</h3>${nodeText(n)}<p class="dim">${own ? 'Taken' : `${c} ${c === 1 ? 'point' : 'points'} away`}</p>`; tip.hidden = false; }
+    const d = !Input.touch && !(drag && drag.far && pts.size) && e.target.closest('[data-node]'), n = d && C.nodes[d.dataset.node]; if (!n || n.kind === 'start') return hush();
+    if (tip.dataset.n !== n.id || tip.hidden) { const own = C.has(n.id), c = own ? 0 : C.path(n.id).length; tip.dataset.n = n.id; tip.style.setProperty('--c', n.col); tip.innerHTML = `<h3>${n.n}</h3>${C.text(n)}<p class="dim">${own ? 'Taken' : `${c} ${c === 1 ? 'point' : 'points'} away`}</p>`; tip.hidden = false; }
     const b = tip.getBoundingClientRect(), k = e.clientX + 22 + b.width > innerWidth - 12; tip.style.left = (k ? e.clientX - b.width - 18 : e.clientX + 22) + 'px'; tip.style.top = clamp(e.clientY - 20, 12, innerHeight - b.height - 12) + 'px';
   });
   svg.addEventListener('pointerleave', hush); svg.addEventListener('pointerdown', hush); svg.addEventListener('wheel', hush, { passive: true });
@@ -9972,7 +10130,7 @@ Object.assign(ACT, {
   skill(k) { Deep.skill = k; Snd.play('ui'); UI.refresh(); },
   task() { if (Save.d.shards < 25) { Snd.play('deny'); return; } Save.d.shards -= 25; newTask(); changed('buy'); },
   treeview(k) { Deep.view = k === 'all' ? treeAll() : treeView(); Snd.play('ui'); UI.refresh(); },
-  treezoom(d) { const V = Deep.view, k = clamp(d === 'in' ? 1 / 1.35 : 1.35, 380 / V[2], 2900 / V[2]); V[0] += V[2] * (1 - k) / 2; V[1] += V[3] * (1 - k) / 2; V[2] *= k; V[3] *= k; Snd.play('ui'); document.getElementById('tree').setAttribute('viewBox', V.join(' ')); },
+  treezoom(d) { const V = CHART[UI.open].view(), k = clamp(d === 'in' ? 1 / 1.35 : 1.35, 380 / V[2], 2900 / V[2]); V[0] += V[2] * (1 - k) / 2; V[1] += V[3] * (1 - k) / 2; V[2] *= k; V[3] *= k; Snd.play('ui'); document.getElementById('tree').setAttribute('viewBox', V.join(' ')); },
   node() { const p = treePath(Deep.node); if (!p.length || p.length > pointsLeft()) { Snd.play('deny'); return; } hero().tree.push(...p); changed('buy'); },
   unnode() { if (!canRefund(Deep.node)) return; const h = hero(); h.tree = h.tree.filter(k => k !== Deep.node); changed('ui'); },
   untree() { hero().tree = []; changed('ui'); },
@@ -10093,7 +10251,7 @@ SCREENS.fallen = () => { const w = Save.d.way, map = run.mode === 'map', left = 
 /* ---------- The map table ---------- */
 const notYet = () => page(`<div class="one"><p>"Not yet," says Tobin, cheerfully. "You want to see the bottom first."</p><p class="dim">Finish the story with any hero to begin running maps.</p></div>`);
 /** What a map is and what it does, for the picked map here and on the wall. */
-const mapFacts = m => { const a = spotOf(m), gain = mapGain(m), mods = mapMods(m); return `${mods.length ? `<ul>${mods.map(k => `<li class="dn1">${MAP_MODS[k][1]}${k === a.mod ? ' <small class="dim">always here</small>' : ''}</li>`).join('')}</ul>` : ''}${gain[0] + gain[1] ? `<p class="up1">${gain[0]}% more loot, ${gain[1]}% better rarity</p>` : ''}`; };
+const mapFacts = m => { const a = spotOf(m), gain = mapGain(m), mods = mapMods(m); return `${m.pre ? '<p class="up1">Pre-carved: one line more than it should hold</p>' : ''}${mods.length ? `<ul>${mods.map(k => `<li class="dn1">${MAP_MODS[k][1]}${k === a.mod ? ' <small class="dim">always here</small>' : ''}</li>`).join('')}</ul>` : ''}${gain[0] + gain[1] ? `<p class="up1">${gain[0]}% more loot, ${gain[1]}% better rarity</p>` : ''}`; };
 const sortMaps = () => Save.d.maps.sort((a, b) => b.t - a.t || b.r - a.r || a.s - b.s);
 SCREENS.maps = () => {
   if (!Save.d.mapsOpen) return notYet();
@@ -11022,7 +11180,7 @@ function carryPane(q) {
   if (!q) return `<p class="dim">${hero().pack.length || UI.open === 'stash' ? 'Pick an item to see it beside what you wear.' : 'Your bag is empty. Things you pick up go here.'}</p>`;
   const it = q.it, bad = wrongClass(it), old = hero().gear[it.slot], d = bad ? [] : deltas(it, old), inBag = q.key[0] === 'b', busy = !canSwap();
   const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">Trash for ${salvageValue(it)}</button>`}</div>`;
-  const change = bad ? `<p class="dim">Only the ${CLASSES[it.cls].name} can use this.</p>` : `${cap(old ? 'If you wear it' : `You wear no ${it.slot}`)}<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('') || '<li class="dim">Nothing changes</li>'}</ul>${old && old.uniq && old.uniq !== it.uniq ? `<p class="dn1">Loses: ${UNIQUES[old.uniq][1]}</p>` : ''}`;
+  const change = bad ? `<p class="dim">Only the ${CLASSES[it.cls].name} can use this.</p>` : `${cap(old ? 'If you wear it' : `You wear no ${it.slot}`)}<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('') || '<li class="dim">Nothing changes</li>'}</ul>${old && powersOf(old).some(u => !powersOf(it).includes(u)) ? `<p class="dn1">Loses: ${powersOf(old).filter(u => !powersOf(it).includes(u)).map(u => UNIQUES[u][1]).join('. ')}</p>` : ''}`;
   return `${itemHtml(it, it.slot)}${acts}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
 }
 const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
@@ -11099,19 +11257,23 @@ const WALL_X = 2200, WALL_Y = 1600; // half the wall's width and height, so also
 /** 3 carved, 2 open, 1 next to an open one, 0 under the fog. */
 const spotState = i => isCarved(i) ? 3 : spotOpen(i) ? 2 : ATLAS[i].to.some(spotOpen) ? 1 : 0;
 
+/** Courses of dressed stone over a picture w by h. */
+function courses(x, w0, h0) {
+  const box = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  box('#0c0a08', 0, 0, w0, h0);
+  for (let y = -6; y < h0;) {
+    const h = randi(24, 34); for (let u = -randi(0, 50); u < w0;) {
+      const w = randi(38, 84), l = randi(0, 9); box(`rgb(${36 + l},${32 + l},${27 + l})`, u + 1, y + 1, w - 2, h - 2); box(`rgb(${49 + l},${44 + l},${37 + l})`, u + 1, y + 1, w - 2, 1); box(`rgb(${24 + l},${21 + l},${17 + l})`, u + 1, y + h - 2, w - 2, 1);
+      for (let n = w * h / 60; n > 0; n--) box(chance(0.6) ? 'rgba(10,8,6,.4)' : 'rgba(120,108,90,.16)', u + randi(2, w - 4), y + randi(2, h - 4), randi(1, 3), 1);
+      if (chance(0.12)) { let cx = u + randi(6, w - 6), cy = y + 2; for (let n = randi(8, h - 4); n > 0; n--) { box('#0f0c09', cx, cy, 1, 1); cy++; cx += randi(-1, 1); } } u += w;
+    } y += h;
+  }
+}
 function paintWall() {
   const state = ATLAS.map(a => spotState(a.i)), way = Save.d.way ? Save.d.way.m.s : -1, key = state.join('') + way; if (Wall.cv && Wall.key === key) return Wall.cv;
   const c = Wall.cv || document.createElement('canvas'), x = c.getContext('2d'), at = v => Math.round((v + WALL_X) / 2), down = v => Math.round((v + WALL_Y) / 2), box = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); }; c.width = WALL_X; c.height = WALL_Y; Wall.cv = c; Wall.key = key;
   seeded(1127, () => {
-    // Courses of dressed stone
-    box('#0c0a08', 0, 0, WALL_X, WALL_Y);
-    for (let y = -6; y < WALL_Y;) {
-      const h = randi(24, 34); for (let u = -randi(0, 50); u < WALL_X;) {
-        const w = randi(38, 84), l = randi(0, 9); box(`rgb(${36 + l},${32 + l},${27 + l})`, u + 1, y + 1, w - 2, h - 2); box(`rgb(${49 + l},${44 + l},${37 + l})`, u + 1, y + 1, w - 2, 1); box(`rgb(${24 + l},${21 + l},${17 + l})`, u + 1, y + h - 2, w - 2, 1);
-        for (let n = w * h / 60; n > 0; n--) box(chance(0.6) ? 'rgba(10,8,6,.4)' : 'rgba(120,108,90,.16)', u + randi(2, w - 4), y + randi(2, h - 4), randi(1, 3), 1);
-        if (chance(0.12)) { let cx = u + randi(6, w - 6), cy = y + 2; for (let n = randi(8, h - 4); n > 0; n--) { box('#0f0c09', cx, cy, 1, 1); cy++; cx += randi(-1, 1); } } u += w;
-      } y += h;
-    }
+    courses(x, WALL_X, WALL_Y);
     // The middle of the wall, scraped smooth
     const mx = WALL_X / 2, my = WALL_Y / 2; for (let y = -130; y <= 130; y++) { const w = Math.round(Math.sqrt(130 * 130 - y * y)); box(y % 7 ? '#1d1915' : '#26211b', mx - w, my + y, w * 2, 1); }
     for (let n = 0; n < 170; n++) { const a = rand(0, TAU), d = Math.sqrt(Math.random()) * 112, w = randi(6, 30); box(chance(0.5) ? '#2f2922' : '#13100d', Math.round(mx + Math.cos(a) * d - w / 2), Math.round(my + Math.sin(a) * d), w, 1); }
@@ -11158,7 +11320,7 @@ SCREENS.atlas = () => {
   const pickd = held.length > 1 ? `<div class="rubs">${held.map((q, k) => row('wmap:' + k, q === m, RARITY[q.r].col, RARITY[q.r].name, q.m.length ? `${q.m.length} ${q.m.length === 1 ? 'line' : 'lines'}` : 'plain')).join('')}</div>` : '';
   const rest = st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
     : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button></div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
-  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${i}">${cap(`${n} of ${ATLAS.length} carved`, `<b class="pts">${atlasPoints()} Atlas ${n === 1 ? 'Point' : 'Points'}</b>`)}${pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Deepest</button></div></div><div id="nodetip" hidden></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${i}">${cap(`${n} of ${ATLAS.length} carved`, marksLeft() > 0 ? `<button class="quiet" data-act="page:atree">${marksLeft()} ${marksLeft() === 1 ? 'point' : 'points'} to spend</button>` : '')}${pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Deepest</button></div></div><div id="nodetip" hidden></div></div>`);
 };
 
 /** Paint the part of the wall that the view shows, exactly under the names. */
@@ -11203,6 +11365,50 @@ Object.assign(ACT, {
 });
 /** Coming to Tobin's table always starts at the spot that matters now. */
 { const go = GO.page; GO.page = p => { Wall.on = Wall.view = null; Wall.map = 0; go(p); }; }
+/* =====================================================================
+   9q. ATLAS TREE UI: four branches cut into the same stone as the wall
+   It moves and zooms with the passive tree's own code, through CHART.
+   ===================================================================== */
+const Marks = { on: null, view: null, slab: '' };
+const marksAll = () => roomy() ? [-880, -850, 2060, 1700] : [-850, -850, 1700, 1700]; // on a wide window, clear of the details card
+/** The stone behind the tree, painted once: dressed courses, with the four branches chalked in and the edges lost in the dark. */
+function markSlab() {
+  if (Marks.slab) return Marks.slab; const n = 480, c = document.createElement('canvas'), x = c.getContext('2d'), S = 3, bay = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; c.width = c.height = n;
+  seeded(311, () => {
+    courses(x, n, n); const tint = Object.values(ATLAS_BRANCHES).map(B => { const a = (B.deg - 90) * Math.PI / 180, m = parseInt(B.col.slice(1), 16); return [Math.cos(a), Math.sin(a), `rgba(${m >> 16},${m >> 8 & 255},${m & 255},.13)`]; });
+    for (let y = 0; y < n; y += S) for (let u = 0; u < n; u += S) {
+      const th = (bay[(y / S & 3) * 4 + (u / S & 3)] + 0.5) / 16, p = u - n / 2, q = y - n / 2, d = Math.hypot(p, q);
+      for (const [a, b, col] of tint) if ((p * a + q * b) / (d || 1) > 0.76 && 1 - Math.abs(d - 125) / 110 > th) { x.fillStyle = col; x.fillRect(u, y, S, S); }
+      x.fillStyle = '#0b0a08'; if ((d - 175) / 62 > th) x.fillRect(u, y, S, S); else if (d < 230) { x.globalAlpha = 0.5; x.fillRect(u, y, S, S); x.globalAlpha = 1; }
+    }
+  });
+  return Marks.slab = c.toDataURL();
+}
+const markText = n => n.kind === 'small' ? `<p>${n.t(n.add)}</p>${n.more ? `<p class="dim">${n.more}</p>` : ''}` : `<p class="up1">${n.up}.</p>${n.dn ? `<p class="dn1">${n.dn}.</p>` : ''}`;
+/** What the bought marks come to, a line for each kind. */
+function marksTotal() {
+  const s = markSums(Save.d.atree), l = []; for (const b in ATLAS_BRANCHES) for (const M of ATLAS_BRANCHES[b].limbs) if (s[M.k]) l.push(`<li style="color:${ATLAS_BRANCHES[b].col}">${M.t(Math.round(s[M.k] * 1000) / 10)}</li>`);
+  return l.length ? cap('In every map') + `<ul>${l.join('')}</ul>` : '';
+}
+SCREENS.atree = () => {
+  if (!Save.d.mapsOpen) return notYet();
+  const d = Save.d, own = new Set(d.atree), left = marksLeft(), n = Marks.on && ATREE[Marks.on], path = new Set(Marks.on ? markPath(Marks.on) : []), shown = Object.keys(ATREE).filter(markShown); own.add('seat'); let lines = '', dots = '';
+  for (const id of shown) for (const t of ATREE[id].to) if (id < t && markShown(t)) { const a = ATREE[id], b = ATREE[t], in1 = q => path.has(q) || own.has(q), on = own.has(id) && own.has(t); lines += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="${on ? 'on' : in1(id) && in1(t) ? 'pt' : ''}"/>`; }
+  for (const id of shown) {
+    const q = ATREE[id], r = { small: 13, note: 24, key: 32, start: 34 }[q.kind], on = own.has(id), can = !on && q.to.some(t => own.has(t)), sign = q.kind === 'small' ? '' : q.kind === 'start' ? 'delving' : ATLAS_BRANCHES[q.b].ic;
+    dots += `<g data-node="${id}" ${q.kind === 'start' ? '' : 'tabindex="0" role="button"'} aria-label="${esc(q.n)}${on ? ', taken' : ''}" class="nd ${q.kind} ${on ? 'on' : ''} ${can ? 'can' : ''} ${path.has(id) ? 'pt' : ''} ${Marks.on === id ? 'sel' : ''}" style="--c:${q.col}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})">${q.kind === 'key' ? `<path class="halo" d="M0-${r + 9}L${r + 9} 0 0 ${r + 9}-${r + 9} 0z"/><path d="M0-${r}L${r} 0 0 ${r}-${r} 0z"/>` : `<circle class="halo" r="${r + 6}"/><circle r="${r}"/>`}${sign ? `<path class="sign" transform="scale(${(r / 17).toFixed(2)}) translate(-12 -12)" d="${ICON[sign]}"/>` : `<circle class="in" r="${r * 0.45}"/>`}</g>`;
+  }
+  const names = Object.values(ATLAS_BRANCHES).map(B => { const a = (B.deg - 90) * Math.PI / 180; return `<text x="${(Math.cos(a) * 1010).toFixed(0)}" y="${(Math.sin(a) * 790 + 14).toFixed(0)}" fill="${B.col}">${B.n}</text>`; }).join('');
+  const act = !n ? '' : own.has(n.id) ? canReturn(n.id) ? `<button class="alt" data-act="unmark" ${d.shards < MARK_REFUND ? 'disabled' : ''}>Refund for ${MARK_REFUND} shards</button>` : '<p class="dim">Other marks depend on this one.</p>' : keyBarred(n.id) ? `<p class="dim">You can hold ${MARK_KEYS} keystones. Refund one first.</p>` : path.size <= left ? `<button class="go" data-act="mark">Take for ${path.size} ${path.size === 1 ? 'point' : 'points'}</button>` : `<p class="dim">Needs ${path.size} ${path.size === 1 ? 'point' : 'points'}. You have ${left}.</p>`;
+  const all = d.atree.length * MARK_REFUND, head = left > 0 ? `<b class="pts">${left} Atlas ${left === 1 ? 'Point' : 'Points'} to spend</b>` : 'Carve a new name for a point';
+  return page(`<div class="split wide treemap" style="--c:${n ? n.col : '#d9ccb4'}"><svg id="tree" class="marks" viewBox="${CHART.atree.view().join(' ')}"><image href="${markSlab()}" x="-1200" y="-1200" width="2400" height="2400"/>${lines}${names}${dots}</svg><div class="pane" data-k="${Marks.on}">${cap(head)}${n ? `<h3>${esc(n.n)}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${markText(n)}<div class="acts2">${act}</div>` : `<p class="dim">The tree changes every map you open. Pick a mark to see what it does.</p>`}${d.way ? '<p class="dim">The way that is open now keeps the tree it was opened with.</p>' : ''}${marksTotal()}${all ? `<div class="acts2"><button class="quiet" data-act="unmarks" ${d.shards < all ? 'disabled' : ''}>Refund all for ${fmt(all)} shards</button></div><p class="dim">You have ${fmt(d.shards)} shards.</p>` : ''}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="markview">Whole tree</button></div></div><div id="nodetip" hidden></div></div>`);
+};
+CHART.atree = { nodes: Object.fromEntries(Object.entries(ATREE).filter(([id]) => markShown(id))), view: () => Marks.view || (Marks.view = marksAll()), on: id => id ? Marks.on = id === 'seat' ? null : id : Marks.on, has: id => id === 'seat' || Save.d.atree.includes(id), path: markPath, take: () => ACT.mark(), text: markText };
+Object.assign(ACT, {
+  mark() { if (Marks.on && buyMark(Marks.on)) changed('buy'); else Snd.play('deny'); },
+  unmark() { if (returnMark(Marks.on)) changed('ui'); }, unmarks() { if (returnMarks()) changed('ui'); },
+  markview() { Marks.view = marksAll(); Snd.play('ui'); UI.refresh(); }
+});
 /* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
