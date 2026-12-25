@@ -57,7 +57,7 @@ function rouse(e) {
 /** Unaware foes shuffle about their spot. Returns true while they stay that way. */
 function dozing(e, dt) {
   const d = dist(e, P); if (d > 900) return true;
-  if (!P.dead && !(e.past && (L.locked || L.ring)) && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
+  if (!P.dead && !(e.past && (L.locked || L.ring || L.duel)) && ((d < (e.type === 'archer' || e.type === 'pod' || e.type === 'cultist' ? 370 : 320) && canSee(e, P)) || d < 90)) { rouse(e); return false; }
   if ((e.idle -= dt) <= 0) { e.idle = rand(1.5, 5); e.go = e.spd && chance(0.6) ? besideOf(e.home, 4, 56) : null; if (!e.go) e.face += rand(-1.2, 1.2); }
   if (e.go) { const a = Math.atan2(e.go.y - e.y, e.go.x - e.x); e.face += angDiff(e.face, a) * Math.min(1, dt * 5); steer(e, a, e.spd * 0.32, dt); if (hypot(e.go.x - e.x, e.go.y - e.y) < 8) e.go = null; } return true;
 }
