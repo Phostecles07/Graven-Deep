@@ -1,7 +1,7 @@
 /* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
-/** Keys that act immediately instead of being buffered for the player update. */
+/** Actions that happen at once instead of being buffered for the player update. code is an action, not the key that was pressed: see Binds. */
 function onKeyAction(code) {
   if (Film.on) { if (/^(Escape|Space|Enter|KeyF)$/.test(code)) ACT.skip(); return true; }
   const playing = run && !UI.open && run.state === 'play';
@@ -27,12 +27,12 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab' && UI.open && (inField || (UI.open !== 'sheet' && !(run && DEEP.includes(UI.open))))) return; // keep native focus movement in menus
   if (!UI.open || e.code === 'Tab' || (UI.open === 'talk' && (e.code === 'Space' || e.code === 'Enter')) || (UI.open === 'tip' && e.code !== 'Tab') || UI.open === 'film') e.preventDefault();
   if (e.repeat || (inField && e.code !== 'Escape')) return; Touch.set(false); Input.usingPad = false;
-  if (!onKeyAction(e.code) && !UI.open) Input.press(e.code);
+  const c = UI.open || Film.on ? Binds.menu(e.code, Film.on ? 'film' : UI.open) : Binds.key(e.code); if (!onKeyAction(c) && !UI.open) Input.press(c);
 });
-addEventListener('keyup', e => Input.release(e.code));
+addEventListener('keyup', e => Input.release(Binds.key(e.code)));
 addEventListener('mousemove', e => { if (Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) { Input.usingPad = false; byKeys(false); } });
-cv.addEventListener('mousedown', e => { Snd.init(); e.preventDefault(); if (UI.open || Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); Input.usingPad = false; Input.press('M' + e.button); });
-addEventListener('mouseup', e => Input.release('M' + e.button));
+cv.addEventListener('mousedown', e => { Snd.init(); e.preventDefault(); if (UI.open || Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); Input.usingPad = false; const c = Binds.key('M' + e.button); if (!onKeyAction(c)) Input.press(c); });
+addEventListener('mouseup', e => { if (e.button > 2) e.preventDefault(); Input.release(Binds.key('M' + e.button)); }); // the side buttons must not leave the page
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', resize);
 function autoPause() { Input.clear(); Touch.release(); Save.write(); if (Cloud.dirty.size) Cloud.push(); if (run && !UI.open && run.state === 'play') UI.show('sheet'); if (Snd.ac && document.hidden) Snd.ac.suspend(); }
