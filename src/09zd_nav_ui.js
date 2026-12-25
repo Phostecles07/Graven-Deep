@@ -2,7 +2,7 @@
    9zd. GETTING ABOUT IN MENUS: keys and pads, one step back, moving and using things quickly,
    looking at two items side by side, finding things on the charts, and undoing points
    ===================================================================== */
-const PAGE_KEY = { sheet: 'Tab', names: 'N', skills: 'K', bag: 'B', stash: 'T', learn: 'J', gems: 'U', combos: 'C', tree: 'P', oath: 'O', quests: 'L', atlas: 'M' };
+const PAGE_KEY = { sheet: 'Tab', names: 'KeyN', skills: 'KeyK', bag: 'KeyB', stash: 'KeyT', learn: 'KeyJ', gems: 'KeyU', combos: 'KeyC', tree: 'KeyP', oath: 'KeyO', quests: 'KeyL', atlas: 'KeyM' };
 /** Pages that open where they were left. The others are questions, and always start fresh. */
 const KEEPS = name => name !== 'quit' && (DEEP.includes(name) || name === 'shrine' || name === 'files');
 /** The page, and the shelf of it that is open: each has its own memory. */
@@ -72,7 +72,7 @@ function pressFocus() { const b = focused(); if (!b) { const q = firstFocus(); i
 function nudge(el, d) { el.value = +el.value + d * 0.05; el.dispatchEvent(new Event('input')); }
 /** Keys that move the focus or press things. Seen before anything else, so that holding one repeats. True when used. */
 function menuRaw(e, inField) {
-  const c = e.code, p = UI.open, dir = DIRS[c]; if (p === 'film' || p === 'talk') return false;
+  const c = inField ? e.code : Binds.menu(e.code, UI.open), p = UI.open, dir = DIRS[c]; if (p === 'film' || p === 'talk') return false;
   if (inField) { if (c === 'Tab' || c === 'ArrowDown' || c === 'Enter') { if (c === 'Enter' && 'seek' in e.target.dataset) { Seek.next(); return true; } byKeys(true); const b = uiEl.querySelector('#shelf [data-act]') || uiEl.querySelector('.nd.hit,#wall .hit'); if (b) focusOn(b); return !!b; } return false; }
   if (dir !== undefined) {
     if (p === 'hub' && dir > 1 && !(focused() && focused().closest('footer,.corner'))) return false; if (!settled()) return true;
@@ -81,7 +81,7 @@ function menuRaw(e, inField) {
   if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (p === 'tip') return false; if (!e.repeat && settled()) { byKeys(true); pressFocus(); } return true; }
   if (c === 'Backspace') { if (!e.repeat && KEEPS(p)) stepBack(); return true; }
   if (c === 'Slash') { const b = uiEl.querySelector('[data-find],[data-seek]'); if (b) b.focus(); return !!b; }
-  if ((c === 'KeyQ' || c === 'KeyE') && (KEEPS(p) || p === 'chisel')) { if (!e.repeat) { turnPage(c === 'KeyE' ? 1 : -1, e.shiftKey); } return true; }
+  if (/^(KeyQ|KeyE|PageUp|PageDown)$/.test(c) && (KEEPS(p) || p === 'chisel')) { if (!e.repeat) { turnPage(c === 'KeyE' || c === 'PageDown' ? 1 : -1, e.shiftKey); } return true; }
   return false;
 }
 /** Keys that act on the thing with the focus, once per press. */
