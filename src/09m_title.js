@@ -180,12 +180,12 @@ const Title = {
   },
 
   /* ---------- What it sounds like ---------- */
-  /** Rain, wind, a far bell and the girl's tune, for as long as the title is up. */
+  /** Rain and wind for as long as the title is up, with a far bell and the girl's tune when there is no recorded music. */
   sound(t, on) {
     if (!on) { if (this.on) { this.on = false; if (this.heard) Score.close(); this.heard = false; this.layers = {}; this.key = ''; this.born = null; } return; }
     this.on = true; if (!Snd.ac || Snd.ac.state !== 'running') return; if (!this.heard) { this.heard = true; this.bed = 0; this.rang = Math.floor(t / 13); this.struck = Math.floor(t / 21); Score.open(); }
-    if (t > this.bed) { this.bed = t + 22; Score.rain(24, 0.035); Score.wind(24, 190, 0.1, 'bandpass', 1.1, 420); chords(0, 5.6, [DM, GM, BB, AM], 0.022).forEach(([s, fn]) => this.later(s, fn)); tuneAt(3, 1.5, n => Score.bell(n - 12, 0.03, 4)).forEach(([s, fn]) => this.later(s, fn)); }
-    const b = Math.floor(t / 13); if (b !== this.rang) { this.rang = b; if (b % 2) Score.toll(0.3); else Score.chisel(0.16); }
+    if (t > this.bed) { this.bed = t + 22; Score.rain(24, 0.035); Score.wind(24, 190, 0.1, 'bandpass', 1.1, 420); if (!Music.live('title')) { chords(0, 5.6, [DM, GM, BB, AM], 0.022).forEach(([s, fn]) => this.later(s, fn)); tuneAt(3, 1.5, n => Score.bell(n - 12, 0.03, 4)).forEach(([s, fn]) => this.later(s, fn)); } }
+    const b = Math.floor(t / 13); if (b !== this.rang) { this.rang = b; if (b % 2) { if (!Music.live('title')) Score.toll(0.3); } else Score.chisel(0.16); }
     const n = Math.floor(t / 21); if (n !== this.struck && t > n * 21 + 9.1 + hash2(n, 77) * 8) { this.struck = n; Score.thunder(0.55); }
   },
   later(s, fn) { const bus = Score.bus; setTimeout(() => { if (Score.bus === bus && this.on) fn(); }, s * 1000); }

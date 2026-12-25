@@ -17,7 +17,7 @@ function keyPane() {
 Object.assign(ACT, {
   nokey() { /* only a list */ },
   keyjoin() { if (!joinKey()) return Snd.play('deny'); Deep.msg = 'It is a key'; changed('mythic'); },
-  keycut(k) { if (!cutKey(k)) return Snd.play('deny'); Deep.msg = `${NAMES[k].n} is on the key`; changed('mythic'); },
+  keycut(k) { if (!cutKey(k)) return Snd.play('deny'); Deep.msg = `${NAMES[k].n} is on the key`; changed(Music.sting('name') ? 'ui' : 'mythic'); },
   keyturn() { const full = keyFull(); if (!openLast()) return Snd.play('deny'); Snd.play('mythic'); UI.hide(); toast(full ? 'It has heard its names' : 'A door has opened', PAGE_COL, 3); }
 });
 { const maps = PILES.maps; PILES.maps = () => [...(keyHeld() ? [{ n: 'The key', t: `${keyNames().length} of 4 names cut into it. It opens the middle of the wall, once`, art: 'lastkey', col: PAGE_COL, c: 1 }] : []), ...maps()]; }

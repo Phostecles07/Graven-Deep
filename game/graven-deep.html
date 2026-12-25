@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Graven Deep is an action role-playing game in retro pixel art, set in a ruined kingdom where the names of the dead have been scraped from the walls. The player picks one of six heroes, learns skills from any class, joins them into combos, carves the names of fallen bosses into a weapon, follows a ten-area story campaign with three endings, then runs randomized maps from a hub, collecting loot, skills and passive tree points. It plays with touch, mouse and keyboard or a gamepad. Similar to isometric dungeon crawlers and hack and slash games.">
 <meta name="theme-color" content="#0b0a09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="format-detection" content="telephone=no">
 <!--
-  GRAVEN DEEP: a single-file action RPG. No external assets.
+  GRAVEN DEEP: a single-file action RPG. Only the recorded music (music/*.mp3) lives outside this file, and the game plays without it.
 
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
              F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause
@@ -4784,7 +4784,7 @@ const Input = {
   }
 };
 
-/* ---------- Audio: everything is synthesised ---------- */
+/* ---------- Audio: sounds are synthesised here, recorded music is in 01c ---------- */
 const Snd = {
   ac: null, last: {}, next: 0, step: 0, mood: 0,
   init() {
@@ -4810,10 +4810,10 @@ const Snd = {
       const o = ac.createOscillator(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = hz; o.connect(f); o.start(); return o;
     });
     const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 80; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
-    this.vol();
+    Music.open(ac, comp); this.vol();
   },
   mute: false,
-  vol() { if (!this.ac) return; const o = Save.d.opt, k = this.mute ? 0 : 0.9; this.sfx.gain.value = o.sfx * k; this.mus.gain.value = o.music * k; },
+  vol() { if (!this.ac) return; const o = Save.d.opt, k = this.mute ? 0 : 0.9; this.sfx.gain.value = o.sfx * k; this.mus.gain.value = o.music * k; Music.vol(o, this.mute); },
   /** In a Silence Zone nothing is heard. The echo of what came before dies away by itself. */
   quiet(on) { if (this.mute === !!on) return; this.mute = !!on; this.vol(); },
   tone(f, f2, t, type = 'sine', g = 0.2, delay = 0, bus) {
@@ -4844,7 +4844,7 @@ const Snd = {
     else if (floor === 'wet') { this.noise(0.17, 650 * p, 1900, 0.2 * v, 'bandpass', 1.4); this.tone(300 * p, 620 * p, 0.08, 'sine', 0.05 * v, 0.03); thud(90, 0.14, 0.1); }
     else { thud(120, 0.2, 0.1); this.tone(900 * p, 700 * p, 0.05, 'triangle', 0.05 * v); this.noise(0.04, 3600 * p, 1500, 0.14 * v, 'bandpass', 1.6); this.noise(0.05, 3000 * p, 1300, 0.04 * v, 'bandpass', 1.6, 0.13); }
   },
-  /** Generative score: sparse bells while exploring, drums and bass in a fight. */
+  /** Generative score, for when the recordings cannot be had: sparse bells while exploring, drums and bass in a fight. */
   music(mood) {
     if (!this.ac || this.ac.state !== 'running') return;
     const now = this.ac.currentTime; this.mood = mood;
@@ -4961,6 +4961,134 @@ const Cloud = {
 addEventListener('storage', e => {
   for (let i = 0; i < FILES; i++) if (e.key === fileKey(i) && e.newValue) try { const s = JSON.parse(e.newValue); if (s && (s.era || 0) > ((Save.file(i) || {}).era || 0)) { Cloud.found(i, s); if (!run && UI.open) UI.show(Save.live || UI.open === 'files' ? UI.open : 'title'); } } catch (x) { /* not a save */ }
 });
+/* =====================================================================
+   1c. SOUNDTRACK: which recording plays where, and how it is fetched
+   The recordings are game/music/*.mp3. They are not part of the game file: a page on the web loads
+   them from beside itself, and the Windows app from the repository, once, keeping them for later.
+   Until one has arrived, or if none can, the synthesised score in 01 plays instead.
+   Raise MUSIC_V when a recording changes, so kept copies are fetched again.
+   ===================================================================== */
+const MUSIC_V = 1, MUSIC_HOME = 'https://raw.githubusercontent.com/Phostecles07/Graven-Deep/main/game/music/';
+/** How long each loop lasts, in seconds. A file starts at its loop and runs half a second past it, so any LOOP_AT inside that half second joins without a seam. */
+const LOOP_AT = 0.1, TUNES = {
+  title: ['01-title', 160 / 3], hub: ['02-sanctuary', 76], atlas: ['03-atlas', 72],
+  ruins: ['04-outer-ruins', 64, 1], ledgers: ['05-ledgers-and-kilns', 58.18181405895692, 1], hall: ['06-unmarked-hall', 160 / 3, 1],
+  keeper: ['07-the-keeper', 73.84614512471656], duel: ['08-chisel-duel', 69.56521541950113], ringer: ['09-hollow-bell-ringer', 75.78947845804989],
+  hale: ['10-lord-hale', 102.4], corvane: ['11-lady-corvane', 600 / 7], isham: ['12-lord-isham', 90], merrow: ['13-lady-merrow', 80],
+  page1: ['14-the-unwritten-1', 50], page2: ['15-the-unwritten-2', 49.65517006802721], page3: ['16-the-unwritten-3', 58.18181405895692], reading: ['17-the-reading', 49.65517006802721]
+};
+/** The third value above marks a place with a second recording, "-fight", that runs along unheard until something wakes. */
+const STINGS = { wake: 's1-pack-wakes', hush: 's2-silence-falls', unhush: 's3-silence-breaks', toll1: 's4-toll-one', toll2: 's5-toll-two', toll3: 's6-toll-three', letter: 's7-letter-chipped', name: 's8-name-carved', fallen: 's9-fallen' };
+/** Places pick up where they left off. Fights begin at the beginning. */
+const ROAMING = ['title', 'hub', 'atlas', 'ruins', 'ledgers', 'hall'], BOSS_TUNES = ['keeper', 'ringer', 'hale', 'corvane', 'isham', 'merrow', 'page1', 'page2', 'page3'];
+/** From this map tier down, every place sounds like the bottom. */
+const DEEP_TIER = 11, STING_VOL = 0.65;
+
+/* ---------- What should be heard ---------- */
+/** The recording for a keeper that is up and fighting. */
+const tuneOf = e => e.lord === 'unwritten' ? 'page' + (Math.min(2, e.phase || 0) + 1) : e.lord || (e.guard === 'ringer' ? 'ringer' : 'keeper');
+/** The recording for the place itself. */
+const tuneHere = () => run.mode === 'pit' || (run.map && run.map.t >= DEEP_TIER) || L.bi === 4 ? 'hall' : L.bi > 1 ? 'ledgers' : 'ruins';
+/** The recording that belongs to this moment, or null for none. was: the one playing now. */
+function tuneNow(was) {
+  if (Film.on) return null; const wall = ['atlas', 'maps', 'atree'].includes(UI.open);
+  if (!run) return wall ? 'atlas' : 'title';
+  if (UI.open === 'ending' || (UI.open === 'story' && Object.values(ENDINGS).some(E => E.n === Card.t))) return 'reading';
+  if (!L || !P || P.dead) return null; if (inHub()) return wall ? 'atlas' : 'hub'; if (L.duel) return 'duel';
+  if (L.locked) { const e = run.boss; if (e && !e.dead) return tuneOf(e); if (L.locked.type === 'boss') return BOSS_TUNES.includes(was) ? was : 'keeper'; }
+  else if (run.map && run.map.lord === 'unwritten' && Save.d.way && Save.d.way.done) return 'reading';
+  const s = Music.stone; if (s && s.lv === L && !inFight() && dist(s.p, P) < 240) return 'hub';
+  return tuneHere();
+}
+/** The one likely to be needed after that: this place's keeper, or the next part of the last fight. */
+function tuneNext() {
+  if (!run || !L || inHub()) return null; const e = foes.find(q => q.boss && !q.dead); if (!e) return null;
+  return e.wait || !L.locked ? tuneOf(e) : e.lord === 'unwritten' && e.phase < 2 ? 'page' + (e.phase + 2) : null;
+}
+
+/* ---------- Fetching ---------- */
+/** Recordings already downloaded, kept in the browser's database. Every call copes with there being none. */
+const Shelf = {
+  db: null,
+  open() {
+    return this.db || (this.db = new Promise(ok => {
+      try { const q = indexedDB.open('graven-music', MUSIC_V); q.onupgradeneeded = () => { const d = q.result; if (d.objectStoreNames.contains('f')) d.deleteObjectStore('f'); d.createObjectStore('f'); }; q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch (e) { ok(null); }
+    }));
+  },
+  async ask(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
+  get(f) { return this.ask('readonly', s => s.get(f)); }, has(f) { return this.ask('readonly', s => s.count(f)); }, put(f, b) { return this.ask('readwrite', s => s.put(b, f)); }, drop(f) { return this.ask('readwrite', s => s.delete(f)); }
+};
+/** Opened from a disk, a page may not read the files beside it, so it asks the repository. */
+const onDisk = !/^https?:$/.test(location.protocol);
+async function recording(f) {
+  if (onDisk) { const b = await Shelf.get(f); if (b) return b; }
+  const r = await fetch((onDisk ? MUSIC_HOME : 'music/') + f + '.mp3' + (onDisk ? '?v=' + MUSIC_V : '')); if (!r.ok) throw new Error(`${f}: ${r.status}`); const b = await r.arrayBuffer(); if (onDisk) await Shelf.put(f, b); return b;
+}
+
+const Music = {
+  bus: null, still: null, voice: null, stone: null, hushOn: false, ready: {}, left: {}, fight: false, wokeAt: -99, stings: [], filling: false,
+  /** Called once, when sound becomes possible. */
+  open(ac, out) {
+    this.bus = ac.createGain(); this.still = ac.createGain(); this.still.connect(this.bus); this.bus.connect(out);
+    this.near = ac.createGain(); this.near.connect(out); this.clear = ac.createGain(); this.clear.connect(out);   // near falls silent with everything else, clear never does
+    for (const k in STINGS) this.load(k);
+  },
+  vol(o, mute) { if (!this.bus) return; this.bus.gain.value = o.music * 0.9; this.near.gain.value = mute ? 0 : o.sfx * 0.9 * STING_VOL; this.clear.gain.value = o.sfx * 0.9 * STING_VOL; },
+  ramp(p, v, t) { const s = Snd.ac.currentTime; p.cancelScheduledValues(s); p.setValueAtTime(p.value, s); p.linearRampToValueAtTime(v, s + t); },
+
+  /** Fetch and unpack a recording. Its entry is { at, bufs, bad }: bufs once it can be played, bad for a minute after it could not. */
+  load(k) {
+    const now = performance.now(), had = this.ready[k]; if (had && !(had.bad && now > had.bad)) { had.used = now; return had; }
+    const q = this.ready[k] = { at: now, used: now, bufs: null, bad: 0 }, T = TUNES[k], l = T ? T[2] ? [T[0], T[0] + '-fight'] : [T[0]] : [STINGS[k]];
+    const one = async f => { const b = await recording(f); try { return await Snd.ac.decodeAudioData(b.slice(0)); } catch (e) { Shelf.drop(f); throw e; } };
+    Promise.all(l.map(one)).then(b => { q.bufs = b; }).catch(() => { q.bad = performance.now() + 60000; }); return q;
+  },
+  /** Unpacked music is large, so only the last few pieces stay in memory. */
+  trim() { const l = Object.keys(this.ready).filter(k => TUNES[k] && this.ready[k].bufs && !(this.voice && this.voice.k === k)).sort((a, b) => this.ready[b].used - this.ready[a].used); for (const k of l.slice(Input.touch ? 1 : 3)) delete this.ready[k]; },
+
+  start(k, bufs) {
+    const ac = Snd.ac, d = TUNES[k][1], s = ac.currentTime + 0.03, from = ROAMING.includes(k) && this.left[k] || 0, was = this.voice; this.stop(was ? was.k.startsWith('page') ? 0.6 : 1.6 : 0);
+    const v = this.voice = { k, s, from, d, g: ac.createGain(), over: null, src: [] }; v.g.connect(this.still); v.g.gain.setValueAtTime(from || was ? 0 : 1, s); if (from || was) v.g.gain.linearRampToValueAtTime(1, s + (ROAMING.includes(k) ? 1.6 : 0.25));
+    bufs.forEach((b, i) => { const n = ac.createBufferSource(); n.buffer = b; n.loop = true; n.loopStart = LOOP_AT; n.loopEnd = LOOP_AT + d; if (i) { v.over = ac.createGain(); v.over.gain.value = 0; n.connect(v.over); v.over.connect(v.g); } else n.connect(v.g); n.start(s, from); v.src.push(n); });
+    this.fight = false; this.trim();
+  },
+  stop(t) {
+    const v = this.voice; if (!v) return; this.voice = null; const on = v.from + Math.max(0, Snd.ac.currentTime - v.s); this.left[v.k] = on < LOOP_AT ? on : LOOP_AT + (on - LOOP_AT) % v.d;
+    this.ramp(v.g.gain, 0, t); for (const n of v.src) n.stop(Snd.ac.currentTime + t + 0.05); v.src[0].onended = () => v.g.disconnect();
+  },
+  /** Is the soundtrack in charge? If not, the synthesised score plays. A slow download gets a few seconds of quiet first. */
+  live(k) { const q = k && this.ready[k]; return !!this.voice || !!(q && !q.bad && performance.now() - q.at < 4000); },
+
+  /** Once a frame. Returns true while the synthesised score should keep quiet. */
+  tick() {
+    const ac = Snd.ac; if (!ac || ac.state !== 'running') return false; const v = this.voice, k = tuneNow(v && v.k);
+    if (!k) this.stop(1.5); else if (!v || v.k !== k) { const q = this.load(k); if (q.bufs) this.start(k, q.bufs); else if (q.bad) this.stop(1.5); } else this.ready[k].used = performance.now();
+    if (this.voice && this.voice.k === k) { const n = tuneNext(); if (n) this.load(n); this.fill(); }
+    const w = this.voice && this.voice.over, f = !!w && !!run && !!L && !!P && !P.dead && inFight(); if (w && f !== this.fight) { this.fight = f; this.ramp(w.gain, f ? 1 : 0, f ? 0.6 : 2.5); }
+    this.silence(!!run && !!L && !!P && hushed()); this.stings = this.stings.filter(s => { if (s.done || !s.own) return false; if (!s.own.dead && !(s.own.stagger > 0) && L) return true; this.ramp(s.g.gain, 0, 0.3); s.n.stop(ac.currentTime + 0.35); return false; });
+    const on = !!k && this.live(k), rest = on ? 0 : 0.1; if (!Score.bus && this.drone !== rest) { this.drone = rest; Snd.dronG.gain.setTargetAtTime(rest, ac.currentTime, 0.8); } if (Score.bus) this.drone = -1;
+    return on;
+  },
+  /** A Silence Zone: the music goes on, unheard, and comes back all at once. */
+  silence(on) {
+    if (on === this.hushOn) return; this.hushOn = on; if (on) this.inL = L; const here = L && L === this.inL && P && !P.dead;
+    if (on) { this.ramp(this.still.gain, 0, 1.1); this.sting('hush', { bus: this.clear }); } else { this.ramp(this.still.gain, 1, 0.03); if (here) this.sting('unhush', { bus: this.clear }); }
+  },
+  /** Play a short recording. Returns false when it cannot be heard yet, so the caller can fall back on an old sound. own: the foe it stops with. */
+  sting(k, o = {}) {
+    const ac = Snd.ac; if (!ac || ac.state !== 'running') return false; const q = this.load(k); if (!q.bufs) return false;
+    const n = ac.createBufferSource(), g = ac.createGain(), s = { n, g, own: o.own, done: false }; n.buffer = q.bufs[0]; n.connect(g); g.connect(o.bus || this.near); n.start(ac.currentTime + (o.wait || 0)); n.onended = () => { s.done = true; g.disconnect(); }; if (o.own) this.stings.push(s); return true;
+  },
+  /** A pack has woken. Only the first of a fight is announced; the rest make the small sound they always did. */
+  wake() { const t = Snd.ac ? Snd.ac.currentTime : 0; if (inFight() || t - this.wokeAt < 6 || !this.sting('wake')) return Snd.play('rouse', 0.4); this.wokeAt = t; },
+  /** The hero has rested at a namestone, and hears the Sanctuary while staying beside it. */
+  rest(p) { this.stone = { p, lv: L }; },
+  /** The Windows app collects every recording once, one at a time, so later evenings need no connection. */
+  async fill() {
+    if (this.filling || !onDisk || !window.isDesktop) return; this.filling = true;
+    for (const T of Object.values(TUNES)) for (const f of T[2] ? [T[0], T[0] + '-fight'] : [T[0]]) { try { if (!await Shelf.has(f)) await recording(f); } catch (e) { return; } await new Promise(r => setTimeout(r, 500)); }
+  }
+};
 /* =====================================================================
    2. DATA: classes, loot, boons, upgrades, biomes, enemies
    ===================================================================== */
@@ -9086,7 +9214,7 @@ function populate() {
 /** Rouse a foe and everyone standing with it. */
 function rouse(e) {
   if (!e.calm) return; const all = e.pack ? foes.filter(o => o.pack === e.pack && o.calm && !o.dead) : [e];
-  for (const o of all) { o.calm = false; o.woke = gameT; o.t = rand(0.25, 0.8); o.lost = 0; o.alert = 0.8; } if (run.state === 'play') { Snd.play('rouse', 0.4); teach('fight'); }
+  for (const o of all) { o.calm = false; o.woke = gameT; o.t = rand(0.25, 0.8); o.lost = 0; o.alert = 0.8; } if (run.state === 'play') { Music.wake(); teach('fight'); }
 }
 /** Unaware foes shuffle about their spot. Returns true while they stay that way. */
 function dozing(e, dt) {
@@ -9462,7 +9590,7 @@ Object.assign(LESSONS, {
    6c. ATLAS GUARDIANS: the rule each one fights by
    They are keepers with e.guard set. Who they are is in 02j, how they look in 8g and 8n.
    ===================================================================== */
-const GULP_FOR = 1.5, GULP_AIM = 0.4, CHOKE = 25, TOLL_GAP = 0.36, TOLL_WAIT = 0.8, TOLL_SEEN = 0.32, LIT_FOR = 10, LIT_NEED = 3, PLATES = 4;
+const GULP_FOR = 1.5, GULP_AIM = 0.4, CHOKE = 25, TOLL_GAP = 0.62, TOLL_WAIT = 0.8, TOLL_SEEN = 0.32, LIT_FOR = 10, LIT_NEED = 3, PLATES = 4;
 /** The Guardian the hero is fighting, by its rule, or null. */
 const guardian = k => foes.find(e => e.guard === k && !e.dead && !e.wait) || null;
 function guardBorn(e) { e.guard = e.boss.key; if (e.guard === 'ore') { e.plates = PLATES; givePoise(e, e.poiseMax * 0.75); e.pace = 0.95; } if (e.guard === 'ringer') e.streak = 0; }
@@ -9496,8 +9624,8 @@ const TOLLS = [
 /** It rings once, twice or three times, waits, and does what it said. What it means to hit is only shown at the last moment, unless the hall is lit. */
 ATK.toll = e => {
   const go = more => {
-    const n = 1 + Math.floor(Math.random() * (more ? 2 : 3)), at = (n - 1) * TOLL_GAP + TOLL_WAIT, warn = e.lit > gameT ? TOLL_WAIT : TOLL_SEEN; e.tolls = 0;
-    for (let i = 0; i < n; i++) after(i * TOLL_GAP, () => { e.tolls = i + 1; e.tollAt = gameT; Snd.play('gong'); ringFx(e.x, e.y, 90 + i * 45, '#e8dcc0', 0.55, 6); }, e);
+    const n = 1 + Math.floor(Math.random() * (more ? 2 : 3)), at = (n - 1) * TOLL_GAP + TOLL_WAIT, warn = e.lit > gameT ? TOLL_WAIT : TOLL_SEEN; e.tolls = 0; let rung = false; // one recording holds all n strokes, TOLL_GAP apart
+    for (let i = 0; i < n; i++) after(i * TOLL_GAP, () => { e.tolls = i + 1; e.tollAt = gameT; if (!i) rung = Music.sting('toll' + n, { own: e }); if (!rung) Snd.play('gong'); ringFx(e.x, e.y, 90 + i * 45, '#e8dcc0', 0.55, 6); }, e);
     after(at - warn, () => TOLLS[n - 1](e, warn, () => more ? after(0.55, () => go(false), e) : done(e, 1.5)), e);
   }; go(e.phase > 0 && chance(0.35 + e.phase * 0.2));
 };
@@ -9753,7 +9881,7 @@ function takeBoon(k) {
 }
 function playerDies(src) {
   P.dead = true; P.hp = 0; run.state = 'dying'; eventsFall(); if (run.mode === 'story') { const s = camp().st; s.fell = Math.min(5, (s.fell || 0) + 1); } fallInMap(); run.killer = src ? (src.who ? src.who : src.boss ? src.boss.n : src.type ? FOES[src.type].n : 'something with no name') : 'the Deep itself';
-  Snd.play('die'); shake(22); slowmo = 1.6; burst(P.x, P.y, CLASSES[P.cls].col, 90, 420, 4, 1.2); burst(P.x, P.y, '#e0304a', 60, 300, 4, 1, 300); flash(P.x, P.y, 420, '#fff', 0.4);
+  if (!Music.sting('fallen')) Snd.play('die'); shake(22); slowmo = 1.6; burst(P.x, P.y, CLASSES[P.cls].col, 90, 420, 4, 1.2); burst(P.x, P.y, '#e0304a', 60, 300, 4, 1, 300); flash(P.x, P.y, 420, '#fff', 0.4);
   Save.write(); run.dieT = 1.9;
 }
 function bossDown(e) {
@@ -10029,7 +10157,7 @@ function tell(t, s, p, next) { Object.assign(Card, { t, s, p, next }); if (run) 
 
 /* ---------- Namestones, epitaphs, gates and the people of the Sanctuary ---------- */
 /** Rest at a namestone: whole again, and this is where the hero wakes. */
-function restAt(p) { const st = place(); if (st) st.rest = p.room.id; P.hp = P.st.maxHp; P.potions = P.maxPotions; run.winded = false; run.turned = 0; Save.write(); Snd.play('heal'); ringFx(p.x, p.y, 170, '#ffd89a', 0.8); burst(p.x, p.y, '#ffd89a', 40, 220, 3, 1, -120); toast('Rested. You will wake here.', '#ffd89a', 2.4); }
+function restAt(p) { Music.rest(p); const st = place(); if (st) st.rest = p.room.id; P.hp = P.st.maxHp; P.potions = P.maxPotions; run.winded = false; run.turned = 0; Save.write(); Snd.play('heal'); ringFx(p.x, p.y, 170, '#ffd89a', 0.8); burst(p.x, p.y, '#ffd89a', 40, 220, 3, 1, -120); toast('Rested. You will wake here.', '#ffd89a', 2.4); }
 function useStory(p) {
   if (p.npc && p.talk) return speak(p);
   if (p.kind === 'rest' && !p.go) return run.mode === 'map' ? useStone(p) : restAt(p);
@@ -10719,7 +10847,7 @@ function tickDuel(dt) {
 
 /* ---------- His name, and the hero's skills ---------- */
 function chip(n) {
-  const R = L.duel; n = Math.min(n, R.left); for (let i = 0; i < n; i++) { const [x, y] = letterAt(R, CROW.length - R.left + i); burst(x, y, '#e8e2d2', 16, 200, 3, 0.7, 260); } R.left -= n; Snd.play('scratch'); num(R.e.x, R.e.y - 44, n === 1 ? 'a letter' : `${n} letters`, '#ffe9c0', 18); if (!R.left) endDuel(true);
+  const R = L.duel; n = Math.min(n, R.left); for (let i = 0; i < n; i++) { const [x, y] = letterAt(R, CROW.length - R.left + i); burst(x, y, '#e8e2d2', 16, 200, 3, 0.7, 260); } R.left -= n; for (let i = 0; i < n; i++) if (!Music.sting('letter', { wait: i * 0.14 })) Snd.play('scratch'); num(R.e.x, R.e.y - 44, n === 1 ? 'a letter' : `${n} letters`, '#ffe9c0', 18); if (!R.left) endDuel(true);
 }
 /** Where a letter of the name lies on the circle. */
 const letterAt = (R, i) => { const a = -Math.PI / 2 + i / CROW.length * TAU; return [R.x + Math.cos(a) * R.r, R.y + Math.sin(a) * R.r, a]; };
@@ -13827,7 +13955,7 @@ const Set3 = {
 const Score = {
   bus: null, live: [],
   open() { const ac = Snd.ac; if (!ac) return; this.bus = ac.createGain(); this.bus.gain.value = 1.7; this.bus.connect(Snd.mus); this.live = []; Snd.dronG.gain.setTargetAtTime(0.012, ac.currentTime, 0.4); },
-  close() { const ac = Snd.ac; if (!ac || !this.bus) return; const b = this.bus, live = this.live; Snd.dronG.gain.setTargetAtTime(0.1, ac.currentTime, 0.8); b.gain.setTargetAtTime(0, ac.currentTime, 0.25); setTimeout(() => { for (const n of live) try { n.stop(); } catch (e) { /* already over */ } b.disconnect(); }, 1500); this.bus = null; },
+  close() { const ac = Snd.ac; if (!ac || !this.bus) return; const b = this.bus, live = this.live; b.gain.setTargetAtTime(0, ac.currentTime, 0.25); setTimeout(() => { for (const n of live) try { n.stop(); } catch (e) { /* already over */ } b.disconnect(); }, 1500); this.bus = null; },
   ok() { return this.bus && Snd.ac && Snd.ac.state === 'running'; },
   /** Everything stops dead, then comes back. */
   hush(dur) { if (!this.ok()) return; const p = this.bus.gain, s = Snd.ac.currentTime; p.setTargetAtTime(0, s, 0.02); p.setTargetAtTime(1.7, s + dur, 0.08); },
@@ -14273,7 +14401,7 @@ Object.assign(ACT, {
     const c = COMBOS[k], h = hero(), cls = Save.d.cls; if (!comboState(c).ready) { Snd.play('deny'); return; }
     for (const id of c.of) { if (!(h.sk[id] > 0)) learn(id); if (h.eq.includes(id)) continue; const other = c.of.find(q => q !== id); if (wornIds(h).includes(id)) continue; let i = h.eq.indexOf(null); if (i < 0) for (let s = 2; s >= 0; s--) if (h.eq[s] !== other) { i = s; break; } wear(cls, i, id); } changed('mythic');
   },
-  name(k) { Deep.name = k; Snd.play('ui'); UI.refresh(); }, carve(k) { if (carve(k)) changed('scratch'); else Snd.play('deny'); }
+  name(k) { Deep.name = k; Snd.play('ui'); UI.refresh(); }, carve(k) { if (carve(k)) changed(Object.values(hero().carve).includes(k) && Music.sting('name') ? 'ui' : 'scratch'); else Snd.play('deny'); }
 });
 /* =====================================================================
    9l. SAVE AND QUIT
@@ -14483,12 +14611,12 @@ const Title = {
   },
 
   /* ---------- What it sounds like ---------- */
-  /** Rain, wind, a far bell and the girl's tune, for as long as the title is up. */
+  /** Rain and wind for as long as the title is up, with a far bell and the girl's tune when there is no recorded music. */
   sound(t, on) {
     if (!on) { if (this.on) { this.on = false; if (this.heard) Score.close(); this.heard = false; this.layers = {}; this.key = ''; this.born = null; } return; }
     this.on = true; if (!Snd.ac || Snd.ac.state !== 'running') return; if (!this.heard) { this.heard = true; this.bed = 0; this.rang = Math.floor(t / 13); this.struck = Math.floor(t / 21); Score.open(); }
-    if (t > this.bed) { this.bed = t + 22; Score.rain(24, 0.035); Score.wind(24, 190, 0.1, 'bandpass', 1.1, 420); chords(0, 5.6, [DM, GM, BB, AM], 0.022).forEach(([s, fn]) => this.later(s, fn)); tuneAt(3, 1.5, n => Score.bell(n - 12, 0.03, 4)).forEach(([s, fn]) => this.later(s, fn)); }
-    const b = Math.floor(t / 13); if (b !== this.rang) { this.rang = b; if (b % 2) Score.toll(0.3); else Score.chisel(0.16); }
+    if (t > this.bed) { this.bed = t + 22; Score.rain(24, 0.035); Score.wind(24, 190, 0.1, 'bandpass', 1.1, 420); if (!Music.live('title')) { chords(0, 5.6, [DM, GM, BB, AM], 0.022).forEach(([s, fn]) => this.later(s, fn)); tuneAt(3, 1.5, n => Score.bell(n - 12, 0.03, 4)).forEach(([s, fn]) => this.later(s, fn)); } }
+    const b = Math.floor(t / 13); if (b !== this.rang) { this.rang = b; if (b % 2) { if (!Music.live('title')) Score.toll(0.3); } else Score.chisel(0.16); }
     const n = Math.floor(t / 21); if (n !== this.struck && t > n * 21 + 9.1 + hash2(n, 77) * 8) { this.struck = n; Score.thunder(0.55); }
   },
   later(s, fn) { const bus = Score.bus; setTimeout(() => { if (Score.bus === bus && this.on) fn(); }, s * 1000); }
@@ -14987,7 +15115,7 @@ function keyPane() {
 Object.assign(ACT, {
   nokey() { /* only a list */ },
   keyjoin() { if (!joinKey()) return Snd.play('deny'); Deep.msg = 'It is a key'; changed('mythic'); },
-  keycut(k) { if (!cutKey(k)) return Snd.play('deny'); Deep.msg = `${NAMES[k].n} is on the key`; changed('mythic'); },
+  keycut(k) { if (!cutKey(k)) return Snd.play('deny'); Deep.msg = `${NAMES[k].n} is on the key`; changed(Music.sting('name') ? 'ui' : 'mythic'); },
   keyturn() { const full = keyFull(); if (!openLast()) return Snd.play('deny'); Snd.play('mythic'); UI.hide(); toast(full ? 'It has heard its names' : 'A door has opened', PAGE_COL, 3); }
 });
 { const maps = PILES.maps; PILES.maps = () => [...(keyHeld() ? [{ n: 'The key', t: `${keyNames().length} of 4 names cut into it. It opens the middle of the wall, once`, art: 'lastkey', col: PAGE_COL, c: 1 }] : []), ...maps()]; }
@@ -15065,13 +15193,13 @@ function advance(raw) {
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - lastT) / 1000; lastT = now;
   Input.pollPad(); Perf.frame(raw); Cloud.tick(now); if (run && now > saveT) { saveT = now + 15000; Save.write(); }
-  Title.sound(now / 1000, !run && !Film.on && ['title', 'files', 'updates'].includes(UI.open));
+  const scored = Music.tick(); Title.sound(now / 1000, !run && !Film.on && ['title', 'files', 'updates'].includes(UI.open));
   if (Film.on) { Film.step(clamp(raw, 0, 0.1)); if (Film.on) Film.draw(); return; }
   if (UI.open) drawFaces(now / 1000);
   if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
   else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
-  Snd.quiet(run && !UI.open && L && hushed()); Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
+  Snd.quiet(run && !UI.open && L && hushed()); if (!scored) Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
 Save.load(); if (window.ENDGAME_COPY) { const fresh = !Save.any(); packedSaves(); if (fresh) Save.open(0); } if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();
 </script></body></html>

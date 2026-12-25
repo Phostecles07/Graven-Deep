@@ -54,12 +54,12 @@ function advance(raw) {
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - lastT) / 1000; lastT = now;
   Input.pollPad(); Perf.frame(raw); Cloud.tick(now); if (run && now > saveT) { saveT = now + 15000; Save.write(); }
-  Title.sound(now / 1000, !run && !Film.on && ['title', 'files', 'updates'].includes(UI.open));
+  const scored = Music.tick(); Title.sound(now / 1000, !run && !Film.on && ['title', 'files', 'updates'].includes(UI.open));
   if (Film.on) { Film.step(clamp(raw, 0, 0.1)); if (Film.on) Film.draw(); return; }
   if (UI.open) drawFaces(now / 1000);
   if (UI.open && UI.solid) stepFx(clamp(raw, 0, 0.05)); // the menu covers the scene, so spare the graphics chip
   else if (run && L && run.state !== 'over') { if (!UI.open) { advance(raw); if (run && !UI.open) tickTips(raw); } if (run) render(); } else if (run && L) { stepFx(clamp(raw, 0, 0.05)); render(); }
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
-  Snd.quiet(run && !UI.open && L && hushed()); Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
+  Snd.quiet(run && !UI.open && L && hushed()); if (!scored) Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
 Save.load(); if (window.ENDGAME_COPY) { const fresh = !Save.any(); packedSaves(); if (fresh) Save.open(0); } if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();

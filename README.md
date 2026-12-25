@@ -11,6 +11,7 @@ A pixel art action RPG in one HTML file, with a Windows app that updates itself 
 | `src/`, `font/`, `vendor/` | The game's source. Edit this. |
 | `art/` | The item pictures. Edit `items.js`, then run `node art/make_items.js`. |
 | `game/` | The built game and its `version.json`. The Windows app downloads these two files from `main`. |
+| `game/music/` | The soundtrack. Pages on the web load it from beside the game; the Windows app downloads it from `main` once and keeps it. Raise `MUSIC_V` in `src/01c_music.js` when a file changes. |
 | `desktop/` | The Windows app: window, updater, key storage. |
 | `build/` | Packaging for the exe. |
 | `test/` | Updater tests, and a check that runs the real exe on Windows. |
