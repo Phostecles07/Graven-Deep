@@ -208,7 +208,7 @@ const ITEM_ART = {
 /* ---------- Which picture belongs to what ---------- */
 /** Which of its slot's three kinds an item is. Its name says so; a name from an older version always gets the same one. */
 function kindOf(it) {
-  const l = it.slot === 'weapon' ? SLOT_NAMES.weapon[it.cls] || SLOT_NAMES.weapon.chrono : SLOT_NAMES[it.slot], i = l.findIndex(n => it.name.includes(n)); if (i >= 0) return i;
+  const l = it.slot === 'weapon' ? SLOT_NAMES.weapon[it.cls] || SLOT_NAMES.weapon.chrono : SLOT_NAMES[it.slot]; if (!l) return 0; const i = l.findIndex(n => it.name.includes(n)); if (i >= 0) return i;
   let h = 0; for (const c of it.name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % l.length;
 }
 const artOf = it => it.ult ? 'ultra.' + it.ult : `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cls : 'chrono') : it.slot}.${kindOf(it)}`;
@@ -223,9 +223,14 @@ const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 const artMemo = {};
 /** A picture as a small canvas, made once. */
 function artPic(key) {
-  if (artMemo[key]) return artMemo[key]; if (key.startsWith('frac.')) return artMemo[key] = fracPic(...key.split('.').slice(1)); const src = ITEM_ART[key]; if (!src) return null;
+  if (artMemo[key]) return artMemo[key]; if (key.startsWith('frac.')) return artMemo[key] = fracPic(...key.split('.').slice(1)); const src = ITEM_ART[key]; if (!src) return artMemo[key] = oddPic(key.startsWith('power') ? 11 : 24);
   const [cols, runs] = src.split('|'), pal = cols.split(' ').map(i => PALETTE[i]), px = []; for (const m of runs.matchAll(/([.a-zA-Z])(\d*)/g)) { const c = m[1] === '.' ? null : pal[m[1] < 'a' ? m[1].charCodeAt(0) - 39 : m[1].charCodeAt(0) - 97]; for (let n = +m[2] || 1; n > 0; n--) px.push(c); }
   const n = Math.sqrt(px.length), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; const d = x.createImageData(n, n); px.forEach((q, i) => { if (q) d.data.set([q[0], q[1], q[2], 255], i * 4); }); x.putImageData(d, 0, 0); return artMemo[key] = c;
+}
+/** For anything without a picture: a blank tablet with a question cut in it, so no square is ever empty. */
+function oddPic(n) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), k = n / 24; c.width = c.height = n; const box = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(Math.round(a * k), Math.round(b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  box('#0a0908', 3, 2, 18, 20); box('#6a6f78', 4, 3, 16, 18); box('#8b919b', 4, 3, 16, 2); box('#4a4e56', 4, 19, 16, 2); for (const [a, b, w, h] of [[9, 7, 6, 2], [14, 8, 2, 4], [11, 11, 4, 2], [11, 12, 2, 3], [11, 17, 2, 2]]) box('#15130f', a, b, w, h); return c;
 }
 /** A fractured jewel: the left of one, the right of the other, and a bright break between them. */
 function fracPic(a, b) {

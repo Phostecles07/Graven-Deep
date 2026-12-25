@@ -54,8 +54,10 @@ function duelHurt(by, dot) {
   const open = [1, 2, 3].filter(i => P.kit[i] && !cutOff(i)); if (open.length && !(R.story && R.hits > 1)) { const i = pick(open); (P.cut = P.cut || {})[i] = 1e12; num(P.x, P.y - 14, `${ABIL[P.kit[i]].n} is locked`, '#ff8a90', 16); Snd.play('clank'); }
   if (R.hits >= DUEL_HITS) endDuel(false); return true;
 }
+/** The circle is gone, however it went: he leaves, and everyone who stood waiting goes on where they stopped. */
+function clearDuel() { const e = L.duel.e; L.duel = null; mirrorHush(e); e.dead = true; for (const q of foes) if (q.tm === 0) q.tm = 1; }
 function endDuel(won) {
-  const R = L.duel, e = R.e, st = duelBook(), p = R.prop; L.duel = null; mirrorHush(e); e.dead = true; foes = foes.filter(q => q !== e); shots = shots.filter(s => s.by !== e); Input.clear();
+  const R = L.duel, e = R.e, st = duelBook(), p = R.prop; clearDuel(); foes = foes.filter(q => q !== e); shots = shots.filter(s => s.by !== e); Input.clear();
   burst(e.x, e.y, '#e8e2d2', 50, 260, 4, 0.9, 300); ringFx(R.x, R.y, R.r, won ? '#ffd89a' : '#a79f8f', 0.8, 8);
   if (won) {
     P.cut = null; Save.d.crow = (Save.d.crow || 0) + 1; st.prize = 1; addMat('chisel'); toast('He leaves you a Name Chisel', MATS.chisel.col, 3); L.props.push(Object.assign(p, DUEL_STONE)); Snd.play('mythic'); flash(R.x, R.y, 380, '#ffd89a', 0.5);

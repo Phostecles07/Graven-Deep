@@ -13,8 +13,8 @@ const DRINKS = { split: '#b9a5ff', stand: '#ffb06b', bitter: '#c4ff5e', night: '
 const spit = (e, a, o) => foeShot(e.x, e.y - 14, a, 165, e.dmg, Object.assign({ kind: 'ink', col: '#7a6ad0', r: 11, home: 0.9, life: 5 }, o));
 ATK.gulp = e => {
   const t = tele('cone', { x: e.x, y: e.y, a: angTo(e, P), half: 0.42, r: 430 }, GULP_FOR, () => {
-    e.gulp = null; dodgedAt(q => inTele(t, q.x, q.y, P.st.r), e); if (e.choked) return; const got = [];
-    if (inTele(t, P.x, P.y, P.st.r) && !veiled()) { for (const k in DRINKS) if (P[k] > 0) { got.push(DRINKS[k]); P[k] = k === 'over' ? 0.01 : 0; } if (!got.length) P.res = Math.max(0, P.res - resMax() * 0.35); num(P.x, P.y - 22, got.length ? 'drunk' : 'drained', '#b9a5ff', 17); burst(P.x, P.y - 10, got[0] || '#7a6ad0', 24, 260, 4); }
+    e.gulp = null; const caught = meets(t, e); if (e.choked) return; const got = [];
+    if (caught && !veiled()) { for (const k in DRINKS) if (P[k] > 0) { got.push(DRINKS[k]); P[k] = k === 'over' ? 0.01 : 0; } if (!got.length) P.res = Math.max(0, P.res - resMax() * 0.35); num(P.x, P.y - 22, got.length ? 'drunk' : 'drained', '#b9a5ff', 17); burst(P.x, P.y - 10, got[0] || '#7a6ad0', 24, 260, 4); }
     Snd.play('toss'); const n = 2 + e.phase, a = angTo(e, P); got.forEach((col, i) => after(0.35 + i * 0.3, () => { spit(e, angTo(e, P), { col, r: 15, dmg: e.dmg * 1.15, home: 1.2 }); Snd.play('eshot'); }, e));
     after(0.35 + got.length * 0.3, () => { for (let i = 0; i < n; i++) spit(e, angTo(e, P) + (i - (n - 1) / 2) * 0.36); Snd.play('eshot'); done(e, 1.8); }, e);
   }, e);
@@ -30,7 +30,7 @@ function choke(e) {
 const hallDark = () => { const e = guardian('ringer'); return !!e && !(e.lit > gameT); };
 const TOLLS = [
   (e, warn, end) => { const a = angTo(e, P); e.face = a; tele('cone', { x: e.x, y: e.y, a, half: 1.05, r: 320 }, warn, t => { Snd.play('swing'); spray(e.x, e.y, a, 1, '#e8dcc0', 40, 620, 4, 0.5); strike(t, e.dmg * 1.1, e); end(); }, e); },
-  (e, warn, end) => { const x = P.x, y = P.y; tele('circle', { x, y, r: 125 }, warn, t => { Snd.play('slam'); shake(11); ringFx(x, y, 130, '#ff5a6e'); burst(x, y, '#d9cdb8', 30, 380, 4, 0.5, 200); strike(t, e.dmg * 1.2, e); end(); }, e); },
+  (e, warn, end) => { const x = P.x, y = P.y; tele('circle', { x, y, r: 125 }, warn, t => { Snd.play('slam'); shake(11); ringFx(x, y, t.r, '#ff5a6e'); burst(x, y, '#d9cdb8', 30, 380, 4, 0.5, 200); strike(t, e.dmg * 1.2, e); end(); }, e); },
   (e, warn) => { const a = angTo(e, P), len = rayDist(e.x, e.y, a, 620); e.face = a; tele('line', { x: e.x, y: e.y, a, len, w: e.r }, warn, () => { e.st = 'rush'; e.la = a; e.t = len / 760; Snd.play('dash'); }, e); }
 ];
 /** It rings once, twice or three times, waits, and does what it said. What it means to hit is only shown at the last moment, unless the hall is lit. */
