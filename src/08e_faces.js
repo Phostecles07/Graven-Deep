@@ -11,24 +11,24 @@ function boundsOf(o) {
   return [new THREE.Vector3(...lo.map((n, k) => (n + hi[k]) / 2)), new THREE.Vector3(...lo.map((n, k) => hi[k] - n))];
 }
 /** Set up a model once and work out how to frame it: people by the head, everything else whole. */
-function faceRig(k) {
-  let f = faceRigs[k]; if (f) return f; const r = new Rig(k), man = r.kind === 'human' && r.j.head; r.material(Mat.std); r.root.position.set(0, 0, 0); r.root.rotation.y = -0.24; r.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: 0, hold: 0.3 }); r.root.updateMatrixWorld(true);
+function faceRig(k, whole) {
+  const key = k + (whole ? '+' : ''); let f = faceRigs[key]; if (f) return f; const r = new Rig(k), man = !whole && r.kind === 'human' && r.j.head; r.material(Mat.std); r.root.position.set(0, 0, 0); r.root.rotation.y = -0.24; r.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: 0, hold: 0.3 }); r.root.updateMatrixWorld(true);
   const [c, s] = boundsOf(man ? r.j.head : r.root); let half;
   if (man) { const size = r.tilt.scale.y; c.setFromMatrixPosition(r.j.head.matrixWorld); half = clamp(Math.max(s.y, s.x) * 0.62, size * 9, size * 13.5); c.y += half * 0.12; }
-  else { half = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.42); if (r.kind !== 'prop') { half *= 0.78; c.y += s.y * 0.1; } }
-  return faceRigs[k] = { r, c, half, man };
+  else { half = Math.max(s.y * 0.56, Math.hypot(s.x, s.z) * 0.42); if (r.kind !== 'prop' && !whole) { half *= 0.78; c.y += s.y * 0.1; } }
+  return faceRigs[key] = { r, c, half, man };
 }
 /** Draw every portrait on the open menu. Each is rendered into a corner of the GL canvas and copied out. */
 function drawFaces(t) {
   if (!gl) return; const list = uiEl.querySelectorAll('canvas[data-face]'); if (!list.length) return; const step = Math.floor(t * 10);
   list.forEach((cv2, n) => {
-    if (cv2.step === step || (cv2.step !== undefined && list.length > 3 && (step + n) % 6)) return; cv2.step = step; const k = cv2.dataset.face, f = faceRig(k), r = f.r;
-    pScene.add(r.root); r.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t + n, hold: 0.3, cast: 0 }); if (r.kind === 'prop') r.root.rotation.y = -0.6; if (f.man) r.j.head.rotation.y += Math.sin(t * 0.7 + n) * 0.16;
+    if (cv2.step === step || (cv2.step !== undefined && list.length > 3 && (step + n) % 6)) return; cv2.step = step; const k = cv2.dataset.face, whole = !!cv2.dataset.whole, f = faceRig(k, whole), r = f.r;
+    pScene.add(r.root); r.pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t + n, hold: 0.3, cast: 0 }); if (r.kind === 'prop') r.root.rotation.y = -0.6; if (whole) r.root.rotation.y = -0.1 + Math.sin(t * 0.5) * 0.35; if (f.man) r.j.head.rotation.y += Math.sin(t * 0.7 + n) * 0.16;
     faceCam.position.set(f.c.x + 200, f.c.y + (f.man ? 34 : 90), f.c.z + 120); faceCam.lookAt(f.c); faceCam.left = faceCam.bottom = -f.half; faceCam.right = faceCam.top = f.half; faceCam.updateProjectionMatrix();
     const px = PIX(), w = Math.min(px ? cv2.width / 2 : cv2.width, LW, LH); U.lmOn.value = 0; gl.setRenderTarget(null); gl.setViewport(0, 0, w, w); gl.setClearColor('#000000', 0);
     if (px) { postRT.viewport.set(0, 0, w, w); gl.setRenderTarget(postRT); gl.clear(); gl.render(pScene, faceCam); gl.setRenderTarget(null); gl.clear(); gl.setViewport(0, 0, LW, LH); postMat.uniforms.fxOn.value = 0; gl.render(postScene, postCam); postMat.uniforms.fxOn.value = 1; postRT.viewport.set(0, 0, LW, LH); } else { gl.clear(); gl.render(pScene, faceCam); }
     const x = cv2.getContext('2d'), S = cv2.width, col = CLASSES[k] ? CLASSES[k].col : /^boss|eye/.test(k) ? '#a04a3a' : '#8c7c62', bg = x.createRadialGradient(S * 0.62, S * 0.36, S * 0.05, S / 2, S / 2, S * 0.78); bg.addColorStop(0, rgba(col, 0.55)); bg.addColorStop(0.55, rgba(col, 0.16)); bg.addColorStop(1, 'rgba(8,7,6,1)');
-    x.fillStyle = '#14110d'; x.fillRect(0, 0, S, S); x.fillStyle = bg; x.fillRect(0, 0, S, S); x.imageSmoothingEnabled = !px; x.drawImage(glCv, 0, glCv.height - w, w, w, 0, 0, S, S); pScene.remove(r.root);
+    if (whole) x.clearRect(0, 0, S, S); else { x.fillStyle = '#14110d'; x.fillRect(0, 0, S, S); x.fillStyle = bg; x.fillRect(0, 0, S, S); } x.imageSmoothingEnabled = !px; x.drawImage(glCv, 0, glCv.height - w, w, w, 0, 0, S, S); pScene.remove(r.root);
   });
 }
 
