@@ -54,7 +54,7 @@ const Save = {
     for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null;
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
     this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
-    if (!s.wall || typeof s.wall !== 'object') creditWall(); mendMarks(); placeMaps();
+    if (!s.wall || typeof s.wall !== 'object') creditWall(); mendMarks(); mendFacets(); placeMaps();
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },

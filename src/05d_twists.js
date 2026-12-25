@@ -11,7 +11,7 @@ const twistsOf = (id, h = hero()) => (h.tw && h.tw[id]) || [];
 const ownsRare = id => !!(Save.d.twists && Save.d.twists[id]);
 /** Twists that count at the skill's present rank. Picks are remembered through a refund. */
 const twistsOn = (id, h = hero()) => TWISTS[id] ? twistsOf(id, h).filter((n, i) => n >= 0 && n !== null && TWISTS[id][n] && rankOf(id, h) >= TWIST_AT[i] && (n < 4 || ownsRare(id))) : [];
-function twistBag(h) { const o = {}; for (const id of h.eq) if (id) for (const n of twistsOn(id, h)) o[id + '.' + TWISTS[id][n][0]] = 1; const j = h.mir; if (j && h.eq.includes(j.s)) o[j.s + '.' + TWISTS[j.s][j.k][0]] = 1; return o; }
+function twistBag(h) { const o = {}; for (const id of h.eq) if (id) for (const n of twistsOn(id, h)) o[id + '.' + TWISTS[id][n][0]] = 1; const j = wornCut(h); if (j && h.eq.includes(j.s)) o[j.s + '.' + TWISTS[j.s][j.k][0]] = 1; return o; }
 /** Places in the row for rank 5 (0) or rank 10 (1), the rare one last. */
 const twistRow = (id, row) => [row * 2, row * 2 + 1, ...(ownsRare(id) ? [4] : [])];
 const twistPicked = (id, row, h = hero()) => { const n = twistsOf(id, h)[row]; return twistRow(id, row).includes(n) ? n : null; };

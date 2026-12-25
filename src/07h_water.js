@@ -2,9 +2,9 @@
    7h. THE WEIGHTLESS FLOOR: a room of black water, and your own reflection a moment behind you
    ev: { done } once the room has been cleared, { won } if the reflection never touched the hero
    L.water: { room, on, M: the reflection, seen: casts it still has to repeat, hits: casts that landed, wave, touched }
-   The skills themselves are in 05e_mirror.js. Mirror-Cut Jewels are at the end.
+   The skills themselves are in 05e_mirror.js. Mirror-Cut Jewels are in 04f_jewels.js.
    ===================================================================== */
-const ECHO_LATE = 1.5, WATER_CASTS = 12, WATER_WAVES = 2, MIRROR_CUT = 0.15;
+const ECHO_LATE = 1.5, WATER_CASTS = 12, WATER_WAVES = 2;
 EVENTS.water = {
   from: 9, odds: () => 0.05, words: 'the Weightless Floor',
   build(lv, ev, from, boss) {
@@ -64,22 +64,7 @@ function closeWater(ev, w) {
   if (clean) { const j = cutMirror(); Snd.play('mythic'); toast(`Mirror-Cut Jewel for ${ABIL[j.s].n}`, '#d9f3ff', 4); teach('mirror'); } else toast('The water is still', '#9fc4e8', 3); Save.write();
 }
 
-/* =====================================================================
-   Mirror-Cut Jewels: { s: the skill, k: which of its twists, a place in TWISTS[s] }
-   Loose ones are in Save.d.mirrors, for any hero of the save file. The one a hero wears is hero().mir.
-   ===================================================================== */
-const mirrors = () => Save.d.mirrors || (Save.d.mirrors = []);
-/** The skill used most in this map. Attacks and dashes are left out: a jewel can do nothing for them. */
-function favourite() { const c = (onWay() || {}).cast || {}, l = Object.keys(c).filter(id => TWISTS[id]).sort((a, b) => c[b] - c[a]); return l[0] || P.kit.slice(1, 4).find(Boolean) || skillsOf(P.cls)[0]; }
-/** Cut a jewel for it, with a twist the hero does not have on it now. A Rare Twist only if the save file has found it. */
-function cutMirror(s = favourite()) { const on = twistsOn(s), l = [0, 1, 2, 3].concat(ownsRare(s) ? [4] : []).filter(k => !on.includes(k)), j = { s, k: pick(l) }; mirrors().push(j); return j; }
-const mirrorText = j => `${ABIL[j.s].n} deals ${Math.round(MIRROR_CUT * 100)}% more damage and has ${TWISTS[j.s][j.k][1]}: ${TWISTS[j.s][j.k][2]}`;
-/** Wear loose jewel i, or none. Not in a fight. */
-function wearMirror(i) {
-  if (!canSwap()) return false; const h = hero(), l = mirrors(), j = i === null ? null : l[i]; if (i !== null && !j) return false;
-  if (j) l.splice(i, 1); if (h.mir) l.push(h.mir); if (j) h.mir = j; else delete h.mir; if (run && P && P.cls === Save.d.cls) computeStats(); return true;
-}
 Object.assign(LESSONS, {
   water: { t: 'The Weightless Floor', art: 'waterstone', p: () => ['Your reflection repeats every skill you use, a second and a half later, aimed at where you are by then. Use a skill, then move.', `The dead in here can only be hurt by your skills, your basic attack included, and you must land ${WATER_CASTS} before the water lets you go. If the reflection never touches you, it leaves a Mirror-Cut Jewel.`] },
-  mirror: { t: 'A jewel cut by a reflection', art: 'hero', p: () => ['It is cut for the skill you used most in this map. That skill hits harder and gains a twist it did not have.', 'Set it on the Passives page. A hero can wear one, and it only works while you wear that skill.'], go: ['Set it', 'tree'] }
+  mirror: { t: 'A jewel cut by a reflection', art: 'hero', p: () => ['It is cut for the skill you used most in this map. That skill hits harder and gains a twist it did not have.', 'Set it in a six-sided socket on the passive tree. A hero can wear one, and it only works while you wear that skill.'], go: ['Set it', 'tree'] }
 });
