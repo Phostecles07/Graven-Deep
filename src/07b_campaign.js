@@ -50,10 +50,12 @@ const areaSeed = a => 7919 * (a + 1) + 13;
 function startStory() {
   const c = camp(); Snd.play('seal');
   if (c.done && c.a >= AREAS.length) { c.a = 0; c.began = 0; c.st = blank(); c.f = {}; c.boons = {}; }
-  if (!c.began) { newRun('story', { floor: 1, area: 0 }); return tell('Graven Deep', '', PROLOGUE, () => { c.began = 1; Save.d.runs++; chapterCard(0); }); }
+  if (!c.began) { newRun('story', { floor: 1, area: 0 }); return showFilm('intro', ['Graven Deep', '', PROLOGUE], () => { c.began = 1; Save.d.runs++; chapterCard(0); }); }
   enterArea(true);
 }
-function chapterCard(a) { const C = CHAPTERS[AREAS[a].ch]; tell(C.t, C.n, C.p, () => enterArea()); }
+function chapterCard(a) { const C = CHAPTERS[AREAS[a].ch]; showFilm('ch' + (AREAS[a].ch + 1), [C.t, C.n, C.p], () => enterArea()); }
+/** Show a film, or the same words on a card where the picture cannot be drawn. */
+function showFilm(id, card, then) { if (gl) Film.play(id, then); else tell(...card, then); }
 function enterArea(resume) {
   const c = camp(), A = AREAS[c.a]; newRun('story', { floor: A.ch + 1, area: c.a, boons: c.boons }); enterLevel(areaSeed(c.a), { area: A });
   if (!resume || !P.tonic) drinkTonic(); if (c.a === 0 && !resume) { const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
