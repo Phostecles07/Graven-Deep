@@ -188,7 +188,7 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .page>.bar{border:0;margin:0 0 0 36px;align-items:flex-end;position:relative}.page>.bar:after{content:"";position:absolute;left:0;right:-60px;bottom:0;height:1px;background:linear-gradient(90deg,var(--gild),var(--edge) 40%,transparent)}
 .bar .seg{gap:30px;margin:0;align-self:flex-end}.bar .seg button{font-size:24px;padding:0 0 14px;border-bottom:3px solid transparent;position:relative}.bar .seg .on{border-color:var(--gild)}.bar .seg .on:after{content:"";position:absolute;left:50%;bottom:-7px;width:9px;height:9px;margin-left:-5px;background:#e3bd74;transform:rotate(45deg);z-index:1}
 .single{grid-template-rows:76px minmax(0,1fr)}.page.single .bar h2{display:block;font-size:32px;color:var(--bone);padding-bottom:12px}.page:not(.solo) .bar h2{font-size:32px;color:var(--bone)}
-.page>.body{padding:22px 28px 26px 36px}.page:not(.p-tree) .split,.one{max-width:1240px}
+.page>.body{padding:22px 28px 26px 36px}.page:not(.p-chart) .split,.one{max-width:1240px}
 /* the rail */
 .page:not(.solo)>.tabs{flex-direction:column;gap:2px;padding:16px 0 16px;background:linear-gradient(90deg,rgba(10,8,6,.5),rgba(10,8,6,.82)),var(--stone);border-right:1px solid var(--gild);box-shadow:4px 0 0 #080706,5px 0 0 var(--edge);overflow:auto;scrollbar-width:none}
 .me{display:flex;gap:12px;align-items:center;padding:0 14px 16px;margin-bottom:8px;border-bottom:1px solid var(--edge)}.me .face{width:62px;height:62px;border-color:var(--gild)}.me p{margin:0;min-width:0;flex:1;line-height:1.25}.me b{all:unset;display:block;font:400 16px/1.2 var(--px);color:var(--c)}.me span{font-size:13px;color:var(--mid)}.me .meter{margin:7px 0 0}
@@ -212,10 +212,10 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .gearpage .pane{grid-area:pane;border-left:1px solid var(--edge)}.gearpage .gear li{max-width:none;padding:5px 0;border-bottom:1px solid rgba(59,49,34,.6)}
 .under{grid-area:under;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;border-top:1px solid var(--edge);padding-top:12px}.under dl{display:flex;gap:26px;margin:0}.under dt{font-size:12px;color:var(--faint)}.under dd{margin:0;font:400 24px/1.1 var(--px);color:var(--bone)}.under .foot{margin:0;padding:0}.held{display:flex;gap:6px;flex-wrap:wrap}.held button{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--edge);color:#ff9ab0;font-size:18px;background:#14100d}.held small{font-size:11px}.held .on{border-color:#ff9ab0}
 /* passive tree: the map is the page, everything else floats on it */
-.p-tree{display:block;position:relative;overflow:hidden}.p-tree>.body{position:absolute;inset:0;padding:0}.p-tree .treemap{display:block;height:100%}.p-tree #tree{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(#17120d,#0a0807 72%)}
-.p-tree>.tabs{position:absolute!important;z-index:2;left:0;top:0;bottom:0;width:66px}.p-tree>.tabs .me{padding:0 8px 12px}.p-tree .me .face{width:48px;height:48px}.p-tree .me p,.p-tree>.tabs>button span,.p-tree>.tabs>button kbd,.p-tree .leave span{display:none}.page.p-tree>.tabs>button{padding:0 0 0 19px}.p-tree>.tabs b{position:absolute;right:3px;top:2px;line-height:17px;padding:0 3px;min-width:16px}.p-tree .leave{padding:14px 8px 0}.p-tree .leave .alt{justify-content:center;padding:0}.p-tree .leave .ico{margin:0}
-.page.p-tree>.bar{position:absolute;z-index:1;left:94px;top:18px;margin:0;pointer-events:none}.page.p-tree>.bar:after{display:none}.p-tree>.bar h2{text-shadow:0 3px 0 #080706}.p-tree>.x{position:absolute;z-index:3;right:20px;top:16px;margin:0}
-.p-tree .pane{position:absolute;z-index:1;right:20px;top:78px;width:300px;max-height:calc(100% - 100px);padding:16px 20px;border:1px solid var(--gild);background:rgba(18,15,11,.94);box-shadow:0 0 0 3px rgba(8,7,6,.8)}.p-tree .treego{border-top:1px solid var(--edge);padding-top:14px}.p-tree .treego .alt{padding:8px 11px;flex:1}
+.p-chart{display:block;position:relative;overflow:hidden}.p-chart>.body{position:absolute;inset:0;padding:0}.p-chart .treemap{display:block;height:100%}.p-chart #tree{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(#17120d,#0a0807 72%)}
+.p-chart>.tabs{position:absolute!important;z-index:2;left:0;top:0;bottom:0;width:66px}.p-chart>.tabs .me{padding:0 8px 12px}.p-chart .me .face{width:48px;height:48px}.p-chart .me p,.p-chart>.tabs>button span,.p-chart>.tabs>button kbd,.p-chart .leave span{display:none}.page.p-chart>.tabs>button{padding:0 0 0 19px}.p-chart>.tabs b{position:absolute;right:3px;top:2px;line-height:17px;padding:0 3px;min-width:16px}.p-chart .leave{padding:14px 8px 0}.p-chart .leave .alt{justify-content:center;padding:0}.p-chart .leave .ico{margin:0}
+.page.p-chart>.bar{position:absolute;z-index:1;left:94px;top:18px;margin:0;pointer-events:none}.page.p-chart>.bar:after{display:none}.p-chart>.bar h2{text-shadow:0 3px 0 #080706}.p-chart>.x{position:absolute;z-index:3;right:20px;top:16px;margin:0}
+.p-chart .pane{position:absolute;z-index:1;right:20px;top:78px;width:300px;max-height:calc(100% - 100px);padding:16px 20px;border:1px solid var(--gild);background:rgba(18,15,11,.94);box-shadow:0 0 0 3px rgba(8,7,6,.8)}.p-chart .treego{border-top:1px solid var(--edge);padding-top:14px}.p-chart .treego .alt{padding:8px 11px;flex:1}
 #nodetip{position:fixed;z-index:4;width:max-content;max-width:290px;padding:12px 16px;pointer-events:none;background:rgba(14,12,9,.96);border:1px solid var(--c);box-shadow:0 0 0 3px rgba(8,7,6,.8)}#nodetip h3{font-size:16px;margin-bottom:6px}#nodetip p{margin:0 0 4px;font-size:15px}
 }
 /* a narrow window keeps the rail as icons */
@@ -224,7 +224,7 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 @media(min-width:761px) and (min-height:501px) and (max-height:660px){.niche i{width:58px;height:58px;margin-bottom:4px}.niche canvas{width:44px;height:44px}.niche small{display:none}.niche b{font-size:13px}.n-helm{margin-top:0}.n-armor{margin-bottom:0}.gearpage .pane{padding:16px 18px}}
 @media(min-width:761px) and (max-width:1200px) and (min-height:501px){.doll{grid-template-columns:104px minmax(0,1fr) 104px;gap:6px}.under{flex-wrap:nowrap}.under dl{gap:14px}.under dd{font-size:16px}}
 /* a big monitor gets bigger menus instead of empty margins */
-@media(min-width:1700px) and (min-height:900px){.page:not(.p-tree),.quitbox{zoom:1.3}}
+@media(min-width:1700px) and (min-height:900px){.page:not(.p-chart),.quitbox{zoom:1.3}}
 
 /* ---------- Bag and stash ---------- */
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:420px}.grid.big{grid-template-columns:repeat(8,minmax(0,1fr));max-width:560px}.p-bag .list .cap,.p-stash .list .cap{padding-inline:0}.p-bag .gear h3,.p-stash .gear h3{font-size:16px}.p-bag .acts2,.p-stash .acts2{gap:8px;margin:10px 0}.p-bag .pane .acts2>*,.p-stash .pane .acts2>*{min-height:40px;padding:8px 12px}
@@ -244,6 +244,12 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .art.sm,.abl .art.sm{width:24px;height:24px}.art.mk{width:22px;height:22px;vertical-align:-6px;margin-right:8px}
 .ihead{display:flex;gap:14px;align-items:flex-start}.ihead>div{flex:1;min-width:0}.has{display:flex;align-items:center;gap:8px}.socks .art{vertical-align:-7px;margin-right:6px}
 @media(min-width:761px) and (min-height:501px) and (max-height:660px){.niche .art{width:48px;height:48px}}
+/* ---------- The Atlas wall ---------- */
+.wall{position:relative;flex:1 1 0;min-height:0;height:100%;overflow:hidden;background:#15161a}.wall>*{position:absolute;inset:0;width:100%;height:100%}#wall{cursor:grab;touch-action:none}#wall:active{cursor:grabbing}.p-chart .wall{position:absolute;inset:0}
+#wall [data-spot]{cursor:pointer;outline:0}#wall rect{fill:transparent;stroke:transparent;stroke-width:4}#wall [data-spot]:hover rect{stroke:#8f8370}#wall [data-spot]:focus-visible rect{stroke:#e8e4de}#wall .sel rect{stroke:#fff3d6}
+#wall text{font:400 24px var(--px);text-anchor:middle;pointer-events:none;fill:#cfc5b2;paint-order:stroke;stroke:#0b0a08;stroke-width:7px;stroke-linejoin:round}#wall .s3 text{fill:#f0c265}#wall .tn{font-size:18px;fill:#a2947b}#wall.far text{display:none}#wall .held{fill:#6fd0ff;stroke:#07151c;stroke-width:4;pointer-events:none}
+#wall .fresh text{animation:carve 1.6s steps(8)}@keyframes carve{from{opacity:0;fill:#fff}}@media(prefers-reduced-motion:reduce){#wall .fresh text{animation:none}}
+.p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -4659,7 +4665,7 @@ const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
 /** The first file keeps the key from when there was only one save. */
 const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
 const newGame = opt => ({
-  ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
+  ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, wall: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
   sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], tonics: {}, sip: null, task: null,
   opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
 });
@@ -4683,6 +4689,7 @@ const Save = {
     for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps']) if (!Array.isArray(d[k])) d[k] = [];
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
     this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
+    if (!s.wall || typeof s.wall !== 'object') creditWall(); placeMaps();
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
@@ -5675,6 +5682,43 @@ Object.assign(LESSONS, {
   twist: { t: 'Two ways to do it', art: 'hero', p: () => ['A skill at rank 5 can be twisted. Pick one of two changes on its page, and one of two more at rank 10.', 'Your first pick can be made anywhere. In the Sanctuary you can change your mind for free.'], go: ['Pick a twist', 'learn'] },
   rare: { t: 'A twist of paper', art: 'chest', p: () => ['That is a Rare Twist. It fits one skill, and you keep it for good, for every hero in this save file.', 'Once that skill is rank 5, you can pick it in place of one of the usual twists.'], go: ['Look at your skills', 'learn'] }
 });
+/* =====================================================================
+   2h. ATLAS: one hundred names on a stone wall, and the lines between them
+   ===================================================================== */
+/** Ten names for each place in MAPS, shallowest first. */
+const ATLAS_NAMES = [
+  ['Tarrow\'s Landing', 'The Wet Stair', 'Gull Step', 'The Ferryman\'s Shelf', 'Rope End', 'The Long Drip', 'Low Water Door', 'The Mooring Stones', 'The Drowned Rail', 'Where the Rain Comes In'],
+  ['The Shut Gate', 'The Mourners\' Queue', 'Hinge Yard', 'The Masons\' Rest', 'The Cold Lodge', 'Bread Window', 'The Barred Arch', 'Widow\'s Turn', 'The Key Drop', 'The Gatekeeper\'s Bed'],
+  ['Lamplit Acre', 'Moth Row', 'The Wax Grove', 'Pruner\'s Walk', 'The Pale Hedge', 'Sexton\'s Lawn', 'The Leaning Trees', 'Candle Root', 'The Burying Field', 'Plum Corner'],
+  ['The Old Graft', 'Splice Hollow', 'The Grey Nursery', 'Bark and Bone', 'The Sap Cellar', 'Knot Garden', 'The Hollow Trunk', 'Windfall', 'The Rootless Bed', 'The Last Pear'],
+  ['Unread Shelves', 'The Damp Folios', 'Blotter Lane', 'The Missing Volume', 'Index Hall', 'The Sealed Stack', 'The Reading Dust', 'The Torn Catalogue', 'Unsent Letters', 'The Quiet Desk'],
+  ['Clerks\' Gallery', 'The Red Margin', 'The Copying Floor', 'Inkwell Steps', 'The Struck Line', 'The Night Office', 'Tally Room', 'The Long Ledger', 'The Split Quill', 'Auditor\'s Walk'],
+  ['White Yard', 'Sack Row', 'The Slaking Pits', 'Powder Stair', 'The Blind Cart', 'Chalk Throat', 'The Weighing House', 'Ash Market', 'The Burnt Shift', 'Bess Holloway\'s Bench'],
+  ['Brannoc\'s Hearth', 'The Fourth Kiln', 'Clinker Bridge', 'The Banked Fire', 'Bellows Court', 'Cinder Chapel', 'The Cold Flue', 'The Cracked Crucible', 'Ember Stair', 'The Kiln Nobody Lit'],
+  ['The Last Door', 'The Smooth Wall', 'The Blank Aisle', 'The Queen\'s Side', 'Echo Nave', 'The Unlit Choir', 'The Scraped Vault', 'The Kneeling Floor', 'King\'s Dust', 'The Empty Plinth'],
+  ['The Green Boat', 'The Still Water', 'Reed Crypt', 'The Oarless Pier', 'Little Lamp\'s Tree', 'The Floating Stones', 'Sunk Cloister', 'The Slow Crossing', 'The Copper Bell', 'Nobody\'s Shore']
+];
+/** Which place each spot is (a digit into MAPS), and from tier 6 up which modifier it always has (a letter into MAP_MODS). Saves point at spots by number, so never reorder these. */
+const ATLAS_PLACES = '8327150496658943271037061849529432170586564382910767453281092604537198837205619450312946781260974853';
+const ATLAS_MODS = '........................................bkifajcdelhgdblgfikejahcckidhfelgajbifhgldcebjakhbifgaejldck';
+/**
+ * The spots, tier by tier from the edge inward, quarter by quarter: two a tier in each quarter up to tier 9, then one.
+ * Each has a number i, tier t, quarter q, place b, name n, built-in modifier mod (or null), a position on the wall, and links in to.
+ */
+const ATLAS = (() => {
+  const list = [], at = {}, mods = Object.keys(MAP_MODS), used = Array(10).fill(0), swing = [0, 14, 0, -14];
+  for (let t = 1; t <= MAP_TIERS; t++) for (let q = 0; q < 4; q++) for (let k = 0; k < (t < 10 ? 2 : 1); k++) {
+    const i = list.length, b = +ATLAS_PLACES[i], s = swing[(t - 1) % 4], deg = t < 10 ? (k ? 67.5 - s : 22.5 + s) : 45 + swing[(t - 10) % 4] * (q % 2 ? -1.8 : 1.8), a = (q * 90 + deg) * Math.PI / 180, r = 1430 - (t - 1) * 69;
+    list.push({ i, t, q, b, n: ATLAS_NAMES[b][used[b]++], mod: t < 6 ? null : mods[ATLAS_MODS.charCodeAt(i) - 97], x: Math.round(Math.cos(a) * r), y: Math.round(Math.sin(a) * r), to: [] }); at[t + '.' + q + '.' + k] = i;
+  }
+  const link = (a, b) => { list[a].to.push(b); list[b].to.push(a); };
+  for (let q = 0; q < 4; q++) {
+    const on = (q + 1) % 4; for (const k of [0, 1]) for (let t = 1; t < 9; t++) link(at[`${t}.${q}.${k}`], at[`${t + 1}.${q}.${k}`]);
+    for (const k of [0, 1]) link(at[`9.${q}.${k}`], at[`10.${q}.0`]); for (let t = 10; t < MAP_TIERS; t++) link(at[`${t}.${q}.0`], at[`${t + 1}.${q}.0`]);
+    for (const t of [2, 6]) link(at[`${t}.${q}.0`], at[`${t}.${q}.1`]); for (const t of [4, 8]) link(at[`${t}.${q}.1`], at[`${t}.${on}.0`]); link(at[`${q % 2 ? 13 : 11}.${q}.0`], at[`${q % 2 ? 13 : 11}.${on}.0`]); link(at[`16.${q}.0`], at[`16.${on}.0`]);
+  }
+  return list;
+})();
 /* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
@@ -8088,7 +8132,7 @@ const CHAT = {
   tobin: ['Ah! Come to see a bit of the country?', 'Mind the wet ink on that one. It leads somewhere damp.', 'I dug most of these. You would be surprised what people leave behind.', 'Lovely day for it. I say that every day. One of them is bound to be.'],
   pim: ['I have written down everything you did today. There was rather a lot.', 'You are getting better at things. I have a column for it.', 'One hundred and six, one hundred and seven... hello.']
 };
-const SERVICE = { forge: 'Work at the Forge', maps: 'Look at the maps', skills: 'See my skill levels' };
+const SERVICE = { forge: 'Work at the Forge', atlas: 'Look at the Atlas', skills: 'See my skill levels' };
 function chat(p) { const ready = questsOpen().some(id => questReady(id)); say([[p.npc, pick(CHAT[p.npc])]], null, [{ t: SERVICE[p.page], fn: () => ACT.page(p.page) }, { t: ready ? 'Collect a reward' : 'What needs doing?', fn: () => ACT.page('quests') }, { t: 'Goodbye', fn: () => {} }]); }
 /** Full-screen prose, then whatever comes next. */
 const Card = { t: '', s: '', p: [], next: null };
@@ -8126,12 +8170,12 @@ function tickAlly(dt) {
 
 /* ---------- The Sanctuary ---------- */
 function enterHub() {
-  newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
+  placeMaps(); newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
   const c = camp(), r = L.start, put = (kind, x, y, use, go, o) => L.props.push(Object.assign({ kind, x: r.px + x * T, y: r.py + y * T, r: 16, hp: 1e9, room: r, seed: 0, use, go }, o));
   put('rest', 0, -4.2, !c.began ? 'Begin the story' : c.a >= AREAS.length ? 'Walk the story again' : 'Continue the story', 'story', { r: 24 });
   put('npc_hessel', -5, -2.6, 'Talk to Hessel', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4); put('chest', -2.8, -4.2, 'Open the stash', 'page', { page: 'stash', r: 20 });
   put('still', -5.4, 2.8, 'Brew tonics', 'page', { page: 'brew' }); put('basin', 5.4, 2.8, 'Offer Soul Shards', 'shrine', { r: 24 });
-  put('npc_tobin', 5, -2.6, 'Talk to Tobin', 'page', { page: 'maps', npc: 'tobin' }); put('maptable', 6.4, -2.2);
+  put('npc_tobin', 5, -2.6, 'Talk to Tobin', 'page', { page: 'atlas', npc: 'tobin' }); put('maptable', 6.4, -2.2);
   if (c.a >= 6 || c.done) put('npc_pim', -2.6, 3.6, 'Talk to Pim', 'page', { page: 'skills', npc: 'pim' });
   if (c.f.truth && (c.a >= 7 || c.done)) put('npc_edrin', 2.6, -4.4, 'Speak with Edrin', null, { npc: 'edrin', talk: 'edrin1' });
   openDoor();
@@ -8142,35 +8186,36 @@ function leavePlace() { if (run.mode === 'map' && Save.d.way && (Save.d.way.done
 
 /* ---------- Maps ---------- */
 const MAPS_MAX = 60;
-function rollMods(m, n) { const have = new Set(m.m); for (const k of shuffle(Object.keys(MAP_MODS))) { if (n <= 0) break; if (!have.has(k)) { m.m.push(k); have.add(k); n--; } } return m; }
-function makeMap(t, r = (x => x < 0.03 ? 3 : x < 0.15 ? 2 : x < 0.5 ? 1 : 0)(Math.random())) { return rollMods({ b: randi(0, MAPS.length - 1), t: clamp(Math.round(t), 1, MAP_TIERS), r, m: [], x: 0 }, r ? randi(r * 2 - 1, r * 2) : 0); }
-const mapName = m => (m.m.length ? MAP_MODS[m.m[0]][0] + ' ' : '') + MAPS[m.b].n.replace(/^The /, m.m.length ? '' : 'The ');
-const mapGain = m => m.m.reduce((s, k) => [s[0] + MAP_MODS[k][2], s[1] + MAP_MODS[k][3]], [m.x || 0, 0]);
+function rollMods(m, n) { const have = new Set(mapMods(m)); for (const k of shuffle(Object.keys(MAP_MODS))) { if (n <= 0) break; if (!have.has(k)) { m.m.push(k); have.add(k); n--; } } return m; }
+/** A rubbing of one spot on the wall. Without a spot given, any of that tier. */
+function makeMap(t, r = (x => x < 0.03 ? 3 : x < 0.15 ? 2 : x < 0.5 ? 1 : 0)(Math.random()), s = tierSpot(clamp(Math.round(t), 1, MAP_TIERS))) { return rollMods({ s, b: ATLAS[s].b, t: ATLAS[s].t, r, m: [], x: 0 }, r ? randi(r * 2 - 1, r * 2) : 0); }
+const mapName = m => (m.m.length ? MAP_MODS[m.m[0]][0] + ' ' : '') + spotOf(m).n.replace(/^The /, m.m.length ? '' : 'The ');
+const mapGain = m => mapMods(m).reduce((s, k) => [s[0] + MAP_MODS[k][2], s[1] + MAP_MODS[k][3]], [m.x || 0, 0]);
 /** Keep a map, or sell it on the spot when the case is full. */
 function giveMap(m) { if (Save.d.maps.length >= MAPS_MAX) { bank(mapWorth(m)); return false; } Save.d.maps.push(m); return true; }
 const mapWorth = m => 4 + m.t * 3 + m.r * 4;
-const atlasDone = () => Object.keys(Save.d.atlas).length;
-function dropMap(x, y, t, r) { if (Save.d.mapsOpen) orbs.push({ kind: 'map', m: makeMap(t, r), x, y, vx: rand(-150, 150), vy: rand(-150, 150), t: 180, v: 1 }); }
+/** Maps only ever drop for a spot that is open, so none is useless. */
+function dropMap(x, y, t, r, s = openSpot(t)) { if (Save.d.mapsOpen) orbs.push({ kind: 'map', m: makeMap(t, r, s), x, y, vx: rand(-150, 150), vy: rand(-150, 150), t: 180, v: 1 }); }
 const MAP_CRAFT = {
   kindle: { t: 'Raises rarity by one step and adds a line.', can: m => m.r < 3, fn(m) { m.r++; rollMods(m, 1); } },
   ember: { t: 'Rewrites every line.', can: m => m.r > 0, fn(m) { const n = randi(m.r * 2 - 1, m.r * 2); m.m = []; rollMods(m, n); } },
   graft: { t: 'Adds a line if there is room.', can: m => m.m.length < MAP_MAXMODS[m.r], fn(m) { rollMods(m, 1); } },
   ash: { t: 'Scrapes away the last line.', can: m => m.m.length > 0, fn(m) { m.m.pop(); } },
-  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.t++; return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; m.m = []; rollMods(m, 6); return 'Every line changed at once'; } }
+  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; m.m = []; rollMods(m, 6); return 'Every line changed at once'; } }
 };
 function craftMap(k, m) { if (m.cor || !MAP_CRAFT[k].can(m) || mat(k) < 1) return false; addMat(k, -1); const s = MAP_CRAFT[k].fn(m); gainSk('smithing', 25 + m.t * 6); return s || true; }
 /** Three maps of one tier buy one of the next. */
-function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => a.r - b.r).slice(0, 3); if (pickd.length < 3 || t >= MAP_TIERS) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1); giveMap(n); return n; }
+function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
 function openMap(m) { Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, done: 0 }; Save.d.runs++; Save.write(); openDoor(); }
 function enterMap() {
-  const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of w.m.m) mods[k] = 1;
+  const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1;
   newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
   enterLevel(w.seed, { b: M.b, map: M }); drinkTonic(); if (!w.gift) { w.gift = 1; const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
-  const w = Save.d.way, m = run.map; if (!w) return; const first = !Save.d.atlas[m.b]; w.done = 1; questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
-  const up = 0.25 + atlasDone() * 0.02; dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (first) dropMap(e.x, e.y, m.t + 1); if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
+  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
   dropShards(e.x, e.y, 20 + m.t * 3);
 }
 
@@ -8230,6 +8275,56 @@ function tickTips(dt) {
   const i = Tips.q.findIndex(id => /^(fight|hurt|move|poise)$/.test(id) || !inFight()); if (i < 0 || UI.open || P.dash || P.zip) return; const [id] = Tips.q.splice(i, 1); if (s[id] || s.off) return; openLesson(id);
 }
 function openLesson(id, page = 0) { Tips.id = id; Tips.page = page; Tips.at = performance.now(); Snd.play('drop'); UI.show('tip'); }
+/* =====================================================================
+   7d. ATLAS RULES: which names can be reached, carving them back, and old saves
+   Save.d.wall holds one entry per known spot: 1 carved, 0 opened by a rubbing rather than by a neighbour.
+   ===================================================================== */
+const spotOf = m => ATLAS[m.s];
+const isCarved = i => Save.d.wall[i] === 1;
+const spotOpen = i => ATLAS[i].t === 1 || i in Save.d.wall || ATLAS[i].to.some(isCarved);
+const carvedCount = () => ATLAS.filter(a => isCarved(a.i)).length;
+/** One Atlas Point for every name carved. Whatever spends them only has to remember what it spent. */
+const atlasPoints = () => carvedCount();
+/** The modifiers a map is run with: the one its spot always has, then its own. */
+const mapMods = m => { const a = spotOf(m); return a && a.mod ? [a.mod, ...m.m.filter(k => k !== a.mod)] : m.m; };
+
+/** A spot for a rubbing: an open one of that tier or the nearest shallower, with names not carved yet three times as likely. */
+function openSpot(t) {
+  const open = ATLAS.filter(a => spotOpen(a.i)), best = Math.max(...open.filter(a => a.t <= Math.max(1, t)).map(a => a.t)), bag = open.filter(a => a.t === best).flatMap(a => isCarved(a.i) ? [a.i] : [a.i, a.i, a.i]);
+  return pick(bag);
+}
+/** Any spot of exactly this tier, an open one if there is one. */
+function tierSpot(t) { const all = ATLAS.filter(a => a.t === t), open = all.filter(a => spotOpen(a.i)); return pick(open.length ? open : all).i; }
+/** Holding a rubbing is a way in, so its spot counts as open from then on. */
+const holdSpot = i => { if (!spotOpen(i)) Save.d.wall[i] = 0; };
+/** The spot a corrupted map slips down to: along a line, one tier deeper. */
+const deeperSpot = i => pick(ATLAS[i].to.filter(n => ATLAS[n].t === ATLAS[i].t + 1));
+
+/** Point every held map at a spot. Maps from before the wall keep their tier and lines, and their place where that tier has it. */
+function placeMaps() {
+  const d = Save.d, taken = new Set(d.maps.map(m => m.s)), fits = m => { const a = spotOf(m); return !!a && a.t === m.t && a.b === m.b; };
+  const rank = (m, a) => (a.b === m.b ? 4 : 0) + (taken.has(a.i) ? 0 : 2) + (spotOpen(a.i) ? 1 : 0), find = m => { const t = clamp(Math.round(m.t) || 1, 1, MAP_TIERS), all = ATLAS.filter(a => a.t === t); return all.reduce((x, a) => rank(m, a) > rank(m, x) ? a : x); };
+  for (const m of d.maps) {
+    if (!fits(m)) { const a = find(m), n = m.m.length; taken.add(a.i); m.s = a.i; m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); rollMods(m, n - m.m.length); }
+    holdSpot(m.s);
+  }
+  // The way that is already open keeps the ground it was drawn with; finishing it carves the nearest match.
+  if (d.way && !spotOf(d.way.m)) { const a = find(d.way.m); d.way.m.s = a.i; holdSpot(a.i); }
+}
+/** Saves from before the wall: every spot of a place, down to the deepest tier beaten there, is carved already. */
+function creditWall() { const d = Save.d; d.wall = {}; for (const a of ATLAS) if (a.t <= (d.atlas[a.b] || 0)) d.wall[a.i] = 1; }
+
+/** The guardian is down: cut the name into the wall. Returns the spots this opened, or null if it was cut before. */
+function carveSpot(i) {
+  if (isCarved(i)) return null; const shut = ATLAS[i].to.filter(n => !spotOpen(n)); Save.d.wall[i] = 1; Wall.fresh = i;
+  toast(`${ATLAS[i].n} is carved. 1 Atlas Point.`, '#ffd66b', 4); return shut;
+}
+
+/** Tobin sells a plain map of any open spot. */
+const mapPrice = i => 10 + ATLAS[i].t * 8;
+function buyMap(i) { if (!spotOpen(i) || Save.d.shards < mapPrice(i) || Save.d.maps.length >= MAPS_MAX) return null; Save.d.shards -= mapPrice(i); const m = makeMap(ATLAS[i].t, 0, i); giveMap(m); return m; }
+/** Whether three maps of a tier can be traded: somewhere one tier deeper has to be open. */
+const canTrade = t => t < MAP_TIERS && Save.d.maps.filter(m => m.t === t).length >= 3 && ATLAS.some(a => a.t === t + 1 && spotOpen(a.i));
 /* =====================================================================
    8a. MODELS: every figure and prop is modelled in code, then posed per frame
    Models face +X, +Y is up, +Z is the figure's right hand.
@@ -9640,11 +9735,11 @@ const UI = {
     this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
     paintIcons();
-    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
+    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree') bindTree(); if (this.open === 'atlas') bindWall(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
   },
   /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
   padNav(i) {
-    const list = [...uiEl.querySelectorAll('button:not([disabled]),[data-node]')]; if (!list.length) return false; const cur = document.activeElement;
+    const list = [...uiEl.querySelectorAll('button:not([disabled]),[data-node],[data-spot]')]; if (!list.length) return false; const cur = document.activeElement;
     if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (this.open === 'film') ACT.skip(); else if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'files') ACT.unfiles(); else if (this.open === 'talk') ACT.say(); else if (this.open === 'tip') ACT.tipok(); return true; }
     if (i >= 12 && i <= 15) { const r = list.includes(cur) ? cur.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = [[0, -1], [0, 1], [-1, 0], [1, 0]][i - 12]; let b = null, bs = 1e9; for (const q of list) { if (q === cur) continue; const s = q.getBoundingClientRect(), dx = s.left + s.width / 2 - cx, dy = s.top + s.height / 2 - cy, f = dx * d[0] + dy * d[1], o = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (f > 6 && f + o * 2 < bs) { bs = f + o * 2; b = q; } } if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } return true; }
     return i !== 8 && i !== 9;
@@ -9698,7 +9793,7 @@ const ACT = {
 /* =====================================================================
    9b. DEPTH UI: skills, passive tree, gems, forge and stash, alchemy
    ===================================================================== */
-const DEEP = ['sheet', 'stats', 'options', 'learn', 'skills', 'tree', 'gems', 'forge', 'brew', 'maps'];
+const DEEP = ['sheet', 'stats', 'options', 'learn', 'skills', 'tree', 'gems', 'forge', 'brew', 'maps', 'atlas'];
 const Deep = { sel: null, gear: 'weapon', look: null, tonic: null, mode: 'item', mmode: 'map', basin: null, more: false, map: 0, ab: 0, slot: 0, school: null, node: null, view: null, msg: '', aff: 1, skill: 'onslaught' };
 /** Line icons for skills, drawn on a 24 unit grid. */
 const ICON = {
@@ -9711,7 +9806,7 @@ const ICON = {
 const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke:${col}"><path d="${ICON[k]}"/></svg>`;
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
-const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
+const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Atlas'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
 const HOTKEY = { hero: 'Tab', bag: 'B', skill: 'J', tree: 'P', quest: 'L' };
 /** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
 const roomy = () => innerWidth > 760 && innerHeight > 500;
@@ -9725,7 +9820,7 @@ const saveQuit = `<button class="alt" data-act="save" title="Save game">${icon('
 const page = body => {
   const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints() + twistsWaiting().length, tree: pointsLeft(), quest: questsToClaim() }; Tab[cur[0]] = on;
   const h = hero(), C = CLASSES[Save.d.cls], me = `<div class="me" style="--c:${C.col}">${face(Save.d.cls)}<p><b>${C.name}</b><span>Level ${h.lvl}</span><u class="meter"><i style="width:${h.lvl < CHAR_MAX ? (h.xp / charNeed(h.lvl) * 100).toFixed(1) : 100}%"></i></u></p></div>`;
-  return shell((cur[3].length > 1 ? '' : 'single ') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
+  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
 };
 /** A list on one side, the picked thing on the other. On an upright phone the details dock at the bottom. */
 const split = (list, pane, key, col = '#c3b8a7') => `<div class="split" style="--c:${col}"><div class="list">${list}</div><div class="pane" data-k="${key}">${pane}</div></div>`;
@@ -9981,7 +10076,7 @@ function hudTouch(F) {
    ===================================================================== */
 /** Where the hero is, in words: [place, detail]. */
 function whereAmI() {
-  if (inHub()) return [L.biome.name, Save.d.mapsOpen ? 'Atlas ' + atlasDone() + ' of ' + MAPS.length : ''];
+  if (inHub()) return [L.biome.name, Save.d.mapsOpen ? `Atlas ${carvedCount()} of ${ATLAS.length}` : ''];
   return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
 }
 SCREENS.talk = () => {
@@ -9996,15 +10091,18 @@ SCREENS.ending = () => { const n = epiCount(), all = n >= EPITAPHS.length; retur
 SCREENS.fallen = () => { const w = Save.d.way, map = run.mode === 'map', left = w ? w.left : 0; return `<div class="wrap narrow end"><h2 class="bad">You lie down a while</h2><p class="lead">Struck down by ${esc(run.killer)} in ${esc(whereAmI()[0])}.<br>${map ? left ? `You can go back in ${left === 1 ? 'once' : 'twice'} more.` : 'The rubbing has smudged, and the way is closed.' : (camp().st.fell || 0) ? 'The dead here are a little weaker now.' : 'You keep everything you were carrying.'}</p>${summary()}<footer><button class="alt" data-act="sanctuary">Sanctuary</button>${map && !left ? '' : `<button class="go" data-act="again" data-main>${map ? 'Go back in' : 'Get up'}</button>`}</footer></div>`; };
 
 /* ---------- The map table ---------- */
+const notYet = () => page(`<div class="one"><p>"Not yet," says Tobin, cheerfully. "You want to see the bottom first."</p><p class="dim">Finish the story with any hero to begin running maps.</p></div>`);
+/** What a map is and what it does, for the picked map here and on the wall. */
+const mapFacts = m => { const a = spotOf(m), gain = mapGain(m), mods = mapMods(m); return `${mods.length ? `<ul>${mods.map(k => `<li class="dn1">${MAP_MODS[k][1]}${k === a.mod ? ' <small class="dim">always here</small>' : ''}</li>`).join('')}</ul>` : ''}${gain[0] + gain[1] ? `<p class="up1">${gain[0]}% more loot, ${gain[1]}% better rarity</p>` : ''}`; };
+const sortMaps = () => Save.d.maps.sort((a, b) => b.t - a.t || b.r - a.r || a.s - b.s);
 SCREENS.maps = () => {
-  if (!Save.d.mapsOpen) return page(`<div class="one"><p>"Not yet," says Tobin, cheerfully. "You want to see the bottom first."</p><p class="dim">Finish the story with any hero to begin running maps.</p></div>`);
-  const s = Save.d; if (!s.maps.length && !s.way) giveMap(makeMap(1, 0)); s.maps.sort((a, b) => b.t - a.t || b.r - a.r || a.b - b.b); if (!(Deep.map < s.maps.length)) Deep.map = s.maps.length ? 0 : null;
-  const m = s.maps[Deep.map], M = m && MAPS[m.b], gain = m && mapGain(m), w = s.way, same = m ? s.maps.filter(q => q.t === m.t).length : 0, mode = Deep.mmode || 'map';
-  const atlas = `<p class="dim">Each place you finish makes higher maps a little more likely to drop.</p><table>${MAPS.map((q, i) => `<tr class="${s.atlas[i] ? '' : 'low'}"><th>${esc(q.n)}</th><td>${s.atlas[i] ? 'Tier ' + s.atlas[i] : ''}</td></tr>`).join('')}</table>`;
-  const info = m ? `<div class="ihead">${mapArt(m)}<div><h3>${esc(mapName(m))} <small>tier ${m.t}${m.cor ? ', <span class="dn1">corrupted</span>' : ''}</small></h3><p class="dim">${BIOMES[M.b].name}. Kept by ${BOSSES[M.boss].n}.</p></div></div>${m.m.length ? `<ul>${m.m.map(k => `<li class="dn1">${MAP_MODS[k][1]}</li>`).join('')}</ul>` : ''}${gain[0] + gain[1] ? `<p class="up1">${gain[0]}% more loot, ${gain[1]}% better rarity</p>` : ''}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}` : '<p class="dim">No maps. Finish the open way, or ask again when it closes.</p>';
-  const body = mode === 'atlas' ? atlas : !m ? '' : mode === 'write' ? m.cor ? '<p class="dn1">Corrupted maps cannot be changed.</p>' : Object.keys(MAP_CRAFT).map(k => craftRow('mat.' + k, 'mcraft:' + k, MATS[k].col, MATS[k].n, MAP_CRAFT[k].t, mat(k), mat(k) > 0 && MAP_CRAFT[k].can(m))).join('')
-    : `<div class="acts2"><button class="go" data-act="mopen" data-main>Open the way</button></div><p class="dim">${w ? `This closes ${esc(mapName(w.m))}, which has ${w.left} left.` : 'You get three entries. Falling uses one up.'}</p><div class="acts2">${same >= 3 && m.t < MAP_TIERS ? `<button class="alt" data-act="mtrade">Trade 3 for a tier ${m.t + 1}</button>` : ''}<button class="quiet" data-act="msell">Sell for ${mapWorth(m)} shards</button></div>`;
-  return page(split(cap(`Maps ${s.maps.length} / ${MAPS_MAX}`) + s.maps.map((q, i) => row('map:' + i, Deep.map === i, RARITY[q.r].col, esc(mapName(q)), (s.atlas[q.b] ? '' : '<i class="up1">new</i> ') + 'T' + q.t, mapArt(q))).join(''), chips('mmode', mode, [['map', 'Map'], ['write', 'Rewrite'], ['atlas', `Atlas ${atlasDone()} / ${MAPS.length}`]]) + (mode === 'atlas' ? '' : info) + body, Deep.map + mode, m ? RARITY[m.r].col : undefined));
+  if (!Save.d.mapsOpen) return notYet();
+  const s = Save.d; freeMap(); sortMaps(); if (!(Deep.map < s.maps.length)) Deep.map = s.maps.length ? 0 : null;
+  const m = s.maps[Deep.map], M = m && MAPS[m.b], w = s.way, mode = Deep.mmode || 'map';
+  const info = m ? `<div class="ihead">${mapArt(m)}<div><h3>${esc(mapName(m))} <small>tier ${m.t}${m.cor ? ', <span class="dn1">corrupted</span>' : ''}</small></h3><p class="dim">${M.n}. Kept by ${BOSSES[M.boss].n}.</p></div></div>${mapFacts(m)}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}` : '<p class="dim">No maps. Finish the open way, or ask again when it closes.</p>';
+  const body = !m ? '' : mode === 'write' ? m.cor ? '<p class="dn1">Corrupted maps cannot be changed.</p>' : Object.keys(MAP_CRAFT).map(k => craftRow('mat.' + k, 'mcraft:' + k, MATS[k].col, MATS[k].n, MAP_CRAFT[k].t, mat(k), mat(k) > 0 && MAP_CRAFT[k].can(m))).join('')
+    : `<div class="acts2"><button class="go" data-act="mopen" data-main>Open the way</button></div><p class="dim">${w ? `This closes ${esc(mapName(w.m))}, which has ${w.left} left.` : 'You get three entries. Falling uses one up.'}</p><div class="acts2">${canTrade(m.t) ? `<button class="alt" data-act="mtrade">Trade 3 for a tier ${m.t + 1}</button>` : ''}<button class="quiet" data-act="msell">Sell for ${mapWorth(m)} shards</button><button class="quiet" data-act="onwall:${m.s}">Show on the wall</button></div>`;
+  return page(split(cap(`Maps ${s.maps.length} / ${MAPS_MAX}`) + s.maps.map((q, i) => row('map:' + i, Deep.map === i, RARITY[q.r].col, esc(mapName(q)), (isCarved(q.s) ? '' : '<i class="up1">new</i> ') + 'T' + q.t, mapArt(q))).join(''), chips('mmode', mode, [['map', 'Map'], ['write', 'Rewrite']]) + info + body, Deep.map + mode, m ? RARITY[m.r].col : undefined));
 };
 Object.assign(ACT, {
   say() { sayNext(); }, pick(i) { sayPick(+i); }, next() { const f = Card.next; Card.next = null; Snd.play('ui'); if (f) f(); },
@@ -10012,11 +10110,14 @@ Object.assign(ACT, {
   story() { startStory(); }, sanctuary() { Snd.play('ui'); if (run && run.mode === 'map') leavePlace(); else { Save.write(); enterHub(); } },
   again() { if (run.mode === 'map') enterMap(); else enterArea(true); },
   map(i) { Deep.map = +i; Deep.msg = ''; Snd.play('ui'); UI.refresh(); },
-  mcraft(k) { const m = Save.d.maps[Deep.map], r = m && craftMap(k, m); if (!r) return; Deep.msg = r === true ? '' : r; Save.d.maps.sort((a, b) => b.t - a.t || b.r - a.r || a.b - b.b); Deep.map = Save.d.maps.indexOf(m); changed(k === 'sigil' ? 'boom' : 'clank'); },
-  mtrade() { const m = Save.d.maps[Deep.map], n = m && tradeUp(m.t); if (!n) return; Save.d.maps.sort((a, b) => b.t - a.t || b.r - a.r || a.b - b.b); Deep.map = Save.d.maps.indexOf(n); Deep.msg = `Tobin hands you ${mapName(n)}, tier ${n.t}`; changed('buy'); },
+  mcraft(k) { const m = Save.d.maps[Deep.map], r = m && craftMap(k, m); if (!r) return; Deep.msg = r === true ? '' : r; sortMaps(); Deep.map = Save.d.maps.indexOf(m); changed(k === 'sigil' ? 'boom' : 'clank'); },
+  mtrade() { const m = Save.d.maps[Deep.map], n = m && tradeUp(m.t); if (!n) return; sortMaps(); Deep.map = Save.d.maps.indexOf(n); Deep.msg = `Tobin hands you ${mapName(n)}, tier ${n.t}`; changed('buy'); },
   msell() { const m = Save.d.maps[Deep.map]; if (!m) return; Save.d.maps.splice(Deep.map, 1); Save.d.shards += mapWorth(m); Deep.msg = ''; changed('shard'); },
-  mopen() { const m = Save.d.maps[Deep.map]; if (!m || !inHub()) return; openMap(m); Deep.msg = ''; Snd.play('mythic'); UI.hide(); ringFx(L.start.px, L.start.py + 3.8 * T, 160, '#ffd89a', 0.8, 8); toast('The way is open', '#ffd89a', 3); }
+  mopen() { openHeld(Save.d.maps[Deep.map]); }
 });
+/** Tobin never sends anyone away with nothing. */
+function freeMap() { if (!Save.d.maps.length && !Save.d.way) giveMap(makeMap(1, 0)); }
+function openHeld(m) { if (!m || !inHub()) return; openMap(m); Deep.msg = ''; Snd.play('mythic'); UI.hide(); ringFx(L.start.px, L.start.py + 3.8 * T, 160, '#ffd89a', 0.8, 8); toast('The way is open', '#ffd89a', 3); }
 /* =====================================================================
    9e. UPDATES: only in the Windows app, which fetches new versions itself.
    The app does the work; this only shows and asks. It needs a GitHub key only
@@ -10989,6 +11090,119 @@ function twistNote(id) {
 }
 Object.assign(ACT, { twist(v) { const row = +v[0], n = +v[1], id = v.slice(3); if (setTwist(id, row, n)) changed('scratch'); else if (twistPicked(id, row) !== n) Snd.play('deny'); } });
 { const gems = PILES.gems; PILES.gems = () => [...Object.keys(TWISTS).filter(ownsRare).map(id => ({ n: TWISTS[id][4][1], t: `Rare Twist for ${ABIL[id].n}. ${TWISTS[id][4][2]}`, art: 'twist.' + id, col: '#ffb3e6', c: 1, one: 1 })), ...gems()]; }
+/* =====================================================================
+   9p. ATLAS UI: the stone wall, its fog, and what is known about each spot
+   The wall itself is one pixel picture, two units of the chart to a pixel, repainted when a spot changes. Names, picking and focus sit above it in SVG.
+   ===================================================================== */
+const Wall = { on: null, view: null, map: 0, fresh: null, cv: null, key: '' };
+const WALL_X = 2200, WALL_Y = 1600; // half the wall's width and height, so also its picture's size
+/** 3 carved, 2 open, 1 next to an open one, 0 under the fog. */
+const spotState = i => isCarved(i) ? 3 : spotOpen(i) ? 2 : ATLAS[i].to.some(spotOpen) ? 1 : 0;
+
+function paintWall() {
+  const state = ATLAS.map(a => spotState(a.i)), way = Save.d.way ? Save.d.way.m.s : -1, key = state.join('') + way; if (Wall.cv && Wall.key === key) return Wall.cv;
+  const c = Wall.cv || document.createElement('canvas'), x = c.getContext('2d'), at = v => Math.round((v + WALL_X) / 2), down = v => Math.round((v + WALL_Y) / 2), box = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); }; c.width = WALL_X; c.height = WALL_Y; Wall.cv = c; Wall.key = key;
+  seeded(1127, () => {
+    // Courses of dressed stone
+    box('#0c0a08', 0, 0, WALL_X, WALL_Y);
+    for (let y = -6; y < WALL_Y;) {
+      const h = randi(24, 34); for (let u = -randi(0, 50); u < WALL_X;) {
+        const w = randi(38, 84), l = randi(0, 9); box(`rgb(${36 + l},${32 + l},${27 + l})`, u + 1, y + 1, w - 2, h - 2); box(`rgb(${49 + l},${44 + l},${37 + l})`, u + 1, y + 1, w - 2, 1); box(`rgb(${24 + l},${21 + l},${17 + l})`, u + 1, y + h - 2, w - 2, 1);
+        for (let n = w * h / 60; n > 0; n--) box(chance(0.6) ? 'rgba(10,8,6,.4)' : 'rgba(120,108,90,.16)', u + randi(2, w - 4), y + randi(2, h - 4), randi(1, 3), 1);
+        if (chance(0.12)) { let cx = u + randi(6, w - 6), cy = y + 2; for (let n = randi(8, h - 4); n > 0; n--) { box('#0f0c09', cx, cy, 1, 1); cy++; cx += randi(-1, 1); } } u += w;
+      } y += h;
+    }
+    // The middle of the wall, scraped smooth
+    const mx = WALL_X / 2, my = WALL_Y / 2; for (let y = -130; y <= 130; y++) { const w = Math.round(Math.sqrt(130 * 130 - y * y)); box(y % 7 ? '#1d1915' : '#26211b', mx - w, my + y, w * 2, 1); }
+    for (let n = 0; n < 170; n++) { const a = rand(0, TAU), d = Math.sqrt(Math.random()) * 112, w = randi(6, 30); box(chance(0.5) ? '#2f2922' : '#13100d', Math.round(mx + Math.cos(a) * d - w / 2), Math.round(my + Math.sin(a) * d), w, 1); }
+  });
+  // Lines cut between the spots, gilded once both ends are carved
+  const groove = (a, b, col, dash) => { const x0 = at(a.x), y0 = down(a.y), dx = at(b.x) - x0, dy = down(b.y) - y0, n = Math.max(Math.abs(dx), Math.abs(dy)); for (const [o, w, q] of [[-2, 5, '#0a0806'], [-1, 3, col]]) for (let s = 0; s <= n; s++) if (!dash || o < -1 || s % 9 < 5) box(q, Math.round(x0 + dx * s / n) + o, Math.round(y0 + dy * s / n) + o, w, w); };
+  for (const a of ATLAS) for (const n of a.to) if (a.i < n) { const lo = Math.min(state[a.i], state[n]), hi = Math.max(state[a.i], state[n]); groove(a, ATLAS[n], lo === 3 ? '#c9963f' : hi === 3 ? '#a2947b' : hi === 2 ? '#5b5142' : '#2b251e', hi < 3); }
+  // A plaque for each spot
+  for (const a of ATLAS) {
+    const u = at(a.x), v = down(a.y), s = state[a.i], [edge, lit, face] = [['#1c1814', '#2a241d', '#15120e'], ['#3d362c', '#544a3c', '#1a1612'], ['#a2947b', '#d9ccb4', '#2a241c'], ['#a8762c', '#f0c265', '#3a2a14']][s];
+    if (s > 1) for (const [r, al] of [[34, 0.05], [27, 0.08], [21, 0.12]]) { x.fillStyle = s === 3 ? `rgba(255,190,90,${al})` : `rgba(230,220,200,${al * 0.7})`; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); x.fillRect(u - w, v + y, w * 2, 1); } }
+    box('#070504', u - 17, v - 16, 34, 34); box(edge, u - 16, v - 16, 32, 32); box(lit, u - 16, v - 16, 32, 1); box(lit, u - 16, v - 16, 1, 32); box(face, u - 14, v - 14, 28, 28);
+    if (s) { x.globalAlpha = s === 1 ? 0.28 : 1; const p = artPic('map.' + a.b); if (p) x.drawImage(p, u - 12, v - 12); x.globalAlpha = 1; } else for (const [y, w] of [[-5, 15], [0, 11], [5, 17]]) box('#241f19', u - 8, v + y, w, 1);
+    if (s === 3) for (const [p, q] of [[-16, -16], [13, -16], [-16, 13], [13, 13]]) box('#ffe0a0', u + p, v + q, 3, 3);
+    if (a.i === way) for (const [p, q, w, h] of [[-19, -19, 38, 2], [-19, 17, 38, 2], [-19, -19, 2, 38], [17, -19, 2, 38]]) box('#6fd0ff', u + p, v + q, w, h);
+  }
+  // Fog over everything far from a known spot, thinning in steps like the rest of the pixel art
+  const known = ATLAS.filter(a => state[a.i] > 1).map(a => [at(a.x), down(a.y)]), bay = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], S = 3, ink = ['#15161a', '#1b1d22', '#23262b'];
+  for (let y = 0; y < WALL_Y; y += S) for (let u = 0; u < WALL_X; u += S) {
+    const th = (bay[(y / S & 3) * 4 + (u / S & 3)] + 0.5) / 16; if (Math.min(u, WALL_X - u, y, WALL_Y - y) / 160 < th) { box(ink[0], u, y, S, S); continue; } // the edges run out into the dark
+    let d = 1e9; for (const k of known) { const p = k[0] - u, q = k[1] - y, z = p * p + q * q; if (z < d) d = z; } d = Math.sqrt(d);
+    const roll = Math.sin(u * 0.021 + Math.sin(y * 0.017) * 2) + Math.sin(y * 0.034 - u * 0.012) + Math.sin((u + y) * 0.05) * 0.4, f = clamp((d - 105 + roll * 16) / 110, 0, 0.86);
+    if (f > th) box(ink[roll + th * 0.9 > 1.1 ? 2 : roll + th * 0.9 > -0.2 ? 1 : 0], u, y, S, S);
+  }
+  return c;
+}
+
+/** Where to look first: the open way, then the deepest name still to carve. */
+function wallHome() { const w = Save.d.way, a = w && spotOf(w.m) || ATLAS.filter(q => spotOpen(q.i)).reduce((x, q) => (isCarved(q.i) ? 0 : 100) + q.t >= (isCarved(x.i) ? 0 : 100) + x.t ? q : x); return a.i; }
+function wallView(i) { const a = ATLAS[i], w = roomy() ? 1100 : 760; return [a.x - w * (roomy() ? 0.4 : 0.5), a.y - w * 0.4, w, w * 0.8]; }
+const wallAll = () => [-1540, -1540, roomy() ? 3820 : 3080, 3080];
+const heldAt = i => Save.d.maps.filter(m => m.s === i).sort((a, b) => b.r - a.r || b.m.length - a.m.length);
+const STATE_TEXT = ['Lost in the fog', 'Not open yet', 'Open', 'Carved'];
+
+SCREENS.atlas = () => {
+  if (!Save.d.mapsOpen) return notYet();
+  placeMaps(); freeMap(); if (Wall.on === null || !ATLAS[Wall.on]) Wall.on = wallHome(); if (!Wall.view) Wall.view = wallView(Wall.on);
+  const s = Save.d, i = Wall.on, a = ATLAS[i], st = spotState(i), M = MAPS[a.b], held = heldAt(i), m = held[Wall.map] || held[0], w = s.way, here = w && w.m.s === i, price = mapPrice(i), n = carvedCount(), full = s.maps.length >= MAPS_MAX;
+  const names = ATLAS.map(q => {
+    const t = spotState(q.i), h = s.maps.some(k => k.s === q.i), label = t ? `${q.n}, tier ${q.t}, ${STATE_TEXT[t].toLowerCase()}` : `A lost name, tier ${q.t}`;
+    return `<g data-spot="${q.i}" tabindex="${t ? 0 : -1}" role="button" aria-label="${esc(label)}" aria-pressed="${q.i === i}" class="s${t} ${q.i === i ? 'sel' : ''} ${q.i === Wall.fresh ? 'fresh' : ''}" transform="translate(${q.x} ${q.y})"><rect x="-40" y="-40" width="80" height="80"/>${t > 1 ? `<text y="62">${esc(q.n)}</text>${t === 2 ? `<text class="tn" y="84">Tier ${q.t}</text>` : ''}` : ''}${t > 1 && h ? '<path class="held" d="M34-46l12 12-12 12-12-12z"/>' : ''}</g>`;
+  }).join(''); Wall.fresh = null;
+  const pane = st ? `<div class="ihead">${artHtml('map.' + a.b)}<div><h3>${esc(a.n)}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[st]}</p></div></div><p>${esc(M.n)}. Kept by ${BOSSES[M.boss].n}.</p>` : `<h3>A lost name</h3><p class="dim">Tier ${a.t}. Carve the names around it to clear the fog.</p>`;
+  const pickd = held.length > 1 ? `<div class="rubs">${held.map((q, k) => row('wmap:' + k, q === m, RARITY[q.r].col, RARITY[q.r].name, q.m.length ? `${q.m.length} ${q.m.length === 1 ? 'line' : 'lines'}` : 'plain')).join('')}</div>` : '';
+  const rest = st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
+    : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button></div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
+  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${i}">${cap(`${n} of ${ATLAS.length} carved`, `<b class="pts">${atlasPoints()} Atlas ${n === 1 ? 'Point' : 'Points'}</b>`)}${pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Deepest</button></div></div><div id="nodetip" hidden></div></div>`);
+};
+
+/** Paint the part of the wall that the view shows, exactly under the names. */
+function putWall() {
+  const svg = document.getElementById('wall'), c = document.getElementById('wallcv'); if (!svg) return; svg.setAttribute('viewBox', Wall.view.join(' ')); const m = svg.getScreenCTM(), b = svg.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); if (!m || !b.width) return;
+  // Pages can be zoomed by style.css, so measure in the canvas's own pixels
+  const w = Math.round(b.width * k), h = Math.round(b.height * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d'); x.imageSmoothingEnabled = m.a * k < 0.45; x.fillStyle = '#15161a'; x.fillRect(0, 0, w, h);
+  const z = m.a * k; x.drawImage(paintWall(), (m.e - b.left) * k - WALL_X * z, (m.f - b.top) * k - WALL_Y * z, WALL_X * 2 * z, WALL_Y * 2 * z); svg.classList.toggle('far', m.a < 0.42);
+}
+function zoomWall(k, px = Wall.view[0] + Wall.view[2] / 2, py = Wall.view[1] + Wall.view[3] / 2) { const V = Wall.view; k = clamp(k, 420 / V[2], 3900 / V[2]); V[0] = px - (px - V[0]) * k; V[1] = py - (py - V[1]) * k; V[2] *= k; V[3] *= k; putWall(); }
+/** Drag to move, wheel or pinch to zoom, click to pick. */
+function bindWall() {
+  const svg = document.getElementById('wall'); if (!svg) return; putWall(); const pts = new Map(), unit = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()), tip = document.getElementById('nodetip'), hush = () => { tip.hidden = true; }; let drag = null, gap = 0;
+  const grab = (e, far) => { drag = { x: e.clientX, y: e.clientY, v: Wall.view.slice(), k: 1 / svg.getScreenCTM().a, far }; }, spread = () => { const [a, b] = [...pts.values()]; return [hypot(a.clientX - b.clientX, a.clientY - b.clientY), (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2]; };
+  svg.addEventListener('wheel', e => { e.preventDefault(); hush(); const p = unit(e.clientX, e.clientY); zoomWall(e.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
+  svg.addEventListener('pointerdown', e => { hush(); pts.set(e.pointerId, e); grab(e, pts.size > 1); if (pts.size === 2) gap = spread()[0]; });
+  svg.addEventListener('pointermove', e => {
+    if (drag && pts.has(e.pointerId)) {
+      pts.set(e.pointerId, e); if (pts.size === 2) { const [d, x, y] = spread(), p = unit(x, y); if (d > 10 && gap > 10) zoomWall(gap / d, p.x, p.y); gap = d; return; }
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.far && hypot(dx, dy) > (Input.touch ? 10 : 5)) { drag.far = true; try { svg.setPointerCapture(e.pointerId); } catch (x) { /* released */ } }
+      if (drag.far) { Wall.view[0] = clamp(drag.v[0] - dx * drag.k, -1500 - Wall.view[2] * 0.4, 1500 - Wall.view[2] * 0.4); Wall.view[1] = clamp(drag.v[1] - dy * drag.k, -1500 - Wall.view[3] * 0.5, 1500 - Wall.view[3] * 0.5); putWall(); } return;
+    }
+    const q = !Input.touch && e.target.closest('[data-spot]'); if (!q) return hush(); const a = ATLAS[q.dataset.spot], t = spotState(a.i), r = heldAt(a.i).length;
+    tip.style.setProperty('--c', t === 3 ? '#f0c265' : '#a2947b'); tip.innerHTML = `<h3>${t ? esc(a.n) : 'A lost name'}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[t]}${r ? `. ${r} held` : ''}</p>`; tip.hidden = false;
+    const b = tip.getBoundingClientRect(), k = e.clientX + 22 + b.width > innerWidth - 12; tip.style.left = (k ? e.clientX - b.width - 18 : e.clientX + 22) + 'px'; tip.style.top = clamp(e.clientY - 20, 12, innerHeight - b.height - 12) + 'px';
+  });
+  for (const n of ['pointerup', 'pointercancel']) svg.addEventListener(n, e => { pts.delete(e.pointerId); if (pts.size) grab([...pts.values()][0], true); });
+  svg.addEventListener('pointerleave', hush);
+  const choose = i => { const same = Wall.on === i; Wall.on = i; Wall.map = 0; Deep.msg = ''; if (!same) { Snd.play('ui'); UI.refresh(); } if (Input.usingPad) focusSpot(i); };
+  svg.addEventListener('click', e => { const far = drag && drag.far; drag = null; if (far) return; const q = e.target.closest('[data-spot]'); if (q) choose(+q.dataset.spot); });
+  svg.addEventListener('keydown', e => { const q = e.target.closest('[data-spot]'); if (q && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); choose(+q.dataset.spot); } });
+}
+const focusSpot = i => { const f = uiEl.querySelector(`[data-spot="${i}"]`); if (f) f.focus({ preventScroll: true }); };
+addEventListener('resize', () => { if (UI.open === 'atlas') putWall(); });
+Object.assign(ACT, {
+  wmap(k) { Wall.map = +k; Snd.play('ui'); UI.refresh(); },
+  wopen() { const h = heldAt(Wall.on); openHeld(h[Wall.map] || h[0]); },
+  wbuy() { const m = buyMap(Wall.on); if (!m) return; Wall.map = heldAt(Wall.on).indexOf(m); Deep.msg = ''; changed('buy'); },
+  wzoom(d) { Snd.play('ui'); zoomWall(d === 'in' ? 1 / 1.35 : 1.35); },
+  wview(k) { if (k === 'home') { Wall.on = wallHome(); Wall.map = 0; } Wall.view = k === 'all' ? wallAll() : wallView(Wall.on); Snd.play('ui'); UI.refresh(); },
+  onwall(i) { Wall.on = +i; Wall.map = 0; Wall.view = wallView(+i); ACT.page('atlas'); }
+});
+/** Coming to Tobin's table always starts at the spot that matters now. */
+{ const go = GO.page; GO.page = p => { Wall.on = Wall.view = null; Wall.map = 0; go(p); }; }
 /* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */

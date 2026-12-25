@@ -91,7 +91,7 @@ const CHAT = {
   tobin: ['Ah! Come to see a bit of the country?', 'Mind the wet ink on that one. It leads somewhere damp.', 'I dug most of these. You would be surprised what people leave behind.', 'Lovely day for it. I say that every day. One of them is bound to be.'],
   pim: ['I have written down everything you did today. There was rather a lot.', 'You are getting better at things. I have a column for it.', 'One hundred and six, one hundred and seven... hello.']
 };
-const SERVICE = { forge: 'Work at the Forge', maps: 'Look at the maps', skills: 'See my skill levels' };
+const SERVICE = { forge: 'Work at the Forge', atlas: 'Look at the Atlas', skills: 'See my skill levels' };
 function chat(p) { const ready = questsOpen().some(id => questReady(id)); say([[p.npc, pick(CHAT[p.npc])]], null, [{ t: SERVICE[p.page], fn: () => ACT.page(p.page) }, { t: ready ? 'Collect a reward' : 'What needs doing?', fn: () => ACT.page('quests') }, { t: 'Goodbye', fn: () => {} }]); }
 /** Full-screen prose, then whatever comes next. */
 const Card = { t: '', s: '', p: [], next: null };
@@ -129,12 +129,12 @@ function tickAlly(dt) {
 
 /* ---------- The Sanctuary ---------- */
 function enterHub() {
-  newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
+  placeMaps(); newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
   const c = camp(), r = L.start, put = (kind, x, y, use, go, o) => L.props.push(Object.assign({ kind, x: r.px + x * T, y: r.py + y * T, r: 16, hp: 1e9, room: r, seed: 0, use, go }, o));
   put('rest', 0, -4.2, !c.began ? 'Begin the story' : c.a >= AREAS.length ? 'Walk the story again' : 'Continue the story', 'story', { r: 24 });
   put('npc_hessel', -5, -2.6, 'Talk to Hessel', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4); put('chest', -2.8, -4.2, 'Open the stash', 'page', { page: 'stash', r: 20 });
   put('still', -5.4, 2.8, 'Brew tonics', 'page', { page: 'brew' }); put('basin', 5.4, 2.8, 'Offer Soul Shards', 'shrine', { r: 24 });
-  put('npc_tobin', 5, -2.6, 'Talk to Tobin', 'page', { page: 'maps', npc: 'tobin' }); put('maptable', 6.4, -2.2);
+  put('npc_tobin', 5, -2.6, 'Talk to Tobin', 'page', { page: 'atlas', npc: 'tobin' }); put('maptable', 6.4, -2.2);
   if (c.a >= 6 || c.done) put('npc_pim', -2.6, 3.6, 'Talk to Pim', 'page', { page: 'skills', npc: 'pim' });
   if (c.f.truth && (c.a >= 7 || c.done)) put('npc_edrin', 2.6, -4.4, 'Speak with Edrin', null, { npc: 'edrin', talk: 'edrin1' });
   openDoor();
@@ -145,35 +145,36 @@ function leavePlace() { if (run.mode === 'map' && Save.d.way && (Save.d.way.done
 
 /* ---------- Maps ---------- */
 const MAPS_MAX = 60;
-function rollMods(m, n) { const have = new Set(m.m); for (const k of shuffle(Object.keys(MAP_MODS))) { if (n <= 0) break; if (!have.has(k)) { m.m.push(k); have.add(k); n--; } } return m; }
-function makeMap(t, r = (x => x < 0.03 ? 3 : x < 0.15 ? 2 : x < 0.5 ? 1 : 0)(Math.random())) { return rollMods({ b: randi(0, MAPS.length - 1), t: clamp(Math.round(t), 1, MAP_TIERS), r, m: [], x: 0 }, r ? randi(r * 2 - 1, r * 2) : 0); }
-const mapName = m => (m.m.length ? MAP_MODS[m.m[0]][0] + ' ' : '') + MAPS[m.b].n.replace(/^The /, m.m.length ? '' : 'The ');
-const mapGain = m => m.m.reduce((s, k) => [s[0] + MAP_MODS[k][2], s[1] + MAP_MODS[k][3]], [m.x || 0, 0]);
+function rollMods(m, n) { const have = new Set(mapMods(m)); for (const k of shuffle(Object.keys(MAP_MODS))) { if (n <= 0) break; if (!have.has(k)) { m.m.push(k); have.add(k); n--; } } return m; }
+/** A rubbing of one spot on the wall. Without a spot given, any of that tier. */
+function makeMap(t, r = (x => x < 0.03 ? 3 : x < 0.15 ? 2 : x < 0.5 ? 1 : 0)(Math.random()), s = tierSpot(clamp(Math.round(t), 1, MAP_TIERS))) { return rollMods({ s, b: ATLAS[s].b, t: ATLAS[s].t, r, m: [], x: 0 }, r ? randi(r * 2 - 1, r * 2) : 0); }
+const mapName = m => (m.m.length ? MAP_MODS[m.m[0]][0] + ' ' : '') + spotOf(m).n.replace(/^The /, m.m.length ? '' : 'The ');
+const mapGain = m => mapMods(m).reduce((s, k) => [s[0] + MAP_MODS[k][2], s[1] + MAP_MODS[k][3]], [m.x || 0, 0]);
 /** Keep a map, or sell it on the spot when the case is full. */
 function giveMap(m) { if (Save.d.maps.length >= MAPS_MAX) { bank(mapWorth(m)); return false; } Save.d.maps.push(m); return true; }
 const mapWorth = m => 4 + m.t * 3 + m.r * 4;
-const atlasDone = () => Object.keys(Save.d.atlas).length;
-function dropMap(x, y, t, r) { if (Save.d.mapsOpen) orbs.push({ kind: 'map', m: makeMap(t, r), x, y, vx: rand(-150, 150), vy: rand(-150, 150), t: 180, v: 1 }); }
+/** Maps only ever drop for a spot that is open, so none is useless. */
+function dropMap(x, y, t, r, s = openSpot(t)) { if (Save.d.mapsOpen) orbs.push({ kind: 'map', m: makeMap(t, r, s), x, y, vx: rand(-150, 150), vy: rand(-150, 150), t: 180, v: 1 }); }
 const MAP_CRAFT = {
   kindle: { t: 'Raises rarity by one step and adds a line.', can: m => m.r < 3, fn(m) { m.r++; rollMods(m, 1); } },
   ember: { t: 'Rewrites every line.', can: m => m.r > 0, fn(m) { const n = randi(m.r * 2 - 1, m.r * 2); m.m = []; rollMods(m, n); } },
   graft: { t: 'Adds a line if there is room.', can: m => m.m.length < MAP_MAXMODS[m.r], fn(m) { rollMods(m, 1); } },
   ash: { t: 'Scrapes away the last line.', can: m => m.m.length > 0, fn(m) { m.m.pop(); } },
-  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.t++; return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; m.m = []; rollMods(m, 6); return 'Every line changed at once'; } }
+  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; m.m = []; rollMods(m, 6); return 'Every line changed at once'; } }
 };
 function craftMap(k, m) { if (m.cor || !MAP_CRAFT[k].can(m) || mat(k) < 1) return false; addMat(k, -1); const s = MAP_CRAFT[k].fn(m); gainSk('smithing', 25 + m.t * 6); return s || true; }
 /** Three maps of one tier buy one of the next. */
-function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => a.r - b.r).slice(0, 3); if (pickd.length < 3 || t >= MAP_TIERS) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1); giveMap(n); return n; }
+function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
 function openMap(m) { Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, done: 0 }; Save.d.runs++; Save.write(); openDoor(); }
 function enterMap() {
-  const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of w.m.m) mods[k] = 1;
+  const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1;
   newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
   enterLevel(w.seed, { b: M.b, map: M }); drinkTonic(); if (!w.gift) { w.gift = 1; const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
-  const w = Save.d.way, m = run.map; if (!w) return; const first = !Save.d.atlas[m.b]; w.done = 1; questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
-  const up = 0.25 + atlasDone() * 0.02; dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (first) dropMap(e.x, e.y, m.t + 1); if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
+  const w = Save.d.way, m = run.map; if (!w) return; const opened = carveSpot(m.s); w.done = 1; questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const up = 0.25 + Math.min(0.2, carvedCount() * 0.01); dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (opened) { const next = opened.length ? opened : ATLAS[m.s].to, s = next.reduce((a, b) => ATLAS[b].t > ATLAS[a].t ? b : a); dropMap(e.x, e.y, 0, undefined, s); } if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
   dropShards(e.x, e.y, 20 + m.t * 3);
 }
 
