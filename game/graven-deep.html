@@ -12624,8 +12624,8 @@ function lordOver() {
   if (e && e.fires) for (const p of e.fires) if (p.lit > 0 && inView(p.x, p.y)) for (let i = 0; i < 6; i++) { const q = (gameT * 1.4 + i / 6) % 1, x = IX(p.x, p.y) + Math.sin(i * 9 + gameT * 6) * 7 * (1 - q), y = IY(p.x, p.y, 36) - q * 30; oval(x, y, 8 * (1 - q) + 1, 10 * (1 - q) + 1, i % 2 ? '#ff8a2a' : '#ffd66b', 0); }
   if (P.dead) return; if (e && e.lord === 'merrow' && !e.wait && !e.warm) { for (let i = 0; i < 9; i++) { const q = (gameT * 0.6 + hash2(i, 5)) % 1; oval(X - 34 + hash2(i, 2) * 68 + Math.sin(gameT * 3 + i) * 5, Y - 14 + q * 70, 2.2, 2.2, '#eef8fc', 0); } label('COLD', X, Y - 14, 12, '#d3f0fa', 'center'); }
   if (e && e.owed > 0) label(fmt(e.owed), IX(e.x, e.y), IY(e.x, e.y, 142), 15, '#c9c0d6', 'center');
-  (P.debts || []).forEach((q, i) => { const k = clamp((q.t - gameT) / LATE.by, 0, 1); oval(X - 14 + i * 12, Y - 4, 4.5, 4.5, INK, 0); oval(X - 14 + i * 12, Y - 4, 4.5 * (1 - k) + 1, 4.5 * (1 - k) + 1, '#ff5a6e', 0); });
-  for (const q of P.lates || []) { const k = clamp((q.t - gameT) / LATE.by, 0, 1), x = IX(q.x, q.y), y = IY(q.x, q.y); g.strokeStyle = '#ff9ab0'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + 30 * k, 5 + 15 * k, 0, 0, TAU); g.stroke(); }
+  (P.debts || []).forEach((q, i) => { const k = clamp((q.t - gameT) / LATE_HOUR.by, 0, 1); oval(X - 14 + i * 12, Y - 4, 4.5, 4.5, INK, 0); oval(X - 14 + i * 12, Y - 4, 4.5 * (1 - k) + 1, 4.5 * (1 - k) + 1, '#ff5a6e', 0); });
+  for (const q of P.lates || []) { const k = clamp((q.t - gameT) / LATE_HOUR.by, 0, 1), x = IX(q.x, q.y), y = IY(q.x, q.y); g.strokeStyle = '#ff9ab0'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + 30 * k, 5 + 15 * k, 0, 0, TAU); g.stroke(); }
 }
 /* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
