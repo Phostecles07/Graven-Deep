@@ -1,0 +1,3 @@
+# The updater checks the exact bytes of the game file, so line endings must never change.
+* text=auto eol=lf
+game/** -text

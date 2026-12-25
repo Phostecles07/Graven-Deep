@@ -1,0 +1,7 @@
+{
+  "name": "graven-deep-build",
+  "private": true,
+  "description": "Tools that package and test the Windows app",
+  "scripts": { "stage": "node stage.js", "exe": "node stage.js && electron-builder --win portable --x64 --publish never --config eb.json" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0", "playwright-core": "^1.50.0" }
+}

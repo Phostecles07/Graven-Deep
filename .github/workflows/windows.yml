@@ -1,0 +1,70 @@
+name: Windows app
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test test/*.test.js
+      - name: The published game file matches its source
+        run: bash build.sh && git diff --exit-code -- game
+  windows:
+    # A game-only change needs no new exe, so the slower Windows job runs only when the app or its packaging changed.
+    needs: game
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # only used to publish the exe on main
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Did the app change?
+        id: need
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          v=$(node -p "require('./desktop/package.json').version"); echo "tag=windows-v$v" >> "$GITHUB_OUTPUT"
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null && git diff --quiet "$BASE" HEAD -- desktop build test/windows.js .github; then echo "run=no" >> "$GITHUB_OUTPUT"; else echo "run=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.need.outputs.run == 'yes'
+        with: { node-version: 22 }
+      - name: Package
+        if: steps.need.outputs.run == 'yes'
+        shell: bash
+        working-directory: build
+        run: |
+          npm ci
+          node stage.js --old && npx electron-builder --win --dir --x64 --publish never --config eb.json --config.directories.output=dist/old
+          npm run exe
+          ls -la dist
+      - name: Start it and update it for real
+        if: steps.need.outputs.run == 'yes'
+        shell: bash
+        env:
+          GH_KEY: ${{ github.token }}
+          GH_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: node test/windows.js "build/dist/old/win-unpacked/Graven Deep.exe" build/dist/Graven-Deep.exe
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.need.outputs.run == 'yes'
+        with: { name: screenshots, path: test/out, retention-days: 5, if-no-files-found: ignore }
+      - name: Publish the exe
+        if: github.ref == 'refs/heads/main' && steps.need.outputs.run == 'yes'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.need.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is already published. Raise the version in desktop/package.json to publish a new exe."; else
+          gh release create "$TAG" build/dist/Graven-Deep.exe --target "$GITHUB_SHA" --title "Graven Deep for Windows" --notes "Download Graven-Deep.exe and run it. Windows may warn that the publisher is unknown: choose More info, then Run anyway. Then choose Turn on updates on the title screen, once."; fi

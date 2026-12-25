@@ -1,0 +1,207 @@
+'use strict';
+/* =====================================================================
+   1. CORE: maths helpers, save data, input, audio
+   ===================================================================== */
+const TAU = Math.PI * 2;
+const T = 48;                      // tile size in world units
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const chance = p => Math.random() < p;
+const hypot = (x, y) => Math.sqrt(x * x + y * y);
+const dist = (a, b) => hypot(a.x - b.x, a.y - b.y);
+const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+const ease = t => 1 - (1 - t) * (1 - t) * (1 - t);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = randi(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** Cheap deterministic hash for baked tile textures. */
+const hash2 = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** Distance from point to the segment (x1,y1)-(x2,y2). */
+function segDist(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy;
+  const t = l ? clamp(((px - x1) * dx + (py - y1) * dy) / l, 0, 1) : 0;
+  return hypot(px - x1 - dx * t, py - y1 - dy * t);
+}
+
+/* ---------- Persistent save ---------- */
+const SAVE_KEY = 'gravenDeep.v1';
+const Save = {
+  d: {
+    ver: 3, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
+    sk: {}, ch: {}, bag: {}, mat: {}, stash: [], tonics: {}, sip: null, task: null,
+    opt: { sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }
+  },
+  /** Replace the current progress with a stored save, tolerating old or partial ones. */
+  take(s) {
+    const opt = Object.assign({}, this.d.opt, s.opt);
+    Object.assign(this.d, s); this.d.opt = opt; for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics']) if (!this.d[k] || typeof this.d[k] !== 'object') this.d[k] = {}; if (!Array.isArray(this.d.stash)) this.d.stash = []; this.d.up = s.up || {}; if (!Array.isArray(this.d.maps)) this.d.maps = []; if (!this.d.atlas || typeof this.d.atlas !== 'object') this.d.atlas = {}; this.last = this.body(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { this.d.ver = 3; if (this.d.way) Object.assign(this.d.way, { left: 3, st: blank(), done: 0 }); }
+  },
+  /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
+  upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
+  load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && typeof s === 'object') this.take(s); } catch (e) { /* corrupted or blocked storage: play with defaults */ } },
+  body() { return JSON.stringify(this.d, (k, v) => k === 'at' ? undefined : v); },
+  keep() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.d)); } catch (e) { /* private mode */ } },
+  write() { const b = this.body(); if (b === this.last) return; this.last = b; this.d.at = Date.now(); this.keep(); Cloud.dirty = true; },
+  up(id) { return this.d.up[id] || 0; }
+};
+/* ---------- Input (keyboard, mouse, gamepad) with a short press buffer ---------- */
+const Input = {
+  down: {}, buf: {}, mx: 0, my: 0, pad: null, padAim: null, touch: false, stick: null, tAim: null, usingPad: false, padPrev: [],
+  press(code) { this.down[code] = true; this.buf[code] = 0.16; },
+  release(code) { this.down[code] = false; },
+  /** True once per press; presses stay valid for 160 ms so inputs never get eaten. */
+  take(code) { if (this.buf[code] > 0) { this.buf[code] = 0; return true; } return false; },
+  tick(dt) { if (this.tAim && (this.tAim.t -= dt) <= 0) this.tAim = null; for (const k in this.buf) if (this.buf[k] > 0) this.buf[k] -= dt; },
+  clear() { this.down = {}; this.buf = {}; this.tAim = null; },
+  /** Pad buttons are mapped onto the same virtual keys the keyboard uses. */
+  PADMAP: { 0: 'Space', 1: 'KeyE', 2: 'KeyQ', 3: 'KeyF', 4: 'KeyR', 5: 'KeyX', 6: 'M2', 7: 'M0', 8: 'Tab', 9: 'Escape' },
+  pollPad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let p = null; for (const q of pads) if (q && q.connected) { p = q; break; }
+    this.pad = p; this.padAim = null;
+    if (!p) return;
+    p.buttons.forEach((b, i) => {
+      const was = this.padPrev[i], now = b.pressed || b.value > 0.4;
+      if (now !== !!was) {
+        if (now) { Touch.set(false); this.usingPad = true; }
+        if (now && UI.open && UI.padNav(i)) { /* handled by a menu */ }
+        else if (this.PADMAP[i]) {
+          if (now) { if (!onKeyAction(this.PADMAP[i])) this.press(this.PADMAP[i]); } else this.release(this.PADMAP[i]);
+        }
+      }
+      this.padPrev[i] = now;
+    });
+    const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
+    if (hypot(rx, ry) > 0.3) { this.padAim = screenAng(rx, ry); this.usingPad = true; }
+    if (hypot(p.axes[0] || 0, p.axes[1] || 0) > 0.3) this.usingPad = true;
+  },
+  move() {
+    let x = 0, y = 0; const d = this.down;
+    if (d.KeyA || d.ArrowLeft) x--; if (d.KeyD || d.ArrowRight) x++;
+    if (d.KeyW || d.ArrowUp) y--; if (d.KeyS || d.ArrowDown) y++;
+    if (this.pad) {
+      const ax = this.pad.axes[0] || 0, ay = this.pad.axes[1] || 0;
+      if (hypot(ax, ay) > 0.22) { x = ax; y = ay; }
+    }
+    if (this.stick) { x = this.stick.x; y = this.stick.y; }
+    const l = Math.max(1, hypot(x, y)); x /= l; y /= l;
+    return { x: (x + y) * Math.SQRT1_2, y: (y - x) * Math.SQRT1_2 }; // screen directions to floor directions
+  }
+};
+
+/* ---------- Audio: everything is synthesised ---------- */
+const Snd = {
+  ac: null, last: {}, next: 0, step: 0, mood: 0,
+  init() {
+    if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ac = this.ac = new AC();
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; comp.connect(ac.destination);
+    this.sfx = ac.createGain(); this.sfx.connect(comp);
+    this.mus = ac.createGain(); this.mus.connect(comp);
+    // Reverb impulse: decaying noise
+    const len = ac.sampleRate * 2.2, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); for (let i = 0; i < len; i++) b[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    const rev = ac.createConvolver(); rev.buffer = ir;
+    this.wet = ac.createGain(); this.wet.gain.value = 0.22; this.wet.connect(rev);
+    rev.connect(comp); this.sfx.connect(this.wet);
+    this.musWet = ac.createGain(); this.musWet.gain.value = 0.5; this.mus.connect(this.musWet); this.musWet.connect(rev);
+    const nl = ac.sampleRate, nb = this.nbuf = ac.createBuffer(1, nl, ac.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nl; i++) nd[i] = Math.random() * 2 - 1;
+    // Ambient drone: detuned saws through a slowly breathing low-pass
+    const f = this.dronF = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160; f.Q.value = 3;
+    const dg = ac.createGain(); dg.gain.value = 0.10; f.connect(dg); dg.connect(this.mus);
+    this.dron = [36.7, 36.95, 55.1, 73.2].map((hz, i) => {
+      const o = ac.createOscillator(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = hz; o.connect(f); o.start(); return o;
+    });
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 80; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+    this.vol();
+  },
+  vol() { if (!this.ac) return; const o = Save.d.opt; this.sfx.gain.value = o.sfx * 0.9; this.mus.gain.value = o.music * 0.9; },
+  tone(f, f2, t, type = 'sine', g = 0.2, delay = 0, bus) {
+    const ac = this.ac, s = ac.currentTime + delay, o = ac.createOscillator(), a = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(Math.max(20, f), s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), s + t);
+    a.gain.setValueAtTime(0, s); a.gain.linearRampToValueAtTime(g, s + 0.006); a.gain.exponentialRampToValueAtTime(0.0004, s + t);
+    o.connect(a); a.connect(bus || this.sfx); o.start(s); o.stop(s + t + 0.03);
+  },
+  noise(t, f, f2, g = 0.2, type = 'lowpass', q = 1, delay = 0, bus) {
+    const ac = this.ac, s = ac.currentTime + delay, n = ac.createBufferSource(), b = ac.createBiquadFilter(), a = ac.createGain();
+    n.buffer = this.nbuf; n.loop = true; b.type = type; b.Q.value = q;
+    b.frequency.setValueAtTime(f, s); b.frequency.exponentialRampToValueAtTime(Math.max(30, f2), s + t);
+    a.gain.setValueAtTime(g, s); a.gain.exponentialRampToValueAtTime(0.0004, s + t);
+    n.connect(b); b.connect(a); a.connect(bus || this.sfx); n.start(s, Math.random() * 0.9); n.stop(s + t + 0.03);
+  },
+  play(name, gap = 0.035) {
+    if (!this.ac || this.ac.state !== 'running') return;
+    const now = this.ac.currentTime; if (now - (this.last[name] || -1) < gap) return;
+    this.last[name] = now; const f = SOUNDS[name]; if (f) f(this, rand(0.92, 1.08));
+  },
+  /** Generative score: sparse bells while exploring, drums and bass in a fight. */
+  music(mood) {
+    if (!this.ac || this.ac.state !== 'running') return;
+    const now = this.ac.currentTime; this.mood = mood;
+    if (this.next < now - 0.5) this.next = now + 0.05;
+    while (this.next < now + 0.12) {
+      const s = this.step++, d = this.next - now, m = this.mus;
+      const root = [36.7, 36.7, 43.65, 34.65][(s >> 5) % 4], sc = [1, 1.189, 1.335, 1.498, 1.782, 2];
+      if (mood === 0) {
+        if (s % 16 === 0 && chance(0.75)) { const f = root * 8 * pick(sc); this.tone(f, f * 0.998, 2.8, 'sine', 0.07, d, m); this.tone(f * 2.76, f * 2.7, 1.2, 'sine', 0.018, d, m); }
+        if (s % 32 === 20 && chance(0.4)) this.noise(2, 300, 90, 0.05, 'bandpass', 4, d, m);
+      } else {
+        if (s % 8 === 0 || (mood > 1 && s % 8 === 5)) { this.tone(95, 34, 0.32, 'sine', 0.42, d, m); this.noise(0.05, 900, 200, 0.10, 'lowpass', 1, d, m); }
+        if (s % 8 === 4) this.noise(0.17, 1500, 420, 0.13, 'bandpass', 1.4, d, m);
+        if (s % 2 === 0) { const f = root * 2 * (s % 16 > 11 ? pick(sc) : 1); this.tone(f, f, 0.19, 'sawtooth', 0.045, d, m); }
+        if (mood > 1 && s % 16 === 0) { const f = root * 4; [1, 1.189, 1.498].forEach(k => this.tone(f * k, f * k * 0.99, 1.5, 'triangle', 0.045, d, m)); }
+        if (s % 4 === 2) this.noise(0.04, 7000, 5000, 0.03, 'highpass', 1, d, m);
+      }
+      this.next += mood > 1 ? 0.115 : mood ? 0.135 : 0.19;
+    }
+  }
+};
+const SOUNDS = {
+  hit: (s, p) => { s.noise(0.08, 2200 * p, 400, 0.2); s.tone(190 * p, 70, 0.09, 'square', 0.07); },
+  crit: (s, p) => { s.noise(0.14, 4500 * p, 500, 0.26); s.tone(520 * p, 110, 0.16, 'square', 0.1); s.tone(1500 * p, 900, 0.12, 'triangle', 0.09); },
+  kill: (s, p) => { s.noise(0.22, 1300 * p, 110, 0.28); s.tone(130 * p, 38, 0.24, 'sine', 0.3); },
+  bolt: (s, p) => { s.tone(980 * p, 420, 0.11, 'triangle', 0.11); s.tone(1960 * p, 1200, 0.05, 'sine', 0.05); },
+  echo: (s, p) => { s.tone(620 * p, 300, 0.14, 'sine', 0.05); },
+  lance: (s, p) => { s.tone(220 * p, 1500, 0.09, 'sawtooth', 0.08); s.tone(1500, 160, 0.35, 'triangle', 0.16, 0.07); s.noise(0.3, 5000, 600, 0.16, 'bandpass', 2, 0.06); },
+  stasis: s => { s.tone(240, 80, 0.7, 'triangle', 0.2); s.tone(1200, 300, 0.6, 'sine', 0.08); },
+  rewind: s => { s.tone(140, 1300, 0.32, 'sawtooth', 0.09); s.tone(280, 2200, 0.32, 'sine', 0.13); s.noise(0.3, 300, 6000, 0.12, 'bandpass', 3); },
+  overdrive: s => { [220, 330, 440, 660].forEach((f, i) => s.tone(f, f * 1.5, 0.6, 'triangle', 0.13, i * 0.05)); s.noise(0.6, 200, 7000, 0.12, 'bandpass', 2); },
+  backlash: s => { s.tone(500, 45, 0.6, 'sawtooth', 0.2); s.noise(0.5, 3000, 100, 0.25); },
+  swing: (s, p) => { s.noise(0.15, 500 * p, 2200, 0.2, 'bandpass', 2); s.tone(1500 * p, 1100, 0.05, 'triangle', 0.04, 0.03); },
+  slam: (s, p) => { s.tone(120 * p, 28, 0.42, 'sine', 0.5); s.noise(0.32, 900, 70, 0.36); },
+  chain: (s, p) => { for (let i = 0; i < 4; i++) s.tone(1700 * p + i * 150, 900, 0.045, 'square', 0.035, i * 0.03); s.noise(0.18, 800, 3000, 0.12, 'bandpass', 3); },
+  clank: (s, p) => { s.tone(820 * p, 510, 0.2, 'square', 0.08); s.tone(1430 * p, 1220, 0.24, 'triangle', 0.09); },
+  well: s => { s.tone(75, 34, 1.1, 'sine', 0.42); s.tone(300, 45, 0.9, 'triangle', 0.13); },
+  glass: (s, p) => { for (let i = 0; i < 4; i++) s.tone(rand(2200, 5200) * p, 1800, 0.07, 'triangle', 0.045, i * 0.014); s.noise(0.1, 6500, 2500, 0.13, 'highpass'); },
+  toss: (s, p) => s.noise(0.09, 700 * p, 1700, 0.08, 'bandpass', 2),
+  boom: (s, p) => { s.tone(150 * p, 24, 0.6, 'sine', 0.55); s.noise(0.55, 2600, 70, 0.45); },
+  shatter: (s, p) => { s.noise(0.3, 8000, 1500, 0.2, 'highpass'); for (let i = 0; i < 6; i++) s.tone(rand(1500, 4200) * p, 900, 0.16, 'triangle', 0.055, i * 0.018); },
+  steam: s => s.noise(0.8, 5500, 1100, 0.18, 'bandpass', 0.8),
+  raise: s => { s.tone(70, 210, 0.45, 'sawtooth', 0.1); s.noise(0.4, 200, 950, 0.18, 'bandpass', 3); },
+  dash: (s, p) => { s.noise(0.17, 600 * p, 3400, 0.2, 'bandpass', 1.4); },
+  hurt: s => { s.tone(230, 65, 0.24, 'sawtooth', 0.2); s.noise(0.15, 1300, 200, 0.26); },
+  ward: s => { s.tone(900, 1400, 0.2, 'triangle', 0.14); },
+  warn: s => s.tone(330, 300, 0.12, 'square', 0.035),
+  eshot: (s, p) => s.tone(400 * p, 170, 0.13, 'square', 0.045),
+  spike: s => { s.noise(0.09, 5000, 2000, 0.12, 'highpass'); s.tone(1200, 700, 0.07, 'square', 0.03); },
+  crate: (s, p) => { s.noise(0.16, 1700 * p, 250, 0.22); s.tone(270 * p, 110, 0.08, 'square', 0.06); },
+  shard: (s, p) => { s.tone(1320 * p, 1980, 0.09, 'sine', 0.07); },
+  heal: s => { s.tone(520, 780, 0.2, 'sine', 0.13); s.tone(780, 1040, 0.25, 'sine', 0.1, 0.08); },
+  drop: s => { s.tone(660, 660, 0.24, 'triangle', 0.1); s.tone(990, 990, 0.35, 'triangle', 0.08, 0.08); },
+  level: s => [523, 659, 784, 1047].forEach((f, i) => { s.tone(f, f, 0.32, 'triangle', 0.12, i * 0.09); s.tone(f / 2, f / 2, 0.32, 'square', 0.03, i * 0.09); }),
+  mythic: s => [523, 659, 784, 1047, 1319].forEach((f, i) => { s.tone(f, f, 0.8, 'triangle', 0.13, i * 0.08); s.tone(f * 2, f * 2, 0.5, 'sine', 0.05, i * 0.08); }),
+  equip: s => { s.tone(420, 640, 0.09, 'square', 0.06); s.noise(0.07, 3500, 1500, 0.12, 'highpass', 1, 0.04); },
+  seal: s => { s.tone(95, 42, 0.7, 'sawtooth', 0.2); s.noise(0.5, 500, 90, 0.26); },
+  clear: s => [392, 494, 587].forEach((f, i) => s.tone(f, f, 0.6, 'triangle', 0.09, i * 0.09)),
+  roar: s => { s.tone(125, 48, 1.1, 'sawtooth', 0.32); s.tone(92, 34, 1.2, 'square', 0.16); s.noise(1.1, 900, 140, 0.32, 'bandpass', 1.5); },
+  laser: s => { s.tone(95, 85, 0.45, 'sawtooth', 0.1); s.tone(960, 900, 0.35, 'sawtooth', 0.03); },
+  ui: s => s.tone(560, 700, 0.05, 'triangle', 0.09),
+  buy: s => { s.tone(440, 440, 0.1, 'triangle', 0.13); s.tone(660, 660, 0.28, 'triangle', 0.13, 0.08); },
+  deny: s => s.tone(170, 130, 0.14, 'square', 0.07),
+  die: s => { s.tone(300, 28, 2, 'sawtooth', 0.24); s.noise(1.6, 1200, 50, 0.3); },
+  zap: (s, p) => { s.noise(0.13, 7000 * p, 1500, 0.15, 'highpass'); s.tone(1800 * p, 200, 0.1, 'sawtooth', 0.06); }
+};

@@ -1,0 +1,171 @@
+/* =====================================================================
+   7b. JOURNEY: the campaign, the walkable Sanctuary, and maps
+   ===================================================================== */
+/** Run a function with Math.random replaced by a seeded generator, so a place is rebuilt the same way. */
+function seeded(seed, fn) {
+  const keep = Math.random; let s = seed >>> 0;
+  Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = keep; }
+}
+/** A hero's place in the story. Everything here is kept between sessions. */
+function camp(h = hero()) { return h.camp || (h.camp = { a: 0, began: 0, st: blank(), f: {}, epi: {}, boons: {}, done: 0 }); }
+const blank = () => ({ clear: [], used: [], rest: null });
+const inHub = () => !!run && run.mode === 'hub';
+/** Saved state of the place the hero stands in, or null in the Sanctuary. */
+const place = () => run.mode === 'story' ? camp().st : run.mode === 'map' && Save.d.way ? Save.d.way.st : null;
+const mm = id => !!(run && run.mods && run.mods[id]);
+const bounty = () => run.q || 0;
+
+function newRun(mode, o = {}) {
+  const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
+  if (!Save.d.task) newTask(); newPlayer(cls);
+}
+/** Drink the readied tonic. Tonics are saved for the road, never spent in the Sanctuary. */
+function drinkTonic() { const sip = Save.d.sip; if (!sip || !(Save.d.tonics[sip] > 0)) return; Save.d.tonics[sip]--; P.tonic = sip; computeStats(); P.hp = P.st.maxHp; toast(TONICS[sip].n, '#c4ff5e', 3); }
+
+/** Build a place, put back what was already done there, and stand the hero in it. */
+function enterLevel(seed, spec) {
+  clearWorld(); run.boss = null; run.state = 'play'; seeded(seed, () => genLevel(run.floor, spec)); const st = place(); let at = L.start;
+  if (st) {
+    for (const r of L.rooms) if (st.clear.includes(r.id)) r.state = 'clear';
+    for (const p of L.props.slice()) { const r = p.room; if (r.state === 'clear') { p.sealed = false; if (p.hp < 1e8) L.props.splice(L.props.indexOf(p), 1); } if (p.pid && st.used.includes(p.pid)) spent(p); }
+    if (st.rest !== null) at = L.rooms[st.rest]; if (L.boss && L.boss.state === 'clear') wayOut();
+  }
+  L.start.state = 'clear'; if (!inHub()) placeNodes(); for (const p of L.props.slice()) if (p.node && st && st.clear.includes(p.room.id)) L.props.splice(L.props.indexOf(p), 1);
+  P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
+  P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
+  Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');
+}
+/** Show a prop as already used. */
+function spent(p) {
+  if (p.kind === 'chest') { p.kind = 'openchest'; p.use = null; } else if (p.kind === 'shrine') { p.use = null; p.spent = true; } else if (p.kind === 'epi') { p.kind = 'epiread'; p.use = 'Read it again'; }
+  else if (p.gate) openGate(p.gate); else L.props.splice(L.props.indexOf(p), 1);
+}
+function mark(p) { const st = place(); if (st && p.pid && !st.used.includes(p.pid)) st.used.push(p.pid); }
+function openGate(G) { G.open = true; for (const d of G.tiles) L.bar[d[1] * MW + d[0]] = 0; L.props = L.props.filter(p => p.gate !== G); }
+
+/* ---------- The story ---------- */
+const areaSeed = a => 7919 * (a + 1) + 13;
+function startStory() {
+  const c = camp(); Snd.play('seal');
+  if (c.done && c.a >= AREAS.length) { c.a = 0; c.began = 0; c.st = blank(); c.f = {}; c.boons = {}; }
+  if (!c.began) { newRun('story', { floor: 1, area: 0 }); return tell('Graven Deep', '', PROLOGUE, () => { c.began = 1; Save.d.runs++; chapterCard(0); }); }
+  enterArea(true);
+}
+function chapterCard(a) { const C = CHAPTERS[AREAS[a].ch]; tell(C.t, C.n, C.p, () => enterArea()); }
+function enterArea(resume) {
+  const c = camp(), A = AREAS[c.a]; newRun('story', { floor: A.ch + 1, area: c.a, boons: c.boons }); enterLevel(areaSeed(c.a), { area: A });
+  if (!resume || !P.tonic) drinkTonic(); if (c.a === 0 && !resume) { const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+}
+/** Leave by the stair: on to the next area, with a bargain between chapters. */
+function nextArea() {
+  const c = camp(), was = AREAS[c.a]; c.a++; c.st = blank(); Save.write(); if (AREAS[c.a].ch === was.ch) return enterArea();
+  run.state = 'boon'; run.offer = rollBoons(); UI.show('boon');
+}
+function finishStory(which) {
+  const c = camp(), E = ENDINGS[which], first = !Save.d.mapsOpen; c.done++; c.a = AREAS.length; c.st = blank(); c.boons = {}; c.end = c.end || {}; c.end[which] = 1; Save.d.wins++;
+  if (first) { Save.d.mapsOpen = 1; for (let i = 0; i < 3; i++) giveMap(makeMap(1, i ? 0 : 1)); }
+  Save.write(); Snd.play('mythic'); tell(E.n, E.t, E.p, () => { enterHub(); toast(first ? 'Tobin has maps for you' : 'The story is told', '#ffd66b', 4); });
+}
+const epiCount = (c = camp()) => Object.keys(c.epi).length;
+
+/* ---------- Talking ---------- */
+const Talk = { l: null, i: 0, pick: null, then: null };
+function say(lines, then, choice) { Talk.l = lines; Talk.i = 0; Talk.pick = choice || null; Talk.then = then || null; Snd.play('ui'); UI.show('talk'); }
+function sayNext() {
+  if (Talk.i < Talk.l.length - 1) { Talk.i++; Snd.play('ui'); UI.show('talk'); return; }
+  if (Talk.pick) return; const f = Talk.then; Talk.then = null; UI.hide(); if (f) f();
+}
+function sayPick(i) { const q = Talk.pick && Talk.pick[i], f = Talk.then; if (!q) return; Talk.pick = null; camp().f[q.flag] = 1; Save.write(); say(q.l, f); }
+function speak(p) {
+  const D = TALK[p.talk], f = camp().f, who = p.npc;
+  if (f[p.talk]) { const a = typeof D.again === 'string' ? D.again : D.again[f.truth ? 'truth' : 'lie']; return say([[who, a]]); }
+  say(D.l, () => { f[p.talk] = 1; Save.write(); }, D.choice);
+}
+/** Full-screen prose, then whatever comes next. */
+const Card = { t: '', s: '', p: [], next: null };
+function tell(t, s, p, next) { Object.assign(Card, { t, s, p, next }); if (run) run.state = 'over'; UI.show('story'); }
+
+/* ---------- Namestones, epitaphs, gates and the people of the Sanctuary ---------- */
+function useStory(p) {
+  if (p.npc && p.talk) return speak(p);
+  if (p.kind === 'rest' && !p.go) { const st = place(); if (st) st.rest = p.room.id; P.hp = P.st.maxHp; P.potions = P.maxPotions; run.winded = false; Save.write(); Snd.play('heal'); ringFx(p.x, p.y, 170, '#ffd89a', 0.8); burst(p.x, p.y, '#ffd89a', 40, 220, 3, 1, -120); toast('Rested. You will wake here.', '#ffd89a', 2.4); return; }
+  if (p.kind === 'epi' || p.kind === 'epiread') {
+    const E = EPITAPHS[p.ep], c = camp(), fresh = !c.epi[p.ep]; return say([['', E[0]], ['', E[1]]], () => { if (p.kind === 'epi') { mark(p); spent(p); } if (fresh) { c.epi[p.ep] = 1; gainSk('delving', 60 * (1 + run.floor * 0.5)); toast(`Epitaph read: ${epiCount(c)} of ${EPITAPHS.length}`, '#ffd89a', 3); } Save.write(); });
+  }
+  if (p.gate) { if (barred(p)) { Snd.play('deny', 0.3); return; } mark(p); openGate(p.gate); Save.write(); Snd.play('clank'); shake(5); toast('A way back is open', '#d9d2c2', 2); return; }
+  if (p.go) return GO[p.go](p);
+}
+const barred = p => inRoom(p.gate.shut, P.x, P.y, -30);
+const GO = {
+  page(p) { ACT.page(p.page); }, shrine() { ACT.shrine(); }, story() { startStory(); }, way() { enterMap(); }, leave() { leavePlace(); }, down() { nextArea(); },
+  bargain(p) { mark(p); L.props.splice(L.props.indexOf(p), 1); run.state = 'boon'; run.offer = rollBoons(); UI.show('boon'); },
+  last() { say(TALK.last.l, () => { run.state = 'over'; UI.show('ending'); }); }
+};
+/** What opens once the keeper of a place is gone. */
+function wayOut() {
+  const r = L.boss, o = { x: r.px, y: r.py, r: 1, hp: 1e9, room: r };
+  if (run.mode === 'map') L.props.push(Object.assign(o, { kind: 'door', use: 'Return to the Sanctuary', go: 'leave' }));
+  else if (run.area === AREAS.length - 1) { L.props.push(Object.assign(o, { kind: 'rest', y: r.py - T, r: 24, use: 'Stand before the last stone', go: 'last' }), { kind: 'npc_wren', x: r.px + 2 * T, y: r.py, r: 10, hp: 1e9, room: r, seed: 0.2 }); }
+  else L.props.push(Object.assign(o, { kind: 'stairs', use: 'Go down', go: 'down' }));
+}
+/** Edrin, if he kept his name, holds the yard beside you. */
+function tickAlly(dt) {
+  const a = L.ally; if (!a) return; a.cd -= dt; const e = L.locked ? nearFoe(a.x, a.y, 700) : null; a.vel = 0;
+  if (e) { const d = dist(a, e), q = angTo(a, e); a.face = q; if (d > e.r + 34) { moveBody(a, Math.cos(q) * 190 * dt, Math.sin(q) * 190 * dt, 14); a.vel = 1; } else if (a.cd <= 0) { a.cd = 0.85; a.hit = 1; Snd.play('swing', 0.08); hitFoe(e, 26, { proc: true, kb: 160, ang: q, col: '#ffe0a8' }); } }
+  a.hit = Math.max(0, (a.hit || 0) - dt * 4);
+}
+
+/* ---------- The Sanctuary ---------- */
+function enterHub() {
+  newRun('hub'); enterLevel(4, { hub: true }); run.intro = 2.4;
+  const c = camp(), r = L.start, put = (kind, x, y, use, go, o) => L.props.push(Object.assign({ kind, x: r.px + x * T, y: r.py + y * T, r: 16, hp: 1e9, room: r, seed: 0, use, go }, o));
+  put('rest', 0, -4.2, !c.began ? 'Begin the story' : c.a >= AREAS.length ? 'Walk the story again' : 'Continue the story', 'story', { r: 24 });
+  put('npc_hessel', -5, -2.6, 'Hessel: work at the Forge', 'page', { page: 'forge', npc: 'hessel' }); put('anvil', -6.4, -2.4);
+  put('still', -5.4, 2.8, 'Brew tonics', 'page', { page: 'brew' }); put('basin', 5.4, 2.8, 'Offer Soul Shards', 'shrine', { r: 24 });
+  put('npc_tobin', 5, -2.6, 'Tobin: maps', 'page', { page: 'maps', npc: 'tobin' }); put('maptable', 6.4, -2.2);
+  if (c.a >= 6 || c.done) put('npc_pim', -2.6, 3.6, 'Pim: skills and Slayer task', 'page', { page: 'skills', npc: 'pim' });
+  if (c.f.truth && (c.a >= 7 || c.done)) put('npc_edrin', 2.6, -4.4, 'Speak with Edrin', null, { npc: 'edrin', talk: 'edrin1' });
+  openDoor();
+}
+function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}, tier ${w.m.t} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
+/** Walk out of wherever the hero is. A map with nothing left to do closes behind them. */
+function leavePlace() { if (run.mode === 'map' && Save.d.way && (Save.d.way.done || Save.d.way.left <= 0)) Save.d.way = null; Save.write(); enterHub(); }
+
+/* ---------- Maps ---------- */
+const MAPS_MAX = 60;
+function rollMods(m, n) { const have = new Set(m.m); for (const k of shuffle(Object.keys(MAP_MODS))) { if (n <= 0) break; if (!have.has(k)) { m.m.push(k); have.add(k); n--; } } return m; }
+function makeMap(t, r = (x => x < 0.03 ? 3 : x < 0.15 ? 2 : x < 0.5 ? 1 : 0)(Math.random())) { return rollMods({ b: randi(0, MAPS.length - 1), t: clamp(Math.round(t), 1, MAP_TIERS), r, m: [], x: 0 }, r ? randi(r * 2 - 1, r * 2) : 0); }
+const mapName = m => (m.m.length ? MAP_MODS[m.m[0]][0] + ' ' : '') + MAPS[m.b].n.replace(/^The /, m.m.length ? '' : 'The ');
+const mapGain = m => m.m.reduce((s, k) => [s[0] + MAP_MODS[k][2], s[1] + MAP_MODS[k][3]], [m.x || 0, 0]);
+/** Keep a map, or sell it on the spot when the case is full. */
+function giveMap(m) { if (Save.d.maps.length >= MAPS_MAX) { bank(mapWorth(m)); return false; } Save.d.maps.push(m); return true; }
+const mapWorth = m => 4 + m.t * 3 + m.r * 4;
+const atlasDone = () => Object.keys(Save.d.atlas).length;
+function dropMap(x, y, t, r) { if (Save.d.mapsOpen) orbs.push({ kind: 'map', m: makeMap(t, r), x, y, vx: rand(-150, 150), vy: rand(-150, 150), t: 180, v: 1 }); }
+const MAP_CRAFT = {
+  kindle: { t: 'Raises rarity by one step and adds a line.', can: m => m.r < 3, fn(m) { m.r++; rollMods(m, 1); } },
+  ember: { t: 'Rewrites every line.', can: m => m.r > 0, fn(m) { const n = randi(m.r * 2 - 1, m.r * 2); m.m = []; rollMods(m, n); } },
+  graft: { t: 'Adds a line if there is room.', can: m => m.m.length < MAP_MAXMODS[m.r], fn(m) { rollMods(m, 1); } },
+  ash: { t: 'Scrapes away the last line.', can: m => m.m.length > 0, fn(m) { m.m.pop(); } },
+  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.t++; return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; m.m = []; rollMods(m, 6); return 'Every line changed at once'; } }
+};
+function craftMap(k, m) { if (m.cor || !MAP_CRAFT[k].can(m) || mat(k) < 1) return false; addMat(k, -1); const s = MAP_CRAFT[k].fn(m); gainSk('smithing', 25 + m.t * 6); return s || true; }
+/** Three maps of one tier buy one of the next. */
+function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => a.r - b.r).slice(0, 3); if (pickd.length < 3 || t >= MAP_TIERS) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1); giveMap(n); return n; }
+function openMap(m) { Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, done: 0 }; Save.d.runs++; Save.write(); openDoor(); }
+function enterMap() {
+  const w = Save.d.way; if (!w || w.left <= 0) return; w.left--; const M = MAPS[w.m.b], g0 = mapGain(w.m), mods = {}; for (const k of w.m.m) mods[k] = 1;
+  newRun('map', { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons }); if (mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
+  enterLevel(w.seed, { b: M.b, map: M }); drinkTonic(); if (!w.gift) { w.gift = 1; const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+}
+/** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
+function mapBossDown(e) {
+  const w = Save.d.way, m = run.map; if (!w) return; const first = !Save.d.atlas[m.b]; w.done = 1; Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const up = 0.25 + atlasDone() * 0.02; dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0)); if (first) dropMap(e.x, e.y, m.t + 1); if (chance(0.3 + bounty())) dropMap(e.x, e.y, m.t); if (chance(bounty() - 0.5)) dropMap(e.x, e.y, m.t + (chance(up) ? 1 : 0));
+  dropShards(e.x, e.y, 20 + m.t * 3);
+}
+
+/* ---------- Waves written by hand ---------- */
+/** 'ghoul*3+!archer' becomes a list of [type, elite]. */
+const parseWave = s => s.split('+').flatMap(q => { const [k, n] = q.split('*'), el = k[0] === '!'; return Array.from({ length: +n || 1 }, () => [el ? k.slice(1) : k, el]); });
