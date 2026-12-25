@@ -11,8 +11,10 @@
 
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
              F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause
+             M Atlas, O Oath, T stash. In menus: arrows or WASD move, Enter picks, Q / E turn pages, Esc steps back, / searches
+             Shift click moves an item between bag and stash, right click wears, uses or refunds, Ctrl Z takes a point back
              Touch: left thumb moves, right thumb attacks, slide off a button to aim
-             Gamepad: sticks, RT / LT / X / B abilities, A dash, Y interact, LB draught, RB salvage
+             Gamepad: sticks, RT / LT / X / B abilities, A dash, Y interact, LB draught, RB salvage. In menus: D-pad moves, A picks, B steps back, X moves over, Y uses, LB / RB pages
   Chronomancer  Stasis Field, volley so echoes overlap, Lance slowed foes, then Rewind to heal or ride into Overdrive
   Riftwarden    Anchor the pack in, collapse a Graviton Well, finish flail combos for charges, Bulwark while swarmed
   Blightcaller  Paint Acid, add Frost to shatter or Fire to detonate, hold for Critical Mass, raise the corpses
@@ -265,6 +267,18 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 
 .keyline{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line)}.keyline span{flex:1}.nd.asleep{opacity:.35}
 .potlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 18px;max-height:38vh;overflow:auto;margin:10px 0 14px;text-align:left}.potlist .line{min-height:44px;padding:4px 0}
+
+/* ---------- Getting about: the focus frame, two items side by side, search, lit paths ---------- */
+.keys #ui :focus{outline:3px solid #ffe9c0;outline-offset:2px;box-shadow:0 0 0 2px #0a0807}.keys #ui .r:focus,.keys #ui .tabs button:focus{outline-offset:-3px}.keys #ui .nd:focus,.keys #wall [data-spot]:focus{outline:none;box-shadow:none}.keys #ui .nd:focus>*:not(.in):not(.halo):not(.sign){stroke:#ffe9c0;stroke-width:7}.keys #wall [data-spot]:focus rect{stroke:#ffe9c0;stroke-width:8}
+#itip{position:fixed;z-index:9;display:flex;gap:8px;align-items:flex-start;pointer-events:none}#itip[hidden]{display:none}#itip section{width:270px;padding:12px 14px;background:#0e0c09;border:2px solid var(--c);box-shadow:0 0 0 3px rgba(8,7,6,.85);font-size:14px;line-height:1.4}#itip section:nth-child(2){border-style:dashed}#itip h3{font-size:16px}#itip p{margin:0 0 6px}#itip ul{margin:0 0 6px}#itip .delta{border-top:1px solid #3b3122;padding-top:6px;margin:0}#itip .gear.ultra{border:0;padding:0}
+.sorts{display:flex;align-items:center;gap:2px}.sorts small{margin-right:6px}.sorts button{min-height:36px;padding:6px 10px;font:400 16px/1.2 var(--px);color:var(--mid);border-bottom:2px solid transparent}.sorts button:hover{color:var(--bone)}.sorts .on{color:#ffe9c0;border-color:#e3bd74}.keyhint{font-size:13px;margin:8px 0 0}.p-bag .tools{gap:10px 16px;flex-wrap:wrap}.p-stash .pane .grid{grid-template-columns:repeat(8,minmax(0,1fr));max-width:none}
+.aimbar{display:flex;align-items:center;gap:12px;padding:8px 12px;margin-bottom:8px;background:var(--panel);border:1px solid #a8864a;position:sticky;top:0;z-index:2}.aimbar>div{flex:1;min-width:0}.aimbar b{display:block;font:400 16px/1.25 var(--px);color:#ffe9c0}.aimbar span{font-size:14px;color:var(--mid)}.aimbar em{font:400 16px/1 var(--px)}
+.cell.nofit,.r.nofit{opacity:.28}.cell.fits,.r.fits{box-shadow:0 0 0 2px #e3bd74,0 0 12px -2px #e3bd74}.r.fits{box-shadow:inset 0 0 0 1px #e3bd74}
+.seekbox{margin-top:12px}.seekbox input{width:100%;height:40px;padding:0 10px;font:15px var(--sans);color:var(--bone);background:#0d0b09;border:1px solid #4a4339;border-radius:0;-webkit-user-select:text;user-select:text}.seekbox input:focus{border-color:#e3bd74;outline:none}.seekn{display:block;min-height:20px;margin-top:4px;font-size:13px}.undo{width:100%;min-height:36px;padding:0;justify-content:flex-start;gap:10px}
+#tree.seeking .nd:not(.hit){opacity:.16}#tree.seeking line{opacity:.25}#wall.seeking [data-spot]:not(.hit){opacity:.2}.wall.dimmed canvas{filter:brightness(.4)}#tree .hit>*:not(.in):not(.sign):not(.halo){stroke:#ffe07a;stroke-width:5}#tree .hit .halo{opacity:.55;fill:#ffe07a}#wall .hit rect{stroke:#ffe07a;stroke-width:7}
+@media(prefers-reduced-motion:no-preference){#tree .hit .halo,#wall .hit rect{animation:seek 1s ease-in-out infinite alternate}@keyframes seek{from{opacity:.45}}}
+#tree line.hv{stroke:#ffe9c0;stroke-width:6;stroke-dasharray:none;opacity:1}#tree .nd.hv>*:not(.in):not(.halo):not(.sign){stroke:#ffe9c0;stroke-width:4}#wall .hv rect{stroke:#ffe9c0;stroke-dasharray:10 7}
+@media(min-width:1700px) and (min-height:900px){#itip{zoom:1.3}}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -4754,7 +4768,7 @@ const Save = {
 };
 /* ---------- Input (keyboard, mouse, gamepad) with a short press buffer ---------- */
 const Input = {
-  down: {}, buf: {}, mx: 0, my: 0, pad: null, padAim: null, touch: false, stick: null, tAim: null, usingPad: false, padPrev: [],
+  down: {}, buf: {}, mx: 0, my: 0, pad: null, padAim: null, touch: false, stick: null, tAim: null, usingPad: false, keys: false, padPrev: [],
   press(code) { this.down[code] = true; this.buf[code] = 0.16; },
   release(code) { this.down[code] = false; if (code === 'KeyF') grabEnd(); },
   /** True once per press; presses stay valid for 160 ms so inputs never get eaten. */
@@ -4772,14 +4786,14 @@ const Input = {
       const was = this.padPrev[i], now = b.pressed || b.value > 0.4;
       if (now !== !!was) {
         if (now) { Touch.set(false); this.usingPad = true; }
-        if (now && UI.open && UI.padNav(i)) { /* handled by a menu */ }
+        if (now && UI.open && menuPad(i)) { /* handled by a menu */ }
         else if (this.PADMAP[i]) {
           if (now) { if (!onKeyAction(this.PADMAP[i])) this.press(this.PADMAP[i]); } else this.release(this.PADMAP[i]);
         }
       }
       this.padPrev[i] = now;
     });
-    const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
+    if (UI.open) menuStick(p); const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
     if (hypot(rx, ry) > 0.3) { this.padAim = screenAng(rx, ry); this.usingPad = true; }
     if (hypot(p.axes[0] || 0, p.axes[1] || 0) > 0.3) this.usingPad = true;
   },
@@ -13469,15 +13483,21 @@ function clockHud(cx, y, w) {
 const uiEl = document.getElementById('ui');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const UI = {
-  open: null, solid: false,
-  show(name) { this.open = name; Input.clear(); uiEl.innerHTML = SCREENS[name](); uiEl.scrollTop = 0; uiEl.className = 'on scr-' + name; document.body.classList.remove('playing'); this.solid = getComputedStyle(uiEl).backgroundColor.startsWith('rgb('); this.bind(); }, // solid: nothing behind this menu can be seen
-  hide() { this.open = null; uiEl.className = ''; uiEl.innerHTML = ''; document.body.classList.add('playing'); Input.clear(); },
-  refresh() {
-    const keep = [uiEl, ...uiEl.querySelectorAll('.list,.pane,.one')].map(e => [e === uiEl ? null : '.' + e.classList[0], e.scrollTop, e.dataset.k]), f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null; this.show(this.open);
-    for (const [q, y, k] of keep) { const e = q ? uiEl.querySelector(q) : uiEl; if (e && e.dataset.k === k) e.scrollTop = y; } if (f) { const b = uiEl.querySelector(`[data-act="${f}"]`); if (b) b.focus({ preventScroll: true }); }
+  open: null, solid: false, key: null, last: {}, at: 0, shut: 0,
+  show(name) {
+    const again = name === this.open; this.keep(); if (!again) { this.at = performance.now(); if (!KEEPS(name)) delete this.last[name]; } this.open = name; Input.clear(); Side.hide(); uiEl.innerHTML = SCREENS[name](); uiEl.scrollTop = 0; uiEl.className = 'on scr-' + name; document.body.classList.remove('playing');
+    this.solid = getComputedStyle(uiEl).backgroundColor.startsWith('rgb('); this.key = placeKey(); this.bind(); this.restore(again); // solid: nothing behind this menu can be seen
   },
-  acts(el) { el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
-    Snd.init(); const [a, v] = b.dataset.act.split(':'), asked = UI.asks(); if (asked && performance.now() - this.askT < 350) return;   // the second half of a double click is not a yes
+  hide() { this.keep(); this.open = this.key = null; Side.hide(); Undo.clear(); Deep.aim = null; uiEl.className = ''; uiEl.innerHTML = ''; document.body.classList.add('playing'); Input.clear(); },
+  refresh() { this.show(this.open); },
+  /** What each page was scrolled to and focused on, so that coming back to it goes on from there. */
+  keep() { if (!this.key) return; const f = focusName(document.activeElement); this.last[this.key] = { focus: f || (this.last[this.key] || {}).focus, had: !!f, scroll: [uiEl, ...uiEl.querySelectorAll('.list,.pane,.one')].map(e => [e === uiEl ? null : '.' + e.classList[0], e.scrollTop, e.dataset.k]) }; },
+  restore(again) {
+    const m = this.last[this.key]; if (m) for (const [q, y, k] of m.scroll) { const e = q ? uiEl.querySelector(q) : uiEl; if (e && e.dataset.k === k) e.scrollTop = y; }
+    const led = (Input.keys || Input.usingPad) && !Input.touch; if (!led && !(again && m && m.had)) return; const b = (m && focusFind(m.focus)) || (led ? firstFocus() : null); if (b) focusOn(b, false);
+  },
+  acts(el) { el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', e => {
+    Snd.init(); if ((e.shiftKey || e.ctrlKey || e.metaKey) && sendOver(b)) return; const [a, v] = b.dataset.act.split(':'), asked = UI.asks(); if (asked && performance.now() - this.askT < 350) return;   // the second half of a double click is not a yes
     ACT[a](v); if (UI.asks() && UI.asks() !== asked) this.askT = performance.now();
   })); },
   /** What a menu is asking to be sure of, if anything. */
@@ -13486,14 +13506,7 @@ const UI = {
     this.acts(uiEl);
     uiEl.querySelectorAll('input[data-opt]').forEach(i => i.addEventListener('input', () => { const o = Save.d.opt; o[i.dataset.opt] = i.type === 'checkbox' ? (i.dataset.opt === 'shake' ? (i.checked ? 1 : 0) : i.checked) : +i.value; Snd.init(); Snd.vol(); Save.write(); if (i.dataset.opt === 'crisp' || i.dataset.opt === 'wide') { resize(); UI.refresh(); } }));
     paintIcons();
-    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree' || this.open === 'atree') bindTree(); if (this.open === 'atlas') bindWall(); if (this.open === 'stash') bindFind(); const first = uiEl.querySelector('[data-main]') || uiEl.querySelector('button'); if (first && Input.usingPad && !Input.touch) first.focus();
-  },
-  /** Gamepad menu navigation: D-pad moves focus, A confirms, B backs out. */
-  padNav(i) {
-    const list = [...uiEl.querySelectorAll('button:not([disabled]),[data-node],[data-spot]')]; if (!list.length) return false; const cur = document.activeElement;
-    if (i === 0) { if (list.includes(cur)) cur.dispatchEvent(new MouseEvent('click', { bubbles: true })); else list[0].focus(); return true; } if (i === 1) { if (this.open === 'film') ACT.skip(); else if (DEEP.includes(this.open)) ACT.back(); else if (this.open === 'shrine') ACT.unshrine(); else if (this.open === 'updates') ACT.unupdates(); else if (this.open === 'files') ACT.unfiles(); else if (this.open === 'chisel') ACT.resume(); else if (this.open === 'talk') ACT.say(); else if (this.open === 'tip') ACT.tipok(); return true; }
-    if (i >= 12 && i <= 15) { const r = list.includes(cur) ? cur.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = [[0, -1], [0, 1], [-1, 0], [1, 0]][i - 12]; let b = null, bs = 1e9; for (const q of list) { if (q === cur) continue; const s = q.getBoundingClientRect(), dx = s.left + s.width / 2 - cx, dy = s.top + s.height / 2 - cy, f = dx * d[0] + dy * d[1], o = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (f > 6 && f + o * 2 < bs) { bs = f + o * 2; b = q; } } if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } return true; }
-    return i !== 8 && i !== 9;
+    if (this.open === 'hub') uiEl.firstElementChild.addEventListener('click', wakeClick); if (this.open === 'tree' || this.open === 'atree') bindTree(); if (this.open === 'atlas') bindWall(); if (this.open === 'stash' || this.open === 'bag') bindFind();
   }
 };
 const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
@@ -13559,12 +13572,12 @@ const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
 const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Wall'], ['atree', 'Tree'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
-const HOTKEY = { hero: 'Tab', bag: 'B', skill: 'J', tree: 'P', quest: 'L' };
+const HOTKEY = { hero: 'Tab', bag: 'B', skill: 'J', tree: 'P', quest: 'L', maps: 'M' };
 /** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
 const roomy = () => innerWidth > 760 && innerHeight > 500;
 const Tab = {};
 /** Tabs that make sense here: crafting needs the Sanctuary, stats need a hero on their feet. */
-const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] === 'stats' ? run : s[0] === 'stash' ? atStash() : s[0] === 'step' ? run && P && stepShown() : true)]);
+const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() || !!Save.d.mapsOpen : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] === 'stats' ? run : s[0] === 'stash' ? atStash() : s[0] === 'maps' ? inHub() : s[0] === 'step' ? run && P && stepShown() : true)]);
 const shell = (cls, tabs, bar, body, close) => `<div class="page ${cls}">${tabs}<div class="bar">${bar}</div><button class="x" data-act="${close}" aria-label="Close"></button><div class="body">${body}</div></div>`;
 const chips = (act, on, list) => `<div class="seg">${list.map(q => `<button class="${q[0] === on ? 'on' : ''}" data-act="${act}:${q[0]}" aria-pressed="${q[0] === on}">${q[1]}</button>`).join('')}</div>`;
 /** Saving also happens by itself; these are for being sure, and for leaving. */
@@ -13572,7 +13585,7 @@ const saveQuit = `<button class="alt" data-act="save" title="Save game">${icon('
 const page = body => {
   const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints() + twistsWaiting().length, tree: pointsLeft() + (oathWaiting() ? 1 : 0), quest: questsToClaim(), maps: marksLeft() }; Tab[cur[0]] = on;
   const h = hero(), C = CLASSES[Save.d.cls], me = `<div class="me" style="--c:${C.col}">${face(Save.d.cls)}<p><b>${C.name}</b><span>Level ${h.lvl}</span><u class="meter"><i style="width:${h.lvl < CHAR_MAX ? (h.xp / charNeed(h.lvl) * 100).toFixed(1) : 100}%"></i></u></p></div>`;
-  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3]) : `<h2>${cur[1]}</h2>`, body, 'back');
+  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3].map(s => [s[0], s[1] + (roomy() && !Input.touch && PAGE_KEY[s[0]] ? ` <kbd>${PAGE_KEY[s[0]]}</kbd>` : '')])) : `<h2>${cur[1]}</h2>`, body, 'back');
 };
 /** A list on one side, the picked thing on the other. On an upright phone the details dock at the bottom. */
 const split = (list, pane, key, col = '#c3b8a7') => `<div class="split" style="--c:${col}"><div class="list">${list}</div><div class="pane" data-k="${key}">${pane}</div></div>`;
@@ -13605,7 +13618,7 @@ SCREENS.stats = () => {
   return page(`<div class="one" style="--c:${C.col}"><div class="who"><h3>${C.name}, level ${h.lvl}</h3>${h.lvl < CHAR_MAX ? `<u class="meter"><i style="width:${(h.xp / charNeed(h.lvl) * 100).toFixed(1)}%"></i></u>` : ''}<p class="dim">${at[0]}. ${fmtTime(run.time)}, ${run.kills} slain.</p></div><div class="cols">${cols.map(c => `<section>${cap(c[0])}<table>${c[1].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table></section>`).join('')}</div></div>`);
 };
 SCREENS.options = () => {
-  const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, pick up, mine, gather'], ['Hold F', 'Wear loot at once'], ['X', 'Salvage loot'], ['B', 'Bag'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['C  N', 'Combos, names'], ['P  K', 'Passives, levels'], ['L', 'Quests']];
+  const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, pick up, mine, gather'], ['Hold F', 'Wear loot at once'], ['X', 'Salvage loot'], ['B', 'Bag'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['C  N', 'Combos, names'], ['P  K', 'Passives, levels'], ['L', 'Quests'], ['T  M  O', 'Stash, maps, oath'], ['Esc', 'One step back'], ['Q  E', 'In menus: page to page'], ['Arrows', 'In menus: move'], ['Shift click', 'Bag to stash and back'], ['Right click', 'Wear, use or refund'], ['Ctrl Z', 'Undo a point']];
   return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2">${roomy() ? '' : saveQuit}<button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table>`}</section></div></div>`);
 };
 
@@ -13623,13 +13636,13 @@ const THEME_ICON = ['chrono', 'precision', 'agility', 'onslaught', 'warding', 'v
 const nodeText = n => n.kind === 'sock' ? '<p>Holds one fractured or Mirror-Cut Jewel. Plain jewels go in gear.</p>' : n.ks ? `<p class="up1">${n.up}.</p><p class="dn1">${n.dn}.</p>` : `<p>${Object.keys(n.st).map(k => STAT_TXT[k](n.st[k])).join('<br>')}</p>`;
 SCREENS.tree = () => {
   const h = hero(), own = new Set(h.tree), st = treeStart(Save.d.cls); own.add(st); const path = new Set(Deep.node ? treePath(Deep.node) : []), n = Deep.node && TREE[Deep.node], C = CLASSES[Save.d.cls]; let lines = '', dots = '';
-  for (const id in TREE) for (const t of TREE[id].to) if (id < t) { const a = TREE[id], b = TREE[t], on = own.has(id) && own.has(t), pt = (path.has(id) || own.has(id)) && (path.has(t) || own.has(t)) && (path.has(id) || path.has(t)); lines += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="${on ? 'on' : pt ? 'pt' : ''}${a.br && b.br ? ' span' : ''}" ${a.br && b.br ? `style="--c:${a.col}"` : ''}/>`; }
+  for (const id in TREE) for (const t of TREE[id].to) if (id < t) { const a = TREE[id], b = TREE[t], on = own.has(id) && own.has(t), pt = (path.has(id) || own.has(id)) && (path.has(t) || own.has(t)) && (path.has(id) || path.has(t)); lines += `<line data-l="${id}|${t}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="${on ? 'on' : pt ? 'pt' : ''}${a.br && b.br ? ' span' : ''}" ${a.br && b.br ? `style="--c:${a.col}"` : ''}/>`; }
   for (const id in TREE) { const q = TREE[id], r = { small: 9, note: 18, key: 24, start: 27, sock: 19 }[q.kind], sign = q.kind === 'start' ? q.cls : q.kind === 'small' || q.kind === 'sock' ? null : THEME_ICON[q.th], on = own.has(id), can = !on && q.to.some(t => own.has(t)) && !spanBarred(id, h); dots += `<g data-node="${id}" ${q.kind === 'start' ? '' : 'tabindex="0" role="button"'} aria-label="${q.kind === 'start' ? CLASSES[q.cls].name : q.n}" class="nd ${q.kind} ${on ? 'on' : ''} ${can ? 'can' : ''} ${path.has(id) ? 'pt' : ''} ${nodeSleeps(q, h) ? 'asleep' : ''} ${Deep.node === id ? 'sel' : ''}" style="--c:${q.kind === 'start' ? CLASSES[q.cls].col : q.col}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})">${q.kind === 'sock' ? sockShape(r, insets(h)[id]) : (q.kind === 'key' ? `<path class="halo" d="M0-${r + 9}L${r + 9} 0 0 ${r + 9}-${r + 9} 0z"/><path d="M0-${r}L${r} 0 0 ${r}-${r} 0z"/>` : `<circle class="halo" r="${r + (sign ? 6 : 5)}"/><circle r="${r}"/>`) + (sign ? `<path class="sign" transform="scale(${(r / 17).toFixed(2)}) translate(-12 -12)" d="${ICON[sign]}"/>` : `<circle class="in" r="${r * 0.45}"/>`)}</g>`; }
   const names = THEMES.map((t, i) => { const a = (i * 30 - 90) * Math.PI / 180; return `<text x="${(Math.cos(a) * 1055).toFixed(0)}" y="${(Math.sin(a) * 1030 + 10).toFixed(0)}" fill="${t.col}" data-go="${i}">${t.n}</text>`; }).join('');
   // carved rings behind the nodes, and a little of each branch's colour
   const back = `<defs>${THEMES.map((t, i) => `<radialGradient id="tg${i}"><stop offset="0" stop-color="${t.col}" stop-opacity=".13"/><stop offset="1" stop-color="${t.col}" stop-opacity="0"/></radialGradient>`).join('')}</defs>${THEMES.map((t, i) => { const a = (i * 30 - 90) * Math.PI / 180; return `<circle cx="${(Math.cos(a) * 720).toFixed(0)}" cy="${(Math.sin(a) * 720).toFixed(0)}" r="390" fill="url(#tg${i})"/>`; }).join('')}${[[118, 2, ''], [128, 6, '2 8'], [578, 2, ''], [588, 8, '2 13'], [1120, 3, ''], [1134, 14, '3 22'], [1150, 3, '']].map(q => `<circle class="ringc" r="${q[0]}" stroke-width="${q[1]}" stroke-dasharray="${q[2]}"/>`).join('')}`;
   const left = pointsLeft(h), act = !n || n.kind === 'start' ? '' : own.has(n.id) ? (canRefund(n.id) ? '<button class="alt" data-act="unnode">Refund this point</button>' : '<p class="dim">Other points depend on this one.</p>') : spanBarred(n.id, h) ? `<p class="dn1">You already hold ${BRIDGE_MAX} bridges. Refund one first.</p>` : path.size && path.size <= left ? `<button class="go" data-act="node">Take for ${path.size} ${path.size > 1 ? 'points' : 'point'}</button>` : `<p class="dim">Needs ${path.size} ${path.size > 1 ? 'points' : 'point'}. You have ${left}.</p>`;
-  return page(`<div class="split wide treemap" style="--c:${n ? n.col || C.col : C.col}"><svg id="tree" viewBox="${(Deep.view = Deep.view || treeView()).join(' ')}">${back}${lines}${names}${dots}</svg><div class="pane">${cap(left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), h.tree.length ? '<button class="quiet" data-act="untree">Refund all</button>' : '')}${n && n.kind !== 'start' ? `<h3>${n.n}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${nodeText(n)}${nodeSleeps(n, h) ? `<p class="dn1">Asleep while you wear ${wearsUlt(h, 'own') ? ULTRAS.own.n : ULTRAS.page.n}.</p>` : ''}<div class="acts2">${act}</div>${facetPane(n, h)}` : `<p class="dim">Pick a node. ${Input.touch ? 'Pinch' : 'Scroll'} to zoom, drag to move. Pick a branch's name to go there.</p><p class="dim">${Object.keys(TREE).length - 6} nodes. ${h.tree.length} taken.</p>${facetNote(h)}`}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="treeview:all">Whole tree</button><button class="alt" data-act="treeview:home">My start</button></div></div><div id="nodetip" hidden></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${n ? n.col || C.col : C.col}"><svg id="tree" data-seekable viewBox="${(Deep.view = Deep.view || treeView()).join(' ')}">${back}${lines}${names}${dots}</svg><div class="pane">${cap(left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), h.tree.length ? '<button class="quiet" data-act="untree">Refund all</button>' : '')}${n && n.kind !== 'start' ? `<h3>${n.n}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${nodeText(n)}${nodeSleeps(n, h) ? `<p class="dn1">Asleep while you wear ${wearsUlt(h, 'own') ? ULTRAS.own.n : ULTRAS.page.n}.</p>` : ''}<div class="acts2">${act}</div>${facetPane(n, h)}` : `<p class="dim">Pick a node. ${Input.touch ? 'Pinch' : 'Scroll'} to zoom, drag to move. Pick a branch's name to go there.</p><p class="dim">${Object.keys(TREE).length - 6} nodes. ${h.tree.length} taken.</p>${facetNote(h)}`}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="treeview:all">Whole tree</button><button class="alt" data-act="treeview:home">My start</button>${undoBtn()}</div>${seekBox()}</div><div id="nodetip" hidden></div></div>`);
 };
 /** Zoom with the wheel, pan by dragging, select with a click. */
 /** Whole tree on a big screen; on a phone, the part around the hero's start. */
@@ -13651,15 +13664,15 @@ function bindTree() {
   const nearNode = e => { const hit = e.target.closest('[data-node]'); if (hit || !Input.touch) return hit; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), reach = 26 / svg.getScreenCTM().a; let b = null, bd = reach; for (const id in C.nodes) { const d = hypot(C.nodes[id].x - p.x, C.nodes[id].y - p.y); if (d < bd) { bd = d; b = id; } } return b && svg.querySelector(`[data-node="${b}"]`); };
   const choose = g0 => { const id = g0.dataset.node; if (C.on() === id && !C.has(id)) C.take(); else { C.on(id); Snd.play('ui'); UI.refresh(); } const f = uiEl.querySelector(`[data-node="${id}"]`); if (f && Input.usingPad) f.focus(); };
   // What a node does, beside the pointer, before anything is picked
-  const tip = document.getElementById('nodetip'), hush = () => { tip.hidden = true; };
+  const tip = document.getElementById('nodetip'), hush = () => { if (tip.hidden) return; tip.hidden = true; showPath(svg, C, null); };
   svg.addEventListener('pointermove', e => {
     const d = !Input.touch && !(drag && drag.far && pts.size) && e.target.closest('[data-node]'), n = d && C.nodes[d.dataset.node]; if (!n || n.kind === 'start') return hush();
-    if (tip.dataset.n !== n.id || tip.hidden) { const own = C.has(n.id), c = own ? 0 : C.path(n.id).length; tip.dataset.n = n.id; tip.style.setProperty('--c', n.col); tip.innerHTML = `<h3>${n.n}</h3>${C.text(n)}<p class="dim">${own ? 'Taken' : !c ? 'Out of reach' : `${c} ${c === 1 ? 'point' : 'points'} away`}</p>`; tip.hidden = false; }
+    if (tip.dataset.n !== n.id || tip.hidden) { const own = C.has(n.id), c = own ? 0 : C.path(n.id).length; tip.dataset.n = n.id; tip.style.setProperty('--c', n.col); tip.innerHTML = chartTip(C, n, own, c); tip.hidden = false; showPath(svg, C, n.id); }
     const b = tip.getBoundingClientRect(), k = e.clientX + 22 + b.width > innerWidth - 12; tip.style.left = (k ? e.clientX - b.width - 18 : e.clientX + 22) + 'px'; tip.style.top = clamp(e.clientY - 20, 12, innerHeight - b.height - 12) + 'px';
   });
   svg.addEventListener('pointerleave', hush); svg.addEventListener('pointerdown', hush); svg.addEventListener('wheel', hush, { passive: true });
   svg.addEventListener('click', e => { const far = drag && drag.far; const go = !far && e.target.closest('[data-go]'); if (go) { const a = (go.dataset.go * 30 - 90) * Math.PI / 180, w = 1000; drag = null; Deep.view = [Math.cos(a) * 760 - w / 2, Math.sin(a) * 760 - w * 0.4, w, w * 0.8]; Snd.play('ui'); return UI.refresh(); } drag = null; const q = nearNode(e); if (q && !far) choose(q); });
-  svg.addEventListener('keydown', e => { const q = e.target.closest('[data-node]'); if (q && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); choose(q); } });
+  bindChart(svg, C, V, put);
 }
 
 /* ---------- Class skills: learn, rank up, wear ---------- */
@@ -13699,7 +13712,7 @@ SCREENS.forge = () => {
   const line = f => f.it ? row('item:' + f.key, Deep.sel === f.key, hue(f.it), shortName(f.it), notMine(f.it) ? CLASSES[f.it.cls].name : f.it.slot + (!f.w && f.it.score > itemScore(h.gear[f.it.slot]) ? ' <i class="up1">▲</i>' : ''), itemArt(f.it)) : '';
   let act = '';
   if (it) {
-    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) || ultraClash(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : ultraClash(it) ? 'One Ultra at a time' : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
+    if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) || ultraClash(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : ultraClash(it) ? 'One Ultra at a time' : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : Deep.sure === 'trash' + q.key ? 'Sure? It is gone for good' : 'Salvage'}</button>`}</div>${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
     else if (locked(it)) act = `<p class="dn1">${lockWord(it)}</p>`;
     else if (mode === 'craft') act = fragRows(it) + Object.keys(CRAFT).map(k => { const M = MATS[k], c = craftCost(k, it), ok = mat(k) >= c && CRAFT[k].can(it); return craftRow('mat.' + k, 'craft:' + k, M.col, M.n, k === 'ash' ? 'Scrapes away the affix picked below.' : M.t, c > 1 ? `${mat(k)} of ${c}` : mat(k), ok) + (k === 'ash' && it.stats.length > 1 ? `<div class="affs">${it.stats.slice(1).map((a, i) => `<button class="${Deep.aff === i + 1 ? 'on' : ''}" data-act="aff:${i + 1}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''); }).join('');
     else if (mode === 'temper') act = `<p class="dim">Tempering raises an item up to +20%. Each blow uses 2 ore and 3 scrap. You have ${mat('scrap')} scrap.</p>` + ORES.map((o, t) => craftRow('ore.' + t, 'temper:' + t, o.col, o.n, skill('smithing') < TIER_REQ[t] ? `Needs Smithing ${TIER_REQ[t]}` : `+${temperGain(t)}%`, mat('ore' + t), canTemper(it, t))).join('');
@@ -13741,12 +13754,12 @@ Object.assign(ACT, {
   gfuse(v) { const [id, r] = pair(v); if (fuseGem(id, r)) changed('mythic'); },
   item(k) { Deep.sel = k; Deep.msg = ''; Deep.aff = 1; Snd.play('ui'); UI.refresh(); },
   aff(i) { Deep.aff = +i; Snd.play('ui'); UI.refresh(); },
-  craft(k) { const q = selItem(); if (!q) return; const r = craft(k, q.it, Deep.aff); if (!r) return; Deep.msg = r === true ? '' : r; changed(k === 'sigil' ? 'boom' : 'clank'); },
+  craft(k) { const q = selItem(); if (!q) return; if (k === 'sigil' && askSeal(q)) return; const r = craft(k, q.it, Deep.aff); if (!r) return; Deep.msg = r === true ? '' : r; changed(k === 'sigil' ? 'boom' : 'clank'); },
   temper(t) { const q = selItem(); if (q && temper(q.it, +t)) changed('clank'); },
   jewel(v) { const [k, z] = pair(v), q = selItem(); if (q && setJewel(q.it, k, z)) changed('drop'); },
   wear() { const q = selItem(); if (!q || !wearFrom(q.key)) return Snd.play('deny'); Deep.sel = 'g' + q.it.slot; changed(); },
   unequip() { const q = selItem(), it = q && q.w && takeOff(q.w); if (!it) return Snd.play('deny'); Deep.sel = keyOf(it); changed(); },
-  scrapit() { if (!trash(Deep.sel)) return Snd.play('deny'); Deep.sel = null; changed('crate'); },
+  scrapit() { if (askFirst(Deep.sel)) return; if (!trash(Deep.sel)) return Snd.play('deny'); Deep.sel = null; changed('crate'); },
   brewit(id) { if (brew(id)) { if (!Save.d.sip) Save.d.sip = id; changed('glass'); } },
   sip(id) { Save.d.sip = Save.d.sip === id ? null : id; changed('ui'); }
 });
@@ -13878,7 +13891,7 @@ Object.assign(ACT, {
 });
 /** Tobin never sends anyone away with nothing. */
 function freeMap() { if (!Save.d.maps.length && !Save.d.way) giveMap(makeMap(1, 0)); }
-function openHeld(m) { if (!m || !inHub()) return; openMap(m); Deep.msg = ''; Snd.play('mythic'); UI.hide(); ringFx(L.start.px, L.start.py + 3.8 * T, 160, '#ffd89a', 0.8, 8); toast('The way is open', '#ffd89a', 3); }
+function openHeld(m) { if (!m || !inHub() || askPast()) return; openMap(m); Deep.msg = ''; Snd.play('mythic'); UI.hide(); ringFx(L.start.px, L.start.py + 3.8 * T, 160, '#ffd89a', 0.8, 8); toast('The way is open', '#ffd89a', 3); }
 /* =====================================================================
    9e. UPDATES: only in the Windows app, which fetches new versions itself.
    The app does the work; this only shows and asks. It needs a GitHub key only
@@ -13970,7 +13983,7 @@ SCREENS.files = () => {
 /** Title screen: go on with the open file, or start the first one. */
 const beginText = () => Save.live ? Save.files.filter((q, n) => Save.used(Save.file(n))).length > 1 ? `Continue file ${Save.i + 1}` : 'Continue' : Save.any() ? 'Choose a file' : 'Begin';
 /** Forget what the menus had picked: it belonged to another game. */
-function leaveGame() { run = null; Cloud.settleWaiting(); Object.assign(Deep, { sel: null, node: null, look: null, tonic: null, school: null, view: null, quest: null, msg: '', map: 0, ab: 0, slot: 0, more: false }); Tips.q.length = 0; Files.sure = null; }
+function leaveGame() { run = null; Cloud.settleWaiting(); Object.assign(Deep, { sel: null, node: null, look: null, tonic: null, school: null, view: null, quest: null, msg: '', map: 0, ab: 0, slot: 0, more: false }); Tips.q.length = 0; Files.sure = null; UI.last = {}; Undo.clear(); unpick(); }
 Object.assign(ACT, {
   files() { Files.from = UI.open; Files.on = Save.i; Files.sure = null; Snd.play('ui'); UI.show('files'); },
   unfiles() { Snd.play('ui'); if (Files.sure) return ACT.filesure(); UI.show(Save.live ? Files.from : 'title'); },
@@ -14558,7 +14571,7 @@ Object.assign(ACT, {
     const ok = await saveNow(); Snd.play(ok ? 'buy' : 'deny');
     uiEl.querySelectorAll('[data-act="save"]').forEach(b => { const s = b.querySelector('span'); s.textContent = ok ? 'Saved' : 'Could not save'; b.classList.toggle('did', ok); clearTimeout(b.wait); b.wait = setTimeout(() => { s.textContent = 'Save game'; b.classList.remove('did'); }, 2200); });
   },
-  leave() { saveNow(); Snd.play('ui'); UI.show('quit'); },
+  leave() { Deep.from = UI.open; saveNow(); Snd.play('ui'); UI.show('quit'); },
   totitle() { shutWay(); saveNow(); run = null; Snd.play('seal'); UI.show('title'); }
 });
 { const quit = ACT.quit; ACT.quit = () => { shutWay(); quit(); }; }
@@ -14766,14 +14779,22 @@ SCREENS.title = () => {
 DEEP.push('bag', 'stash');
 ICON.bag = 'M6 9h12l2 11H4zM9 9V6a3 3 0 0 1 6 0v3M9 14h6';
 TABS.splice(1, 0, ['bag', 'Bag', 'bag', [['bag', 'Bag'], ['stash', 'Stash']]]);
-Object.assign(Deep, { pocket: 'items', carry: null, shelf: 'gear', kept: null, sort: 'power', find: '', leaf: 0, sure: null, note: '' });
-const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['mats', 'Materials'], ['herbs', 'Herbs'], ['gems', 'Gems'], ['maps', 'Maps']], SORTS = ['slot', 'power', 'rarity'];
+Object.assign(Deep, { pocket: 'items', carry: null, shelf: 'gear', kept: null, find: '', leaf: 0, sure: null, note: '' });
+const SHELVES = [['gear', 'Gear'], ['golds', 'Uniques'], ['mats', 'Materials'], ['herbs', 'Herbs'], ['gems', 'Gems'], ['maps', 'Maps']], POCKETS = ['mats', 'herbs', 'gems'];
+/** Sorting is only how a shelf is shown, so it never changes a key. Nothing picked: the bag in the order things were found, the stash strongest first. */
+const SORTS = [['rarity', 'Rarity'], ['slot', 'Type'], ['tier', 'Tier']], sorted = () => Save.d.opt.sort || '';
+const BY = { '': (a, b) => b.it.score - a.it.score, slot: (a, b) => SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) || b.it.score - a.it.score, tier: (a, b) => b.it.pl - a.it.pl || b.it.score - a.it.score, rarity: (a, b) => !!b.it.ult - !!a.it.ult || b.it.rar - a.it.rar || b.it.score - a.it.score };
+const sortBtns = () => `<div class="sorts" role="group" aria-label="Sort by"><small>Sort</small>${SORTS.map(q => `<button class="${sorted() === q[0] ? 'on' : ''}" data-act="sortby:${q[0]}" aria-pressed="${sorted() === q[0]}">${q[1]}</button>`).join('')}</div>`;
+const findBox = () => `<input type="search" data-find placeholder="Find by name or stat" aria-label="Find by name or stat" value="${esc(Deep.find)}" autocomplete="off" spellcheck="false">`;
+/** Everything an item can be found by: its name, kind, rarity, hero, stats and powers. */
+const itemWords = it => plain([it.name, it.slot, rareName(it), it.cls ? CLASSES[it.cls].name : '', it.cor ? 'corrupted' : '', it.fav ? 'favourite' : '', itemHtml(it, it.slot)].join(' '));
+const plain = s => s.replace(/<[^>]*>/g, ' ');
 
 /* ---------- Squares ---------- */
 /** Rarity shows as dots as well as colour. The arrow means better than what is worn. */
 const square = (q, on, act) => {
   const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${rareName(it)} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
-  return `<button class="cell ${it.ult ? 'ultra' : ''} ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${hue(it)}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}" title="${esc(it.name)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
+  return `<button class="cell ${it.ult ? 'ultra' : ''} ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${hue(it)}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
 };
 const squares = (list, room, on, act) => list.map(q => square(q, q.key === on, act)).join('') + '<i class="cell"></i>'.repeat(Math.max(0, room - list.length));
 /** Breaking many things at once asks twice. */
@@ -14783,7 +14804,7 @@ const junkBtn = k => { const n = SHELF[k]().filter(isJunk).length; return n ? `<
 function carryPane(q) {
   if (!q) return `<p class="dim">${hero().pack.length || UI.open === 'stash' ? 'Pick an item to see it beside what you wear.' : 'Your bag is empty. Things you pick up go here.'}</p>`;
   const it = q.it, bad = wrongClass(it), old = hero().gear[it.slot], d = bad ? [] : deltas(it, old), inBag = q.key[0] === 'b', busy = !canSwap();
-  const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy || ultraClash(it) ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">Trash for ${salvageValue(it)}</button>`}</div>`;
+  const acts = `<div class="acts2">${bad ? '' : `<button class="go" data-act="puton:${q.key}" ${busy || ultraClash(it) ? 'disabled' : ''}>Equip</button>`}${atStash() ? `<button class="alt" data-act="move:${q.key}">${inBag ? 'Store' : 'Take'}</button>` : ''}<button class="alt" data-act="fav:${q.key}" aria-pressed="${!!it.fav}">${it.fav ? 'Unmark' : 'Favourite'}</button>${it.fav ? '' : `<button class="alt" data-act="trash:${q.key}">${Deep.sure === 'trash' + q.key ? 'Sure? It is gone for good' : `Trash for ${salvageValue(it)}`}</button>`}</div>`;
   const change = bad ? `<p class="dim">Only the ${CLASSES[it.cls].name} can use this.</p>` : `${cap(old ? 'If you wear it' : `You wear no ${it.slot}`)}<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('') || '<li class="dim">Nothing changes</li>'}</ul>${old && powersOf(old).some(u => !powersOf(it).includes(u)) ? `<p class="dn1">Loses: ${powersOf(old).filter(u => !powersOf(it).includes(u)).map(u => UNIQUES[u][1]).join('. ')}</p>` : ''}${old && !bad ? carveLoss(old, it) : ''}`;
   return `${itemHtml(it, it.slot)}${acts}${ultraClash(it) ? '<p class="dn1">You can wear one Ultra Unique at a time.</p>' : ''}${busy ? '<p class="dn1">You can change gear when the fight is over.</p>' : ''}${it.fav ? '<p class="dim">Favourites cannot be trashed, and stay in the bag when you store the rest.</p>' : ''}${change}`;
 }
@@ -14795,33 +14816,49 @@ const wornCard = it => it ? cap('Worn now') + itemHtml(it, it.slot) : '';
 const PILES = {
   mats: () => [...Object.keys(MATS).map(k => ({ n: MATS[k].n, t: MATS[k].t, art: 'mat.' + k, col: MATS[k].col, c: mat(k) })), ...Object.values(EPIS).map(E => ({ n: `Rubbing of ${E.n}`, t: `${E.t}. For the Chisel Bench.`, art: 'epi.' + E.id, col: E.col, c: mat('rub_' + E.id) })), ...ORES.map((o, i) => ({ n: o.n, t: 'Ore, for tempering.', art: 'ore.' + i, col: o.col, c: mat('ore' + i) }))],
   herbs: () => [...Object.keys(TONICS).map(k => ({ n: TONICS[k].n, t: TONICS[k].t(tonicVal(k)), art: 'tonic.' + k, col: HERBS[TONICS[k].h].col, c: Save.d.tonics[k] || 0, btn: `<button class="alt" data-act="sip:${k}">${Save.d.sip === k ? 'Ready' : 'Pack'}</button>` })), ...Object.keys(DRAUGHTS).map(k => ({ n: DRAUGHTS[k].n, t: `${DRAUGHTS[k].t}. Pour it on a map.`, art: 'draught.' + k, col: DRAUGHTS[k].col, c: pours()[k] || 0 })), ...HERBS.map((o, i) => ({ n: o.n, t: 'Herb, for tonics and draughts.', art: 'herb.' + i, col: o.col, c: mat('herb' + i) }))],
-  gems: () => [...Object.keys(JEWELS).flatMap(k => (jewels()[k] || []).map((c, z) => { const J = JEWELS[k]; return { n: `${JEWEL_Q[z]} ${J.n}`, t: `Jewel, +${Math.round(J.v * (z + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`, art: 'jewel.' + k, col: J.col, c }; })), ...Object.keys(GEMS).flatMap(k => (Save.d.bag[k] || []).map((c, r) => ({ n: `${GEMS[k].n} ${RANKS[r]}`, t: GEMS[k].t(GEMS[k].v(r + 1)), art: 'gem.' + k, col: GEMS[k].col, c })))],
-  maps: () => Save.d.maps.slice().sort(Deep.sort === 'rarity' ? (a, b) => b.r - a.r || b.t - a.t : Deep.sort === 'slot' ? (a, b) => a.b - b.b || b.t - a.t : (a, b) => b.t - a.t || b.r - a.r).map(m => ({ n: mapName(m), t: `Tier ${m.t}, ${RARITY[m.r].name}${m.cor ? ', corrupted' : ''}${m.d ? ', ' + DRAUGHTS[m.d].n : ''}`, art: 'map.' + m.b, cor: m.cor, drop: m.d, col: RARITY[m.r].col, c: 1, one: 1 }))
+  gems: () => [...Object.keys(JEWELS).flatMap(k => (jewels()[k] || []).map((c, z) => { const J = JEWELS[k]; return { n: `${JEWEL_Q[z]} ${J.n}`, t: `Jewel, +${Math.round(J.v * (z + 1))}${STATS[J.s][5] ? '%' : ''} ${STATS[J.s][0]}`, art: 'jewel.' + k, use: `jewel.${k}.${z}`, col: J.col, c }; })), ...Object.keys(GEMS).flatMap(k => (Save.d.bag[k] || []).map((c, r) => ({ n: `${GEMS[k].n} ${RANKS[r]}`, t: GEMS[k].t(GEMS[k].v(r + 1)), art: 'gem.' + k, col: GEMS[k].col, c })))],
+  maps: () => {
+    const by = { rarity: (a, b) => b.r - a.r || b.t - a.t, slot: (a, b) => a.b - b.b || b.t - a.t }[sorted()] || ((a, b) => b.t - a.t || b.r - a.r), same = new Map();
+    for (const m of Save.d.maps.slice().sort(by)) { const k = JSON.stringify({ ...m, m: [...m.m].sort() }), q = same.get(k); if (q) { q.c++; q.one = 0; } else same.set(k, { n: mapName(m), t: `Tier ${m.t}, ${RARITY[m.r].name}${m.cor ? ', corrupted' : ''}${m.d ? ', ' + DRAUGHTS[m.d].n : ''}`, art: 'map.' + m.b, cor: m.cor, drop: m.d, col: RARITY[m.r].col, c: 1, one: 1 }); }
+    return [...same.values()];
+  }
 };
-const finds = (...words) => { const f = Deep.find.trim().toLowerCase(); return !f || words.join(' ').toLowerCase().includes(f); };
-const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || finds(q.n, q.t))); return l.length ? `<div class="piles">${l.map(q => `<div class="line" style="--c:${q.col}">${artHtml(q.art, '', `${q.cor ? 'data-cor="1"' : ''} ${q.drop ? `data-drop="${DRAUGHTS[q.drop].col}"` : ''}`)}<div><b>${esc(q.n)}</b><span>${q.t}</span></div>${q.btn || ''}${q.one ? '' : `<em>${q.c}</em>`}</div>`).join('')}</div>` : `<p class="dim">${Deep.find && !all ? 'Nothing by that name.' : 'None yet.'}</p>`; };
+const finds = (...words) => { return matches(Deep.find, words.join(' ')); };
+/** Every word typed has to be in there somewhere. */
+const matches = (typed, text) => { const l = text.toLowerCase(); return typed.trim().toLowerCase().split(/\s+/).every(w => l.includes(w)); };
+const pile = (k, all) => { const l = PILES[k]().filter(q => q.c > 0 && (all || finds(q.n, q.t))); return l.length ? `<div class="piles">${l.map(q => `<div class="line" style="--c:${q.col}">${artHtml(q.art, '', `${q.cor ? 'data-cor="1"' : ''} ${q.drop ? `data-drop="${DRAUGHTS[q.drop].col}"` : ''}`)}<div><b>${esc(q.n)}</b><span>${q.t}</span></div>${q.btn || (atStash() && canUse(q) ? `<button class="alt" data-act="use:${q.use || q.art}">Use</button>` : '')}${q.one ? '' : `<em>${q.c}</em>`}</div>`).join('')}</div>` : `<p class="dim">${Deep.find && !all ? 'Nothing by that name.' : 'None yet.'}</p>`; };
 
 /* ---------- Bag ---------- */
+const bagList = () => { const l = shelfItems('b').filter(q => finds(itemWords(q.it))); return sorted() ? l.sort(BY[sorted()]) : l; };
+/** The squares of the bag, here and beside the stash. The empty ones stay out of the way of a search. */
+const bagGrid = (on, act) => { const l = bagList(), all = !!Deep.find.trim(); return all && !l.length ? '<p class="dim">Nothing in the bag by that name.</p>' : `<div class="grid">${squares(l, all ? 0 : BAG_MAX, on, act)}</div>`; };
+const hint = () => Input.touch ? '' : `<p class="dim keyhint">${Input.usingPad ? 'X moves it, Y wears it, LB and RB turn the page' : `${atStash() ? 'Shift click moves it. ' : ''}Right click wears it.`}</p>`;
 SCREENS.bag = () => {
-  const h = hero(), p = Deep.pocket, q = Deep.carry && Deep.carry[0] === 'b' ? itemAt(Deep.carry) : null, bar = chips('pocket', p, [['items', 'Items'], ...SHELVES.slice(2, 5)]);
-  if (p !== 'items') return page(`<div class="one tall" data-k="${p}">${bar}${pile(p, true)}</div>`);
-  return page(split(`${bar}${cap(`${h.pack.length} of ${BAG_MAX}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn('b'))}<div class="grid">${squares(shelfItems('b'), BAG_MAX, Deep.carry, 'carry')}</div>${atStash() && h.pack.length ? '<div class="acts2"><button class="alt" data-act="storeall">Store all</button></div>' : ''}${q ? wornCard(h.gear[q.it.slot]) : ''}`, carryPane(q), Deep.carry || p, q ? hue(q.it) : undefined));
+  if (Deep.aim) return aimPage();
+  const h = hero(), p = Deep.pocket, q = Deep.carry && Deep.carry[0] === 'b' ? itemAt(Deep.carry) : null, bar = chips('pocket', p, [['items', 'Items'], ...SHELVES.filter(s => POCKETS.includes(s[0]))]);
+  if (p !== 'items') return page(`<div class="one tall" data-k="${p}">${bar}<div class="tools">${findBox()}</div><div id="shelf">${pile(p)}</div></div>`);
+  return page(split(`${bar}<div class="tools">${findBox()}${sortBtns()}</div>${cap(`${h.pack.length} of ${BAG_MAX}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn('b'))}<div id="shelf">${bagGrid(Deep.carry, 'carry')}</div>${h.pack.length ? hint() : ''}${atStash() && h.pack.length ? '<div class="acts2"><button class="alt" data-act="storeall">Store all</button></div>' : ''}${q ? wornCard(h.gear[q.it.slot]) : ''}`, carryPane(q), Deep.carry || p, q ? hue(q.it) : undefined));
 };
 
-/* ---------- Stash ---------- */
+/* ---------- Stash: the shelf on one side, the bag and the picked item on the other ---------- */
 function shelfHtml() {
   const s = Deep.shelf; if (PILES[s]) return pile(s);
-  const k = s === 'golds' ? 'u' : 's', room = k === 'u' ? GOLD_MAX : STASH_MAX, by = { slot: (a, b) => SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) || b.it.score - a.it.score, power: (a, b) => b.it.score - a.it.score, rarity: (a, b) => b.it.rar - a.it.rar || b.it.score - a.it.score }[Deep.sort];
-  let l = shelfItems(k).filter(q => finds(q.it.name, q.it.slot, q.it.cls ? CLASSES[q.it.cls].name : '')).sort(by); const pages = Math.ceil(room / STASH_PAGE), all = !!Deep.find.trim(), leaf = all ? 0 : Math.min(Deep.leaf, pages - 1); if (!all) l = l.slice(leaf * STASH_PAGE, (leaf + 1) * STASH_PAGE);
+  const k = s === 'golds' ? 'u' : 's', room = k === 'u' ? GOLD_MAX : STASH_MAX;
+  let l = shelfItems(k).filter(q => finds(itemWords(q.it))).sort(BY[sorted()]); const pages = Math.ceil(room / STASH_PAGE), all = !!Deep.find.trim(), leaf = all ? 0 : Math.min(Deep.leaf, pages - 1); if (!all) l = l.slice(leaf * STASH_PAGE, (leaf + 1) * STASH_PAGE);
   return `${k === 'u' && !all ? ultraShelf() : ''}${cap(`${SHELF[k]().length} of ${room}${Deep.note ? `. ${Deep.note}` : ''}`, junkBtn(k))}${all && !l.length ? '<p class="dim">Nothing by that name.</p>' : `<div class="grid big">${squares(l, all ? 0 : Math.min(room, STASH_PAGE), Deep.kept, 'keep')}</div>`}${pages > 1 && !all ? `<div class="leaves">${Array.from({ length: pages }, (_, i) => `<button class="alt ${i === leaf ? 'on' : ''}" data-act="leaf:${i}" aria-pressed="${i === leaf}">Page ${i + 1}</button>`).join('')}</div>` : ''}`;
 }
 SCREENS.stash = () => {
+  if (Deep.aim) return aimPage();
   const s = Deep.shelf, gear = !PILES[s], q = gear && Deep.kept ? itemAt(Deep.kept) : null, n = hero().pack.filter(it => !it.fav).length;
-  const bar = `${chips('shelf', s, SHELVES)}<div class="tools"><input type="search" data-find placeholder="Find by name" aria-label="Find by name" value="${esc(Deep.find)}" autocomplete="off" spellcheck="false">${gear || s === 'maps' ? `<button class="quiet" data-act="sortby">By ${s === 'maps' ? { slot: 'place', power: 'tier', rarity: 'rarity' }[Deep.sort] : Deep.sort}</button>` : ''}<button class="alt" data-act="storeall" ${n ? '' : 'disabled'}>Store all${n ? ` (${n})` : ''}</button></div>`;
-  return page(`<div class="stashpage">${bar}${gear ? split(`<div id="shelf">${shelfHtml()}</div>`, carryPane(q) + (q ? wornCard(hero().gear[q.it.slot]) : ''), Deep.kept || s, q ? hue(q.it) : undefined) : `<div class="one" data-k="${s}" id="shelf">${shelfHtml()}</div>`}</div>`);
+  const bar = `${chips('shelf', s, SHELVES)}<div class="tools">${findBox()}${gear || s === 'maps' ? sortBtns() : ''}<button class="alt" data-act="storeall" ${n ? '' : 'disabled'}>Store all${n ? ` (${n})` : ''}</button></div>`;
+  const side = () => `${cap(`Bag, ${hero().pack.length} of ${BAG_MAX}`)}<div id="bagside">${bagGrid(Deep.kept, 'keep')}</div>${hint()}${q ? carryPane(q) + (q.w ? '' : wornCard(hero().gear[q.it.slot])) : '<p class="dim">Pick an item to see it beside what you wear.</p>'}`;
+  return page(`<div class="stashpage">${bar}${gear ? split(`<div id="shelf">${shelfHtml()}</div>`, side(), s, q ? hue(q.it) : undefined) : `<div class="one" data-k="${s}" id="shelf">${shelfHtml()}</div>`}</div>`);
 };
-/** Typing only redraws the shelf, so the field keeps its focus. */
-function bindFind() { const f = uiEl.querySelector('[data-find]'); if (f) f.addEventListener('input', () => { Deep.find = f.value; const el = document.getElementById('shelf'); el.innerHTML = shelfHtml(); UI.acts(el); paintIcons(); }); }
+/** Typing only redraws the shelves, so the field keeps its focus. */
+function bindFind() {
+  const f = uiEl.querySelector('[data-find]'), put = (id, html) => { const el = document.getElementById(id); if (el) { el.innerHTML = html; UI.acts(el); } };
+  if (f) f.addEventListener('input', () => { Deep.find = f.value; put('shelf', UI.open === 'bag' ? Deep.pocket === 'items' ? bagGrid(Deep.carry, 'carry') : pile(Deep.pocket) : shelfHtml()); put('bagside', bagGrid(Deep.kept, 'keep')); paintIcons(); });
+}
 
 /* ---------- Actions ---------- */
 const redraw = () => { Snd.play('ui'); UI.refresh(); }, no = () => { Snd.play('deny'); };
@@ -14829,16 +14866,16 @@ const redraw = () => { Snd.play('ui'); UI.refresh(); }, no = () => { Snd.play('d
 const unpick = () => { Deep.carry = Deep.kept = Deep.sure = null; Deep.note = ''; };
 const seen = k => { const q = itemAt(k); if (q) delete q.it.nw; Deep.sure = null; Deep.note = ''; };
 Object.assign(ACT, {
-  pocket(k) { Deep.pocket = k; unpick(); redraw(); }, shelf(k) { Deep.shelf = k; Deep.leaf = 0; unpick(); redraw(); }, leaf(i) { Deep.leaf = +i; unpick(); redraw(); }, sortby() { Deep.sort = SORTS[(SORTS.indexOf(Deep.sort) + 1) % SORTS.length]; redraw(); },
+  pocket(k) { Deep.pocket = k; unpick(); redraw(); }, shelf(k) { Deep.shelf = k; Deep.leaf = 0; unpick(); redraw(); }, leaf(i) { Deep.leaf = +i; unpick(); redraw(); }, sortby(k) { Save.d.opt.sort = sorted() === k ? '' : k; Save.write(); redraw(); },
   carry(k) { Deep.carry = k; seen(k); redraw(); }, keep(k) { Deep.kept = k; seen(k); redraw(); },
-  puton(k) { if (!wearFrom(k)) return no(); unpick(); changed(); },
+  puton(k) { if (!wearFrom(k)) return no(); Deep.sel = null; unpick(); changed(); },
   move(k) { if (moveItem(k)) { unpick(); return changed(); } Deep.note = k[0] === 'b' ? 'The stash is full' : 'Your bag is full'; no(); UI.refresh(); },
   fav(k) { const it = itemAt(k).it; if (it.fav) delete it.fav; else it.fav = 1; changed('ui'); },
-  trash(k) { if (!trash(k)) return no(); unpick(); changed('crate'); },
+  trash(k) { if (askFirst(k)) return; if (!trash(k)) return no(); unpick(); changed('crate'); },
   junk(k) { if (Deep.sure !== k) { Deep.sure = k; return redraw(); } trashJunk(k); unpick(); Deep.sel = null; changed('crate'); },
   storeall() { const [n, full] = storeAll(); unpick(); Deep.note = full ? `No room for ${full}` : n ? `Stored ${n}` : ''; changed(); }
 });
-{ const p = ACT.page, c = ACT.cls; ACT.page = k => { unpick(); Deep.find = ''; p(k); }; ACT.cls = k => { unpick(); c(k); }; }
+{ const p = ACT.page, c = ACT.cls; ACT.page = k => { Deep.sure = Deep.aim = null; Deep.note = Deep.find = ''; p(k); }; ACT.cls = k => { unpick(); c(k); }; }
 /* =====================================================================
    9o. SKILL TWISTS UI: picking them on a skill's page, and Rare Twists among the gems
    ===================================================================== */
@@ -14926,9 +14963,9 @@ SCREENS.atlas = () => {
   }).join('') + LORD_KEYS.map(k => doorMark(LORDS[k], door === LORDS[k])).join('') + midMark(door === LAST); Wall.fresh = null;
   const pane = st ? `<div class="ihead">${artHtml('map.' + a.b)}<div><h3>${esc(a.n)}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[st]}</p></div></div><p>${esc(M.n)}. Kept by ${BOSSES[M.boss].n}.</p>${swayed(i) ? '<p class="sways">Someone whose name was struck out leans on this place. One time in three, something older keeps it instead.</p>' : ''}` : `<h3>A lost name</h3><p class="dim">Tier ${a.t}. Carve the names around it to clear the fog.</p>`;
   const pickd = held.length > 1 ? `<div class="rubs">${held.map((q, k) => row('wmap:' + k, q === m, RARITY[q.r].col, RARITY[q.r].name, q.m.length ? `${q.m.length} ${q.m.length === 1 ? 'line' : 'lines'}` : 'plain')).join('')}</div>` : '';
-  const rest = st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
+  const rest = !inHub() ? '<p class="dim">Tobin opens the ways, in the Sanctuary.</p>' : st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
     : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button>${!m.d && Object.values(pours()).some(n => n > 0) ? '<button class="alt" data-act="topour">Pour a draught</button>' : ''}</div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
-  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${door ? door.lord : i}">${cap(`${n} of ${ATLAS.length} carved`, marksLeft() > 0 ? `<button class="quiet" data-act="page:atree">${marksLeft()} ${marksLeft() === 1 ? 'point' : 'points'} to spend</button>` : '')}${door === LAST ? keyPane() : door ? doorPane(door) : pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${door ? '' : rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Deepest</button></div></div><div id="nodetip" hidden></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" data-seekable viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${door ? door.lord : i}">${cap(`${n} of ${ATLAS.length} carved`, marksLeft() > 0 ? `<button class="quiet" data-act="page:atree">${marksLeft()} ${marksLeft() === 1 ? 'point' : 'points'} to spend</button>` : '')}${door === LAST ? keyPane() : door ? doorPane(door) : pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${door ? '' : rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Recenter</button></div>${seekBox()}</div><div id="nodetip" hidden></div></div>`);
 };
 
 /** Paint the part of the wall that the view shows, exactly under the names. */
@@ -14942,7 +14979,7 @@ function zoomWall(k, px = Wall.view[0] + Wall.view[2] / 2, py = Wall.view[1] + W
 const spotKey = q => LORDS[q.dataset.spot] ? q.dataset.spot : +q.dataset.spot;
 /** Drag to move, wheel or pinch to zoom, click to pick. */
 function bindWall() {
-  const svg = document.getElementById('wall'); if (!svg) return; putWall(); const pts = new Map(), unit = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()), tip = document.getElementById('nodetip'), hush = () => { tip.hidden = true; }; let drag = null, gap = 0;
+  const svg = document.getElementById('wall'); if (!svg) return; putWall(); const pts = new Map(), unit = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()), tip = document.getElementById('nodetip'), hush = () => { if (tip.hidden) return; tip.hidden = true; wallPath(svg, null); }; let drag = null, gap = 0;
   const grab = (e, far) => { drag = { x: e.clientX, y: e.clientY, v: Wall.view.slice(), k: 1 / svg.getScreenCTM().a, far }; }, spread = () => { const [a, b] = [...pts.values()]; return [hypot(a.clientX - b.clientX, a.clientY - b.clientY), (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2]; };
   svg.addEventListener('wheel', e => { e.preventDefault(); hush(); const p = unit(e.clientX, e.clientY); zoomWall(e.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
   svg.addEventListener('pointerdown', e => { hush(); pts.set(e.pointerId, e); grab(e, pts.size > 1); if (pts.size === 2) gap = spread()[0]; });
@@ -14953,21 +14990,20 @@ function bindWall() {
       if (drag.far) { Wall.view[0] = clamp(drag.v[0] - dx * drag.k, -1500 - Wall.view[2] * 0.4, 1500 - Wall.view[2] * 0.4); Wall.view[1] = clamp(drag.v[1] - dy * drag.k, -1500 - Wall.view[3] * 0.5, 1500 - Wall.view[3] * 0.5); putWall(); } return;
     }
     const q = !Input.touch && e.target.closest('[data-spot]'); if (!q || LORDS[q.dataset.spot]) return hush(); const a = ATLAS[q.dataset.spot], t = spotState(a.i), r = heldAt(a.i).length;
-    tip.style.setProperty('--c', t === 3 ? '#f0c265' : '#a2947b'); tip.innerHTML = `<h3>${t ? esc(a.n) : 'A lost name'}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[t]}${r ? `. ${r} held` : ''}</p>`; tip.hidden = false;
+    wallPath(svg, a.i); tip.style.setProperty('--c', t === 3 ? '#f0c265' : '#a2947b'); tip.innerHTML = `<h3>${t ? esc(a.n) : 'A lost name'}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[t]}${r ? `. ${r} held` : ''}</p>${wallAway(a.i)}`; tip.hidden = false;
     const b = tip.getBoundingClientRect(), k = e.clientX + 22 + b.width > innerWidth - 12; tip.style.left = (k ? e.clientX - b.width - 18 : e.clientX + 22) + 'px'; tip.style.top = clamp(e.clientY - 20, 12, innerHeight - b.height - 12) + 'px';
   });
   for (const n of ['pointerup', 'pointercancel']) svg.addEventListener(n, e => { pts.delete(e.pointerId); if (pts.size) grab([...pts.values()][0], true); });
   svg.addEventListener('pointerleave', hush);
-  const choose = i => { const same = Wall.on === i; Wall.on = i; Wall.map = 0; Deep.msg = ''; if (!same) { Snd.play('ui'); UI.refresh(); } if (Input.usingPad) focusSpot(i); };
+  const choose = i => { const same = Wall.on === i; Wall.on = i; Wall.map = 0; Deep.msg = ''; if (!same) { Snd.play('ui'); UI.refresh(); } };
   svg.addEventListener('click', e => { const far = drag && drag.far; drag = null; if (far) return; const q = e.target.closest('[data-spot]'); if (q) choose(spotKey(q)); });
-  svg.addEventListener('keydown', e => { const q = e.target.closest('[data-spot]'); if (q && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); choose(spotKey(q)); } });
+  bindWallKeys(svg);
 }
-const focusSpot = i => { const f = uiEl.querySelector(`[data-spot="${i}"]`); if (f) f.focus({ preventScroll: true }); };
 addEventListener('resize', () => { if (UI.open === 'atlas') putWall(); });
 Object.assign(ACT, {
   wmap(k) { Wall.map = +k; Snd.play('ui'); UI.refresh(); },
   wopen() { const h = heldAt(Wall.on); openHeld(h[Wall.map] || h[0]); },
-  wbuy() { const m = buyMap(Wall.on); if (!m) return; Wall.map = heldAt(Wall.on).indexOf(m); Deep.msg = ''; changed('buy'); },
+  wbuy() { if (!inHub()) return no(); const m = buyMap(Wall.on); if (!m) return; Wall.map = heldAt(Wall.on).indexOf(m); Deep.msg = ''; changed('buy'); },
   wzoom(d) { Snd.play('ui'); zoomWall(d === 'in' ? 1 / 1.35 : 1.35); },
   wview(k) { if (k === 'home') { Wall.on = wallHome(); Wall.map = 0; } Wall.view = k === 'all' ? wallAll() : wallView(Wall.on); Snd.play('ui'); UI.refresh(); },
   onwall(i) { Wall.on = +i; Wall.map = 0; Wall.view = wallView(+i); ACT.page('atlas'); }
@@ -15002,7 +15038,7 @@ function marksTotal() {
 SCREENS.atree = () => {
   if (!Save.d.mapsOpen) return notYet();
   const d = Save.d, own = new Set(d.atree), left = marksLeft(), n = Marks.on && ATREE[Marks.on], path = new Set(Marks.on ? markPath(Marks.on) : []), shown = Object.keys(ATREE).filter(markShown); own.add('seat'); let lines = '', dots = '';
-  for (const id of shown) for (const t of ATREE[id].to) if (id < t && markShown(t)) { const a = ATREE[id], b = ATREE[t], in1 = q => path.has(q) || own.has(q), on = own.has(id) && own.has(t); lines += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="${on ? 'on' : in1(id) && in1(t) ? 'pt' : ''}"/>`; }
+  for (const id of shown) for (const t of ATREE[id].to) if (id < t && markShown(t)) { const a = ATREE[id], b = ATREE[t], in1 = q => path.has(q) || own.has(q), on = own.has(id) && own.has(t); lines += `<line data-l="${id}|${t}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="${on ? 'on' : in1(id) && in1(t) ? 'pt' : ''}"/>`; }
   for (const id of shown) {
     const q = ATREE[id], r = { small: 13, note: 24, key: 32, start: 34 }[q.kind], on = own.has(id), can = !on && q.to.some(t => own.has(t)), sign = q.kind === 'small' ? '' : q.kind === 'start' ? 'delving' : ATLAS_BRANCHES[q.b].ic;
     dots += `<g data-node="${id}" ${q.kind === 'start' ? '' : 'tabindex="0" role="button"'} aria-label="${esc(q.n)}${on ? ', taken' : ''}" class="nd ${q.kind} ${on ? 'on' : ''} ${can ? 'can' : ''} ${path.has(id) ? 'pt' : ''} ${Marks.on === id ? 'sel' : ''}" style="--c:${q.col}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})">${q.kind === 'key' ? `<path class="halo" d="M0-${r + 9}L${r + 9} 0 0 ${r + 9}-${r + 9} 0z"/><path d="M0-${r}L${r} 0 0 ${r}-${r} 0z"/>` : `<circle class="halo" r="${r + 6}"/><circle r="${r}"/>`}${sign ? `<path class="sign" transform="scale(${(r / 17).toFixed(2)}) translate(-12 -12)" d="${ICON[sign]}"/>` : `<circle class="in" r="${r * 0.45}"/>`}</g>`;
@@ -15010,7 +15046,7 @@ SCREENS.atree = () => {
   const names = Object.values(ATLAS_BRANCHES).map(B => { const a = (B.deg - 90) * Math.PI / 180; return `<text x="${(Math.cos(a) * 1010).toFixed(0)}" y="${(Math.sin(a) * 790 + 14).toFixed(0)}" fill="${B.col}">${B.n}</text>`; }).join('');
   const act = !n ? '' : own.has(n.id) ? canReturn(n.id) ? `<button class="alt" data-act="unmark" ${d.shards < MARK_REFUND ? 'disabled' : ''}>Refund for ${MARK_REFUND} shards</button>` : '<p class="dim">Other marks depend on this one.</p>' : keyBarred(n.id) ? `<p class="dim">You can hold ${MARK_KEYS} keystones. Refund one first.</p>` : path.size <= left ? `<button class="go" data-act="mark">Take for ${path.size} ${path.size === 1 ? 'point' : 'points'}</button>` : `<p class="dim">Needs ${path.size} ${path.size === 1 ? 'point' : 'points'}. You have ${left}.</p>`;
   const all = d.atree.length * MARK_REFUND, head = left > 0 ? `<b class="pts">${left} Atlas ${left === 1 ? 'Point' : 'Points'} to spend</b>` : 'Carve a new name for a point';
-  return page(`<div class="split wide treemap" style="--c:${n ? n.col : '#d9ccb4'}"><svg id="tree" class="marks" viewBox="${CHART.atree.view().join(' ')}"><image href="${markSlab()}" x="-1200" y="-1200" width="2400" height="2400"/>${lines}${names}${dots}</svg><div class="pane" data-k="${Marks.on}">${cap(head)}${n ? `<h3>${esc(n.n)}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${markText(n)}<div class="acts2">${act}</div>` : `<p class="dim">The tree changes every map you open. Pick a mark to see what it does.</p>`}${d.way ? '<p class="dim">The way that is open now keeps the tree it was opened with.</p>' : ''}${marksTotal()}${all ? `<div class="acts2"><button class="quiet" data-act="unmarks" ${d.shards < all ? 'disabled' : ''}>Refund all for ${fmt(all)} shards</button></div><p class="dim">You have ${fmt(d.shards)} shards.</p>` : ''}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="markview">Whole tree</button></div></div><div id="nodetip" hidden></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${n ? n.col : '#d9ccb4'}"><svg id="tree" data-seekable class="marks" viewBox="${CHART.atree.view().join(' ')}"><image href="${markSlab()}" x="-1200" y="-1200" width="2400" height="2400"/>${lines}${names}${dots}</svg><div class="pane" data-k="${Marks.on}">${cap(head)}${n ? `<h3>${esc(n.n)}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${markText(n)}<div class="acts2">${act}</div>` : `<p class="dim">The tree changes every map you open. Pick a mark to see what it does.</p>`}${d.way ? '<p class="dim">The way that is open now keeps the tree it was opened with.</p>' : ''}${marksTotal()}${all ? `<div class="acts2"><button class="quiet" data-act="unmarks" ${d.shards < all ? 'disabled' : ''}>Refund all for ${fmt(all)} shards</button></div><p class="dim">You have ${fmt(d.shards)} shards.</p>` : ''}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="markview">Recenter</button>${undoBtn()}</div>${seekBox()}</div><div id="nodetip" hidden></div></div>`);
 };
 CHART.atree = { nodes: Object.fromEntries(Object.entries(ATREE).filter(([id]) => markShown(id))), view: () => Marks.view || (Marks.view = marksAll()), on: id => id ? Marks.on = id === 'seat' ? null : id : Marks.on, has: id => id === 'seat' || Save.d.atree.includes(id), path: markPath, take: () => ACT.mark(), text: markText };
 Object.assign(ACT, {
@@ -15071,7 +15107,7 @@ SCREENS.oath = () => {
     + cap('Milestones', `${carvedN} carved`) + `<ul class="oathsteps">${steps.map(s => `<li class="${s[0] ? 'on' : ''}"><b>${s[2]}</b><span>${s[1]}</span></li>`).join('')}</ul>`;
   const note = n => { const q = O.nt[n], has = picked.includes(n), can = on && canVow(n, h); return `<button class="twist ${has ? 'on' : ''}" data-act="vow:${n}" aria-pressed="${has}" ${can || has ? '' : 'disabled'}><b>${q[0]}</b><span>${q[1]}.</span></button>`; };
   const left = places - picked.length, act = !open ? '' : on ? '<p class="up1">You have sworn this.</p>' : `<div class="acts2"><button class="go" data-act="swear:${at}" ${canSwear(at, h) ? '' : 'disabled'}>${mine1 ? cost ? `Swear this instead for ${cost} shards and ${spareFrag() ? `a ${LORD_BITS[spareFrag()].frag}` : 'a Lord\'s Fragment'}` : 'Swear this instead' : 'Swear it'}</button>${mine1 && !oathHome() ? '<small>Only in the Sanctuary</small>' : mine1 && !cost ? '<small>Your first change is free</small>' : mine1 && !spareFrag() ? '<small>An Erased Lord leaves a Fragment when beaten</small>' : ''}</div>`;
-  const pane = `<h3 class="oathname">${oathIcon(at, C.col)}${O.n}</h3><p class="up1">${O.core}.</p>${two ? at === two ? '<p class="up1">Your second Oath.</p>' : !on ? `<div class="acts2"><button class="go" data-act="second:${at}" ${canSecond(at) ? '' : 'disabled'}>Make it your second Oath</button></div>` : '' : ''}${act}${cap('Notables', two && (on || at === two) ? 'All at work' : on && left > 0 ? `<b class="pts">Pick ${left}</b>` : `${picked.length} of 3`)}<div class="twists">${Object.keys(O.nt).map(note).join('')}</div><p class="dim">${places >= 3 ? 'You can have three of the four.' : `The next notable opens with ${oathSteps().filter(s => !s.on).map(s => s.t[0].toLowerCase() + s.t.slice(1)).join(', or ')}.${carvedN < OATH_AT[0] ? ` You have carved ${carvedN}.` : ''}`}${on && picked.length ? oathHome() ? ' Pick one again to drop it.' : ' Change them for free in the Sanctuary.' : ''}</p>`;
+  const pane = `<h3 class="oathname">${oathIcon(at, C.col)}${O.n}</h3><p class="up1">${O.core}.</p>${two ? at === two ? '<p class="up1">Your second Oath.</p>' : !on ? `<div class="acts2"><button class="go" data-act="second:${at}" ${canSecond(at) ? '' : 'disabled'}>Make it your second Oath</button></div>` : '' : ''}${act}${cap('Notables', two && (on || at === two) ? 'All at work' : on && left > 0 ? `<b class="pts">Pick ${left}</b>` : `${picked.length} of 3`)}<div class="twists">${Object.keys(O.nt).map(note).join('')}</div><p class="dim">${places >= 3 ? 'You can have three of the four.' : `The next notable opens with ${oathSteps().filter(s => !s.on).map(s => s.t[0].toLowerCase() + s.t.slice(1)).join(', or ')}.${carvedN < OATH_AT[0] ? ` You have carved ${carvedN}.` : ''}`}${on && picked.length ? oathHome() ? ' Pick one again to drop it.' : ' Change them for free in the Sanctuary.' : ''}</p>${undoBtn()}`;
   return page(split(list, pane, at, C.col));
 };
 Object.assign(ACT, { second(k) { if (pickSecond(k)) changed('mythic'); else Snd.play('deny'); }, oath(k) { Deep.oath = k; Snd.play('ui'); UI.refresh(); }, swear(k) { if (swear(k)) { changed('mythic'); toast(OATHS[k].n, '#ffd66b', 3); } else Snd.play('deny'); }, vow(n) { const h = hero(); if (Deep.oath && Deep.oath !== h.oath) return Snd.play('deny'); if (vow(n)) changed('scratch'); else Snd.play('deny'); } });
@@ -15213,11 +15249,11 @@ function doorPane(B) {
   const k = B.lord, W = LORD_BITS[k], n = scraps(k), f = fragsOf(k), w = Save.d.way, here = w && w.m.lord === k, known = lordKnown(k), wins = nameBook()[k] || 0, ok = canOpen(k);
   return `<div class="ihead">${artHtml('scrap.' + k)}<div><h3>${known ? esc(B.full) : 'A name scraped out'}</h3><p class="dim">${known ? `${esc(B.room)}. Beaten ${wins} ${wins === 1 ? 'time' : 'times'}` : 'One of the four corners of the wall'}</p></div></div><p>${known ? 'The door shuts behind each visit. It opens for the same price.' : 'Somebody took a chisel to this lintel, carefully, every letter. The door behind it has no handle.'}</p>
   <p class="${ok ? 'up1' : ''}">${n} of ${SCRAP.need} Scraps held.</p><p class="dim">Keepers of tier ${SCRAP.from} to ${SCRAP.to} in this quarter of the wall have a ${Math.round((SCRAP.odds + marksAdd('scrap') + (atlNow('loose') ? SCRAP.loose : 0)) * (atlNow('kings') ? SCRAP.kings : 1) * 100)}% chance to leave one.</p>${f || known ? `<p>${esc(W.frag)}: ${f} held.</p>` : ''}
-  ${here ? `<p class="up1">This door is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}<div class="acts2"><button class="go" data-act="lord:${k}" data-main ${ok ? '' : 'disabled'}>Open the door</button></div>${w && !here && ok ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${ok ? `<p class="dim">Tier ${MAP_TIERS}. Three entries, and nothing in there but the hall.</p>${weightNote()}` : ''}`;
+  ${here ? `<p class="up1">This door is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}<div class="acts2"><button class="go" data-act="lord:${k}" data-main ${ok && inHub() ? '' : 'disabled'}>Open the door</button></div>${w && !here && ok ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${ok ? `<p class="dim">Tier ${MAP_TIERS}. Three entries, and nothing in there but the hall.</p>${weightNote()}` : ''}`;
 }
 /** What a kind of small mark adds up to in the tree as it is now. */
 const marksAdd = k => markSums(Save.d.atree)[k] || 0;
-ACT.lord = k => { if (!openLord(k)) return Snd.play('deny'); Snd.play('mythic'); UI.hide(); toast('A door has opened', LORD_BITS[k].col, 3); };
+ACT.lord = k => { if (!inHub()) return no(); if (canOpen(k) && askPast()) return; if (!openLord(k)) return Snd.play('deny'); Snd.play('mythic'); UI.hide(); toast('A door has opened', LORD_BITS[k].col, 3); };
 { const maps = PILES.maps; PILES.maps = () => [...LORD_KEYS.map(k => ({ n: LORD_BITS[k].scrap, t: `${SCRAP.need} open the corner door of ${lordKnown(k) ? esc(LORDS[k].full) : 'someone whose name is gone'}`, art: 'scrap.' + k, col: LORD_BITS[k].col, c: scraps(k) })), ...LORD_KEYS.map(k => ({ n: LORD_BITS[k].frag, t: `Fragment, from ${esc(LORDS[k].full)}. Four different ones fit together. One pays for a change of Oath`, art: 'frag.' + k, col: LORD_BITS[k].col, c: fragsOf(k) })), ...maps()]; }
 
 /* ---------- The Blank Map ---------- */
@@ -15243,13 +15279,13 @@ function keyPane() {
   if (!keyHeld()) return `${head}<p>${n ? 'The door shuts behind each visit. Its key does not come back out.' : 'No name was ever cut here. There is a keyhole, in four pieces.'}</p>${LORD_KEYS.map(k => row('nokey', false, fragsOf(k) ? LORD_BITS[k].col : '#6f6a62', lordKnown(k) ? esc(LORD_BITS[k].frag) : 'A Fragment from someone whose name is gone', `×${fragsOf(k)}`, artHtml('frag.' + k), fragsOf(k) ? '' : 'low')).join('')}<div class="acts2"><button class="go" data-act="keyjoin" data-main ${canJoin() ? '' : 'disabled'}>Fit them together</button></div><p class="dim">One Fragment from each of the four makes a key. Each Erased Lord leaves one when beaten.</p>`;
   const line = k => { const on = cut.includes(k), bar = keyBar(k), deep = nameDepth(k) >= LAST_KEY.depth; return `<div class="keyline"><span style="color:${on || deep ? NAMES[k].col : '#8d887f'}">${esc(NAMES[k].n)}</span>${on ? '<b class="pts">Cut</b>' : bar ? `<small class="dim">${bar}</small>` : `<button class="alt" data-act="keycut:${k}">Cut it</button>`}</div>`; };
   return `${head}<p class="up1">You hold the key. It works once.</p>${LORD_KEYS.map(line).join('')}<p class="dim">Each name uses one Name Chisel. You have ${mat('chisel')}. The name stays yours.</p>
-  <div class="acts2"><button class="go" data-act="keyturn" data-main>${full ? 'Read the names and turn it' : 'Turn the key'}</button></div>${full ? '<p class="dn1">With all four names: twice the health, harder blows, a fifth faster, and two borrowed attacks at once. One entry, and nothing saves you from death in there.</p><p class="up1">It always leaves First Ink, and it can leave Your Own Name.</p>' : `<p class="dim">Three entries. ${cut.length ? 'Names already cut are lost with the key. ' : ''}All four names at depth ${LAST_KEY.depth} wake something worse, and better paid.</p>`}${w && !here ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}`;
+  <div class="acts2"><button class="go" data-act="keyturn" data-main ${inHub() ? '' : 'disabled'}>${full ? 'Read the names and turn it' : 'Turn the key'}</button></div>${full ? '<p class="dn1">With all four names: twice the health, harder blows, a fifth faster, and two borrowed attacks at once. One entry, and nothing saves you from death in there.</p><p class="up1">It always leaves First Ink, and it can leave Your Own Name.</p>' : `<p class="dim">Three entries. ${cut.length ? 'Names already cut are lost with the key. ' : ''}All four names at depth ${LAST_KEY.depth} wake something worse, and better paid.</p>`}${w && !here ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}`;
 }
 Object.assign(ACT, {
   nokey() { /* only a list */ },
   keyjoin() { if (!joinKey()) return Snd.play('deny'); Deep.msg = 'It is a key'; changed('mythic'); },
   keycut(k) { if (!cutKey(k)) return Snd.play('deny'); Deep.msg = `${NAMES[k].n} is on the key`; changed(Music.sting('name') ? 'ui' : 'mythic'); },
-  keyturn() { const full = keyFull(); if (!openLast()) return Snd.play('deny'); Snd.play('mythic'); UI.hide(); toast(full ? 'It has heard its names' : 'A door has opened', PAGE_COL, 3); }
+  keyturn() { if (!inHub()) return no(); if (askPast()) return; const full = keyFull(); if (!openLast()) return Snd.play('deny'); Snd.play('mythic'); UI.hide(); toast(full ? 'It has heard its names' : 'A door has opened', PAGE_COL, 3); }
 });
 { const maps = PILES.maps; PILES.maps = () => [...(keyHeld() ? [{ n: 'The key', t: `${keyNames().length} of 4 names cut into it. It opens the middle of the wall, once`, art: 'lastkey', col: PAGE_COL, c: 1 }] : []), ...maps()]; }
 /* =====================================================================
@@ -15271,35 +15307,306 @@ SCREENS.riftend = () => {
 };
 ACT.twined = k => { const out = away(); if (!takeTwisted(k)) return; Snd.play('mythic'); if (out) backToMap(); else UI.hide(); toast(facetName({ c: 'twist', k }), CLASSES[k].col, 4); };
 /* =====================================================================
+   9zd. GETTING ABOUT IN MENUS: keys and pads, one step back, moving and using things quickly,
+   looking at two items side by side, finding things on the charts, and undoing points
+   ===================================================================== */
+const PAGE_KEY = { sheet: 'Tab', names: 'N', skills: 'K', bag: 'B', stash: 'T', learn: 'J', gems: 'U', combos: 'C', tree: 'P', oath: 'O', quests: 'L', atlas: 'M' };
+/** Pages that open where they were left. The others are questions, and always start fresh. */
+const KEEPS = name => name !== 'quit' && (DEEP.includes(name) || name === 'shrine' || name === 'files');
+/** The page, and the shelf of it that is open: each has its own memory. */
+const placeKey = () => UI.open + (UI.open === 'stash' ? ':' + Deep.shelf : UI.open === 'bag' ? ':' + Deep.pocket : '');
+const typing = el => !!el && el.tagName === 'INPUT' && !/^(checkbox|range)$/.test(el.type);
+const byKeys = on => { if (Input.keys === on) return; Input.keys = on; document.body.classList.toggle('keys', on); if (on) Side.hide(); };
+const menuBack = () => { UI.shut = performance.now(); };
+
+/* ---------- Which thing has the focus, in words that outlive a redraw ---------- */
+const NAMED = ['act', 'node', 'spot', 'opt', 'find', 'seek'];
+function focusName(el) { if (!el || !uiEl.contains(el)) return null; const k = NAMED.find(n => n in el.dataset); return k ? [k, el.dataset[k]] : null; }
+/** The same thing again. When it was a numbered place in a list that got shorter, the last place before it. */
+function focusFind(f) {
+  if (!f) return null; const at = v => uiEl.querySelector(`[data-${f[0]}="${CSS.escape(v)}"]:not([disabled])`), b = at(f[1]); if (b) return b;
+  const m = f[0] === 'act' && f[1].match(/^(.*?:[a-z]?)(\d+)$/); if (m) for (let i = +m[2] - 1; i >= 0; i--) { const q = at(m[1] + i); if (q) return q; } return null;
+}
+const firstFocus = () => uiEl.querySelector('[data-main]:not([disabled])') || uiEl.querySelector('.r.sel,.cell.on,.niche.on,.nd.sel,#wall .sel') || uiEl.querySelector('.cell[data-act],.niche') || uiEl.querySelector('.body .r,.body .list button:not([disabled]),.nd[tabindex="0"]') || uiEl.querySelector('.body button:not([disabled])') || uiEl.querySelector('button:not([disabled])');
+function focusOn(b, seen = true) { b.focus({ preventScroll: true }); if (seen && !b.closest('svg')) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+const focused = () => { const el = document.activeElement; return el && el !== uiEl && uiEl.contains(el) ? el : null; };
+const GROUPS = '.grid,.doll,.list,.pane,.tabs,.bar,.tools,.binds,.twists,.boons,svg,footer';
+/** Step the focus up, down, left or right to the nearest thing that way, keeping to the same group when it can. dir: 0 up, 1 down, 2 left, 3 right. */
+function moveFocus(dir) {
+  const cur = focused(); if (!cur) { const b = focusFind((UI.last[UI.key] || {}).focus) || firstFocus(); if (b) { focusOn(b); return true; } return false; }
+  const list = [...uiEl.querySelectorAll('button:not([disabled]),input,[data-node][tabindex="0"],[data-spot][tabindex="0"],g[data-act]')], [ux, uy] = [[0, -1], [0, 1], [-1, 0], [1, 0]][dir], r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, home = cur.closest(GROUPS); let best = null, least = 1e9;
+  for (const q of list) {
+    if (q === cur) continue; const s = q.getBoundingClientRect(); if (!s.width) continue; const dx = s.left + s.width / 2 - cx, dy = s.top + s.height / 2 - cy, on = dx * ux + dy * uy; if (on < 6) continue;
+    // How far off the line it lies, counted from edge to edge so that a wide button is easy to reach
+    const off = ux ? Math.max(0, Math.abs(dy) - (r.height + s.height) / 2 + 4) : Math.max(0, Math.abs(dx) - (r.width + s.width) / 2 + 4), aside = ux ? Math.abs(dy) : Math.abs(dx), v = on + off * 3 + aside * 0.3 + (q.closest(GROUPS) === home ? 0 : 160); if (v < least) { least = v; best = q; }
+  }
+  if (best) focusOn(best); return !!best;
+}
+
+/* ---------- Pages in a row ---------- */
+/** Every stop that Q and E go through: the pages of the rail in order, with each shelf of the stash as one. */
+const stops = () => tabsNow().flatMap(t => t[3].flatMap(s => s[0] === 'stash' ? SHELVES.map(q => ['stash', q[0]]) : [[s[0]]]));
+const beside = (l, i, d) => l[(i + d + l.length) % l.length];
+function turnPage(d, far) {
+  if (!DEEP.includes(UI.open) || UI.open === 'quit') { const l = [...uiEl.querySelectorAll('.seg button')], i = l.findIndex(b => b.classList.contains('on')); if (l.length) beside(l, i, d).click(); return; }
+  if (far) { const l = tabsNow(), t = beside(l, l.findIndex(q => q[3].some(s => s[0] === UI.open)), d); return ACT.page(t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]); }
+  const l = stops(), [p, s] = beside(l, l.findIndex(q => q[0] === UI.open && (!q[1] || q[1] === Deep.shelf)), d); if (s && s !== Deep.shelf) { Deep.shelf = s; Deep.leaf = 0; Deep.kept = null; } ACT.page(p);
+}
+/** Open a page by its key. The key of the page that is open closes it. */
+function goTo(p) {
+  if (UI.open === p) return run ? UI.hide() : ACT.back(); const ok = tabsNow().some(t => t[3].some(s => s[0] === p)); if (ok) return ACT.page(p);
+  Snd.play('deny'); if (run && !UI.open) toast(p === 'stash' ? 'The stash is in the Sanctuary' : p === 'atlas' ? 'Finish the story to see the Atlas' : 'Not here', '#ff9aa6', 2);
+}
+
+/* ---------- One step back: Esc, Backspace and B close whatever is on top, and never more ---------- */
+function stepBack() {
+  const p = UI.open, box = uiEl.querySelector('[data-find],[data-seek]'), el = document.activeElement; menuBack();
+  if (Deep.aim && (p === 'bag' || p === 'stash')) { Deep.aim = Deep.sure = null; return redraw(); }
+  if (Files.sure && p === 'files') return ACT.filesure(); if (Deep.sure) { Deep.sure = null; Deep.msg = ''; return redraw(); }
+  if (Side.on) return Side.hide(true);
+  if (box && box.value) { box.value = ''; box.dispatchEvent(new Event('input')); return; } if (typing(el)) return el.blur();
+  if (p === 'quit' && Deep.from && Deep.from !== 'quit') { Snd.play('ui'); return UI.show(Deep.from); }
+  if (DEEP.includes(p)) return ACT.back(); const f = { shrine: 'unshrine', updates: 'unupdates', files: 'unfiles', chisel: 'resume', talk: 'say', tip: 'tipok', film: 'skip' }[p]; if (f) ACT[f]();
+}
+
+/* ---------- Keys ---------- */
+const DIRS = { ArrowUp: 0, KeyW: 0, ArrowDown: 1, KeyS: 1, ArrowLeft: 2, KeyA: 2, ArrowRight: 3, KeyD: 3 };
+const CALM = new Set(['boon', 'lesson', 'fallen', 'pitend', 'riftend', 'ending', 'tip', 'chisel', 'story']);
+/** Keys still held or mashed from the fight must not answer a menu that has just appeared. */
+const settled = () => performance.now() - UI.at > (CALM.has(UI.open) ? 700 : 120);
+/** Press whatever has the focus. */
+function pressFocus() { const b = focused(); if (!b) { const q = firstFocus(); if (q) focusOn(q); return; } if (b.type === 'checkbox') return b.click(); if (b.tagName !== 'INPUT') b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }
+/** Slide a volume bar with the pad or the arrows. */
+function nudge(el, d) { el.value = +el.value + d * 0.05; el.dispatchEvent(new Event('input')); }
+/** Keys that move the focus or press things. Seen before anything else, so that holding one repeats. True when used. */
+function menuRaw(e, inField) {
+  const c = e.code, p = UI.open, dir = DIRS[c]; if (p === 'film' || p === 'talk') return false;
+  if (inField) { if (c === 'Tab' || c === 'ArrowDown' || c === 'Enter') { if (c === 'Enter' && 'seek' in e.target.dataset) { Seek.next(); return true; } byKeys(true); const b = uiEl.querySelector('#shelf [data-act]') || uiEl.querySelector('.nd.hit,#wall .hit'); if (b) focusOn(b); return !!b; } return false; }
+  if (dir !== undefined) {
+    if (p === 'hub' && dir > 1 && !(focused() && focused().closest('footer,.corner'))) return false; if (!settled()) return true;
+    const el = focused(); byKeys(true); if (el && el.type === 'range' && dir > 1) nudge(el, dir === 3 ? 1 : -1); else moveFocus(dir); return true;
+  }
+  if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (p === 'tip') return false; if (!e.repeat && settled()) { byKeys(true); pressFocus(); } return true; }
+  if (c === 'Backspace') { if (!e.repeat && KEEPS(p)) stepBack(); return true; }
+  if (c === 'Slash') { const b = uiEl.querySelector('[data-find],[data-seek]'); if (b) b.focus(); return !!b; }
+  if ((c === 'KeyQ' || c === 'KeyE') && (KEEPS(p) || p === 'chisel')) { if (!e.repeat) { turnPage(c === 'KeyE' ? 1 : -1, e.shiftKey); } return true; }
+  return false;
+}
+/** Keys that act on the thing with the focus, once per press. */
+function menuKey(c) {
+  if (c === 'KeyF') { const b = focused(); return !!b && smartUse(b); } if (c === 'KeyX') { const b = focused(); return !!b && sendOver(b); }
+  if (c === 'Home' && CHART[UI.open]) { ACT[UI.open === 'tree' ? 'treeview' : 'markview']('home'); return true; } if (c === 'Home' && UI.open === 'atlas') { ACT.wview('home'); return true; } return false;
+}
+/** Ctrl with a letter, while a menu is open. */
+function menuCombo(e) {
+  if (e.code === 'KeyF') { const b = uiEl.querySelector('[data-find],[data-seek]'); if (b) { b.focus(); b.select(); } return !!b; }
+  if (e.code === 'KeyZ' && !typing(e.target) && Undo.ready()) { ACT.undo(); return true; }
+  if ((e.code === 'Enter' || e.code === 'Space') && focused()) return sendOver(focused()); return false;
+}
+
+/* ---------- Pads: A presses, B steps back, X moves over, Y uses, bumpers turn pages, triggers change tabs ---------- */
+function menuPad(i) {
+  const p = UI.open; byKeys(true); if (p === 'film') { if (i < 2) ACT.skip(); return true; } if (i === 8 || i === 9) return false; if (i >= 12 && i <= 15) return true;   // held directions are menuStick's
+  if (i === 1) stepBack(); else if (i === 0) { if (p === 'talk' && !focused()) ACT.say(); else if (settled()) pressFocus(); } else if (i === 4 || i === 5) turnPage(i === 5 ? 1 : -1); else if (i === 6 || i === 7) turnPage(i === 7 ? 1 : -1, true); else if (i === 11) menuKey('Home');
+  else if (focused()) { if (i === 2) sendOver(focused()) || (Undo.ready() && ACT.undo()); if (i === 3) smartUse(focused()); } return true;
+}
+const Held = { d: -1, t: 0 };
+/** The directions of the pad and its left stick: once at a press, then again and again while held. */
+function menuStick(p) {
+  const on = i => p.buttons[i] && p.buttons[i].pressed, x = p.axes[0] || 0, y = p.axes[1] || 0, d = on(12) ? 0 : on(13) ? 1 : on(14) ? 2 : on(15) ? 3 : hypot(x, y) < 0.55 ? -1 : Math.abs(x) > Math.abs(y) ? (x < 0 ? 2 : 3) : y < 0 ? 0 : 1, now = performance.now();
+  if (d < 0) { Held.d = -1; return; } if (d === Held.d && now < Held.t) return; Held.t = now + (d === Held.d ? 95 : 330); Held.d = d; if (UI.open === 'film' || !settled()) return;
+  Touch.set(false); Input.usingPad = true; byKeys(true); const el = focused(); if (el && el.type === 'range' && d > 1) nudge(el, d === 3 ? 1 : -1); else moveFocus(d);
+}
+
+/* ---------- Moving over and using ---------- */
+/** The key of the item a square, a row or a niche stands for. */
+const itemIn = el => { const b = el.closest && el.closest('[data-act]'), m = b && b.dataset.act.match(/^(?:carry|keep|item|aimat):([bsu]\d+|g[a-z]+)$|^gear:([a-z]+)$/); return !m ? null : m[1] || (hero().gear[m[2]] ? 'g' + m[2] : null); };
+/** Things a menu should think twice about: they cannot be made again. */
+const precious = it => it.rar === 3 || !!(it.ult || it.epi || it.over || it.bind);
+/** Asks once more before something precious is broken. True while the question stands. */
+function askFirst(k) { const q = itemAt(k); if (!q || q.it.fav || !precious(q.it) || Deep.sure === 'trash' + k) { Deep.sure = null; return false; } Deep.sure = 'trash' + k; redraw(); return true; }
+/** Corrupting a Mythic or carved item is a gamble with something that cannot be made again. */
+function askSeal(q) { if (!precious(q.it) || Deep.sure === 'seal' + q.key) { Deep.sure = null; return false; } Deep.sure = 'seal' + q.key; Deep.msg = 'Sure? Pick the Seal again. It can be ruined, and never changed after'; redraw(); return true; }
+/** Opening another way drops a Remnant when an older one is already waiting. */
+function askPast() { const w = Save.d.way; if (!w || !w.fell || !Save.d.past || Deep.sure === 'past') { Deep.sure = null; return false; } Deep.sure = 'past'; Deep.msg = `Sure? Press again. The older Remnant is lost for good, with the ${fmt(Save.d.past.v || 0)} shards it holds`; redraw(); return true; }
+/** Shift or Ctrl click: from the bag to the stash or back, or off the body. True when there was an item to move. */
+function sendOver(el) {
+  const k = itemIn(el); if (!k || Deep.aim) return false; Deep.sure = null; Deep.note = '';
+  if (k[0] === 'g') { if (takeOff(k.slice(1))) { Deep.sel = null; changed(); } else no(); return true; }
+  if (!atStash()) { Deep.note = 'The stash is in the Sanctuary'; no(); UI.refresh(); return true; } Deep.sel = null; ACT.move(k); return true;
+}
+/** Right click: wear an item, use a thing, give a point back. True when it meant something. */
+function smartUse(el) {
+  const node = el.closest('[data-node]'); if (node) return givePoint(node.dataset.node); const use = el.closest('.line') && el.closest('.line').querySelector('[data-act^="use:"]'); if (use) { ACT.use(use.dataset.act.slice(4)); return true; }
+  const k = itemIn(el); if (!k) return false; if (Deep.aim) ACT.aimat(k); else if (k[0] === 'g') return false; else ACT.puton(k); return true;
+}
+uiEl.addEventListener('contextmenu', e => { e.preventDefault(); if (!Input.touch) { Snd.init(); smartUse(e.target); } });
+
+/**
+ * What each thing that stacks can be used on, by the first part of its picture's key.
+ * gear, map: whether it works on that item or map. run: do it, giving a message, true, or false. go: only a page where it is used.
+ * A new currency needs one entry here and one in PILES, and then has Use, right click and its own marked targets.
+ */
+const USES = {
+  mat(k) {
+    if (k === 'chisel' || k === 'firstink') return { go: 'bench' }; if (!CRAFT[k] && !MAP_CRAFT[k]) return null; const n = it => craftCost(k, it);
+    return { n: MATS[k].n, t: CRAFT[k] ? MATS[k].t : MAP_CRAFT[k].t, left: () => mat(k), snd: k === 'sigil' ? 'boom' : 'clank', gear: CRAFT[k] && (it => !locked(it) && mat(k) >= n(it) && CRAFT[k].can(it)), map: MAP_CRAFT[k] && (m => !m.cor && mat(k) > 0 && MAP_CRAFT[k].can(m)), run: (it, map) => map ? craftMap(k, it) : craft(k, it, 1), pick: k === 'ash' ? 'craft' : null, ask: k === 'sigil' };
+  },
+  ore: t => ({ n: ORES[t].n, t: `Tempers gear by +${temperGain(+t)}%, for 2 ore and 3 scrap.`, left: () => mat('ore' + t), snd: 'clank', gear: it => canTemper(it, +t), run: it => temper(it, +t) }),
+  epi: k => ({ n: `Rubbing of ${EPIS[k].n}`, t: `${EPIS[k].t}. Pick what to cut it into.`, left: () => mat('rub_' + k), gear: it => !epiBar(it, k, (it.stats.find(isAff) || [])[0]), pick: 'epi' }),
+  jewel: (k, z) => ({ n: `${JEWEL_Q[z]} ${JEWELS[k].n}`, t: 'Fills an empty socket.', left: () => (jewels()[k] || [])[z] || 0, snd: 'drop', gear: it => !locked(it) && (it.jew || []).length < (it.sock || 0), run: it => setJewel(it, k, +z) }),
+  draught: k => ({ n: DRAUGHTS[k].n, t: `${DRAUGHTS[k].t}. It cannot be poured back.`, left: () => pours()[k] || 0, snd: k === 'black' ? 'boom' : 'glass', map: m => canPour(k, m), run: m => pour(k, m) }),
+  herb: () => ({ go: 'brew' }), wax: () => ({ go: 'maps' }), gem: () => ({ go: 'gems' }), map: () => ({ go: 'atlas' }), scrap: () => ({ go: 'atlas' }), frag: () => ({ go: 'atlas' }), lastkey: () => ({ go: 'atlas' })
+};
+const useOf = key => { const [k, ...a] = key.split('.'); return USES[k] ? USES[k](...a) : null; };
+const canUse = q => { const U = useOf(q.use || q.art); return !!U && (!U.go || tabsNow().some(t => t[3].some(s => s[0] === U.go))); };
+/** Everything the picked thing could go on, with what it does not fit left dim. */
+function aimPage() {
+  const U = useOf(Deep.aim), left = U.left(), hit = Deep.aimed && itemAt(Deep.aimed), it = hit && hit.it, worn = SLOTS.filter(s => hero().gear[s]).map(s => ({ it: hero().gear[s], key: 'g' + s })); let fit = 0;
+  const cell = q => { const ok = left > 0 && U.gear(q.it); if (ok) fit++; return square(q, q.key === Deep.aimed, 'aimat').replace('class="cell', `class="cell ${ok ? 'fits' : 'nofit'}`); };
+  const group = (t, l) => l.length ? cap(t) + `<div class="grid big">${l.map(cell).join('')}</div>` : '';
+  const gear = U.gear ? group('Worn', worn) + group('Bag', shelfItems('b').sort(BY[sorted()])) + group('Uniques', shelfItems('u').sort(BY[sorted()])) + group('Stash', shelfItems('s').sort(BY[sorted()])) : '';
+  const maps = U.map ? cap('Maps') + (Save.d.maps.map((m, i) => { const ok = left > 0 && U.map(m); if (ok) fit++; return row('aimat:m' + i, Deep.aimed === 'm' + i, RARITY[m.r].col, esc(mapName(m)), `T${m.t}`, mapArt(m), ok ? 'fits' : 'nofit'); }).join('') || '<p class="dim">No maps.</p>') : '', m = Deep.aimed && Deep.aimed[0] === 'm' ? Save.d.maps[Deep.aimed.slice(1)] : null;
+  const pane = `${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${it ? itemHtml(it, it.slot) : m ? `<div class="ihead">${mapArt(m)}<div><h3>${esc(mapName(m))}</h3><p class="dim">Tier ${m.t}</p></div></div>${mapFacts(m)}` : `<p class="dim">${fit ? 'What it works on is lit. Pick one.' : left ? 'It works on nothing you have now.' : 'None left.'}</p>`}`;
+  return page(split(`<div class="aimbar">${artHtml(Deep.aim.split('.').slice(0, 2).join('.'))}<div><b>${esc(U.n)}</b><span>${U.t}</span></div><em>${left}</em><button class="alt" data-act="unaim">Done</button></div>${maps && !gear ? maps : gear + maps}`, pane, 'aim', it ? hue(it) : undefined));
+}
+Object.assign(ACT, {
+  use(key) { const U = useOf(key); if (!U || !atStash()) return no(); if (U.go) return ACT.page(U.go); Deep.aim = key; Deep.aimed = null; Deep.msg = ''; redraw(); },
+  unaim() { Deep.aim = Deep.sure = null; Deep.msg = ''; redraw(); },
+  aimat(k) {
+    const U = useOf(Deep.aim), map = k[0] === 'm', q = map ? { it: Save.d.maps[+k.slice(1)], key: k } : itemAt(k); if (!q || !q.it || !handsFree() || !U.left() || !(map ? U.map && U.map(q.it) : U.gear && U.gear(q.it))) return no();
+    if (U.pick) { const e = Deep.aim.split('.')[1], epi = U.pick === 'epi'; ACT.page(epi ? 'bench' : 'forge'); Deep.sel = k; if (epi) { Deep.bmode = 'epi'; Deep.epi = e; } else Deep.mode = 'craft'; return UI.refresh(); }
+    Deep.aimed = k; if (U.ask && !map && askSeal(q)) return; const r = atWork(() => U.run(q.it, map)); if (!r) return no(); Deep.msg = typeof r === 'string' ? r : 'Done'; changed(U.snd);
+  }
+});
+
+/* ---------- Two items side by side, beside the pointer or the focus ---------- */
+const Side = {
+  el: document.body.appendChild(Object.assign(document.createElement('div'), { id: 'itip', hidden: true })), on: null, hushed: null,
+  hide(hush) { if (!this.on) return; this.hushed = hush ? this.on : null; this.on = null; this.el.hidden = true; },
+  show(b) {
+    const k = itemIn(b), q = k && !Input.touch && roomy() && itemAt(k); if (!q) return this.hide(); if (this.on === b || this.hushed === b) return; this.hushed = null; this.on = b;
+    const it = q.it, old = q.w ? null : hero().gear[it.slot], bad = wrongClass(it), d = q.w || bad ? [] : deltas(it, old), card = (q2, head, more = '') => `<section style="--c:${hue(q2)}"><small>${head}</small>${itemHtml(q2, q2.slot)}${more}</section>`;
+    this.el.innerHTML = card(it, q.w ? 'Worn now' : k[0] === 'b' ? 'In your bag' : 'In the stash', q.w ? '' : bad ? `<p class="dn1">Only the ${CLASSES[it.cls].name} can use this.</p>` : `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('') || '<li class="dim">Nothing changes</li>'}</ul>`) + (old ? card(old, 'Worn now') : q.w || bad ? '' : `<section><small>Worn now</small><p class="dim">No ${it.slot}</p></section>`);
+    paintArt(this.el); this.el.hidden = false; const r = b.getBoundingClientRect(), z = innerWidth >= 1700 && innerHeight >= 900 ? 1.3 : 1, t = this.el.getBoundingClientRect(), right = r.right + 12 + t.width < innerWidth - 8, left = r.left - 12 - t.width > 8;
+    this.el.style.left = (right ? r.right + 12 : left ? r.left - 12 - t.width : Math.max(8, innerWidth - t.width - 8)) / z + 'px'; this.el.style.top = (right || left ? clamp(r.top - 20, 8, Math.max(8, innerHeight - t.height - 8)) : r.bottom + 8 + t.height < innerHeight ? r.bottom + 8 : Math.max(8, r.top - t.height - 8)) / z + 'px';
+  }
+};
+const itemEl = e => e.target.closest && e.target.closest('.cell[data-act],.niche[data-act],.r[data-act^="item:"]');
+uiEl.addEventListener('pointermove', e => { if (Input.keys || Input.touch) return; const b = itemEl(e); if (!b) { Side.hide(); Side.hushed = null; } else Side.show(b); });
+uiEl.addEventListener('pointerleave', () => Side.hide());
+uiEl.addEventListener('scroll', () => Side.hide(), true);
+uiEl.addEventListener('focusin', e => { if (!Input.keys) return; const b = itemEl(e); if (b) Side.show(b); else Side.hide(); });
+
+/* ---------- Finding things on a chart ---------- */
+const NODE_WORD = { key: 'keystone', note: 'notable', sock: 'socket jewel', small: '' };
+const Seek = {
+  text: { tree: '', atree: '', atlas: '' }, words: {}, at: -1,
+  /** Everything a node can be found by. */
+  of(p, id) {
+    if (p === 'atlas') { const L1 = LORDS[id], a = ATLAS[id]; if (L1) return lordKnown(id) ? `${L1.full} erased lord boss door` : 'erased lord boss door'; if (!a) return 'the unwritten boss door'; const t = spotState(a.i); return `tier ${a.t} ${STATE_TEXT[t]}${heldAt(a.i).length ? ' map held' : ''}${t ? ` ${a.n} ${MAPS[a.b].n} boss ${BOSSES[MAPS[a.b].boss].n} ${a.mod ? MAP_MODS[a.mod][1] : ''}` : ''}`; }
+    const w = this.words[p] || (this.words[p] = {}); if (!w[id]) { const n = CHART[p].nodes[id]; w[id] = plain([n.n, CHART[p].text(n), NODE_WORD[n.kind], n.br ? 'bridge' : '', p === 'tree' ? THEMES[n.th] ? THEMES[n.th].n : '' : ATLAS_BRANCHES[n.b] ? ATLAS_BRANCHES[n.b].n : ''].join(' ')); } return w[id];
+  },
+  svg: () => uiEl.querySelector('[data-seekable]'),
+  hits() { return [...this.svg().querySelectorAll('.hit')]; },
+  mark() {
+    const s = this.svg(), p = UI.open, q = this.text[p]; if (!s) return; const on = !!(q && q.trim()); s.classList.toggle('seeking', on); if (p === 'atlas') uiEl.querySelector('.wall').classList.toggle('dimmed', on); let n = 0;
+    s.querySelectorAll('[data-node],[data-spot]').forEach(g1 => { const id = g1.dataset.node || g1.dataset.spot, hit = on && !g1.classList.contains('start') && matches(q, this.of(p, id)); g1.classList.toggle('hit', hit); if (hit) n++; });
+    const say = uiEl.querySelector('.seekn'); if (say) say.textContent = on ? n ? `${n} found, Enter shows the next` : 'Nothing found' : '';
+  },
+  next() { const l = this.hits(); if (!l.length) return no(); this.at = (this.at + 1) % l.length; const g1 = l[this.at]; Snd.play('ui'); lookAt(g1); byKeys(false); preview(g1); },
+};
+const seekBox = () => roomy() ? `<div class="seekbox"><input type="search" data-seek placeholder="Search, such as ${UI.open === 'tree' ? 'crit or keystone' : UI.open === 'atree' ? 'chisel or boss' : 'tier 9 or a boss'}" aria-label="Search the chart" value="${esc(Seek.text[UI.open])}" autocomplete="off" spellcheck="false"><small class="seekn" aria-live="polite"></small></div>` : '';
+/** Bring a node into the middle of what the cards leave free. */
+function lookAt(g1) {
+  const p = UI.open, V = p === 'atlas' ? Wall.view : CHART[p].view(), id = g1.dataset.node || g1.dataset.spot, n = p === 'atlas' ? LORDS[id] || ATLAS[id] || LAST : CHART[p].nodes[id]; V[0] = n.x - V[2] * 0.42; V[1] = n.y - V[3] * 0.5; if (p === 'atlas') putWall(); else Seek.svg().setAttribute('viewBox', V.join(' '));
+}
+/** Following the focus: move only when it nears the edge or goes under a card. */
+function followNode(g1) { const r = g1.getBoundingClientRect(), pane = uiEl.querySelector('.pane').getBoundingClientRect(); if (r.left < 130 || r.top < 90 || r.bottom > innerHeight - 60 || r.right > (roomy() ? pane.left - 30 : innerWidth - 20)) lookAt(g1); }
+/** The way to a node lights up before anything is bought. */
+function showPath(svg, C, id) {
+  svg.querySelectorAll('.hv').forEach(e => e.classList.remove('hv')); if (!id || C.has(id)) return; const path = new Set(C.path(id)); if (!path.size) return; const own = q => C.has(q) || C.nodes[q].kind === 'start' && (UI.open !== 'tree' || q === treeStart(Save.d.cls));
+  for (const q of path) { const e = svg.querySelector(`[data-node="${q}"]`); if (e) e.classList.add('hv'); } svg.querySelectorAll('line[data-l]').forEach(l => { const [a, b] = l.dataset.l.split('|'); if ((path.has(a) && (path.has(b) || own(b))) || (path.has(b) && own(a))) l.classList.add('hv'); });
+}
+const chartTip = (C, n, own, c) => { const left = UI.open === 'tree' ? pointsLeft() : marksLeft(), back = own && (UI.open === 'tree' ? canRefund(n.id) : canReturn(n.id)); return `<h3>${n.n}</h3>${C.text(n)}<p class="${!own && c && c <= left ? 'up1' : 'dim'}">${own ? `Taken.${back ? ` ${Input.usingPad ? 'Y' : Input.keys ? 'F' : 'Right click'} gives it back${UI.open === 'atree' ? ` for ${MARK_REFUND} shards` : ''}.` : ''}` : !c ? 'Out of reach' : `${c} ${c === 1 ? 'point' : 'points'} away, you have ${left}`}</p>`; };
+/** The same card and lit path for a node reached with keys, a pad or the search. */
+function preview(g1) {
+  const tip = document.getElementById('nodetip'), svg = Seek.svg(), id = g1.dataset.node, C = CHART[UI.open]; if (!roomy() || !tip) return;
+  if (C) { const n = C.nodes[id]; if (!n || n.kind === 'start') return; const own = C.has(id); tip.dataset.n = id; tip.style.setProperty('--c', n.col); tip.innerHTML = chartTip(C, n, own, own ? 0 : C.path(id).length); showPath(svg, C, id); }
+  else { const a = ATLAS[g1.dataset.spot]; if (!a) { tip.hidden = true; return wallPath(svg, null); } const t = spotState(a.i); tip.style.setProperty('--c', t === 3 ? '#f0c265' : '#a2947b'); tip.innerHTML = `<h3>${t ? esc(a.n) : 'A lost name'}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[t]}</p>${wallAway(a.i)}`; wallPath(svg, a.i); }
+  tip.hidden = false; const r = g1.getBoundingClientRect(), b = tip.getBoundingClientRect(); tip.style.left = (r.right + 14 + b.width < innerWidth - 340 ? r.right + 14 : r.left - 14 - b.width) + 'px'; tip.style.top = clamp(r.top - 10, 12, innerHeight - b.height - 12) + 'px';
+}
+function bindSeek(svg) {
+  const f = uiEl.querySelector('[data-seek]'); if (f) f.addEventListener('input', () => { Seek.text[UI.open] = f.value; Seek.at = -1; Seek.mark(); }); Seek.mark();
+  svg.addEventListener('focusin', e => { const g1 = e.target.closest('[data-node],[data-spot]'); if (g1 && (Input.keys || Input.usingPad) && !Input.touch) { followNode(g1); preview(g1); } });
+}
+const bindChart = svg => bindSeek(svg), bindWallKeys = svg => bindSeek(svg);
+
+/** The names to carve, one after another, before a spot opens. Nearest first. */
+function wallWay(i) { if (spotOpen(i)) return []; const from = {}, q = [i], seen = new Set(q); while (q.length) { const c = q.shift(); for (const t of ATLAS[c].to) if (!seen.has(t)) { seen.add(t); from[t] = c; if (spotOpen(t)) { const p = []; for (let k = t; k !== i; k = from[k]) p.push(k); return p; } q.push(t); } } return []; }
+const wallAway = i => { const n = wallWay(i).length; return n ? `<p class="dim">${n} ${n === 1 ? 'name' : 'names'} to carve first</p>` : ''; };
+function wallPath(svg, i) { svg.querySelectorAll('.hv').forEach(e => e.classList.remove('hv')); if (i !== null) for (const k of wallWay(i)) { const e = svg.querySelector(`[data-spot="${k}"]`); if (e) e.classList.add('hv'); } }
+
+/* ---------- Giving points back, and taking a change back. It lasts until the menus close. ---------- */
+/** One press gives a point back. True when the node was one the hero has. */
+function givePoint(id) {
+  const C = CHART[UI.open]; if (!C || !C.has(id) || C.nodes[id].kind === 'start') return false; const ok = UI.open === 'tree' ? canRefund(id) : canReturn(id) && Save.d.shards >= MARK_REFUND; C.on(id); if (!ok) { no(); UI.refresh(); return true; } ACT[UI.open === 'tree' ? 'unnode' : 'unmark'](); return true;
+}
+const Undo = {
+  l: [], clear() { this.l.length = 0; }, ready() { const e = this.l[this.l.length - 1]; if (e && (e.d !== Save.d || e.h !== hero())) this.clear(); return this.l.length > 0; },
+  /** Remember how things were before fn, and forget it again if fn changed nothing. */
+  watch(kind, fn) {
+    return v => {
+      const d = Save.d, h = hero(), e = { kind, d, h, v, tree: h.tree.slice(), inset: { ...insets(h) }, atree: d.atree.slice(), shards: d.shards, vows: (h.vows && h.vows[h.oath] || []).join() }; this.ready(); this.l.push(e); if (this.l.length > 40) this.l.shift(); fn(v);
+      if (kind === 'vow' ? (h.vows && h.vows[h.oath] || []).join() === e.vows : kind === 'tree' ? h.tree.length === e.tree.length : d.atree.length === e.atree.length) this.l.splice(this.l.indexOf(e), 1); else e.paid = e.shards - d.shards;
+    };
+  },
+  back() {
+    if (!this.ready()) return false; const e = this.l[this.l.length - 1], h = e.h;
+    if (e.kind === 'vow') { if (!vow(e.v)) return false; } else if (e.kind === 'atree') { e.d.atree = e.atree; e.d.shards += e.paid; }
+    else {
+      h.tree = e.tree; freeFacets(h); const on = insets(h);
+      for (const n in e.inset) { const j = e.inset[n], i = facets().indexOf(j); if (on[n] || i < 0 || (LONE.has(j.c) && Object.values(on).some(q => q.c === j.c))) continue; facets().splice(i, 1); on[n] = j; }   // jewels go back into the sockets they fell out of
+    }
+    this.l.pop(); return true;
+  }
+};
+const undoBtn = () => Undo.ready() ? `<button class="quiet undo" data-act="undo">Undo${Input.touch ? '' : ' <kbd>Ctrl Z</kbd>'}</button>` : '';
+for (const [k, kind] of [['node', 'tree'], ['unnode', 'tree'], ['untree', 'tree'], ['mark', 'atree'], ['unmark', 'atree'], ['unmarks', 'atree'], ['vow', 'vow']]) ACT[k] = Undo.watch(kind, ACT[k]);
+ACT.undo = () => { if (Undo.back()) changed('ui'); else no(); };
+/* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
 /** Keys that act immediately instead of being buffered for the player update. */
 function onKeyAction(code) {
   if (Film.on) { if (/^(Escape|Space|Enter|KeyF)$/.test(code)) ACT.skip(); return true; }
   const playing = run && !UI.open && run.state === 'play';
-  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run && code !== 'Escape') UI.hide(); else ACT.back(); } else if (UI.open === 'shrine') ACT.unshrine(); else if (UI.open === 'updates') ACT.unupdates(); else if (UI.open === 'files') ACT.unfiles(); else if (UI.open === 'talk') ACT.say(); else if (UI.open === 'chisel') ACT.resume(); else if (playing) { UI.show('sheet'); Snd.play('ui'); } return true; }
+  if (code === 'Escape' && UI.open) { stepBack(); return true; }
+  if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run) UI.hide(); else ACT.back(); } else if (UI.open) stepBack(); else if (playing && !(code === 'Escape' && performance.now() - UI.shut < 250)) { UI.show('sheet'); Snd.play('ui'); } return true; } // a quick second Esc is still closing things
   if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) { if (!Talk.pick[0].fn) return false; ACT.pick(0); return true; } ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }
   if (UI.open === 'hub' && /^(ArrowLeft|KeyA|ArrowRight|KeyD)$/.test(code)) { ACT.turn(/Left|A$/.test(code) ? -1 : 1); return true; }
   if (UI.open === 'boon' && /^Digit[1-3]$/.test(code)) { const k = run.offer[+code[5] - 1]; if (k) takeBoon(k); return true; }
   if (UI.open === 'lesson') { const ev = eventHere('shrine'), k = /^Digit[1-3]$/.test(code) && ev && ev.offer[+code[5] - 1]; if (k) ACT.lesson(k); return /^Digit/.test(code); }
-  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names', KeyB: 'bag', KeyM: run && P && stepShown() ? 'step' : null }[code];
-  if (page && (playing || (run && DEEP.includes(UI.open)) || UI.open === 'sheet')) { if (UI.open === page) UI.hide(); else ACT.page(page); return true; }
+  const page = { KeyP: 'tree', KeyK: 'skills', KeyJ: 'learn', KeyU: 'gems', KeyL: 'quests', KeyC: 'combos', KeyN: 'names', KeyB: 'bag', KeyT: 'stash', KeyO: 'oath', KeyM: run && P && stepShown() && UI.open !== 'step' && UI.open !== 'atlas' ? 'step' : 'atlas' }[code];
+  if (page && (playing || DEEP.includes(UI.open))) { goTo(page); return true; }
   if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) bagItem(f.item); return true; }
   if (playing && code === 'Wear') { const f = focus(); if (f && f.item) wearGround(f.item); return true; }
   if (playing && code === 'KeyF') { interact(); return true; }
   if (playing && code === 'KeyX') { const f = focus(); if (f && f.item) salvage(f.item); return true; }
-  return false;
+  return !!UI.open && menuKey(code);
 }
 addEventListener('keydown', e => {
-  if (e.code === 'F11' || e.ctrlKey || e.metaKey || e.altKey) return; Snd.init(); const inField = e.target && e.target.tagName === 'INPUT';
-  if (e.code === 'Tab' && UI.open && UI.open !== 'sheet' && !(run && DEEP.includes(UI.open))) return; // keep native focus movement in menus
+  if ((e.ctrlKey || e.metaKey) && UI.open && menuCombo(e)) return e.preventDefault();
+  if (e.code === 'F11' || e.ctrlKey || e.metaKey || e.altKey) return; Snd.init(); const inField = typing(e.target);
+  if (UI.open && menuRaw(e, inField)) return e.preventDefault();
+  if (e.code === 'Tab' && UI.open && (inField || (UI.open !== 'sheet' && !(run && DEEP.includes(UI.open))))) return; // keep native focus movement in menus
   if (!UI.open || e.code === 'Tab' || (UI.open === 'talk' && (e.code === 'Space' || e.code === 'Enter')) || (UI.open === 'tip' && e.code !== 'Tab') || UI.open === 'film') e.preventDefault();
-  if (e.repeat || (inField && e.code !== 'Escape' && e.code !== 'Tab')) return; Touch.set(false); Input.usingPad = false;
+  if (e.repeat || (inField && e.code !== 'Escape')) return; Touch.set(false); Input.usingPad = false;
   if (!onKeyAction(e.code) && !UI.open) Input.press(e.code);
 });
 addEventListener('keyup', e => Input.release(e.code));
-addEventListener('mousemove', e => { if (Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) Input.usingPad = false; });
+addEventListener('mousemove', e => { if (Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) { Input.usingPad = false; byKeys(false); } });
 cv.addEventListener('mousedown', e => { Snd.init(); e.preventDefault(); if (UI.open || Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); Input.usingPad = false; Input.press('M' + e.button); });
 addEventListener('mouseup', e => Input.release('M' + e.button));
 addEventListener('contextmenu', e => e.preventDefault());
