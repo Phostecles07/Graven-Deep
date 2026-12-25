@@ -31,8 +31,8 @@ function eraseView(k) {
 function extraSlots(cx, vh) {
   if (!ul('page')) return; const S = 34, h = S / 2, y = vh - 104;
   for (const i of [5, 6]) {
-    const x = cx + (i === 5 ? -22 : 22), id = P.kit[i]; g.fillStyle = '#0d0b09'; g.fillRect(x - h - 2, y - h - 2, S + 4, S + 4); g.strokeStyle = '#a2947b'; g.lineWidth = 1.5; g.strokeRect(x - h - 1, y - h - 1, S + 2, S + 2); label(KEYS[i], x - h + 1, y - h + 9, 11, '#cdc8c1', 'left'); if (!id) continue;
+    const x = cx + (i === 5 ? -22 : 22), id = P.kit[i]; g.fillStyle = '#0d0b09'; g.fillRect(x - h - 2, y - h - 2, S + 4, S + 4); g.strokeStyle = '#a2947b'; g.lineWidth = 1.5; g.strokeRect(x - h - 1, y - h - 1, S + 2, S + 2); label(barKey(i), x - h + 1, y - h + 9, 11, '#cdc8c1', 'left'); if (!id) continue;
     const col = CLASSES[ABIL[id].cls].col, on = P.cd[i] <= 0 && P.res >= costOf(id); g.save(); g.beginPath(); g.rect(x - h, y - h, S, S); g.clip(); g.fillStyle = rgba(col, on ? 0.25 : 0.08); g.fillRect(x - h, y - h, S, S); g.save(); g.translate(x, y); g.scale(0.8, 0.8); g.globalAlpha = on ? 1 : 0.38; abilityIcon(id, col); g.restore();
-    const f = clamp(P.cd[i] / P.cdm[i], 0, 1); if (f > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } g.restore(); if (P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, y + 6, 17, '#fff', 'center', SERIF, 700); label(KEYS[i], x - h + 1, y - h + 9, 11, '#cdc8c1', 'left'); if (cutOff(i)) cutMark(x, y, S, i);
+    const f = clamp(P.cd[i] / P.cdm[i], 0, 1); if (f > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } g.restore(); if (P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, y + 6, 17, '#fff', 'center', SERIF, 700); label(barKey(i), x - h + 1, y - h + 9, 11, '#cdc8c1', 'left'); if (cutOff(i)) cutMark(x, y, S, i);
   }
 }

@@ -12,6 +12,7 @@
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
              F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, Tab or I or Esc character sheet and pause
              M Atlas, O Oath, T stash. In menus: arrows or WASD move, Enter picks, Q / E turn pages, Esc steps back, / searches
+             Every key and pad button can be changed under Options, Controls
              Shift click moves an item between bag and stash, right click wears, uses or refunds, Ctrl Z takes a point back
              Touch: left thumb moves, right thumb attacks, slide off a button to aim
              Gamepad: sticks, RT / LT / X / B abilities, A dash, Y interact, LB draught, RB salvage. In menus: D-pad moves, A picks, B steps back, X moves over, Y uses, LB / RB pages
@@ -279,6 +280,8 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 @media(prefers-reduced-motion:no-preference){#tree .hit .halo,#wall .hit rect{animation:seek 1s ease-in-out infinite alternate}@keyframes seek{from{opacity:.45}}}
 #tree line.hv{stroke:#ffe9c0;stroke-width:6;stroke-dasharray:none;opacity:1}#tree .nd.hv>*:not(.in):not(.halo):not(.sign){stroke:#ffe9c0;stroke-width:4}#wall .hv rect{stroke:#ffe9c0;stroke-dasharray:10 7}
 @media(min-width:1700px) and (min-height:900px){#itip{zoom:1.3}}
+.bindbar{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:6px}.bindbar p{flex:1;margin:0}.bindpage .cols{gap:4px 28px}.keys td{text-align:right;width:1%;white-space:nowrap;padding:2px 0 2px 8px}.keys th{font-weight:400;text-align:left}.keys tr.on th{color:#ffe9c0}
+.bindkey{min-width:92px;min-height:32px;padding:4px 10px;font:400 16px/1.2 var(--px);background:var(--lift);border:1px solid #4a4238;color:inherit}.bindkey:hover{border-color:#a8864a}.bindkey.on{border-color:#ffd66b;color:#ffd66b}.bindkey.empty{color:var(--mid)}.bindkey.none{color:#ff9aa6}.bindpage .cols{padding:0 4px}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -4775,8 +4778,7 @@ const Input = {
   take(code) { if (this.buf[code] > 0) { this.buf[code] = 0; return true; } return false; },
   tick(dt) { if (this.tAim && (this.tAim.t -= dt) <= 0) this.tAim = null; for (const k in this.buf) if (this.buf[k] > 0) this.buf[k] -= dt; },
   clear() { Grab = null; this.down = {}; this.buf = {}; this.tAim = null; },
-  /** Pad buttons are mapped onto the same virtual keys the keyboard uses. */
-  PADMAP: { 0: 'Space', 1: 'KeyE', 2: 'KeyQ', 3: 'KeyF', 4: 'KeyR', 5: 'KeyX', 6: 'M2', 7: 'M0', 8: 'Tab', 9: 'Escape', 10: 'KeyZ', 11: 'KeyV' },
+  /** Pad buttons stand for the same actions as the keys: see Binds. */
   pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let p = null; for (const q of pads) if (q && q.connected) { p = q; break; }
@@ -4786,14 +4788,14 @@ const Input = {
       const was = this.padPrev[i], now = b.pressed || b.value > 0.4;
       if (now !== !!was) {
         if (now) { Touch.set(false); this.usingPad = true; }
-        if (now && UI.open && menuPad(i)) { /* handled by a menu */ }
-        else if (this.PADMAP[i]) {
-          if (now) { if (!onKeyAction(this.PADMAP[i])) this.press(this.PADMAP[i]); } else this.release(this.PADMAP[i]);
-        }
+        const a = Binds.pad(i);
+        if (now && bindWaits()) { if (i === 9 || Binds.wait.way !== 'p') bindStop(); else if (i < 16) bindTo(i); }
+        else if (now && UI.open) { if (!menuPad(i)) onKeyAction(i === 9 ? 'Escape' : 'Tab'); }
+        else if (a) { if (!now) this.release(a); else if (!onKeyAction(a)) this.press(a); }
       }
       this.padPrev[i] = now;
     });
-    if (UI.open) menuStick(p); const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
+    if (UI.open && !bindWaits()) menuStick(p); const rx = p.axes[2] || 0, ry = p.axes[3] || 0;
     if (hypot(rx, ry) > 0.3) { this.padAim = screenAng(rx, ry); this.usingPad = true; }
     if (hypot(p.axes[0] || 0, p.axes[1] || 0) > 0.3) this.usingPad = true;
   },
@@ -5116,6 +5118,73 @@ const Music = {
     for (const T of Object.values(TUNES)) for (const f of T[2] ? [T[0], T[0] + '-fight'] : [T[0]]) { try { if (!await Shelf.has(f)) await recording(f); } catch (e) { return; } await new Promise(r => setTimeout(r, 500)); }
   }
 };
+/* =====================================================================
+   1e. KEYS THE PLAYER CHOSE: every key, mouse button and pad button stands for an action.
+   The rest of the game knows actions only, by the name of the key each one had first ('KeyF' is
+   always "use", whatever key does it now). Touch gives actions directly.
+   ===================================================================== */
+/** Everything that can be moved: [action, what it does, its pad button]. Its first key is its name. */
+const ACTIONS = {
+  Walk: [['KeyW', 'Walk up'], ['KeyS', 'Walk down'], ['KeyA', 'Walk left'], ['KeyD', 'Walk right']],
+  Fight: [['M0', 'Attack', 7], ['M2', 'First skill', 6], ['KeyQ', 'Second skill', 2], ['KeyE', 'Third skill', 1], ['Space', 'Dash', 0], ['KeyZ', 'Fourth skill', 10], ['KeyV', 'Fifth skill', 11], ['KeyR', 'Healing draught', 4]],
+  Loot: [['KeyF', 'Use and pick up', 3], ['KeyX', 'Salvage loot', 5]],
+  Pages: [['Tab', 'Gear and pause', 8], ['KeyB', 'Bag'], ['KeyT', 'Stash'], ['KeyJ', 'Abilities'], ['KeyU', 'Gems'], ['KeyC', 'Combos'], ['KeyN', 'Names'], ['KeyK', 'Skill levels'], ['KeyP', 'Passives'], ['KeyO', 'Oath'], ['KeyM', 'Atlas'], ['KeyL', 'Quests']]
+};
+const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];
+const KEY_NAMES = { M0: 'Left mouse', M1: 'Middle mouse', M2: 'Right mouse', M3: 'Mouse 4', M4: 'Mouse 5', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', IntlBackslash: '<', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', PageUp: 'Page Up', PageDown: 'Page Down', NumpadEnter: 'Num Enter', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .' };
+/** The same, where there is room for four letters: under a skill, or on a small button. */
+const SHORT_NAMES = { M0: 'LMB', M1: 'MMB', M2: 'RMB', M3: 'MB4', M4: 'MB5', Space: 'SPC', ShiftLeft: 'SHFT', ShiftRight: 'SHFT', Backspace: 'BKSP', Enter: 'ENT', NumpadEnter: 'ENT', Insert: 'INS', Delete: 'DEL', PageUp: 'PGUP', PageDown: 'PGDN', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+/** Keys the browser, Windows or stepping back need for themselves. */
+const NO_KEY = /^(Escape|F\d+|Control.*|Alt.*|Meta.*|OS.*|ContextMenu|CapsLock|NumLock|ScrollLock|PrintScreen|Pause|Unidentified|)$/;
+/** In menus these keep their meaning whatever they do in a fight. */
+const MENU_KEYS = /^(Arrow.*|Enter|NumpadEnter|Escape|Backspace|Slash|Home|PageUp|PageDown)$/;
+/** These too, unless the player gave them to walking or to a page. */
+const MENU_SOFT = /^(Space|Tab|Key[QEFXI]|Digit[1-3])$/;
+
+const Binds = {
+  made: null, from: undefined, wait: null, note: '', past: [], lay: null,
+  list: Object.values(ACTIONS).flat(),
+  /** Who does what now, both ways round. Read from the save, where only what was changed is kept: { k: { action: key }, p: { action: button } }. */
+  now() {
+    const o = Save.d.opt.binds; if (this.made && this.from === o) return this.made; this.from = o;
+    const side = (own, first, good) => {
+      const of = {}, by = {}, put = (a, c) => { of[a] = c; if (c !== null) by[c] = a; }; own = own && typeof own === 'object' ? own : {};
+      for (const [a] of this.list) if (a in own && (own[a] === null || (good(own[a]) && !(own[a] in by)))) put(a, own[a]);
+      for (const q of this.list) if (!(q[0] in of)) { const c = first(q); put(q[0], c === undefined || c in by ? null : c); } return { of, by };
+    };
+    return this.made = { k: side(o && o.k, q => q[0], c => typeof c === 'string' && c.length < 24 && !NO_KEY.test(c)), p: side(o && o.p, q => q[2], c => Number.isInteger(c) && c >= 0 && c < 16 && c !== 9) };
+  },
+  /** The action of a key or mouse button in play. A key whose first job moved elsewhere does nothing. */
+  key(c) { const k = this.now().k; return k.by[c] || (c in k.of ? 'None' : c); },
+  /** The same while a menu is open. */
+  menu(c, page) {
+    const a = this.now().k.by[c], asks = /^(boon|lesson|talk)$/.test(page); if (MENU_KEYS.test(c)) return c; if (a === 'KeyF' && /^(talk|tip|film)$/.test(page)) return a;
+    if (asks && /^Digit[1-3]$/.test(c)) return c; if (a && (ACTIONS.Walk.some(q => q[0] === a) || ACTIONS.Pages.some(q => q[0] === a))) return a; return c === 'Tab' && !a ? 'None' : MENU_SOFT.test(c) ? c : this.key(c);
+  },
+  pad(i) { return i === 9 ? 'Escape' : this.now().p.by[i]; },
+  way: () => Input.usingPad ? 'pad' : 'keys',
+  /** What to call the key or button for an action, or '' when it has none. */
+  say(a, way = this.way(), short = false) {
+    if (way === 'pad') { const i = this.now().p.of[a]; return i === null || i === undefined ? '' : short && i > 11 ? 'D' + '↑↓←→'[i - 12] : PAD_NAMES[i]; }
+    const c = this.now().k.of[a]; if (!c) return ''; if (short && SHORT_NAMES[c]) return SHORT_NAMES[c]; const l = this.lay && !/^(Num|Digit)/.test(c) && this.lay.get(c); if (l && l.length === 1 && l.trim()) return l.toUpperCase();
+    return KEY_NAMES[c] || (short ? c.replace(/^(Key|Digit|Numpad)/, '').slice(0, 4) : c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num '));
+  },
+  /** For the middle of a sentence. */
+  tell(a, way) { return this.say(a, way) || (way === 'pad' ? 'a button you choose in Controls' : 'a key you choose in Controls'); },
+  keep(b) { this.past.push(Save.d.opt.binds); if (this.past.length > 30) this.past.shift(); this.put(b); },
+  put(b) { Save.d.opt.binds = b; Input.clear(); Save.write(); },
+  /** Give an action a key or button. Whatever had it takes the old one in exchange, so no key does two things. */
+  set(way, a, c) {
+    const s = this.now()[way], had = s.by[c], old = s.of[a]; if (old === c) return null; const of = { ...s.of, [a]: c }; if (had) of[had] = old;
+    this.keep({ ...Save.d.opt.binds, [way]: this.trim(of, way) }); return had || null;
+  },
+  /** Only what differs from the first keys, so an action added later still finds its own. */
+  trim(of, way) { const out = {}; for (const q of this.list) { const c = way === 'k' ? q[0] : q[2] === undefined ? null : q[2]; if (of[q[0]] !== c) out[q[0]] = of[q[0]]; } return out; },
+  changed(way) { const b = Save.d.opt.binds; return !!(b && b[way] && Object.keys(b[way]).length); }
+};
+/** The key under a place on the skill bar. */
+const BAR = ['M0', 'M2', 'KeyQ', 'KeyE', 'Space', 'KeyZ', 'KeyV'], barKey = i => Binds.say(BAR[i], undefined, true) || '-';
+if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(m => { Binds.lay = m; }).catch(() => { /* not allowed in this frame: the usual names do */ });
 /* =====================================================================
    2. DATA: classes, loot, boons, upgrades, biomes, enemies
    ===================================================================== */
@@ -5561,7 +5630,6 @@ const MAP_MAXMODS = [0, 2, 4, 6];
    Every hero has a basic attack and a dash from birth. Skills are learned
    with points (one per level from level 2) and worn in three slots.
    ===================================================================== */
-const KEYS = ['LMB', 'RMB', 'Q', 'E', 'SPACE', 'Z', 'V'];
 const RANK_MAX = 10, RANK_DMG = 0.07, RANK_CD = 0.015;
 /** id: { n name, cd, cost, l level needed, tg gem tags, t text } */
 const ABIL = {
@@ -5697,13 +5765,13 @@ const QUESTS = {
  * the game is being played: 'touch', 'pad' or 'keys'), art: figure to show, go: an optional second button.
  */
 const LESSONS = {
-  move: { t: 'Finding your feet', art: 'hero', p: w => [{ touch: 'Put your left thumb anywhere on the left of the screen and slide to walk.', pad: 'Walk with the left stick. Aim with the right.', keys: 'Walk with W, A, S and D. You face the mouse.' }[w], { touch: 'Hold the big button on the right to attack. It finds the nearest foe for you.', pad: 'Hold the right trigger to attack.', keys: 'Hold the left mouse button to attack.' }[w], 'The small map in the corner fills in as you go. The red mark is the keeper you are looking for.'] },
-  fight: { t: 'They have seen you', art: 'ghoul', p: w => ['The dead stand about in groups and do not notice you until you come close. Wake one and the whole group comes, so take them one group at a time.', { touch: 'Tap the dash button to slip through an attack. Red marks on the floor show where a blow will land.', pad: 'Press A to dash through an attack. Red marks on the floor show where a blow will land.', keys: 'Press Space to dash through an attack. Red marks on the floor show where a blow will land.' }[w], 'If it goes badly, run. They lose interest if you get far enough away.'] },
+  move: { t: 'Finding your feet', art: 'hero', p: w => [{ touch: 'Put your left thumb anywhere on the left of the screen and slide to walk.', pad: 'Walk with the left stick. Aim with the right.', keys: `Walk with ${['KeyW', 'KeyA', 'KeyS'].map(a => Binds.tell(a, w)).join(', ')} and ${Binds.tell('KeyD', w)}. You face the mouse.` }[w], { touch: 'Hold the big button on the right to attack. It finds the nearest foe for you.', pad: `Hold ${Binds.tell('M0', w)} to attack.`, keys: `Hold ${Binds.now().k.of.M0 === 'M0' ? 'the left mouse button' : Binds.tell('M0', w)} to attack.` }[w], 'The small map in the corner fills in as you go. The red mark is the keeper you are looking for.'] },
+  fight: { t: 'They have seen you', art: 'ghoul', p: w => ['The dead stand about in groups and do not notice you until you come close. Wake one and the whole group comes, so take them one group at a time.', { touch: 'Tap the dash button to slip through an attack. Red marks on the floor show where a blow will land.', pad: `Press ${Binds.tell('Space', w)} to dash through an attack. Red marks on the floor show where a blow will land.`, keys: `Press ${Binds.tell('Space', w)} to dash through an attack. Red marks on the floor show where a blow will land.` }[w], 'If it goes badly, run. They lose interest if you get far enough away.'] },
   keen: { t: 'A perfect dodge', art: 'hero', p: () => ['Dash at the last moment before a blow lands. Time slows, and your next attack within two seconds deals 60% more damage.', 'Wait until the red mark on the floor is nearly full, then go. Too early is only a dash.'] },
   poise: { t: 'It can be staggered', art: 'hero', p: () => ['The thin bar under a keeper\'s health is its poise. Your hits wear it down. Heavy skills and stuns do it fastest, and so does a hit after a perfect dodge. Elites have a smaller one.', 'When it empties, the keeper stops for four seconds and takes 40% more damage. Leave it alone for five seconds and the bar fills again.'] },
-  hurt: { t: 'You are hurt', art: 'rest', p: w => [{ touch: 'Tap the red bottle to drink a healing draught.', pad: 'Press the left shoulder button to drink a healing draught.', keys: 'Press R to drink a healing draught.' }[w], 'You carry only a few. Touch a namestone to fill them again, and to wake there if you fall. You never lose gear or levels by dying.'] },
-  loot: { t: 'Something worth having', art: 'chest', p: w => [{ touch: 'Stand by an item for buttons to put it in your bag, wear it, or break it for scrap.', pad: 'Press Y to put an item in your bag, or hold Y to wear it at once. The right shoulder button breaks it for scrap.', keys: 'Stand by an item. F puts it in your bag, holding F wears it at once, and X breaks it for scrap.' }[w], 'An arrow up means it is better than what you have on. Scrap is for the Forge in the Sanctuary.'] },
-  bag: { t: 'Your bag', art: 'chest', p: w => [`${{ touch: 'Open the menu and pick Bag', pad: 'Open the menu and pick Bag', keys: 'Press B' }[w]} to look through what you carry. You can compare, wear and trash things there, but not change gear in the middle of a fight.`, 'It holds 24 items, and you keep it when you fall. Ore, herbs, gems and materials take no room. The chest beside Hessel in the Sanctuary holds the rest.'], go: ['Open the bag', 'bag'] },
+  hurt: { t: 'You are hurt', art: 'rest', p: w => [{ touch: 'Tap the red bottle to drink a healing draught.', pad: `Press ${Binds.tell('KeyR', w)} to drink a healing draught.`, keys: `Press ${Binds.tell('KeyR', w)} to drink a healing draught.` }[w], 'You carry only a few. Touch a namestone to fill them again, and to wake there if you fall. You never lose gear or levels by dying.'] },
+  loot: { t: 'Something worth having', art: 'chest', p: w => [{ touch: 'Stand by an item for buttons to put it in your bag, wear it, or break it for scrap.', pad: `Press ${Binds.tell('KeyF', w)} to put an item in your bag, or hold it to wear the item at once. ${Binds.tell('KeyX', w)} breaks it for scrap.`, keys: `Stand by an item. Press ${Binds.tell('KeyF', w)} to put it in your bag, or hold it to wear the item at once. Press ${Binds.tell('KeyX', w)} to break it for scrap.` }[w], 'An arrow up means it is better than what you have on. Scrap is for the Forge in the Sanctuary.'] },
+  bag: { t: 'Your bag', art: 'chest', p: w => [`${{ touch: 'Open the menu and pick Bag', pad: 'Open the menu and pick Bag', keys: `Press ${Binds.tell('KeyB', w)}` }[w]} to look through what you carry. You can compare, wear and trash things there, but not change gear in the middle of a fight.`, 'It holds 24 items, and you keep it when you fall. Ore, herbs, gems and materials take no room. The chest beside Hessel in the Sanctuary holds the rest.'], go: ['Open the bag', 'bag'] },
   skill: { t: 'You remember something', art: 'hero', p: () => ['Each level gives you a skill point. Spend it to learn a new skill or strengthen one you know. You can take points back for free at any time.'], go: ['Choose a skill', 'learn'] },
   passive: { t: 'The passive tree', art: 'epi', p: () => ['Each level also gives a passive point. Your hero starts near the middle, and every point must touch one you already have.', 'It is far too large to fill. Look for the big diamonds, called keystones, and pick a direction.'], go: ['Open the tree', 'tree'] },
   borrow: { t: 'Nobody checks your papers', art: 'npc_tobin', p: () => ['From now on you can learn skills from every class, not only your own. Pick a class at the top of the Skills page.', 'You pay for borrowed skills with your own resource, and wear any three you like, in any mix.'], go: ['Look at the others', 'learn'] },
@@ -5713,11 +5781,11 @@ const LESSONS = {
   levels: { t: 'Skill levels', pages: [
     { t: 'You get better at what you do', art: 'hero', p: () => ['Apart from your hero level, there are eighteen skill levels, from Mining to Onslaught. Each runs from 1 to 99.', 'Nobody hands you points for these. A skill grows when you use it, and all of your heroes share them.'] },
     { t: 'Delving', art: 'chest', sk: 'delving', p: () => ['Grows when you clear a place, open a chest, break urns and crates, or read an epitaph.', 'Each level makes better loot more likely. Going off the main way is worth it.'] },
-    { t: 'Mining', art: 'ore1', sk: 'mining', p: w => [`That is an ore vein. Walk up to it, ${{ touch: 'tap Mine', pad: 'press Y', keys: 'press F' }[w]}, and stand still until it breaks. Moving or being hit stops the work.`, 'Each level is a better chance of double ore. Richer veins need Mining 15, 30, 48 and 66. Veins can also hold jewels.'] },
+    { t: 'Mining', art: 'ore1', sk: 'mining', p: w => [`That is an ore vein. Walk up to it, ${{ touch: 'tap Mine', pad: `press ${Binds.tell('KeyF', w)}`, keys: `press ${Binds.tell('KeyF', w)}` }[w]}, and stand still until it breaks. Moving or being hit stops the work.`, 'Each level is a better chance of double ore. Richer veins need Mining 15, 30, 48 and 66. Veins can also hold jewels.'] },
     { t: 'Smithing', art: 'anvil', sk: 'smithing', p: () => ['This is where ore goes. At the Forge, 2 ore and 3 scrap temper an item and raise every number on it.', 'Crafting and breaking gear for scrap both raise Smithing, and higher Smithing makes crafted items roll better.'] },
     { t: 'Herbalism and Alchemy', art: 'herb1', sk: 'herbalism', p: () => ['Herbs work the same way as ore, and are quicker to pick. Three of a kind brew one tonic at the still.', 'Pack a tonic for the road and you drink it when you next set out. Higher Alchemy opens new tonics and makes all of them stronger.'] },
     { t: 'The fighting ones', art: 'ghoul', sk: 'onslaught', p: () => ['Onslaught, Vitality, Warding and the rest rise on their own as you fight. Each class has a mastery too, which grows when you use its skills, borrowed or not.', 'Masteries open gem sockets on your skills at 12, 30 and 55.'] },
-    { t: 'Where to look', art: 'npc_pim', p: w => [`Your levels are in the menu under Hero, then Levels${w === 'keys' ? ', or press K' : ''}. Pick one to see how it grows and what it opens next.`, 'You can read this again from that page.'], go: ['Show my levels', 'skills'] }
+    { t: 'Where to look', art: 'npc_pim', p: w => [`Your levels are in the menu under Hero, then Levels${w === 'keys' && Binds.say('KeyK', w) ? `, or press ${Binds.say('KeyK', w)}` : ''}. Pick one to see how it grows and what it opens next.`, 'You can read this again from that page.'], go: ['Show my levels', 'skills'] }
   ] }
 };
 /* =====================================================================
@@ -6129,7 +6197,7 @@ const HUSH = { full: 100, least: 10, blow: 60, dmg: 60, r: 260, keep: 60, struck
 
 Object.assign(LESSONS, {
   bind: { t: 'It wants to stay', art: 'npc_hessel', p: () => ['Hessel can bind an item to your soul with shards. It gains one Deep-Touched line and nothing can ever change it again.', 'Do your other work on the item first. A bound item cannot be tempered, socketed, carved or corrupted.'], go: ['Open the bench', 'bench'] },
-  mask: { t: 'The Borrowed Face', art: 'facemirror', p: w => [`The mirror is awake. Wear an elite down below 15% health, then finish it with your basic attack to take its Mask.`, `A Mask replaces your basic attack and your dash. Your three skills stay. It cracks with time and with every blow you take, and each kill banks more Soul Shards and Epitaph rubbings for the rest of the map.`, `${{ touch: 'Hold the dash button', pad: 'Hold the dash button', keys: 'Hold Space' }[w]} to break it yourself. What you banked is kept.`] },
+  mask: { t: 'The Borrowed Face', art: 'facemirror', p: w => [`The mirror is awake. Wear an elite down below 15% health, then finish it with your basic attack to take its Mask.`, `A Mask replaces your basic attack and your dash. Your three skills stay. It cracks with time and with every blow you take, and each kill banks more Soul Shards and Epitaph rubbings for the rest of the map.`, `${{ touch: 'Hold the dash button', pad: 'Hold the dash button', keys: `Hold ${Binds.tell('Space', w)}` }[w]} to break it yourself. What you banked is kept.`] },
   hush: { t: 'A Silence Zone', art: 'husharch', p: () => ['Past the arch there is no sound, and nothing marks where a blow will land. Watch the foes themselves: each one moves in its own way before it strikes.', 'Damage you deal inside builds Resonance. Step out and it breaks loose as a wave that wears down poise. You can carry it for a minute, so it may be worth taking to the guardian.', 'If you want thin outlines inside, turn on Faint outlines in silence under Settings. Resonance then builds at half speed.'] }
 });
 /* =====================================================================
@@ -12207,6 +12275,8 @@ function firstIcon(cls, i, c) {
 
 function wrap(txt, w) { const out = []; let l = ''; for (const s of txt.split(' ')) { if (g.measureText(l + s).width > w && l) { out.push(l.trim()); l = ''; } l += s + ' '; } out.push(l.trim()); return out; }
 
+/** How to take what lies there, in the player's own keys. */
+const lootKeys = () => { const f = Binds.say('KeyF'), x = Binds.say('KeyX'); return [f && `${f} bag`, f && `Hold ${f} wear`, x && `${x} salvage`].filter(Boolean).join('  '); };
 /** Loot at your feet: only what would change if you put it on. */
 function comparePanel(it, vw, vh) {
   const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = hue(it), tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
@@ -12215,7 +12285,7 @@ function comparePanel(it, vw, vh) {
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); artAt(artOf(it), x + 38, y + 34, 48); if (it.uniq) artAt('power.' + it.uniq, x + 25, y + 21, 22); let yy = y + 26; for (const l of name) { label(l, x + 70, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, against yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 70, yy, 12, '#a79f8f'); yy += name.length > 1 ? 24 : 43;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
   if (Grab && Grab.g.it === it) { g.fillStyle = c; g.fillRect(x, y + h - 3, w * grabbed(), 3); }
-  if (!Input.touch) label(Input.usingPad ? '(Y) Bag   Hold (Y) wear' : 'F bag  Hold F wear  X salvage', x + 16, y + h - 14, 13, '#a79f8f');
+  if (!Input.touch) label(lootKeys(), x + 16, y + h - 14, 13, '#a79f8f');
 }
 function glow(x, y, r, col, a = 1) { g.globalAlpha = a; g.drawImage(glowOf(col), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }
 /** Lantern and candle light, never quite steady. */
@@ -12327,7 +12397,7 @@ function paintOver() {
   if (!UI.open && !L.duel) lootLabels(F);
   tallyOver();
   for (const n of nums) { const s = n.size * 0.95 * (1 + Math.max(0, n.t - 0.65) * 1.6), rise = (0.8 - n.t) * 62; g.globalAlpha = Math.min(1, n.t * 3); label(n.txt, IX(n.x0 === undefined ? (n.x0 = n.x) : n.x0, n.y0 === undefined ? (n.y0 = n.y) : n.y0) + (n.x - n.x0) * 0.7, IY(n.x0, n.y0, 42) - rise, s, n.col, 'center', SANS, 700); } g.globalAlpha = 1;
-  if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label((Input.usingPad ? '(Y) ' : '[F] ') + o.use, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
+  if (F && F.prop && !P.dead && !Input.touch) { const o = F.prop; label(`${Binds.say('KeyF') ? `[${Binds.say('KeyF')}] ` : ''}${o.use}`, IX(o.x, o.y), IY(o.x, o.y) + 26, 14, '#ffe9c0', 'center'); }
   if (P.work) { const w = P.work, X = IX(w.p.x, w.p.y), Y = IY(w.p.x, w.p.y, 44), D = (w.p.node === 'ore' ? ORES : HERBS)[w.p.t]; g.fillStyle = INK; g.fillRect(X - 32, Y - 4, 64, 9); g.fillStyle = D.col; g.fillRect(X - 30, Y - 2, 60 * clamp(w.t / w.m, 0, 1), 5); }
   if (!UI.open) (Input.touch ? hudTouch : hud)(F);
 }
@@ -12403,14 +12473,14 @@ function hud(F) {
   label(Math.ceil(P.hp), cx - WIN_X, by - 6, 14, '#fff', 'center', SERIF); label(P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res), cx + WIN_X, by - 6, 14, '#fff', 'center', SERIF);
   const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= critAt() ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
   const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.slice(0, 5).forEach((id, i) => {
-    const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#8d887f', 'center'); return; }
+    const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(barKey(i), x, vh - 4, 12, '#8d887f', 'center'); return; }
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
     g.save(); g.translate(x, yy); g.globalAlpha = ready || i === 0 ? 1 : 0.38; if (!maskIcon(i)) abilityIcon(id, col); g.globalAlpha = 1; g.restore();
     if (f > 0 && i > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, yy); g.arc(x, yy, 36, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } else if (ready) { g.fillStyle = rgba(col, 0.85); g.fillRect(x - h2, yy + h2 - 2, S, 2); } g.restore(); if (i > 0 && P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, yy + 7, 20, '#fff', 'center', SERIF, 700); if (cutOff(i)) cutMark(x, yy, S, i);
-    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(i === 4 && !Input.usingPad ? 'SPC' : KEYS[i], x, vh - 4, 12, '#cdc8c1', 'center');
+    if (id === 'rewind' && P.mark) { g.fillStyle = '#c9c3b9'; g.fillRect(x - h2, yy + h2 - 3, S * P.mark.t / 8, 3); } label(barKey(i), x, vh - 4, 12, '#cdc8c1', 'center');
   });
   comboLinks(cx, vh - 64); extraSlots(cx, vh);
-  { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = draughts() ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(draughts(), x + 18, yy + 18, 14, '#fff', 'right', SERIF); label('R', x, vh - 4, 12, '#cdc8c1', 'center'); }
+  { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = draughts() ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(draughts(), x + 18, yy + 18, 14, '#fff', 'right', SERIF); label(Binds.say('KeyR', undefined, true) || '-', x, vh - 4, 12, '#cdc8c1', 'center'); }
   // automap, turned to match the view
   const ms = PIX() ? 1.18 : 1.26, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 14, my = 12; drawMap(mx, my, ms);
   const at = whereAmI(), bk = Object.keys(run.boons); bk.forEach((k, i) => { label(BOONS[k].ic, 28 + i * 26, 34, 17, '#ff9ab0', 'center', '"Segoe UI Symbol",' + SANS, 400); if (run.boons[k] > 1) label(run.boons[k], 38 + i * 26, 42, 10, '#fff', 'center'); });
@@ -12419,7 +12489,7 @@ function hud(F) {
   if (Save.d.task) { const t = Save.d.task, a = glance('task', t.k + t.n); if (a > 0) { g.globalAlpha = a; label(`${FOES[t.k].n} ${t.n} of ${t.need}`, 18, y0, 13, '#cdc8c1'); } } g.globalAlpha = 1;
   if (bn('frenzy') && P.frenzy) label('Running Tally ' + P.frenzy, cx, vh - 112, 13, '#ff9ab0', 'center'); if (P.cls === 'warden' && P.crowd > 1) label('Surrounded: ' + Math.round(Math.min(0.5, P.crowd * 0.08) * 100) + '% less damage', cx, vh - 98, 13, '#c7b9a3', 'center');
   const he = hero(P.cls), pn = pointsNote(he); g.fillStyle = '#0a0908'; g.fillRect(cx - 141, vh - 78, 282, 5); g.fillStyle = '#a79273'; g.fillRect(cx - 140, vh - 77, 280 * clamp(he.lvl >= CHAR_MAX ? 1 : he.xp / charNeed(he.lvl), 0, 1), 3);
-  if (pn) label(`${pn} [${skillPoints(he) > 0 ? 'J' : 'P'}]`, cx, vh - 84, 13, '#ffd66b', 'center', SERIF);
+  if (pn) { const k = Input.touch ? '' : Binds.say(skillPoints(he) > 0 ? 'KeyJ' : 'KeyP'); label(k ? `${pn} [${k}]` : pn, cx, vh - 84, 13, '#ffd66b', 'center', SERIF); }
   // the quest being followed, under the map, while nothing is trying to kill you
   if (!inFight()) { const q = followed(); label(q[0], vw - 16, my + mh + 20, 13, '#ffd89a', 'right'); label(q[1], vw - 16, my + mh + 37, 13, '#cdc8c1', 'right'); }
   if (Save.d.opt.xp) run.feed.slice(-4).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 16, my + mh + 60 + i * 18, 13, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;
@@ -13433,9 +13503,9 @@ function eraseView(k) {
 function extraSlots(cx, vh) {
   if (!ul('page')) return; const S = 34, h = S / 2, y = vh - 104;
   for (const i of [5, 6]) {
-    const x = cx + (i === 5 ? -22 : 22), id = P.kit[i]; g.fillStyle = '#0d0b09'; g.fillRect(x - h - 2, y - h - 2, S + 4, S + 4); g.strokeStyle = '#a2947b'; g.lineWidth = 1.5; g.strokeRect(x - h - 1, y - h - 1, S + 2, S + 2); label(KEYS[i], x - h + 1, y - h + 9, 11, '#cdc8c1', 'left'); if (!id) continue;
+    const x = cx + (i === 5 ? -22 : 22), id = P.kit[i]; g.fillStyle = '#0d0b09'; g.fillRect(x - h - 2, y - h - 2, S + 4, S + 4); g.strokeStyle = '#a2947b'; g.lineWidth = 1.5; g.strokeRect(x - h - 1, y - h - 1, S + 2, S + 2); label(barKey(i), x - h + 1, y - h + 9, 11, '#cdc8c1', 'left'); if (!id) continue;
     const col = CLASSES[ABIL[id].cls].col, on = P.cd[i] <= 0 && P.res >= costOf(id); g.save(); g.beginPath(); g.rect(x - h, y - h, S, S); g.clip(); g.fillStyle = rgba(col, on ? 0.25 : 0.08); g.fillRect(x - h, y - h, S, S); g.save(); g.translate(x, y); g.scale(0.8, 0.8); g.globalAlpha = on ? 1 : 0.38; abilityIcon(id, col); g.restore();
-    const f = clamp(P.cd[i] / P.cdm[i], 0, 1); if (f > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } g.restore(); if (P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, y + 6, 17, '#fff', 'center', SERIF, 700); label(KEYS[i], x - h + 1, y - h + 9, 11, '#cdc8c1', 'left'); if (cutOff(i)) cutMark(x, y, S, i);
+    const f = clamp(P.cd[i] / P.cdm[i], 0, 1); if (f > 0) { g.fillStyle = 'rgba(5,3,3,.74)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.fill(); } g.restore(); if (P.cd[i] > 0.9) label(Math.ceil(P.cd[i]), x, y + 6, 17, '#fff', 'center', SERIF, 700); label(barKey(i), x - h + 1, y - h + 9, 11, '#cdc8c1', 'left'); if (cutOff(i)) cutMark(x, y, S, i);
   }
 }
 /* =====================================================================
@@ -13558,7 +13628,7 @@ const ACT = {
 /* =====================================================================
    9b. DEPTH UI: skills, passive tree, gems, forge and stash, alchemy
    ===================================================================== */
-const DEEP = ['sheet', 'stats', 'options', 'learn', 'skills', 'tree', 'gems', 'forge', 'brew', 'maps', 'atlas', 'atree'];
+const DEEP = ['sheet', 'stats', 'options', 'controls', 'learn', 'skills', 'tree', 'gems', 'forge', 'brew', 'maps', 'atlas', 'atree'];
 const Deep = { sel: null, gear: 'weapon', look: null, tonic: null, mode: 'item', mmode: 'map', basin: null, more: false, map: 0, ab: 0, slot: 0, school: null, node: null, view: null, msg: '', aff: 1, skill: 'onslaught' };
 /** Line icons for skills, drawn on a 24 unit grid. */
 const ICON = {
@@ -13571,13 +13641,15 @@ const ICON = {
 const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke:${col}"><path d="${ICON[k]}"/></svg>`;
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
-const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Wall'], ['atree', 'Tree'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options']]]];
-const HOTKEY = { hero: 'Tab', bag: 'B', skill: 'J', tree: 'P', quest: 'L', maps: 'M' };
+const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Wall'], ['atree', 'Tree'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options'], ['controls', 'Controls']]]];
+const HOTKEY = { hero: 'Tab', bag: 'KeyB', skill: 'KeyJ', tree: 'KeyP', quest: 'KeyL', maps: 'KeyM' };
+/** The player's key for a page or tab, as a small mark beside its name. */
+const keyMark = a => { const t = roomy() && a && !Input.touch ? Binds.say(a, undefined, true) : ''; return t ? ` <kbd>${esc(t)}</kbd>` : ''; };
 /** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
 const roomy = () => innerWidth > 760 && innerHeight > 500;
 const Tab = {};
 /** Tabs that make sense here: crafting needs the Sanctuary, stats need a hero on their feet. */
-const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() || !!Save.d.mapsOpen : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] === 'stats' ? run : s[0] === 'stash' ? atStash() : s[0] === 'maps' ? inHub() : s[0] === 'step' ? run && P && stepShown() : true)]);
+const tabsNow = () => TABS.filter(t => t[0] === 'craft' ? !run || inHub() : t[0] === 'maps' ? inHub() || !!Save.d.mapsOpen : true).map(t => [t[0], t[1], t[2], t[3].filter(s => s[0] === 'stats' ? run : s[0] === 'stash' ? atStash() : s[0] === 'controls' ? !Input.touch : s[0] === 'maps' ? inHub() : s[0] === 'step' ? run && P && stepShown() : true)]);
 const shell = (cls, tabs, bar, body, close) => `<div class="page ${cls}">${tabs}<div class="bar">${bar}</div><button class="x" data-act="${close}" aria-label="Close"></button><div class="body">${body}</div></div>`;
 const chips = (act, on, list) => `<div class="seg">${list.map(q => `<button class="${q[0] === on ? 'on' : ''}" data-act="${act}:${q[0]}" aria-pressed="${q[0] === on}">${q[1]}</button>`).join('')}</div>`;
 /** Saving also happens by itself; these are for being sure, and for leaving. */
@@ -13585,7 +13657,7 @@ const saveQuit = `<button class="alt" data-act="save" title="Save game">${icon('
 const page = body => {
   const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints() + twistsWaiting().length, tree: pointsLeft() + (oathWaiting() ? 1 : 0), quest: questsToClaim(), maps: marksLeft() }; Tab[cur[0]] = on;
   const h = hero(), C = CLASSES[Save.d.cls], me = `<div class="me" style="--c:${C.col}">${face(Save.d.cls)}<p><b>${C.name}</b><span>Level ${h.lvl}</span><u class="meter"><i style="width:${h.lvl < CHAR_MAX ? (h.xp / charNeed(h.lvl) * 100).toFixed(1) : 100}%"></i></u></p></div>`;
-  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${roomy() && HOTKEY[t[0]] && !Input.touch ? `<kbd>${HOTKEY[t[0]]}</kbd>` : ''}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3].map(s => [s[0], s[1] + (roomy() && !Input.touch && PAGE_KEY[s[0]] ? ` <kbd>${PAGE_KEY[s[0]]}</kbd>` : '')])) : `<h2>${cur[1]}</h2>`, body, 'back');
+  return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${keyMark(HOTKEY[t[0]])}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3].map(s => [s[0], s[1] + keyMark(PAGE_KEY[s[0]])])) : `<h2>${cur[1]}</h2>`, body, 'back');
 };
 /** A list on one side, the picked thing on the other. On an upright phone the details dock at the bottom. */
 const split = (list, pane, key, col = '#c3b8a7') => `<div class="split" style="--c:${col}"><div class="list">${list}</div><div class="pane" data-k="${key}">${pane}</div></div>`;
@@ -13618,8 +13690,9 @@ SCREENS.stats = () => {
   return page(`<div class="one" style="--c:${C.col}"><div class="who"><h3>${C.name}, level ${h.lvl}</h3>${h.lvl < CHAR_MAX ? `<u class="meter"><i style="width:${(h.xp / charNeed(h.lvl) * 100).toFixed(1)}%"></i></u>` : ''}<p class="dim">${at[0]}. ${fmtTime(run.time)}, ${run.kills} slain.</p></div><div class="cols">${cols.map(c => `<section>${cap(c[0])}<table>${c[1].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table></section>`).join('')}</div></div>`);
 };
 SCREENS.options = () => {
-  const C = CLASSES[Save.d.cls], keys = [['WASD', 'Move'], ['Mouse', 'Aim'], [KEYS.slice(0, 4).join(' '), 'Abilities'], ['Space', 'Dash'], ['R', 'Healing draught'], ['F', 'Use, pick up, mine, gather'], ['Hold F', 'Wear loot at once'], ['X', 'Salvage loot'], ['B', 'Bag'], ['Tab', 'This menu'], ['J  U', 'Abilities, gems'], ['C  N', 'Combos, names'], ['P  K', 'Passives, levels'], ['L', 'Quests'], ['T  M  O', 'Stash, maps, oath'], ['Esc', 'One step back'], ['Q  E', 'In menus: page to page'], ['Arrows', 'In menus: move'], ['Shift click', 'Bag to stash and back'], ['Right click', 'Wear, use or refund'], ['Ctrl Z', 'Undo a point']];
-  return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2">${roomy() ? '' : saveQuit}<button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table>`}</section></div></div>`);
+  const C = CLASSES[Save.d.cls], k = a => esc(Binds.say(a) || 'None'), keys = [[['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(k).join(' '), 'Walk'], [Input.usingPad ? 'Right stick' : 'Mouse', 'Aim'], [k('M0'), 'Attack'], [['M2', 'KeyQ', 'KeyE'].map(k).join(', '), 'Skills'], [k('Space'), 'Dash'], [k('KeyR'), 'Healing draught'], [k('KeyF'), 'Use, pick up, hold to wear'], [k('KeyX'), 'Salvage loot'], [k('Tab'), 'This menu']];
+  if (Input.usingPad) keys[0][0] = 'Left stick';
+  return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2">${roomy() ? '' : saveQuit}<button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table><div class="acts2"><button class="alt" data-act="page:controls">Change controls</button></div>`}</section></div></div>`);
 };
 
 SCREENS.skills = () => {
@@ -13680,12 +13753,12 @@ SCREENS.learn = () => {
   const cls = Save.d.cls, h = hero(), left = skillPoints(h), k = kitOf(cls), touch = Input.touch, sch = POOL[Deep.school] ? Deep.school : cls, own = sch === cls, S = CLASSES[sch], C = CLASSES[cls], all = own ? [k[0], ...skillsOf(cls), k[4]] : skillsOf(sch);
   const id = all.includes(Deep.look) ? Deep.look : all.find(q => canLearn(q, h) && !rankOf(q, h)) || all[0]; Deep.look = id;
   const a = ABIL[id], r = rankOf(id, h), born = own && innate(id), step = id === k[4], slot = h.eq.indexOf(id), page5 = extraOf(h, cls), at = opensAt(id, cls), open = h.lvl >= at;
-  const key = q => { const i = q === k[0] ? 0 : q === k[4] ? 4 : h.eq.indexOf(q) + 1 || (page5.includes(q) ? page5.indexOf(q) + 5 : 0); return i || q === k[0] ? touch ? (i === 0 ? 'Attack' : i === 4 ? 'Dash' : 'Button ' + i) : KEYS[i] : ''; };
+  const key = q => { const i = q === k[0] ? 0 : q === k[4] ? 4 : h.eq.indexOf(q) + 1 || (page5.includes(q) ? page5.indexOf(q) + 5 : 0); return i || q === k[0] ? touch ? (i === 0 ? 'Attack' : i === 4 ? 'Dash' : 'Button ' + i) : esc(barKey(i)) : ''; };
   const line = q => { const n = rankOf(q, h), A = ABIL[q], w = key(q), lv = opensAt(q, cls); return row('look:' + q, q === id, CLASSES[A.cls].col, twistsWaiting(h).includes(q) ? A.n + ' <b class="pts">Twist</b>' : A.n, n ? (w ? touch ? w : `<kbd>${w}</kbd>` : 'Rank ' + n) : h.lvl >= lv ? 'New' : 'Level ' + lv, `<canvas data-ab="${q}" ${n ? '' : 'data-off="1"'} width="72" height="72"></canvas>`, n ? '' : 'low'); };
   const cost = !a.cost ? '' : a.cls === cls ? (cls === 'warden' ? '1 charge' : `${a.cost} ${C.res}`) : `a ${a.cls === 'warden' ? 'quarter' : a.cost < 16 ? 'seventh' : a.cost < 25 ? 'fifth' : 'third'} of your ${C.res}`;
   const facts = [cost, a.cd >= 1 ? `${a.cd}s cooldown` : '', HEAVY.has(id) ? 'heavy (breaks poise faster)' : '', step ? '' : r ? `rank ${r} of ${RANK_MAX}` : ''].filter(Boolean).join(', ');
   const schools = `<div class="schools" role="group" aria-label="Class">${[cls, ...Object.keys(CLASSES).filter(q => q !== cls)].map(q => `<button class="${q === sch ? 'on' : ''}" style="--c:${CLASSES[q].col}" data-act="school:${q}" aria-pressed="${q === sch}" aria-label="${CLASSES[q].name}" title="${CLASSES[q].name}">${icon(q, 'currentColor')}</button>`).join('')}</div>`;
-  const pane = `<h3>${a.n}${own ? '' : ` <small>${S.name}</small>`}</h3><p>${a.t}</p>${facts ? `<p class="dim">${facts[0].toUpperCase() + facts.slice(1)}</p>` : ''}${!step && r < RANK_MAX ? `<div class="acts2"><button class="go" data-act="learn:${id}" ${canLearn(id, h) ? '' : 'disabled'}>${r ? 'Rank up' : open ? 'Learn' : `Opens at level ${at}`}</button>${r ? `<small>+${Math.round(RANK_DMG * 100)}% damage, ${Math.round(RANK_CD * 100)}% faster</small>` : ''}</div>` : ''}${r && !born ? `<div class="wearon"><span>${touch ? 'Put on button' : 'Put on key'}</span>${[0, 1, 2].map(i => `<button class="slot ${slot === i ? 'on' : ''}" data-act="slotTo:${i}_${id}" aria-pressed="${slot === i}">${touch ? i + 1 : KEYS[i + 1]}</button>`).join('')}${page5.length && borrowed(id, cls) ? page5.map((q, i) => `<button class="slot ${q === id ? 'on' : ''}" data-act="slotX:${i}_${id}" aria-pressed="${q === id}">${touch ? i + 4 : KEYS[i + 5]}</button>`).join('') : ''}</div>` : ''}${born || step ? '' : twistNote(id) + comboNote(id)}`;
+  const pane = `<h3>${a.n}${own ? '' : ` <small>${S.name}</small>`}</h3><p>${a.t}</p>${facts ? `<p class="dim">${facts[0].toUpperCase() + facts.slice(1)}</p>` : ''}${!step && r < RANK_MAX ? `<div class="acts2"><button class="go" data-act="learn:${id}" ${canLearn(id, h) ? '' : 'disabled'}>${r ? 'Rank up' : open ? 'Learn' : `Opens at level ${at}`}</button>${r ? `<small>+${Math.round(RANK_DMG * 100)}% damage, ${Math.round(RANK_CD * 100)}% faster</small>` : ''}</div>` : ''}${r && !born ? `<div class="wearon"><span>${touch ? 'Put on button' : 'Put on key'}</span>${[0, 1, 2].map(i => `<button class="slot ${slot === i ? 'on' : ''}" data-act="slotTo:${i}_${id}" aria-pressed="${slot === i}">${touch ? i + 1 : esc(barKey(i + 1))}</button>`).join('')}${page5.length && borrowed(id, cls) ? page5.map((q, i) => `<button class="slot ${q === id ? 'on' : ''}" data-act="slotX:${i}_${id}" aria-pressed="${q === id}">${touch ? i + 4 : esc(barKey(i + 5))}</button>`).join('') : ''}</div>` : ''}${born || step ? '' : twistNote(id) + comboNote(id)}`;
   const note = own ? '' : `<p class="dim note">${h.lvl < BORROW_AT ? `From level ${BORROW_AT} you can learn from any class.` : `Any ${C.name} can learn these. ${{ chrono: 'Slowed foes still take double from them.', warden: 'Charges they would give back become ' + C.res + '.', blight: 'Pools still react with each other.', bell: 'A beat rings while you wear one. Cast on it for 60% more.', lamp: 'Lamps still join with burning thread.', scriv: 'Letters stay on foes for any of these to cash.' }[sch]}`}</p>`;
   return page(split(cap(h.lvl < 2 ? 'Reach level 2 to learn a skill' : left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), Object.keys(h.sk).length ? '<button class="quiet" data-act="unlearn">Refund all</button>' : '') + schools + cap(own ? S.name + ', your class' : S.name) + all.map(line).join('') + note, pane, id, CLASSES[a.cls].col));
 };
@@ -13696,7 +13769,7 @@ SCREENS.gems = () => {
   const bag = Object.keys(GEMS).flatMap(id => (Save.d.bag[id] || []).map((n, i) => [id, i + 1, n]).filter(q => q[2] > 0)).sort((a, b) => b[1] - a[1]), fits = bag.filter(q => gemFits(cls, ab, q[0]) && !h.gems[ab].some((g0, i) => g0 && i !== slot && g0[0] === q[0])), rest = bag.filter(q => !fits.includes(q));
   const fuse = (id, r, n) => r < 5 && n >= 3 ? skill('runecutting') >= FUSE_AT[r - 1] ? `<button class="alt" data-act="gfuse:${id}_${r}">Fuse 3</button>` : `<small>Fuse at Runecutting ${FUSE_AT[r - 1]}</small>` : '';
   const gem = ([id, r, n], ok) => { const G = GEMS[id]; return `<div class="line" style="--c:${G.col}">${artHtml('gem.' + id)}<div><b>${G.n} ${RANKS[r - 1]}${n > 1 ? ` ×${n}` : ''}</b><span>${G.t(G.v(r))}</span></div>${fuse(id, r, n)}${ok ? `<button class="alt" data-act="gput:${id}_${r}">Set</button>` : ''}</div>`; };
-  const list = kit.map((q, i) => !q ? `<div class="abl low"><span>Empty ${Input.touch ? 'button' : KEYS[i]}</span><button class="quiet" data-act="page:learn">Choose a skill</button></div>` : `<div class="abl ${i === ab ? 'sel' : ''}"><canvas data-ab="${q}" width="72" height="72"></canvas><span>${ABIL[q].n}</span><p>${SOCKET_AT.map((lv, s) => { const g0 = h.gems[i][s]; return s >= open ? '' : `<button class="sock ${i === ab && s === slot ? 'sel' : ''}" style="--c:${g0 ? GEMS[g0[0]].col : 'transparent'}" data-act="gsock:${i}_${s}" aria-label="${g0 ? GEMS[g0[0]].n : 'Empty socket'}">${g0 ? artHtml('gem.' + g0[0], 'sm') : '<i class="gm"></i>'}</button>`; }).join('')}</p></div>`).join('') + (open < SOCKET_AT.length ? `<p class="dim note">Next socket at ${SKILLS[cls].n} ${SOCKET_AT[open]}</p>` : '');
+  const list = kit.map((q, i) => !q ? `<div class="abl low"><span>Empty ${Input.touch ? 'button' : esc(barKey(i))}</span><button class="quiet" data-act="page:learn">Choose a skill</button></div>` : `<div class="abl ${i === ab ? 'sel' : ''}"><canvas data-ab="${q}" width="72" height="72"></canvas><span>${ABIL[q].n}</span><p>${SOCKET_AT.map((lv, s) => { const g0 = h.gems[i][s]; return s >= open ? '' : `<button class="sock ${i === ab && s === slot ? 'sel' : ''}" style="--c:${g0 ? GEMS[g0[0]].col : 'transparent'}" data-act="gsock:${i}_${s}" aria-label="${g0 ? GEMS[g0[0]].n : 'Empty socket'}">${g0 ? artHtml('gem.' + g0[0], 'sm') : '<i class="gm"></i>'}</button>`; }).join('')}</p></div>`).join('') + (open < SOCKET_AT.length ? `<p class="dim note">Next socket at ${SKILLS[cls].n} ${SOCKET_AT[open]}</p>` : '');
   const pane = `<h3>${ABIL[kit[ab]].n} <small>socket ${slot + 1}</small></h3>${ab > 1 && wearsUlt(h, 'hand') ? '<p class="dn1">Sealed by The Grafted Hand. The gems of your first worn skill work here instead.</p>' : ''}${cur ? `<div class="line on" style="--c:${GEMS[cur[0]].col}">${artHtml('gem.' + cur[0])}<div><b>${GEMS[cur[0]].n} ${RANKS[cur[1] - 1]}</b><span>${GEMS[cur[0]].t(GEMS[cur[0]].v(cur[1]))}</span></div><button class="alt" data-act="gout">Remove</button></div>` : ''}${fits.length ? cap(cur ? 'Swap for' : 'Gems that fit') + fits.map(q => gem(q, true)).join('') : `<p class="dim">${bag.length ? 'None of your loose gems fit here.' : 'No loose gems. Elites, chests and guardians drop them.'}</p>`}${rest.length ? `<button class="quiet more" data-act="more">${Deep.more ? 'Hide' : 'Show'} ${rest.length} other ${rest.length > 1 ? 'gems' : 'gem'}</button>${Deep.more ? rest.map(q => gem(q, false)).join('') : ''}` : ''}`;
   return page(split(list, pane, ab + '_' + slot, C.col));
 };
@@ -15310,7 +15383,7 @@ ACT.twined = k => { const out = away(); if (!takeTwisted(k)) return; Snd.play('m
    9zd. GETTING ABOUT IN MENUS: keys and pads, one step back, moving and using things quickly,
    looking at two items side by side, finding things on the charts, and undoing points
    ===================================================================== */
-const PAGE_KEY = { sheet: 'Tab', names: 'N', skills: 'K', bag: 'B', stash: 'T', learn: 'J', gems: 'U', combos: 'C', tree: 'P', oath: 'O', quests: 'L', atlas: 'M' };
+const PAGE_KEY = { sheet: 'Tab', names: 'KeyN', skills: 'KeyK', bag: 'KeyB', stash: 'KeyT', learn: 'KeyJ', gems: 'KeyU', combos: 'KeyC', tree: 'KeyP', oath: 'KeyO', quests: 'KeyL', atlas: 'KeyM' };
 /** Pages that open where they were left. The others are questions, and always start fresh. */
 const KEEPS = name => name !== 'quit' && (DEEP.includes(name) || name === 'shrine' || name === 'files');
 /** The page, and the shelf of it that is open: each has its own memory. */
@@ -15380,7 +15453,7 @@ function pressFocus() { const b = focused(); if (!b) { const q = firstFocus(); i
 function nudge(el, d) { el.value = +el.value + d * 0.05; el.dispatchEvent(new Event('input')); }
 /** Keys that move the focus or press things. Seen before anything else, so that holding one repeats. True when used. */
 function menuRaw(e, inField) {
-  const c = e.code, p = UI.open, dir = DIRS[c]; if (p === 'film' || p === 'talk') return false;
+  const c = inField ? e.code : Binds.menu(e.code, UI.open), p = UI.open, dir = DIRS[c]; if (p === 'film' || p === 'talk') return false;
   if (inField) { if (c === 'Tab' || c === 'ArrowDown' || c === 'Enter') { if (c === 'Enter' && 'seek' in e.target.dataset) { Seek.next(); return true; } byKeys(true); const b = uiEl.querySelector('#shelf [data-act]') || uiEl.querySelector('.nd.hit,#wall .hit'); if (b) focusOn(b); return !!b; } return false; }
   if (dir !== undefined) {
     if (p === 'hub' && dir > 1 && !(focused() && focused().closest('footer,.corner'))) return false; if (!settled()) return true;
@@ -15389,7 +15462,7 @@ function menuRaw(e, inField) {
   if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (p === 'tip') return false; if (!e.repeat && settled()) { byKeys(true); pressFocus(); } return true; }
   if (c === 'Backspace') { if (!e.repeat && KEEPS(p)) stepBack(); return true; }
   if (c === 'Slash') { const b = uiEl.querySelector('[data-find],[data-seek]'); if (b) b.focus(); return !!b; }
-  if ((c === 'KeyQ' || c === 'KeyE') && (KEEPS(p) || p === 'chisel')) { if (!e.repeat) { turnPage(c === 'KeyE' ? 1 : -1, e.shiftKey); } return true; }
+  if (/^(KeyQ|KeyE|PageUp|PageDown)$/.test(c) && (KEEPS(p) || p === 'chisel')) { if (!e.repeat) { turnPage(c === 'KeyE' || c === 'PageDown' ? 1 : -1, e.shiftKey); } return true; }
   return false;
 }
 /** Keys that act on the thing with the focus, once per press. */
@@ -15575,9 +15648,48 @@ const undoBtn = () => Undo.ready() ? `<button class="quiet undo" data-act="undo"
 for (const [k, kind] of [['node', 'tree'], ['unnode', 'tree'], ['untree', 'tree'], ['mark', 'atree'], ['unmark', 'atree'], ['unmarks', 'atree'], ['vow', 'vow']]) ACT[k] = Undo.watch(kind, ACT[k]);
 ACT.undo = () => { if (Undo.back()) changed('ui'); else no(); };
 /* =====================================================================
+   9zf. CONTROLS: the page where keys and pad buttons are changed
+   ===================================================================== */
+const actName = a => Binds.list.find(q => q[0] === a)[1];
+SCREENS.controls = () => {
+  const W = Binds.wait, pad = !!Input.pad || Binds.changed('p'), s = Binds.now();
+  const key = (way, a) => { const on = W && W.way === way && W.a === a, t = Binds.say(a, way === 'p' ? 'pad' : 'keys'); return `<button class="bindkey ${on ? 'on' : ''} ${t || (way === 'p' && Binds.list.find(q => q[0] === a)[2] === undefined) ? '' : 'none'} ${t ? '' : 'empty'}" data-act="bind:${way}_${a}" aria-label="${actName(a)}, ${t ? esc(t) : 'none'}">${on ? way === 'p' ? 'Press a button' : 'Press a key' : t ? esc(t) : 'None'}</button>`; };
+  const part = n => cap(n) + `<table class="keys">${ACTIONS[n].map(([a, t]) => `<tr class="${W && W.a === a ? 'on' : ''}"><th>${t}</th><td>${key('k', a)}</td>${pad ? `<td>${n === 'Walk' ? '<span class="dim">Left stick</span>' : key('p', a)}</td>` : ''}</tr>`).join('')}</table>`;
+  const say = Binds.note || (Input.usingPad ? 'Pick a button, then press the new one.' : 'Pick a key, then press the new one. Mouse buttons work too.');
+  return page(`<div class="one bindpage"><div class="bindbar"><p class="${Binds.note ? 'up1' : 'dim'}" role="status">${esc(say)}</p>${Binds.past.length ? '<button class="alt" data-act="unbind">Undo</button>' : ''}${Binds.changed('k') ? '<button class="alt" data-act="rebind:k">Reset keys</button>' : ''}${Binds.changed('p') ? '<button class="alt" data-act="rebind:p">Reset controller</button>' : ''}</div>
+    <div class="cols"><section>${part('Walk')}${part('Loot')}</section><section>${part('Fight')}</section><section>${part('Pages')}</section></div>
+    <p class="dim">In menus these stay the same: arrows move, Enter picks, Esc or Backspace steps back, Page Up and Page Down turn pages, / searches, Shift click moves an item, right click uses it, Ctrl Z undoes.${s.k.by.KeyQ && s.k.by.KeyE && !['KeyQ', 'KeyE'].some(c => /^(KeyW|KeyA|KeyS|KeyD)$/.test(s.k.by[c])) ? ' Q and E turn pages too.' : ''}${pad ? ' On a controller, A picks, B steps back and Menu always pauses.' : ' Connect a controller to change its buttons here.'}</p></div>`);
+};
+Object.assign(ACT, {
+  bind(v) { const [way, a] = v.split('_'); Binds.wait = { way, a }; Binds.note = way === 'p' ? `Press a button for ${actName(a)}. Menu or Esc keeps the old one.` : `Press a key for ${actName(a)}, or click its box with a mouse button. Esc keeps the old one.`; Snd.play('ui'); UI.refresh(); },
+  unbind() { if (!Binds.past.length) return; Binds.wait = null; Binds.put(Binds.past.pop()); Binds.note = 'Put back.'; Snd.play('ui'); UI.refresh(); },
+  rebind(way) { Binds.wait = null; Binds.keep({ ...Save.d.opt.binds, [way]: {} }); Binds.note = way === 'p' ? 'The controller is back to its first buttons.' : 'All keys are back to the first ones.'; Snd.play('ui'); UI.refresh(); }
+});
+/** Whether the next key or button is the answer to a question on this page. */
+const bindWaits = () => { if (Binds.wait && UI.open !== 'controls') { Binds.wait = null; Binds.note = ''; } return Binds.wait; };
+function bindStop(note = '') { Binds.wait = null; Binds.note = note; UI.refresh(); }
+/** The answer: c is a key, a mouse button or a pad button. */
+function bindTo(c) {
+  if (Binds.wait.way === 'p' && c > 11) { Held.d = c - 12; Held.t = performance.now() + 600; } // still held: it must not move the focus as well
+  const { way, a } = Binds.wait, w = way === 'p' ? 'pad' : 'keys', had = Binds.set(way, a, c), now = had && Binds.say(had, w);
+  Snd.play('clank'); bindStop(`${actName(a)} is now ${Binds.say(a, w)}.${had ? ` ${actName(had)} ${now ? `took ${now}` : 'has none now'}.` : ''}`);
+}
+addEventListener('keydown', e => {
+  if (!bindWaits()) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (e.code === 'Escape') { UI.shut = performance.now(); return bindStop(); }
+  if (Binds.wait.way === 'p') return; if (NO_KEY.test(e.code) || e.ctrlKey || e.altKey || e.metaKey) { Binds.note = 'That key is kept for the browser or Windows. Pick another.'; Snd.play('deny'); return UI.refresh(); } bindTo(e.code);
+}, true);
+/** A left click counts only on the box that waits, so clicking elsewhere is a way out. */
+let bindEat = 0;
+addEventListener('mousedown', e => {
+  bindEat = 0; if (!bindWaits()) return; const box = e.target.closest && e.target.closest('.bindkey.on'); if (e.button === 0 && !(box && Binds.wait.way === 'k')) return bindStop();
+  e.preventDefault(); e.stopImmediatePropagation(); bindEat = performance.now(); if (Binds.wait.way === 'k' && e.button < 5) bindTo('M' + e.button);
+}, true);
+for (const n of ['click', 'contextmenu', 'auxclick']) addEventListener(n, e => { if (bindEat && performance.now() - bindEat < 600) { bindEat = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+for (const n of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(n, () => { if (UI.open === 'controls') { Input.pollPad(); UI.refresh(); } });
+/* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
-/** Keys that act immediately instead of being buffered for the player update. */
+/** Actions that happen at once instead of being buffered for the player update. code is an action, not the key that was pressed: see Binds. */
 function onKeyAction(code) {
   if (Film.on) { if (/^(Escape|Space|Enter|KeyF)$/.test(code)) ACT.skip(); return true; }
   const playing = run && !UI.open && run.state === 'play';
@@ -15603,12 +15715,12 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab' && UI.open && (inField || (UI.open !== 'sheet' && !(run && DEEP.includes(UI.open))))) return; // keep native focus movement in menus
   if (!UI.open || e.code === 'Tab' || (UI.open === 'talk' && (e.code === 'Space' || e.code === 'Enter')) || (UI.open === 'tip' && e.code !== 'Tab') || UI.open === 'film') e.preventDefault();
   if (e.repeat || (inField && e.code !== 'Escape')) return; Touch.set(false); Input.usingPad = false;
-  if (!onKeyAction(e.code) && !UI.open) Input.press(e.code);
+  const c = UI.open || Film.on ? Binds.menu(e.code, Film.on ? 'film' : UI.open) : Binds.key(e.code); if (!onKeyAction(c) && !UI.open) Input.press(c);
 });
-addEventListener('keyup', e => Input.release(e.code));
+addEventListener('keyup', e => Input.release(Binds.key(e.code)));
 addEventListener('mousemove', e => { if (Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) { Input.usingPad = false; byKeys(false); } });
-cv.addEventListener('mousedown', e => { Snd.init(); e.preventDefault(); if (UI.open || Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); Input.usingPad = false; Input.press('M' + e.button); });
-addEventListener('mouseup', e => Input.release('M' + e.button));
+cv.addEventListener('mousedown', e => { Snd.init(); e.preventDefault(); if (UI.open || Input.touch) return; [Input.mx, Input.my] = Frame.at(e.clientX, e.clientY); Input.usingPad = false; const c = Binds.key('M' + e.button); if (!onKeyAction(c)) Input.press(c); });
+addEventListener('mouseup', e => { if (e.button > 2) e.preventDefault(); Input.release(Binds.key('M' + e.button)); }); // the side buttons must not leave the page
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', resize);
 function autoPause() { Input.clear(); Touch.release(); Save.write(); if (Cloud.dirty.size) Cloud.push(); if (run && !UI.open && run.state === 'play') UI.show('sheet'); if (Snd.ac && document.hidden) Snd.ac.suspend(); }
