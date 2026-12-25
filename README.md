@@ -1,8 +1,8 @@
 # Graven Deep
 
-A pixel art action RPG in one HTML file, with a Windows app that updates itself from this private repository.
+A pixel art action RPG in one HTML file, with a Windows app that updates itself from this repository.
 
-**Playing on Windows:** download `Graven-Deep.exe` from [Releases](../../releases), run it, and choose "Turn on updates" on the title screen once. After that the game looks for a new version every time it starts.
+**Playing on Windows:** download `Graven-Deep.exe` from [Releases](../../releases), and run it. The game looks for a new version every time it starts, and progress is kept.
 
 ## Where things are
 
@@ -16,12 +16,12 @@ A pixel art action RPG in one HTML file, with a Windows app that updates itself 
 
 ## Releasing
 
-- **A game change:** edit `src/`, run `bash build.sh`, and commit `src/` together with `game/`. Merging to `main` publishes it. No new exe is needed.
-- **A change to the Windows app:** also raise `version` in `desktop/package.json`. Merging to `main` builds a new exe under Releases. If the game then needs that app, raise its major version and set `shell` in `game/version.json` to match.
+- **A game change:** edit `src/`, run `bash build.sh`, and commit `src/` together with `game/`. Merging to `main` publishes it: installed copies update themselves, and the exe under Releases is rebuilt with the new game.
+- **A change to the Windows app:** also raise `version` in `desktop/package.json`. Merging to `main` makes a new release, which players have to download. If the game then needs that app, raise its major version and set `shell` in `game/version.json` to match.
 - **To undo a bad version:** revert the change and run `bash build.sh` again. The build number must always go up, because the app never goes back to a lower one.
 
-## The key
+## If the repository is private
 
-The app reads this repository with a fine-grained GitHub key that has read-only access to contents. The player pastes it once. It is encrypted by Windows and kept outside this repository. Never commit a key.
+The app then needs a fine-grained GitHub key with read-only access to this repository's contents, pasted once on the Updates screen. Windows encrypts it. Never commit a key.
 
 three.js is included under the MIT licence, see `vendor/three-LICENSE`.

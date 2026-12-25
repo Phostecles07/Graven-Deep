@@ -65,7 +65,7 @@ else {
     ipcMain.on('started', () => { clearTimeout(watch); starting = false; });
     ipcMain.handle('updates', async (e, act) => { if (Object.hasOwn(ACTS, act)) await ACTS[act](); return view(); });
     up.onChange = () => { if (win && !win.isDestroyed()) win.webContents.send('updates', view()); };
-    if (up.key()) { win.loadFile('splash.html').catch(() => {}); await Promise.race([up.check(), new Promise(r => setTimeout(r, PATIENCE))]); }
+    win.loadFile('splash.html').catch(() => {}); await Promise.race([up.check(), new Promise(r => setTimeout(r, PATIENCE))]);
     if (!win.isDestroyed()) play();
   });
   app.on('window-all-closed', () => app.quit());

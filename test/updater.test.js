@@ -7,15 +7,18 @@ const KEY = 'github_pat_' + 'a'.repeat(40);
 function setup({ base = 1 } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gd-')), bundled = path.join(root, 'bundled'), dir = path.join(root, 'updates'); fs.mkdirSync(bundled);
   fs.writeFileSync(path.join(bundled, 'graven-deep.html'), 'shipped'); fs.writeFileSync(path.join(bundled, 'version.json'), JSON.stringify({ build: base, sha256: sha('shipped'), shell: 2 }));
-  const hub = { status: 200, down: false, files: {}, asked: [], publish(build, body, extra) { this.files['graven-deep.html'] = body; this.files['version.json'] = JSON.stringify({ build, sha256: sha(body), shell: 2, ...extra }); } };
+  const hub = { open: false, status: 200, down: false, files: {}, asked: [], publish(build, body, extra) { this.files['graven-deep.html'] = body; this.files['version.json'] = JSON.stringify({ build, sha256: sha(body), shell: 2, ...extra }); } };
   hub.publish(base, 'shipped');
-  const fetch = async (url, o) => { hub.asked.push([url, o.headers.Authorization]); if (hub.down) throw new Error('no network'); return new Response(hub.status === 200 ? hub.files[/game\/([^?]+)/.exec(url)[1]] : '{}', { status: hub.status }); };
+  const fetch = async (url, o) => { hub.asked.push([url, o.headers.Authorization]); if (hub.down) throw new Error('no network'); const open = url.startsWith('https://raw.'), status = !open ? hub.status : hub.open ? 200 : 404; return new Response(status === 200 ? hub.files[/game\/([^?]+)/.exec(url)[1]] : '{}', { status }); };
   const crypt = { ok: () => true, seal: t => Buffer.from(t).reverse().toString('base64'), open: t => Buffer.from(t, 'base64').reverse().toString() };
   const make = () => new Updater({ dir, bundled, shell: 2, repo: 'o/r', branch: 'main', fetch, crypt }); return { hub, make, dir };
 }
 const text = u => fs.readFileSync(u.pick().file, 'utf8');
 
-test('without a key it stays quiet and plays the shipped game', async () => { const { hub, make } = setup(), u = make(); assert.equal(await u.check(), 'off'); assert.equal(hub.asked.length, 0); assert.equal(text(u), 'shipped'); });
+test('a private repository without a key: updates are off and the shipped game plays', async () => { const { make } = setup(), u = make(); assert.equal(await u.check(), 'off'); assert.equal(u.view(1).on, false); assert.equal(text(u), 'shipped'); });
+test('a public repository updates without a key', async () => { const { hub, make } = setup(), u = make(); hub.open = true; hub.publish(2, 'two'); assert.equal(await u.check(), 'ready'); assert.equal(text(u), 'two'); assert.ok(hub.asked.every(q => !q[1])); assert.deepEqual([u.view(2).on, u.view(2).key], [true, false]); });
+test('an expired key does no harm while the repository is public', async () => { const { hub, make } = setup(), u = make(); await u.useKey(KEY); hub.open = true; hub.status = 401; hub.publish(2, 'two'); assert.equal(await make().check(), 'ready'); });
+test('a stored key takes over if the repository becomes private again', async () => { const { hub, make } = setup(), u = make(); hub.open = true; await u.useKey(KEY); hub.open = false; hub.publish(2, 'two'); assert.equal(await make().check(), 'ready'); });
 test('a key is checked, stored sealed, and used after a restart', async () => {
   const { hub, make, dir } = setup(), u = make(); assert.equal(await u.useKey(`  ${KEY}\n`), 'current');
   assert.ok(!fs.readFileSync(path.join(dir, 'state.json'), 'utf8').includes(KEY)); hub.publish(2, 'two');

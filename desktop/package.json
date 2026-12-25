@@ -1,7 +1,7 @@
 {
   "name": "graven-deep",
   "productName": "Graven Deep",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Graven Deep, a dungeon crawler action RPG",
   "author": "Aaron",
   "main": "main.js",
