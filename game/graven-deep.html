@@ -290,6 +290,11 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 @media(max-height:900px){.niche i{width:58px;height:58px;margin-bottom:4px}.niche .art{width:48px;height:48px}.niche canvas:not(.art){width:44px;height:44px}.niche{gap:1px}.niche small{display:none}.niche b{font-size:13px;line-height:1.15}}
 .basis{margin:0 0 10px;color:var(--bone)}
 .niche.none small{display:block}
+
+/* ---------- Looks ---------- */
+.looks{display:flex;align-items:center;gap:8px;margin-top:10px}.looks button{border:2px solid #4a4339;opacity:.72;line-height:0;flex:none}.looks button:hover{opacity:1}.looks .on{border-color:var(--c);opacity:1}.looks .face{width:48px;height:48px;border:0}.looks p{margin:0 0 0 6px;font-size:14px;line-height:1.35;color:var(--mid)}.looks b{display:block;font-weight:400;color:var(--bone)}
+.lookbtn{position:absolute;z-index:1;left:0;right:0;bottom:6px;margin:auto;width:max-content;max-width:100%;font-size:14px;color:var(--mid)}
+@media(max-height:500px){.looks{margin-top:2px}.looks .face{width:32px;height:32px}.looks span{display:none}}
 </style></head><body><canvas id="gl"></canvas><canvas id="game"></canvas><div id="pad"></div><div id="ui"></div>
 <!-- three.js 3D library, MIT licence, (c) 2010-2026 three.js authors, bundled so the game stays offline -->
 <script>
@@ -6538,6 +6543,27 @@ Object.assign(SOUNDS, {
   p_stitch: s => { [0, 0.16, 0.32, 0.48, 0.64].forEach((d, i) => { s.noise(0.05, 5200, 7600, 0.12, 'bandpass', 4, d); const f = [523, 659, 784, 988, 1319][i]; s.tone(f, f, 1.3, 'triangle', 0.1, d); s.tone(f * 1.006, f, 1.1, 'sine', 0.05, d + 0.02); }); s.tone(131, 131, 1.9, 'sine', 0.22, 0.1); }
 });
 /* =====================================================================
+   2u. SKINS: other looks for each hero. Looks only: nothing here touches a number in play.
+   A skin's model is MODEL['<class>.<id>'] in 08z_skins_art.js. The first look of every hero is the plain class model.
+   ===================================================================== */
+const SKINS = {
+  chrono: [['clock', 'The Stopped Clock', 'Walled into a longcase clock, and still keeping time.'], ['moon', 'Moonless Sexton', 'Dug graves by night, until the night ran out of moon.']],
+  warden: [['kiln', 'Kiln-Sworn', 'Fired in the Lime Kilns with the armour on.'], ['saint', 'Lychgate Saint', 'Plaster and gilt, taken down from over a church gate.']],
+  blight: [['rook', 'Plague Rook', 'Feathers, a beak, and pockets full of other people\'s cures.'], ['orchard', 'Orchard Graft', 'The Pallid Orchard took, and it came into flower.']],
+  bell: [['tower', 'Tower-Born', 'Slept under the great bell until it came down.'], ['feast', 'Feast-Day Ringer', 'Dressed for a feast that nobody was left to hold.']],
+  lamp: [['wax', 'Wax Penitent', 'One candle for every name let go out.'], ['lantern', 'Lantern-Head', 'Nobody looks for a face behind the light.']],
+  scriv: [['judge', 'Hanging Clerk', 'Signed the orders, and wore the wig to do it.'], ['ember', 'Burned Archive', 'What was left on the shelves after the fire.']],
+  cutter: [['widow', 'Widow of Needles', 'Eight arms make short work of a shroud.'], ['rag', 'Rag Saint', 'Sewn from what the dead had on.']]
+};
+/** Which look a hero has picked, or null for the first one. */
+const skinOf = (cls = Save.d.cls) => { const h = (Save.d.ch || {})[cls], s = h && h.skin; return (s && (SKINS[cls] || []).find(q => q[0] === s)) || null; };
+/** The model a hero is drawn with, everywhere they are drawn. */
+const lookOf = (cls = P.cls) => { const s = skinOf(cls); return s ? cls + '.' + s[0] : cls; };
+const skinName = cls => (skinOf(cls) || [0, CLASSES[cls].name])[1];
+/** Every look of a hero in order: [id or '', name, line]. */
+const looksOf = cls => [['', CLASSES[cls].name, 'As first buried.'], ...(SKINS[cls] || [])];
+function wearSkin(cls, id) { hero(cls); const h = Save.d.ch[cls]; if (id && SKINS[cls].some(q => q[0] === id)) h.skin = id; else delete h.skin; Save.write(); }
+/* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
 const CW = 34, CH = 28, GW = 4, GH = 4, MW = CW * GW, MH = CH * GH;
@@ -6886,7 +6912,7 @@ function killFoe(e, o = {}) {
   Snd.play(e.boss ? 'boom' : 'kill', 0.05); stop(e.boss ? 0.3 : e.elite ? 0.11 : 0.04); shake(e.boss ? 24 : e.elite ? 9 : 3);
   if (e.ring && L.ring) L.ring.worth += F.cost;
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
-  corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
+  corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.body || e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
   baseKill(e); deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
@@ -10498,7 +10524,7 @@ function lookNow() {
   for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; s += itemScore(it); gear[k] = it.stats.filter(isAff).map(a => a.slice()); }
   for (let i = 0; i < 5; i++) if (P.kit[i]) s += (i && i < 4 ? 40 : 0) + 4 * (P.rank[i] || 0); for (const q of gems) for (const k in q) s += 6 * q[k];
   const sum = k => SLOTS.reduce((n, q) => n + (P.gear[q] ? itemStats(P.gear[q]).reduce((m, a) => m + (a[0] === k ? a[1] : 0), 0) : 0), 0);
-  return { c: P.cls, kit: P.kit.slice(0, 5), gems, n: { g: P.nm.g, l: P.nm.l, x: Object.keys(P.nm.x || {}) }, o: h.oath || null, gear, aspd: sum('aspd'), cdr: sum('cdr'), move: sum('move'), s: Math.round(s) };
+  return { c: P.cls, kit: P.kit.slice(0, 5), gems, n: { g: P.nm.g, l: P.nm.l, x: Object.keys(P.nm.x || {}) }, o: h.oath || null, skin: (skinOf(P.cls) || [])[0], gear, aspd: sum('aspd'), cdr: sum('cdr'), move: sum('move'), s: Math.round(s) };
 }
 /** Remember the strongest look of this map. Changing into rags before a fall changes nothing. */
 function seeLook() { const w = onWay(); if (!w || w.done || !P.st) return; const l = w.look || (w.look = {}), q = lookNow(); if (!l[P.cls] || q.s > l[P.cls].s) l[P.cls] = q; }
@@ -10523,6 +10549,7 @@ const pastNames = l => [l.n.g, l.n.l, ...(l.n.x || [])], pastNamed = (l, k) => p
 function remnantFoe(f) {
   const l = f.l, e = Object.assign(baseFoe(f.x, f.y, 15), { type: 'remnant_' + l.c, past: 1, look: l, heavy: true, calm: true, home: { x: f.x, y: f.y }, room: null, face: rand(TAU), idle: 2, who: 'your own Remnant', title: 'Your Remnant', cd: [0, 1.5, 3, 4.5, 1], at: {}, basics: 0, sip: 0, sips: PAST.sips, breath: 0,
     spd: 125 * (1 + Math.min(0.25, l.move / 200)) * (pastNamed(l, 'hasted') ? 1.12 : 1), step(a, d, t) { t = Math.max(0.05, t); e.slide = { a: e.turn === undefined ? a : e.turn, v: d / t, t }; }, mend(k) { e.sip = Math.min(e.sips, e.sip + k); }, struck: dot => pastStruck(e, dot) });
+  if (l.skin && (SKINS[l.c] || []).some(q => q[0] === l.skin)) e.body = `remnant_${l.c}.${l.skin}`;
   e.max = e.hp = PAST.hp * keeperHp(BOSSES[MAPS[run.map.b].boss]); givePoise(e, PAST.poise); if (pastNamed(l, 'shielding')) e.wardHp = e.wardMax = e.max * 0.15; return e;
 }
 const remnantHere = () => foes.find(e => e.past && !e.shade && !e.dead);
@@ -12971,20 +12998,20 @@ function snapStrike(r, winding, dt, speed = 5) { if (winding) r.wind = Math.min(
 let lastG = 0;
 function syncActors(dt) {
   for (const e of foes) {
-    if ((e.spawn > 0 && !e.shown) || (!e.boss && !inView(e.x, e.y, 240))) continue; const r = rigFor(e, e.boss ? 'boss_' + e.boss.art : e.type), a = motion(r, e.x, e.y, e.face, dt * e.tm); snapStrike(r, e.st === 'wind' || !!e.arm, dt * e.tm); const lunge = e.st === 'lunge' || e.st === 'rush';
+    if ((e.spawn > 0 && !e.shown) || (!e.boss && !inView(e.x, e.y, 240))) continue; const r = rigFor(e, e.boss ? 'boss_' + e.boss.art : e.body || e.type), a = motion(r, e.x, e.y, e.face, dt * e.tm); snapStrike(r, e.st === 'wind' || !!e.arm, dt * e.tm); const lunge = e.st === 'lunge' || e.st === 'rush';
     r.material(e.flash > 0 ? Mat.flash : e.freeze > 0 ? Mat.ice : e.fade !== undefined && e.fade < 0.75 ? Mat.fade : e.elite ? Mat.tint(ELITE[e.elite[0]].col) : e.past ? Mat.tint('#d8cdb8') : Mat.std); r.place(e.x, e.y, 0, a); r.root.scale.setScalar((e.elite ? 1.28 : 1) * (e.born === undefined ? 1 : 1));
     r.pose({ walk: r.walk, move: r.vel, wind: r.wind, strike: lunge ? 0.8 : r.strike, t: gameT * (e.freeze > 0 ? 0 : 1) + e.seed, both: e.boss && e.boss.art === 'cinder' }); r.tilt.rotation.z = lunge ? -0.22 : 0; if (e.pull) r.tilt.rotation.z = 0.3; if (e.stagger > 0) r.tilt.rotation.z = 0.3 + Math.sin(gameT * 5) * 0.09;
   }
   // corpses keep their model, topple over, then darken
   const cs = corpses.slice(-16); for (const c of cs) if (c.type) { const r = rigFor(c, c.type), k = ease(clamp((22 - c.t) / 0.38, 0, 1)); r.material(c.t < 21.4 ? Mat.dead : Mat.std); r.place(c.x, c.y, 0, c.rot); r.root.scale.setScalar(c.elite ? 1.28 : 1); r.pose({ walk: c.rot * 3, move: 0.5, wind: k * 0.6, strike: 0, t: c.rot, fallen: true }); const hs = r.kind === 'human' ? r.def.dim.hip * r.def.scale : 0; r.tilt.rotation.z = (r.kind === 'human' ? 1.46 : 0.5) * k; r.tilt.position.set(hs * k, (r.kind === 'human' ? 7 * r.def.scale : -5) * k - (c.t < 2 ? (2 - c.t) * 12 : 0), 0); }
   if (!P.dead) {
-    const r = rigFor(P, P.cls), sw = P.swing, a = motion(r, P.x, P.y, P.aim, dt); r.vel = P.dash ? 0.9 : clamp(hypot(P.vx, P.vy) / 170, 0, 1);
+    const r = rigFor(P, lookOf()), sw = P.swing, a = motion(r, P.x, P.y, P.aim, dt); r.vel = P.dash ? 0.9 : clamp(hypot(P.vx, P.vy) / 170, 0, 1);
     if (P.castT > 0.1) r.strike = 1; else r.strike = Math.max(0, r.strike - dt * 5); let spin = 0, w = 0, k = r.strike; if (sw) { const q = 1 - sw.t / sw.m; if (sw.third) spin = q * TAU; w = Math.max(0, 0.7 - q * 2.4); k = Math.min(1, q * 2); }
     r.material(P.flash > 0 ? Mat.flash : Mat.std); r.place(P.x, P.y, 0, a + spin); r.root.scale.setScalar(bn('titan') ? 1.22 : 1); r.pose({ walk: r.walk, move: r.vel, wind: w, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: P.cls === 'chrono' ? 0.35 : 0.5 }); r.root.visible = !(P.hitInv > 0 && !(P.flash > 0) && Math.floor(gameT * 24) % 3 === 0); r.tilt.rotation.z = P.dash ? -0.3 : 0; syncFace(r);
-    const x = rigFor(HID, P.cls); if (r.j.flail) r.j.flail.visible = x.j.flail.visible = !sw && !shots.some(s => s.kind === 'anchor'); Mat.hidden.color.set(CLASSES[P.cls].col); x.material(Mat.hidden); x.place(P.x, P.y, 0, a + spin); x.root.scale.copy(r.root.scale); x.pose({ walk: r.walk, move: r.vel, wind: w, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: P.cls === 'chrono' ? 0.35 : 0.5 }); x.root.traverse(o => { o.renderOrder = 2.5; });
+    const x = rigFor(HID, lookOf()); if (r.j.flail) r.j.flail.visible = x.j.flail.visible = !sw && !shots.some(s => s.kind === 'anchor'); Mat.hidden.color.set(CLASSES[P.cls].col); x.material(Mat.hidden); x.place(P.x, P.y, 0, a + spin); x.root.scale.copy(r.root.scale); x.pose({ walk: r.walk, move: r.vel, wind: w, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: P.cls === 'chrono' ? 0.35 : 0.5 }); x.root.traverse(o => { o.renderOrder = 2.5; });
   }
   for (const p of pets) { const r = rigFor(p, 'pet'), a = motion(r, p.x, p.y, p.a, dt); r.place(p.x, p.y, Math.abs(Math.sin(p.wob)) * 6, a); r.pose({ walk: p.wob, move: 1, wind: 0, strike: 0, t: gameT }); r.material(Mat.std); r.root.scale.setScalar(p.big || 1); }
-  const gh = (o, x, y, ang, col, a) => { const r = rigFor(o, P.cls); r.material(Mat.ghost(col, a)); r.place(x, y, 0, ang); r.pose({ walk: 0.8, move: 0.6, wind: 0, strike: 0.5, t: 0 }); };
+  const gh = (o, x, y, ang, col, a) => { const r = rigFor(o, lookOf()); r.material(Mat.ghost(col, a)); r.place(x, y, 0, ang); r.pose({ walk: 0.8, move: 0.6, wind: 0, strike: 0.5, t: 0 }); };
   let n = 0; for (const e of echoes) if (e.t < 1 && n++ < 8) gh(e, e.x, e.y, e.ang, '#3f8fd0', 0.12 + (1 - e.t) * 0.45); n = 0; for (const q of ghosts) if (n++ < 9) gh(q, q.x, q.y, q.face, q.col, q.t / q.m * 0.5); if (P.mark) gh(P.mark, P.mark.x, P.mark.y, P.aim, '#d8b46a', 0.4);
   for (const z of zones) if (z.type === 'bell' || z.type === 'lamp' || z.type === 'bobbin') { const r = rigFor(z, 'Z' + z.type); r.place(z.x, z.y, 0, z.type === 'bobbin' ? gameT * 9 : 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) for (const [i, s] of splitSpots().entries()) { const k = i ? 'splitRig2' : 'splitRig'; P[k] = P[k] || {}; gh(P[k], s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
@@ -13472,7 +13499,7 @@ function paintIcons() { const keep = g; uiEl.querySelectorAll('canvas[data-ab]')
    ===================================================================== */
 /** Whose model speaks for a name in the dialogue. */
 const FACE_OF = { you: 'hero', You: 'hero', hessel: 'npc_hessel', wren: 'npc_wren', edrin: 'npc_edrin', Edrin: 'npc_edrin', pim: 'npc_pim', tobin: 'npc_tobin', osmer: 'boss_eye', 'King Osmer': 'boss_eye', Marrec: 'boss_bone', 'Mother Graft': 'boss_brood', 'The Six Clerks': 'boss_choir', Brannoc: 'boss_cinder', Ysolde: 'boss_moth', 'Aldous Quill': 'boss_quill', Halloran: 'boss_door' };
-const faceOf = who => { const f = FACE_OF[who]; return f === 'hero' ? Save.d.cls : f || null; };
+const faceOf = who => { const f = FACE_OF[who]; return f === 'hero' ? lookOf(Save.d.cls) : f || null; };
 const faceRigs = {}, faceCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000);
 /** Bounds of a posed model: [centre, size]. */
 function boundsOf(o) {
@@ -13496,7 +13523,7 @@ function drawFaces(t) {
     faceCam.position.set(f.c.x + 200, f.c.y + (f.man ? 34 : 90), f.c.z + 120); faceCam.lookAt(f.c); faceCam.left = faceCam.bottom = -f.half; faceCam.right = faceCam.top = f.half; faceCam.updateProjectionMatrix();
     const px = PIX(), w = Math.min(px ? cv2.width / 2 : cv2.width, LW, LH); U.lmOn.value = 0; gl.setRenderTarget(null); gl.setViewport(0, 0, w, w); gl.setClearColor('#000000', 0);
     if (px) { postRT.viewport.set(0, 0, w, w); gl.setRenderTarget(postRT); gl.clear(); gl.render(pScene, faceCam); gl.setRenderTarget(null); gl.clear(); gl.setViewport(0, 0, LW, LH); postMat.uniforms.fxOn.value = 0; gl.render(postScene, postCam); postMat.uniforms.fxOn.value = 1; postRT.viewport.set(0, 0, LW, LH); } else { gl.clear(); gl.render(pScene, faceCam); }
-    const x = cv2.getContext('2d'), S = cv2.width, col = CLASSES[k] ? CLASSES[k].col : /^boss|eye/.test(k) ? '#a04a3a' : '#8c7c62', bg = x.createRadialGradient(S * 0.62, S * 0.36, S * 0.05, S / 2, S / 2, S * 0.78); bg.addColorStop(0, rgba(col, 0.55)); bg.addColorStop(0.55, rgba(col, 0.16)); bg.addColorStop(1, 'rgba(8,7,6,1)');
+    const x = cv2.getContext('2d'), S = cv2.width, C = CLASSES[k.split('.')[0]], col = C ? C.col : /^boss|eye/.test(k) ? '#a04a3a' : '#8c7c62', bg = x.createRadialGradient(S * 0.62, S * 0.36, S * 0.05, S / 2, S / 2, S * 0.78); bg.addColorStop(0, rgba(col, 0.55)); bg.addColorStop(0.55, rgba(col, 0.16)); bg.addColorStop(1, 'rgba(8,7,6,1)');
     if (whole) x.clearRect(0, 0, S, S); else { x.fillStyle = '#14110d'; x.fillRect(0, 0, S, S); x.fillStyle = bg; x.fillRect(0, 0, S, S); } x.imageSmoothingEnabled = !px; x.drawImage(glCv, 0, glCv.height - w, w, w, 0, 0, S, S); pScene.remove(r.root);
   });
 }
@@ -13510,7 +13537,7 @@ function drawWake(t, r, zoom) {
   if (Wake.x === null) { Wake.x = tx; Wake.y = ty; } Wake.x += (tx - Wake.x) * e; Wake.y += (ty - Wake.y) * e; Cam.x = Wake.x; Cam.y = Wake.y;
   const f = 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 27) * 0.02; beginLights('#1b1d26'); light(r.px, r.py, 330 * f, '#ffb45e', 0.95); light(r.px, r.py, 170 * f, '#fff0d8', 0.7); torchLights(t); rigFor(menuKeys.fire, 'brazier').place(r.px, r.py, 0, 0);
   for (const k in GRAVES) {
-    const p = spotAt(k), on = k === cls, u = Wake.up[k] = clamp((Wake.up[k] === undefined ? +on : Wake.up[k]) + (on ? dt * 1.7 : -dt * 2.4), 0, 1), q = ease(u), rig = rigFor(menuKeys[k], k), C = CLASSES[k], hs = rig.def.dim.hip * rig.def.scale, out = 1 - q;
+    const p = spotAt(k), on = k === cls, u = Wake.up[k] = clamp((Wake.up[k] === undefined ? +on : Wake.up[k]) + (on ? dt * 1.7 : -dt * 2.4), 0, 1), q = ease(u), rig = rigFor(menuKeys[k], lookOf(k)), C = CLASSES[k], hs = rig.def.dim.hip * rig.def.scale, out = 1 - q;
     if (u > 0) { light(p.x, p.y, 210, C.col, 0.75 * q); light(p.x, p.y, 120, '#fff4e0', 0.5 * q); } if (on && u >= 1 && Wake.last !== k) { Wake.last = k; Wake.hit = t; }
     const flour = on ? clamp(1 - (t - Wake.hit) * 1.5, 0, 1) : 0; rig.material(out > 0.85 ? Mat.dead : Mat.std); rig.place(p.x, p.y, 0, lerp(2.4 + GRAVES[k][2], 0.785 + Math.sin(t * 0.6) * 0.1, q)); rig.pose({ walk: 0, move: out * 0.4, wind: flour > 0.6 ? 0.8 : 0, strike: flour > 0 && flour <= 0.6 ? flour * 1.6 : 0, t: t + p.x, cast: k === 'blight' ? 0.3 : 0, hold: 0.45 });
     rig.tilt.rotation.z = 1.46 * out; rig.tilt.position.set(hs * out, 7 * rig.def.scale * out, 0); const g0 = menuKeys['g' + k] || (menuKeys['g' + k] = {}), st = rigFor(g0, 'epi'); st.place(p.x - 34, p.y - 34, 0, Math.PI / 4);
@@ -14111,7 +14138,7 @@ const waterMat = () => new THREE.ShaderMaterial({ uniforms: { time: U.time }, ve
 const DARKGLASS = lamb({ vertexColors: true }, { tint: '#2c5a80', tintA: 0.68 });
 /** Anyone who casts mirrored skills but is not a foe with a figure of its own. */
 function syncMirror(dt) {
-  const w = L.water; if (w && w.on && w.M) { const M = w.M, r = rigFor(M, P.cls), k = M.castT > 0 ? 1 : 0, a = motion(r, M.x, M.y, M.face, dt); r.material(DARKGLASS); r.place(M.x, M.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: 0.5 }); }
+  const w = L.water; if (w && w.on && w.M) { const M = w.M, r = rigFor(M, lookOf()), k = M.castT > 0 ? 1 : 0, a = motion(r, M.x, M.y, M.face, dt); r.material(DARKGLASS); r.place(M.x, M.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: 0.5 }); }
   for (const z of zones) if (z.type === 'mbell' || z.type === 'mlamp') { const r = rigFor(z, z.type === 'mbell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.tint('#ff5a6e')); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2)); }
   for (const s of shots) if (s.kind === 'mclay') { const r = rigFor(s, 'pet'); r.place(s.x, s.y, Math.abs(Math.sin(gameT * 9 + s.r)) * 6, s.a); r.pose({ walk: gameT * 12, move: 1, wind: 0, strike: 0, t: gameT }); r.material(Mat.tint('#ff5a6e')); }
 }
@@ -14322,7 +14349,7 @@ MODEL.lordfire = () => prop(limb([0, 0, 0], [0, 4, 0], 13, 11, IRON2, 0.6, 8), l
 function syncLords(dt) {
   for (const z of zones) if (z.type === 'rider') { const r = rigFor(z, 'ghost_rider'), a = motion(r, z.x, z.y, z.a, dt); r.material(Mat.ghost('#8fc4ee', 0.85)); r.place(z.x, z.y, 0, a); r.pose({ walk: gameT * 14, move: 1, wind: 0, strike: 0.7, t: gameT }); }
   const h = lordHere('hale'); if (h) { const r = live.get(h); if (r && r.j.horse) { const down = h.stagger > 0 && h.phase > 1; r.j.horse.visible = !down; if (down) r.root.position.y -= 34; } }
-  const S = run.shade; if (S && !P.dead) { const r = rigFor(S, P.cls), a = motion(r, S.x, S.y, S.face, dt), k = S.hit > 0 ? 1 : 0; r.material(Mat.ghost('#9fe8ff', 0.6)); r.place(S.x, S.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: k, hold: 0.5 }); }
+  const S = run.shade; if (S && !P.dead) { const r = rigFor(S, lookOf()), a = motion(r, S.x, S.y, S.face, dt), k = S.hit > 0 ? 1 : 0; r.material(Mat.ghost('#9fe8ff', 0.6)); r.place(S.x, S.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: k, hold: 0.5 }); }
 }
 function lightLords() {
   const e = lordHere(); if (run.shade) light(run.shade.x, run.shade.y, 90, '#9fe8ff', 0.6); if (!e) return; const r = e.room; for (const x of [0.25, 0.75]) for (const y of [0.25, 0.75]) light(lerp(r.x0, r.x1, x) * T, lerp(r.y0, r.y1, y) * T, 430, LORD_BITS[e.lord].col, 0.4);
@@ -14537,6 +14564,147 @@ Object.assign(NEWICON, {
   bobbin: (L, A, c) => { L([-10, -12, 10, -12], 4); L([-10, 12, 10, 12], 4); for (const y of [-6, -1, 4]) L([-7, y + 2, 7, y], 3); L([7, 6, 14, 3], 2); }
 });
 /* =====================================================================
+   8z. SKINS ART: two more models for every hero. Each keeps its hero's weapon and build, so the fight reads the same.
+   ===================================================================== */
+/** What a hero holds, copied from the first look with some colours changed. */
+const held = (cls, hand, dye = {}) => { const j = MODEL[cls]().joints.find(q => q.name === 'fore' + hand); return j.parts.slice(1).flat(9).filter(Boolean).map(p => Object.assign({}, p, { col: dye[p.col] || p.col })); };
+const jointOf = (cls, name, dye = {}) => { const j = MODEL[cls]().joints.find(q => q.name === name); return J(name, j.parent, j.pos, j.parts.flat(9).filter(Boolean).map(p => Object.assign({}, p, { col: dye[p.col] || p.col }))); };
+const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * TAU, i));
+/** A hoop standing upright behind a figure, facing forward. */
+const uphoop = (x, y, r, w, col, m = 0, n = 18, a0 = 0, a1 = TAU) => Array.from({ length: n }, (_, i) => { const a = lerp(a0, a1, i / n), b = lerp(a0, a1, (i + 1) / n); return limb([x, y + Math.cos(a) * r, Math.sin(a) * r], [x, y + Math.cos(b) * r, Math.sin(b) * r], w, w, col, m, 5); });
+const candle = (x, y, z, h, col = '#ffb45a') => [limb([x, y, z], [x, y + h, z], 1.5, 1.2, '#e8dfc8', 0, 7), ball([x, y + h + 1.6, z], [0.9, 1.9, 0.9], col, 2)];
+const eyes = (x, y, z, col, s = 0.8) => mirror(k => ball([x, y, k * z], [s, s, s * 1.15], col, 2));
+const BLACKC = '#1b1a20', IVORY = '#e4dac0', BRASS = '#c8963e', VERDI = '#4f9c86', VERDI2 = '#2f6658', BLOOD = '#a8262c', BLOOD2 = '#6a1a22', NAVY = '#2c4674', NAVY2 = '#1c2c4c', EMBER = '#ff8a3c', BRICK = '#a84e38', BRICK2 = '#6e3226', PETAL = '#ee9aa8', BARK = '#5f5244', BARK2 = '#3d352c', STRAW = '#d8b45a';
+
+Object.assign(MODEL, {
+  // The Stopped Clock: a longcase clock with somebody inside it
+  'chrono.clock': () => human({
+    dim: { sw: 8.6, hw: 3.6 }, ...bootLeg('#4a3020', BRASS, 3),
+    body: [slab([0, 5, 0], [11, 30, 14], '#6e4226', 0.1), slab([0, 20.6, 0], [13.6, 2.4, 17], '#8a5a34', 0.1), slab([0, -10.4, 0], [13.6, 3.4, 17], '#8a5a34', 0.1), slab([5.7, 5, 0], [0.8, 23, 8.6], '#17120e'), mirror(s => slab([6, 5, s * 4.8], [1, 24, 1], BRASS, 0.9)), limb([6.4, 15, 0], [6.4, -1, 1.6], 0.5, 0.5, BRASS, 0.9, 5), ball([6.6, -2, 1.8], [1, 3, 3], '#ffd98a', 1.7), mirror(s => limb([6.4, 14, s * 2.8], [6.4, 6 + s * 2, s * 2.8], 0.9, 0.9, BRASS, 0.9, 6)), tatter(7.4, -11, 7, '#3f5a72', 9)],
+    head: [limb([-3.4, 6, 0], [3.4, 6, 0], 8, 8, '#8a5a34', 0.1, 16), limb([3.2, 6, 0], [4.2, 6, 0], 7.2, 7.2, BRASS, 0.9, 16), limb([4, 6, 0], [4.6, 6, 0], 6.2, 6.2, IVORY, 0.3, 16), ringOf(12, (a, i) => slab([4.8, 6 + Math.cos(a) * 5, Math.sin(a) * 5], [0.5, i % 3 ? 0.9 : 1.7, i % 3 ? 0.9 : 1.7], '#2a1c12')), limb([5.2, 6, 0], [5.2, 10.6, 1], 0.6, 0.3, '#2a1c12', 0, 4), limb([5.2, 6, 0], [5.2, 7.6, -3], 0.7, 0.4, '#2a1c12', 0, 4), ball([5.2, 6, 0], 1.1, '#7fe6ff', 2), limb([0, 13, 0], [0, 17, 0], 5, 0.8, '#6e4226', 0.1, 4), ball([0, 18, 0], 1.4, BRASS, 0.9), mirror(s => ball([0, 14.4, s * 5.6], 1.3, BRASS, 0.9))],
+    arm: (s, l) => [ball([0, 0.6, s], [3.8, 3.4, 3.8], BRASS, 0.8), limb([0, 1, 0], [0, -l, 0], 3, 2.8, '#3f5a72')], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 2.8, 3.8, '#3f5a72'), limb([0, -l + 2, 0], [0, -l + 0.6, 0], 4.2, 4.2, BRASS, 0.8), ball([0, -l - 0.6, 0], 1.9, IVORY)],
+    right: held('chrono', 'R', { [WOOD]: '#8a5a34', [GOLD]: BRASS }), extra: [J('halo', 'body', [-9, 14, 0], uphoop(0, 0, 7, 1.1, BRASS, 0.9, 14), ringOf(8, a => slab([0, Math.cos(a) * 8.6, Math.sin(a) * 8.6], [2, 2.4, 2.4], BRASS, 0.9, Q(a, 0, 0))), [0, 1, 2].map(i => limb([0, 0, 0], [0, Math.cos(i * 2.1) * 7, Math.sin(i * 2.1) * 7], 0.7, 0.7, BRASS, 0.9, 5)))]
+  }),
+  // Moonless Sexton: a gravedigger in black, with the last sliver of moon for a halo
+  'chrono.moon': () => human({
+    dim: { sw: 8, hw: 3.4 }, ...bootLeg('#23222a', '#15141a', 3),
+    body: [robe([[13.4, -25], [10.4, -13], [6.6, -2], [6, 6], [7.6, 14], [5.8, 18], [2.6, 21]], '#4a4262', 0, 6, 0.26), tatter(12, -22, 7, '#2a2638', 10), slab([6.4, -4, 0], [1, 30, 1.6], '#a9b4c4', 0.6, Q(0, 0, 0.16)), [9, 4, -1].map((y, i) => ball([7.6 + i * 0.4, y, 0], 1.1, '#dfe8f4', 1)), robe([[10.8, 11], [9.4, 16], [3.8, 21]], '#2a2638', 0, 9, 0.2), slab([-1, 3, 0], [15, 2, 14.4], '#5a4a3a'), ringOf(5, (a, i) => limb([Math.cos(a) * 8, 1.4, Math.sin(a) * 8], [Math.cos(a) * 8.6, -3 - i % 2 * 2, Math.sin(a) * 8.6], 0.5, 0.8, '#a9b4c4', 0.9, 5))],
+    head: [ball([0, 4.6, 0], [4.3, 5.6, 4.2], '#c4cad6'), ball([-2.2, 6.4, 0], [4.8, 5.6, 5], '#f2f4f8'), mirror(s => chainOf([[2, 9.4, s * 2], [3, 5, s * 4.6], [3.4, -4, s * 5.4], [4.6, -12, s * 4.6]], 1.7, 0.4, '#f2f4f8')), ringOf(7, (a, i) => chainOf([[-2, 6, (i - 3) * 1.3], [-6, 1, (i - 3) * 1.7], [-8, -9 - (i % 3) * 2, (i - 3) * 2]], 1.5, 0.3, i % 2 ? '#f2f4f8' : '#c4cad6')), slab([3.9, 5.4, 0], [1.4, 2.2, 8.4], '#2a2638'), eyes(4.8, 5.4, 1.7, '#bfe8ff')],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.4, 3, '#4a4262')], fore: (s, l) => [limb([0, 1.5, 0], [0, -l + 1, 0], 3, 4.8, '#4a4262'), limb([0, -l + 1.6, 0], [0, -l + 0.6, 0], 5, 5, '#a9b4c4', 0.6), ball([0, -l - 0.6, 0], 1.9, '#c4cad6')],
+    right: [limb([-22, -11.5, 0], [20, -11.5, 0], 1.1, 1.1, '#3a3038'), limb([19, -11.5, 0], [22, -11.5, 0], 2.4, 2.4, '#a9b4c4', 0.9, 7), slab([27, -11.5, 0], [11, 1.4, 9], '#a9b4c4', 1), limb([32, -11.5, 0], [38, -11.5, 0], 4.6, 0.4, '#dfe8f4', 1, 4), slab([27, -10.6, 0], [8, 0.6, 1.2], '#7fe6ff', 2), slab([-22, -11.5, 0], [2, 2, 8], '#3a3038')],
+    extra: [J('halo', 'body', [-7, 27, 0], Array.from({ length: 16 }, (_, i) => { const at = k => { const a = 0.5 + k / 16 * 4.4; return [0, Math.cos(a) * 14, Math.sin(a) * 14]; }, w = k => 0.3 + Math.sin(k / 16 * Math.PI) * 2.7; return limb(at(i), at(i + 1), w(i), w(i + 1), '#e6f2ff', 1.6, 6); }))]
+  }),
+
+  // Kiln-Sworn: brick-red plate, cracked, with the fire still inside and chimneys on the back
+  'warden.kiln': () => human({
+    dim: { sw: 11.5, hw: 5.2, ch: 21 }, scale: 1.06,
+    leg: (s, l) => [limb([0, 1, 0], [0, -l, 0], 4.8, 4.2, BRICK2), slab([3, -5, s * 1.5], [3.4, 9, 7.4], BRICK), limb([4.8, -2, s * 3], [4.8, -8, s], 0.5, 0.5, EMBER, 2, 4)], shin: (s, l) => [limb([0, 1, 0], [0, -l + 2, 0], 4.2, 5, BRICK), slab([1.6, 0.4, 0], [6, 4, 7.4], BRICK2), ball([2.5, -l + 2, 0], [6, 2.8, 3.9], BRICK2)],
+    body: [robe([[10.6, -5], [9, 1], [12, 11], [11, 18], [5, 22]], BRICK, 0, 1, 0), [-1, 5, 11, 17].map((y, r) => ringOf(8, (a, i) => slab([Math.cos(a + r * 0.4) * (10.4 + (r === 2 ? 1.6 : 0)), y, Math.sin(a + r * 0.4) * (10.4 + (r === 2 ? 1.6 : 0))], [1.6, 4.6, 6.4], (i + r) % 3 ? BRICK : BRICK2, 0, Q(0, -a - r * 0.4, 0)))), slab([12, 9, 0], [2, 9, 8], '#17100c'), slab([12.6, 7.4, 0], [1.6, 5, 6], EMBER, 2), slab([12.8, 5.8, 0], [1.6, 2, 5], '#ffe6a0', 2), [-2, 0, 2].map(z => limb([13.6, 4, z * 1.6], [13.6, 14, z * 1.6], 0.5, 0.5, IRON2, 0.8, 4)), mirror(s => [limb([-9, 8, s * 6], [-11, 34, s * 7], 3.8, 3, BRICK2, 0, 8), limb([-11, 33, s * 7], [-11, 36, s * 7], 4, 4, BRICK, 0, 8), limb([-11, 36, s * 7], [-11, 36.8, s * 7], 3, 3, EMBER, 2, 8), ball([-11.4, 40, s * 7], [2.4, 3, 2.4], '#57504c'), ball([-13, 44.6, s * 7.6], [1.8, 2.2, 1.8], '#6d6660')]), tatter(10, -5, 11, '#4a3a34', 9)],
+    head: [robe([[5.4, -1], [7, 3], [7, 8], [5.4, 12], [3, 13.6]], BRICK, 0, 1, 0), limb([0, 13, 0], [0, 15.4, 0], 3.8, 3.8, BRICK2, 0, 8), limb([0, 15.2, 0], [0, 16, 0], 3, 3, EMBER, 2, 8), slab([6, 6.4, 0], [2, 2.2, 8.4], '#17100c'), slab([6.7, 6.4, 0], [1, 1.2, 6.8], '#ffd06a', 2), [-1, 0, 1].map(i => limb([6.8, 1, i * 2.2], [7, 4, i * 2.2], 0.6, 0.6, EMBER, 1.8, 4))],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 4.2, 3.6, BRICK2), slab([0, 2.4, s * 2.6], [11, 7, 10], BRICK), slab([0, 6.4, s * 2.6], [8, 2, 7.4], BRICK2), slab([0, -1.2, s * 2.6], [11.6, 0.9, 10.6], EMBER, 1.8)], fore: (s, l) => [limb([0, 1, 0], [0, -l, 0], 4, 5, BRICK), limb([0, -5.6, 0], [0, -6.8, 0], 5, 5.1, EMBER, 1.6), ball([0, -l - 1, 0], 3.4, BRICK2)],
+    right: held('warden', 'R', { [WOOD]: '#3a2a22' }), extra: [jointOf('warden', 'flail', { [IRON2]: BRICK2, [GOLD]: EMBER, [IRON]: '#ffb45a' })]
+  }),
+  // Lychgate Saint: a plaster saint with a gilt rayed halo and the gate's little roof on its shoulders
+  'warden.saint': () => human({
+    dim: { sw: 11.5, hw: 5.2, ch: 21 }, scale: 1.06,
+    leg: (s, l) => [limb([0, 1, 0], [0, -l, 0], 4.6, 4, '#c8bda4'), slab([3, -5, s * 1.5], [3, 10, 7], IVORY, 0.2, Q(0, 0, 0.15))], shin: (s, l) => [limb([0, 1, 0], [0, -l + 2, 0], 4, 4.4, IVORY, 0.2), ball([1.5, 0.5, 0], [3.6, 3.6, 3.8], BRASS, 0.9), ball([2.5, -l + 2, 0], [6, 2.8, 3.7], '#c8bda4', 0.2)],
+    body: [robe([[13, -15], [10.4, -6], [8.2, 1], [10.8, 12], [10.4, 18], [5, 22]], IVORY, 0.1, 8, 0.16), slab([7.9, 12, 0], [5, 12, 15], '#f4eedc', 0.3, Q(0, 0, -0.12)), slab([10.8, 12, 0], [1, 9, 2], '#5aa6e8', 1.9), slab([10.8, 13.4, 0], [1, 2, 7], '#5aa6e8', 1.9), robe([[9.4, -1], [9.9, 1], [9.4, 3]], BRASS, 0.9, 1, 0), slab([9.6, -8, 0], [1.4, 16, 7], NAVY, 0, Q(0, 0, 0.2)), slab([-10, 0, 0], [1.6, 38, 17], NAVY, 0, Q(0, 0, -0.16)), slab([-11.2, 0, 0], [1.2, 34, 2], BRASS, 0.8, Q(0, 0, -0.16)),
+      mirror(s => [slab([-6, 25, s * 8.4], [15, 2, 13], '#5b6470', 0, Q(s * 0.55, 0, 0)), slab([-6, 23, s * 13.6], [15.6, 1.4, 2], WOOD, 0, Q(s * 0.55, 0, 0)), limb([-9, 12, s * 11], [-9, 23, s * 11], 1.3, 1.3, WOOD, 0, 5)]), limb([-10, 34, 0], [-10, 23, 0], 1, 1, BRASS, 0.8, 5), uphoop(-9, 38, 10.4, 1.2, BRASS, 1, 20), ringOf(12, (a, i) => limb([-9, 38 + Math.cos(a) * 11, Math.sin(a) * 11], [-9, 38 + Math.cos(a) * (i % 2 ? 14 : 18), Math.sin(a) * (i % 2 ? 14 : 18)], 1.2, 0.2, '#ffdf8a', 1.2, 4))],
+    head: [ball([0, 5, 0], [5, 6.2, 5], '#f4eedc', 0.2), robe([[6.4, 0], [6.6, 5], [5.8, 10], [0.4, 13.4]], IVORY, 0.1, 5, 0.1), ball([3, 5, 0], [3.4, 5.4, 4], '#f7f3e6', 0.2), mirror(s => [slab([6.2, 6, s * 1.8], [0.6, 0.8, 1.9], '#6fc4ff', 2), limb([6.2, 5, s * 1.8], [6, 0.6, s * 2.1], 0.35, 0.5, '#6fc4ff', 1.7, 4)]), limb([6.3, 10.6, -1], [6.4, 3.4, 1.4], 0.3, 0.2, '#6a6252', 0, 4), robe([[6, 8.6], [6.4, 9.6], [6, 10.6]], BRASS, 0.9, 1, 0)],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 4, 3.5, '#c8bda4'), ball([0, 1.5, s * 2], [6.8, 5.6, 6.6], IVORY, 0.3), ball([0, -1.4, s * 2.3], [7, 2, 6.8], BRASS, 0.9)], fore: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.8, 4.4, IVORY, 0.3), limb([0, -7, 0], [0, -8.6, 0], 4.8, 4.8, BRASS, 0.9), ball([0, -l - 1, 0], 3.3, '#c8bda4', 0.2)],
+    right: held('warden', 'R', { [WOOD]: NAVY }), extra: [jointOf('warden', 'flail', { [IRON2]: IVORY, [IRON]: '#ffdf8a', [GOLD]: '#5aa6e8' })]
+  }),
+
+  // Plague Rook: feather cloak, long beak, flat hat
+  'blight.rook': () => human({
+    dim: { sw: 8, hw: 3.8 }, ...bootLeg('#24232a', '#15141a', 3),
+    body: [robe([[10.6, -20], [8.6, -10], [6.6, -1], [6.4, 6], [7.6, 13], [6, 18], [2.8, 21]], '#454452', 0, 6, 0.2), [[-14, 12.6, 13], [-5, 11.4, 12], [4, 10.4, 11], [12, 9.8, 10]].map(([y, r, n], k) => ringOf(n, a => { const q = a + k * 0.24; if (Math.cos(q) > 0.72) return null; return limb([Math.cos(q) * (r - 3), y + 7, Math.sin(q) * (r - 3)], [Math.cos(q) * (r + 2.6), y - 6, Math.sin(q) * (r + 2.6)], 2.6, 0.2, k % 2 ? '#302f40' : '#56557a', 0.4, 4); })), slab([7.2, 6, 0], [1.6, 2.4, 15], '#6a4a30', 0, Q(0.6, 0, 0)), [-4, 0, 4].map((z, i) => [ball([8.8, 7.4 - z * 0.6, z], [1.7, 2.2, 1.7], ['#a8e04a', '#8fe6ff', '#ffa23a'][i], 2)]), slab([7, -5, -4], [3, 5, 4.6], '#6a4a30'), slab([7.4, -5, 3.6], [3, 4, 4], '#6a4a30')],
+    head: [ball([-0.6, 5, 0], [5.2, 6, 5], '#22212c'), ball([2.4, 4.6, 0], [3.4, 4.4, 4], '#cdbb96'), chainOf([[4, 4.6, 0], [9, 3.4, 0], [14, 0.4, 0]], 2.9, 0.3, '#e0d0a8'), limb([5, 2.6, 0], [11, 0.4, 0], 1.6, 0.3, '#8a7450'), mirror(s => [limb([4.2, 6.4, s * 2.2], [5.4, 6.6, s * 2.8], 1.9, 1.9, BRASS, 0.9, 8), ball([5.7, 6.7, s * 2.9], 1.2, '#ff5a4a', 2)]), limb([0, 9.6, 0], [0, 10.8, 0], 10.4, 10.4, '#15141a', 0, 14), limb([0, 10.6, 0], [0, 15.4, 0], 5.8, 5.4, '#22212c', 0, 12), limb([0, 11, 0], [0, 12.6, 0], 6, 6, BLOOD, 0, 12), chainOf([[-3, 12, 5.4], [-8, 17, 6.4], [-13, 18, 6]], 1.4, 0.2, '#56557a')],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.3, 3, '#454452'), [0, 1, 2].map(i => limb([-1, -i * 3, s * 2], [-4, -7 - i * 3.4, s * 4.6], 1.9, 0.2, i % 2 ? '#302f40' : '#56557a', 0.4, 4))], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 3, 3.2, '#454452'), limb([0, -l + 4, 0], [0, -l, 0], 3.4, 2.6, '#6a4a30'), ball([0, -l - 1, 0], 2, '#6a4a30'), fingers(l, '#15141a', 3)],
+    right: held('blight', 'R'), left: held('blight', 'L', { [WOOD]: '#2a2730' })
+  }),
+  // Orchard Graft: bark for skin and a crown of branches in flower
+  'blight.orchard': () => human({
+    dim: { sw: 8, hw: 3.8 },
+    leg: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.8, 2.6, BARK), limb([1, -2, s], [2, -9, s * 1.4], 1.2, 0.5, BARK2, 0, 5)], shin: (s, l) => [limb([0, 1, 0], [0, -l + 2, 0], 2.8, 2.6, BARK), [-1, 0, 1].map(i => limb([0, -l + 3, 0], [6 - Math.abs(i) * 2, -l + 0.4, i * 3.6], 1.7, 0.3, BARK2, 0, 5))],
+    body: [chainOf([[0, -3, 0], [-1, 7, 0], [1, 18, 0]], 5.6, 6.4, BARK), [0, 1, 2, 3].map(i => chainOf([[4.6, -4, (i - 1.5) * 3], [6.4, 6, (i - 1.5) * 2.2], [5.6, 16, (i - 1.5) * 3.4]], 1.4, 0.8, i % 2 ? BARK2 : '#75654f')), ball([6.4, 10, 0], [1.8, 3.2, 2.4], '#ffc46a', 1.9), robe([[14, -21], [11, -11], [7.4, -2], [6.4, 1]], '#d8dcc4', 0, 7, 0.3), tatter(12.4, -18, 7, '#a8b088', 11), robe([[11, 13], [8.6, 17], [4, 20.5]], '#8a9a62', 0, 7, 0.24), ringOf(9, (a, i) => ball([Math.cos(a) * 9.6, 14.4 + i % 2 * 1.6, Math.sin(a) * 9.6], [2.2, 1.6, 2.2], i % 3 ? PETAL : '#ffe4e4', 0.4)), branch([-5, 16, 5], 15, BARK, 2.4, 1.6), branch([-5, 16, -5], 17, BARK, 3.6, 1.6)],
+    head: [ball([0, 4.6, 0], [4.8, 5.8, 4.7], BARK), slab([3.6, 3.6, 0], [2.6, 9, 6.6], '#b8a684', 0, Q(0, 0, -0.06)), [-2, 0.3, 2].map(i => limb([5, -1, i], [5, 8, i * 1.1], 0.35, 0.25, BARK2, 0, 4)), eyes(5.2, 5.2, 1.8, '#ffd27a', 1), mirror(s => [chainOf([[-0.6, 8, s * 3], [-2, 15, s * 8], [1, 22, s * 11]], 1.8, 0.5, BARK), chainOf([[-2, 14, s * 7.4], [-7, 19, s * 8], [-9, 24, s * 6]], 1.1, 0.3, BARK), limb([-1, 17, s * 9.4], [4, 18.6, s * 14], 0.9, 0.2, BARK, 0, 5), [[1, 22, 11, 3], [-9, 24, 6, 2.7], [4, 19, 14, 2.6], [-2, 15.6, 8.4, 2.3], [-5, 18.4, 8.4, 2.2], [2, 24.4, 9, 2]].map(q => ball([q[0], q[1], s * q[2]], [q[3], q[3] * 0.8, q[3]], q[3] > 2.5 ? PETAL : '#ffe4e4', 0.5))]), ringOf(6, (a, i) => ball([Math.cos(a) * 4.4, 9, Math.sin(a) * 4.4], 1.8, i % 2 ? '#8a9a62' : PETAL, 0.3))],
+    arm: (s, l) => [ball([0, 0.6, s], [4.4, 3.6, 4.4], '#8a9a62'), limb([0, 1, 0], [0, -l, 0], 2.8, 2.2, BARK)], fore: (s, l) => [limb([0, 1, 0], [0, -l, 0], 2.4, 2.2, BARK), chainOf([[2, 0, 0], [-1, -5, 2.4], [1, -10, 0]], 0.7, 0.4, '#8a9a62'), ball([1, -5, 2.8 * s], 1.5, PETAL, 0.4), fingers(l, BARK2, 4)],
+    right: held('blight', 'R', { '#a8f04a': '#ffc46a' }), left: held('blight', 'L', { [WOOD]: '#75654f', '#c4ff5e': PETAL })
+  }),
+
+  // Tower-Born: a green copper bell for a head, and a coat the colour of old roofs
+  'bell.tower': () => human({
+    dim: { sw: 10.4, hw: 4.6, ch: 21 }, scale: 1.03, ...bootLeg('#33444a', VERDI2, 3.8, 0.2),
+    body: [robe([[12, -14], [9.6, -4], [8.4, 4], [10.4, 13], [8.8, 18], [3.6, 22]], '#3d4f58', 0, 5, 0.16), tatter(10.6, -12, 6, '#27343b', 9), [10, 4, -2, -8].map((y, k) => ringOf(9, a => Math.cos(a) > -0.3 || k < 2 ? ball([Math.cos(a + k * 0.35) * (9.4 + (k === 0 ? 0.9 : k * 0.4)), y, Math.sin(a + k * 0.35) * (9.4 + (k === 0 ? 0.9 : k * 0.4))], [1.6, 3.4, 3], k % 2 ? VERDI2 : VERDI, 0.5) : null)), robe([[9.8, 0.4], [10.6, 2], [9.8, 3.6]], BRASS, 0.8, 1, 0), limb([-9, -6, 0], [-9, 30, 0], 1.4, 1.4, WOOD), chainOf([[-9, 28, 0], [-13, 14, 4], [-12, -10, 3]], 0.9, 0.9, '#c8b48a'), ball([-12, -11, 3], [1.8, 3, 1.8], BLOOD)],
+    head: [limb([0, 13, 0], [0, 15.6, 0], 2.6, 1.6, VERDI2, 0.6, 8), uphoop(0, 17, 2, 0.7, VERDI2, 0.6, 10), limb([0, 9, 0], [0, 13.4, 0], 7, 3.4, VERDI, 0.7, 14), limb([0, 2, 0], [0, 9.2, 0], 8.2, 7, VERDI, 0.7, 14), limb([0, -1.6, 0], [0, 2.2, 0], 11, 8.2, VERDI, 0.7, 14), limb([0, -2, 0], [0, -0.8, 0], 11.3, 11.2, '#7fc4ac', 0.8, 14), limb([0, 7, 0], [0, 8, 0], 7.7, 7.6, '#7fc4ac', 0.8, 14), slab([7.6, 4.6, 0], [1.4, 1.4, 7.4], '#0e1614'), mirror(s => ball([8.1, 4.6, s * 1.9], [0.7, 0.8, 1.1], '#ffe07a', 2)), limb([8.4, 1.6, -2.4], [7.4, 9.6, -3.2], 0.4, 0.25, '#0e1614', 0, 4), ball([0, -3.4, 0], [2.4, 2.4, 2.4], BRASS, 0.9)],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.9, 3.4, '#3d4f58'), bellAt(0, 5.6, s * 2, 5.4, VERDI)], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 3.5, 3.6, '#3d4f58'), limb([0, -4, 0], [0, -l + 1, 0], 4, 4.4, VERDI2, 0.5), ball([0, -l - 0.8, 0], 2.7, '#27343b')],
+    right: held('bell', 'R', { [BRONZE]: VERDI })
+  }),
+  // Feast-Day Ringer: quartered red and gold, with a bell at the end of every point
+  'bell.feast': () => human({
+    dim: { sw: 10, hw: 4.6, ch: 21 }, scale: 1.03, leg: (s, l) => [limb([0, 1, 0], [0, -l, 0], 4.2, 3.2, s > 0 ? BLOOD : STRAW)], shin: (s, l) => [limb([0, 1, 0], [0, -l + 2, 0], 3.4, 2.7, s > 0 ? STRAW : BLOOD), chainOf([[0, -l + 1.6, 0], [5, -l + 1.4, 0], [8, -l + 4, 0]], 2.6, 0.7, s > 0 ? BLOOD : STRAW), ball([8.2, -l + 5, 0], 1.3, '#ffe07a', 1.4)],
+    body: [robe([[8.8, -5], [8, 2], [9.8, 12], [8.6, 18], [3.6, 22]], BLOOD, 0, 1, 0), mirror(s => slab([4.6, 7, s * 4.4], [8.8, 21, 7.6], s > 0 ? STRAW : BLOOD)), [15, 10, 5].map(y => ball([9.4, y, 0], 1.2, IVORY, 0.4)), ringOf(10, (a, i) => [limb([Math.cos(a) * 8, -3, Math.sin(a) * 8], [Math.cos(a) * 12, -12, Math.sin(a) * 12], 3, 0.4, i % 2 ? STRAW : BLOOD, 0, 4), ball([Math.cos(a) * 12.2, -13, Math.sin(a) * 12.2], 1.3, '#ffe07a', 1.3)]), ringOf(12, (a, i) => slab([Math.cos(a) * 7.6, 19.6 - i % 2, Math.sin(a) * 7.6], [6, 1.6, 4], i % 2 ? IVORY : '#c8bda4', 0, Q(0, -a, -0.2))), limb([-1, 23, -17], [-1, 23, 17], 1.3, 1.3, BRASS, 0.8), [-16, 16].map(z => [bellAt(-1, 22, z, 4, '#ffcf5a'), chainOf([[-1, 22, z], [-6, 12, z * 1.1], [-10, 2, z]], 1.3, 0.3, z > 0 ? BLOOD : NAVY)])],
+    head: [ball([0, 4.6, 0], [4.8, 5.6, 4.6], IVORY, 0.1), mirror(s => [ball([4.4, 5.6, s * 1.8], [0.7, 1, 0.9], '#1a1210'), limb([4.8, 4.6, s * 1.9], [4.7, 2, s * 2.1], 0.3, 0.3, BLOOD, 0, 4), ball([4, 3.2, s * 3], [1, 1.1, 1.1], '#d8545a')]), limb([4.6, 1.8, -1.7], [4.8, 1.3, 1.7], 0.4, 0.4, BLOOD, 0, 4), robe([[5.8, 7], [6, 9], [4.4, 12], [0.6, 13]], BLOOD, 0, 1, 0), [[0, STRAW], [2.1, BLOOD], [4.2, NAVY]].map(([a, c]) => { const x = -Math.cos(a), z = Math.sin(a); return [chainOf([[x * 2, 10, z * 2], [x * 7, 17, z * 9], [x * 12, 14, z * 15], [x * 13, 8, z * 17]], 3.6, 0.6, c), ball([x * 13, 7, z * 17], 1.7, '#ffe07a', 1.5)]; })],
+    arm: (s, l) => [ball([0, 0.4, s * 1.4], [5.4, 4.6, 5.2], s > 0 ? BLOOD : STRAW), limb([0, 1, 0], [0, -l, 0], 3.6, 3, s > 0 ? STRAW : BLOOD)], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 3.1, 2.8, s > 0 ? BLOOD : STRAW), ringOf(6, a => slab([Math.cos(a) * 3, -l + 2, Math.sin(a) * 3], [3, 1, 2.4], IVORY, 0, Q(0, -a, 0))), ball([0, -l - 0.8, 0], 2.5, IVORY)],
+    right: held('bell', 'R', { [BRONZE]: '#ffcf5a', [WOOD]: BLOOD })
+  }),
+
+  // Wax Penitent: cream robes run over with wax, candles alight on head and shoulders
+  'lamp.wax': () => human({
+    dim: { sw: 7.8, hw: 3.6, leg: 14, shin: 15, hip: 29 }, ...bootLeg('#8a7a5e', '#6a5a44', 2.8),
+    body: [robe([[13.4, -26], [10.4, -13], [7, -1], [6.8, 8], [7.6, 14], [6, 18], [2.7, 21]], '#d2c4a0', 0, 8, 0.18), ringOf(11, (a, i) => limb([Math.cos(a) * 11.4, -17, Math.sin(a) * 11.4], [Math.cos(a) * 13.6, -26 - i % 3, Math.sin(a) * 13.6], 1.5, 2.1, '#efe6cc', 0.3, 6)), robe([[10.6, 11], [9.2, 15.4], [3.6, 20.6]], '#efe6cc', 0.3, 5, 0.14), ringOf(9, (a, i) => limb([Math.cos(a) * 9.8, 13, Math.sin(a) * 9.8], [Math.cos(a) * 10.4, 7 - (i * 5) % 7, Math.sin(a) * 10.4], 1.5, 1, '#efe6cc', 0.3, 6)), robe([[7.4, 0], [8, 1.4], [7.4, 2.8]], '#8a6a3c', 0, 1, 0), chainOf([[7.6, 1, 2], [9.4, -8, 3], [10.4, -15, 3]], 0.7, 0.7, '#8a6a3c'), mirror(s => [candle(-2, 17, s * 8, 6), candle(2.4, 16, s * 9.4, 4), candle(-5, 16, s * 6, 8)])],
+    head: [ball([-0.4, 4.8, 0], [5, 6, 4.8], '#d2c4a0'), ball([2.2, 4.4, 0], [3.4, 5, 3.9], '#efe6cc', 0.3), mirror(s => [slab([5.2, 5.4, s * 1.8], [0.8, 0.9, 1.8], '#33261a'), limb([5.3, 5, s * 1.8], [5.2, 1, s * 1.9], 0.6, 0.9, '#fff6de', 0.3, 5)]), robe([[5.8, 8], [6.4, 9.4], [5.2, 11]], '#efe6cc', 0.3, 5, 0.12), candle(0, 10, 0, 7), ringOf(6, (a, i) => candle(Math.cos(a) * 4.4, 9.4, Math.sin(a) * 4.4, 3 + (i * 2) % 3))],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.4, 3.2, '#d2c4a0')], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 3.1, 4.6, '#d2c4a0'), [0, 1, 2].map(i => limb([Math.cos(i * 2) * 4, -l + 2, Math.sin(i * 2) * 4], [Math.cos(i * 2) * 4, -l - 2 - i, Math.sin(i * 2) * 4], 0.9, 0.6, '#efe6cc', 0.3, 5)), ball([0, -l - 0.8, 0], 2, '#efe6cc', 0.2)],
+    right: held('lamp', 'R', { [WOOD]: '#8a6a3c', [IRON]: BRASS, '#5fe8b0': '#ffb45a', '#dcfff0': '#fff0c0' }), left: held('lamp', 'L', { '#8dffd0': '#ffc46a', [IRON2]: BRASS })
+  }),
+  // Lantern-Head: a navy greatcoat with a street lamp where the head should be
+  'lamp.lantern': () => human({
+    dim: { sw: 8.2, hw: 3.6, leg: 14, shin: 15, hip: 29 }, ...bootLeg(NAVY2, '#14141a', 3),
+    body: [robe([[12.4, -22], [9.4, -10], [6.4, 0], [7, 8], [8.4, 14], [6, 18], [2.7, 21]], NAVY, 0, 4, 0.22), tatter(11, -20, 5, NAVY2, 8), mirror(s => [slab([7.4, 11, s * 3.4], [1.4, 9, 3.4], NAVY2, 0, Q(s * 0.3, 0, 0)), [10, 5, 0].map(y => ball([7.8 - (y < 6 ? 0.6 : 0), y - 1, s * 2.6], 0.9, '#ffdf8a', 1))]), robe([[6.6, 0], [7.2, 1.4], [6.6, 2.8]], BLACKC, 0, 1, 0), ball([7.2, 1.4, 0], [0.8, 1.6, 1.8], BRASS, 0.9), robe([[5.6, 17], [6.8, 21], [6.4, 24]], NAVY2, 0, 1, 0), slab([-7.6, -8, 0], [1.6, 28, 11], BLOOD, 0, Q(0, 0, -0.2)), slab([-8, 9, 0], [2, 3, 12], BRASS, 0.8)],
+    head: [limb([0, -1, 0], [0, 1, 0], 3, 5, IRON2, 0.8, 6), limb([0, 1, 0], [0, 11, 0], 4.2, 6, '#8fd8ff', 1.7, 6), limb([0, 2, 0], [0, 9, 0], 2, 1, '#ffffff', 2, 6), ringOf(6, a => limb([Math.cos(a) * 4.8, 0.8, Math.sin(a) * 4.8], [Math.cos(a) * 6.8, 11.4, Math.sin(a) * 6.8], 0.7, 0.7, IRON2, 0.8, 4)), limb([0, 11, 0], [0, 12.4, 0], 8.4, 8, IRON2, 0.8, 6), limb([0, 12.4, 0], [0, 17, 0], 7, 2, IRON2, 0.8, 6), limb([0, 17, 0], [0, 19, 0], 2.6, 2.6, IRON, 0.8, 6), uphoop(0, 20.6, 2, 0.6, IRON, 0.9, 10)],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.2, 2.8, NAVY), slab([0, 2.4, s * 1.6], [6.4, 1.4, 6], BRASS, 0.9), ringOf(5, (a, i) => limb([(i - 2) * 1.3, 2, s * 4.4], [(i - 2) * 1.4, -1.6, s * 5], 0.5, 0.4, '#ffdf8a', 0.6, 4))], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 2.8, 3.4, NAVY), limb([0, -l + 4, 0], [0, -l + 1, 0], 3.7, 3.9, BLOOD), ball([0, -l - 0.8, 0], 2, '#e6e2d6')],
+    right: held('lamp', 'R', { [WOOD]: BLACKC, '#5fe8b0': '#6fc4ff', '#dcfff0': '#ffffff' }), left: [slab([1, -12, 0], [1.4, 8, 1.4], BLACKC), limb([1, -16, 0], [1, -22, 0], 2.2, 3.4, BRASS, 0.9, 8)]
+  }),
+
+  // Hanging Clerk: blood-red robes, a white court wig and a short rope
+  'scriv.judge': () => human({
+    dim: { sw: 8, hw: 3.4 }, ...bootLeg('#2a1418', '#17100f', 2.7),
+    body: [robe([[13, -25], [9.8, -12], [6.8, -1], [6.8, 7], [8, 13], [6, 18], [2.6, 21]], BLOOD, 0, 7, 0.2), tatter(11.6, -23, 4, BLOOD2, 11), mirror(s => slab([7.8, -4, s * 2.8], [1.6, 32, 2.6], '#ece4d0', 0, Q(0, 0, 0.17))), slab([8.4, -8, 0], [1, 24, 2.6], BLACKC, 0, Q(0, 0, 0.17)), robe([[10.6, 11.6], [9, 16], [3.6, 20.6]], '#ece4d0', 0, 9, 0.12), ringOf(8, (a, i) => slab([Math.cos(a) * 10, 12.6 + i % 2, Math.sin(a) * 10], [1, 2, 1], BLACKC)), mirror(s => slab([7, 14.6, s * 1.4], [1, 8, 2.2], '#ffffff', 0, Q(s * 0.14, 0, 0.1))), chainOf([[-2, 2, 8], [2, -4, 9.6], [0, -12, 10]], 1, 1, '#b8a070'), ringOf(10, a => limb([0.4 + Math.cos(a) * 3, -15 + Math.sin(a) * 4, 10], [0.4 + Math.cos(a + 0.63) * 3, -15 + Math.sin(a + 0.63) * 4, 10], 0.9, 0.9, '#b8a070', 0, 5)), slab([-7.6, 6, 0], [4.4, 13, 10], BLACKC), slab([-7.6, 6, 0], [3.6, 11.8, 10.6], PAPER)],
+    head: [ball([0.4, 4.4, 0], [4.3, 5.6, 4.1], '#a89888'), ball([-0.8, 8, 0], [5.4, 4.6, 5.4], '#f4f0e6'), [9.8, 7.6, 5.2, 2.8, 0.4, -2, -4.4].map((y, i) => mirror(s => ball([0.6 - i * 0.2, y, s * (4.4 + Math.min(i, 3) * 0.6)], [2.4, 1.5, 1.9], i % 2 ? '#d8d2c2' : '#f4f0e6'))), [9, 6.4, 3.8, 1.2, -1.4].map((y, i) => limb([-5 - i * 0.2, y, -3.6], [-5 - i * 0.2, y, 3.6], 1.7, 1.7, i % 2 ? '#d8d2c2' : '#f4f0e6', 0, 7)), slab([4.2, 5.8, 0], [1, 2, 6.8], '#1a1210'), eyes(4.8, 5.8, 1.7, '#ff5a5a'), slab([4.4, 1.8, 0], [0.7, 0.6, 3], '#4a2a28'), slab([0, 12.8, 0], [6.4, 0.8, 6.4], BLACKC, 0, Q(0, 0.78, 0))],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.4, 3.4, BLOOD)], fore: (s, l) => [limb([0, 1, 0], [0, -l + 2, 0], 3.2, 5, BLOOD), limb([0, -l + 3, 0], [0, -l + 1, 0], 5.2, 5.3, '#ece4d0'), ball([0, -l - 0.4, 0], 1.9, BLACKC)],
+    right: held('scriv', 'R', { '#b18cff': '#ff5a5a', '#cfc4ec': '#f4f0e6', '#1f1a2c': '#2a1414' }), left: held('scriv', 'L', { '#5a2f38': BLACKC })
+  }),
+  // Burned Archive: a charred figure still smouldering, loose pages alight round it
+  'scriv.ember': () => human({
+    dim: { sw: 7.4, hw: 3.4 }, ...bootLeg('#201b1a', '#141110', 2.7),
+    body: [robe([[11.6, -21], [8.8, -10], [6.2, -1], [6.2, 7], [7.2, 13], [5.6, 18], [2.6, 21]], '#2a2524', 0, 6, 0.3), ringOf(12, (a, i) => limb([Math.cos(a) * 10, -14 - i % 3, Math.sin(a) * 10], [Math.cos(a) * 12.4, -22 - (i * 5) % 6, Math.sin(a) * 12.4], 2.6, 0.2, i % 2 ? '#141110' : '#2a2524', 0, 4)), ringOf(12, (a, i) => ball([Math.cos(a) * 12.4, -22 - (i * 5) % 6, Math.sin(a) * 12.4], 0.9, EMBER, 2)), [[7, 14, -3, 6.6, 6, 1], [6.6, 6, 1, 8, -4, -2], [8, -4, -2, 10, -13, 1], [6.6, 6, 1, 7.6, -2, 4]].map(q => limb([q[0], q[1], q[2]], [q[3], q[4], q[5]], 0.6, 0.5, EMBER, 2, 4)), robe([[9.6, 12], [8, 16.4], [3.4, 21]], '#141110', 0, 7, 0.24), ringOf(7, (a, i) => [slab([Math.cos(a) * 8.6, 6 - i % 3 * 6, Math.sin(a) * 8.6], [0.8, 8, 5.4], '#8a7a62', 0, Q(0, -a, 0.2)), slab([Math.cos(a) * 9, 1.8 - i % 3 * 6, Math.sin(a) * 9], [0.8, 1.2, 5.6], '#ffb45a', 1.9, Q(0, -a, 0.2))])],
+    head: [hood(5.6, '#141110', 7), ball([2.4, 4.2, 0], [3.8, 5, 3.9], '#0a0808'), eyes(5.8, 5, 1.6, '#ffb45a', 1), [[-3, 9, 0, 4.6], [-0.6, 10.6, 1.6, 3.4], [-5, 8, -2, 3.6]].map(q => [limb([q[0], q[1], q[2]], [q[0] - 2, q[1] + q[3] * 1.7, q[2]], q[3] * 0.4, 0.1, EMBER, 1.9, 5), limb([q[0], q[1], q[2]], [q[0] - 1, q[1] + q[3], q[2]], q[3] * 0.24, 0.1, '#ffe6a0', 2, 5)])],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3, 2.6, '#2a2524'), limb([2.4, -1, s], [2.4, -8, s * 1.6], 0.5, 0.4, EMBER, 1.9, 4)], fore: (s, l) => [limb([0, 1, 0], [0, -l + 2, 0], 2.7, 3.6, '#2a2524'), limb([0, -l + 2.4, 0], [0, -l + 1.6, 0], 3.8, 3.8, EMBER, 1.8), ball([0, -l - 0.4, 0], 1.9, '#141110'), fingers(l - 1, '#141110', 3)],
+    right: held('scriv', 'R', { '#b18cff': '#ffb45a', '#cfc4ec': '#6a5a4a', '#c4c8d0': '#5a5456', [GOLD]: EMBER }), left: held('scriv', 'L', { '#5a2f38': '#141110', [PAPER]: '#ff9a4a' }),
+    extra: [J('orbit', 'body', [0, 8, 0], [0, 1, 2, 3].map(i => { const a = i * TAU / 4, y = (i * 7) % 12 - 3; return [slab([Math.cos(a) * 16, y, Math.sin(a) * 16], [0.8, 6, 4.6], '#a8926e', 0, Q(0.4, -a, 0.3)), slab([Math.cos(a) * 16, y - 3, Math.sin(a) * 16], [0.9, 1.2, 4.8], EMBER, 2, Q(0.4, -a, 0.3))]; }))]
+  }),
+
+  // Widow of Needles: mourning black, a long veil, and six needle legs folded on the back
+  'cutter.widow': () => human({
+    dim: { sw: 7.2, hw: 3.4 }, ...bootLeg('#24232a', '#121116', 2.6),
+    body: [robe([[10.4, -13], [8.2, -6], [5.6, 1], [5.8, 8], [7.2, 13], [5.4, 18], [2.6, 21]], '#45424f', 0, 8, 0.2), tatter(9.6, -11, 7, '#121116', 10), [14, 10, 6, 2].map(y => mirror(s => limb([6.9, y, 0], [6.7, y + 1.6, s * 3], 0.35, 0.35, '#f0ecf4', 0.8, 4))), robe([[6.2, 0], [6.8, 1.6], [6.2, 3.2]], SILK, 0.3, 1, 0), robe([[8.4, 13], [7.4, 16.4], [3.4, 21]], '#121116', 0, 9, 0.16), ball([-9, 5, 0], [6.4, 7.4, 6.4], '#17161c', 0.5), slab([-14.4, 7, 0], [1.4, 3, 4], BLOOD, 0.6, Q(0.78, 0, 0)), slab([-14.4, 3.4, 0], [1.4, 3, 4], BLOOD, 0.6, Q(0.78, 0, 0)), mirror(s => [[24, 17, 25, 3], [16, 21, 12, -6], [7, 20, -4, -16]].map(([y, z, y2, y3], i) => [chainOf([[-6, 11 - i * 3, s * 4], [-9 + i, y + 5, s * z * 0.7], [-3 + i * 2, y2, s * (z + 4)]], 1.4, 0.9, '#5a5668', 0.6), limb([-3 + i * 2, y2, s * (z + 4)], [3 + i * 2, y3, s * (z + 1)], 0.9, 0.1, '#e6e9f0', 1, 5), ball([-9 + i, y + 5, s * z * 0.7], 1.6, SILK, 0.6)]))],
+    head: [ball([0, 4.6, 0], [4.3, 5.5, 4.2], '#d8ccc8'), ball([-1.4, 6, 0], [4.7, 5.4, 4.8], '#121116'), eyes(4.3, 5.4, 1.7, '#ff7fa8'), mirror(s => ball([4, 7.6, s * 1.1], 0.6, '#ff7fa8', 2)), limb([-1, 10, 0], [-2, 14, 0], 3.4, 2.4, '#121116', 0, 9), [-2, -1, 0, 1, 2].map(i => chainOf([[-0.6, 12, i * 1.2], [-3.4 + Math.abs(i) * 1.4, 8, i * 2.6], [-4.6 + Math.abs(i) * 1.6, -2, i * 3.4], [-7 + Math.abs(i), -15 - i % 2 * 3, i * 4.4]], 2.9, 1.2, i % 2 ? '#7a7488' : '#5a5668')), robe([[5.4, 8.4], [5.8, 10], [4.4, 12]], '#f0ecf4', 0, 8, 0.12), limb([-5, 14, -5], [-1, 12, 6], 0.5, 0.3, '#e6e9f0', 1, 4), ball([-5, 14, -5], 1.1, SILK, 1.2)],
+    arm: (s, l) => [ball([0, 0.4, s], [4, 3.4, 3.8], '#45424f'), limb([0, 1, 0], [0, -l, 0], 2.8, 2.3, '#45424f')], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 2.4, 2.2, '#121116'), [2, 5, 8].map(y => limb([0, -y, 0], [0, -y - 0.7, 0], 2.7, 2.7, '#f0ecf4', 0.4, 8)), ball([0, -l - 0.6, 0], 1.9, '#d8ccc8')],
+    right: held('cutter', 'R', { [ROSE]: '#121116' }), left: held('cutter', 'L', { [ROSE]: '#121116' })
+  }),
+  // Rag Saint: a sack for a head, buttons for eyes and patches of everyone's Sunday best
+  'cutter.rag': () => human({
+    dim: { sw: 7.4, hw: 3.4 }, leg: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.2, 2.8, s > 0 ? NAVY : '#8a7a4a'), slab([2.2, -7, s], [2, 4, 4], s > 0 ? BRICK : VERDI, 0, Q(0.2, 0, 0))], shin: (s, l) => [limb([0, 1, 0], [0, -l + 2, 0], 2.7, 2.3, s > 0 ? '#8a7a4a' : NAVY), ringOf(6, a => limb([0, -l + 5, 0], [Math.cos(a) * 3.8, -l + 1.4, Math.sin(a) * 3.8], 0.8, 0.4, STRAW, 0, 4)), ball([2.2, -l + 1.6, 0], [4.6, 2.2, 2.6], '#5a4632')],
+    body: [robe([[9, -8], [7.2, -2], [6.4, 6], [7.4, 13], [5.4, 18], [2.6, 21]], '#a88a5a', 0, 6, 0.12), [[0.2, 12, BRICK], [-0.7, 7, NAVY], [0.8, 5, VERDI], [0, -1, STRAW], [1.7, 11, '#8a3f46'], [2.7, 5, NAVY], [-1.8, 11, VERDI], [-2.6, 3, BRICK], [1.6, -1, '#8a3f46'], [-1.5, 0, STRAW]].map(([a, y, c], i) => [slab([Math.cos(a) * 7.1, y, Math.sin(a) * 7.1], [1.2, 6, 5.4], c, 0, Q(0.14 * (i % 3 - 1), -a, 0.06)), [-1, 1].map(k => slab([Math.cos(a) * 7.7, y + k * 3, Math.sin(a) * 7.7], [0.5, 1.6, 0.6], IVORY, 0, Q(0, -a, 0)))]), ringOf(9, (a, i) => slab([Math.cos(a) * 9.4, -12, Math.sin(a) * 9.4], [0.9, 10 + i % 3 * 2, 5], [BRICK, NAVY, VERDI, STRAW, '#8a3f46'][i % 5], 0, Q(0, -a, 0.2))), limb([0, 1, 0], [0, 2.4, 0], 7.6, 7.6, '#c8b48a', 0, 10), ringOf(10, (a, i) => limb([Math.cos(a) * 3, 19, Math.sin(a) * 3], [Math.cos(a) * 9, 17 - i % 3 * 1.6, Math.sin(a) * 9], 0.9, 0.3, STRAW, 0, 4)), limb([-8, 8, -6], [-8, 8, 6], 3.4, 3.4, VERDI, 0.2, 10), mirror(s => limb([-8, 8, s * 6], [-8, 8, s * 7.4], 5, 5, WOOD, 0, 10))],
+    head: [ball([0, 5, 0], [5.6, 6.4, 5.4], '#c8b083'), ball([1.6, 3, 0], [4.6, 4.4, 4.8], '#c8b083'), limb([-0.6, 10, 0], [-2, 15, 0], 2.4, 4, '#c8b083', 0, 8), limb([-0.8, 10.6, 0], [-1, 12, 0], 2.9, 2.9, BLOOD, 0, 8), limb([5, 6.4, 2.2], [6, 6.4, 2.4], 1.9, 1.9, '#1a1614', 0.5, 9), ball([6.2, 6.4, 2.4], 0.7, '#ff9ab8', 2), limb([4.8, 6.6, -2.2], [5.8, 6.6, -2.4], 1.5, 1.5, NAVY, 0.5, 9), ball([6, 6.6, -2.4], 0.6, '#ff9ab8', 2), limb([5.9, 1.8, -3], [6, 2.2, 3], 0.4, 0.4, '#33241a', 0, 4), [-2.4, -0.8, 0.8, 2.4].map(z => limb([6.1, 0.8, z], [6.1, 3.2, z], 0.35, 0.35, '#33241a', 0, 4)), slab([2.6, 9, 3.4], [4, 3.6, 3], BRICK, 0, Q(0.7, 0.4, 0.5)), ringOf(7, (a, i) => limb([-2, 14, 0], [-2 + Math.cos(a) * 4, 19 + i % 2 * 2, Math.sin(a) * 4], 0.7, 0.2, STRAW, 0, 4))],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 3.1, 2.7, s > 0 ? VERDI2 : BRICK), slab([1.6, -4, s * 1.4], [3, 4, 4], s > 0 ? STRAW : NAVY)], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 2.8, 3, s > 0 ? BRICK : '#8a7a4a'), ringOf(6, a => limb([0, -l + 3, 0], [Math.cos(a) * 4, -l - 1, Math.sin(a) * 4], 0.8, 0.3, STRAW, 0, 4)), ball([0, -l - 0.6, 0], 2, '#c8b083')],
+    right: held('cutter', 'R', { [ROSE]: VERDI }), left: held('cutter', 'L', { [ROSE]: BRICK })
+  })
+});
+/** A Remnant wears whatever look its hero had on. */
+for (const c in SKINS) for (const [id] of SKINS[c]) { const k = c + '.' + id; MODEL['remnant_' + k] = () => { const m = MODEL[k](), at = n => m.joints.find(j => j.name === n).parts; at('head').push(mask(4.2, 4.2, 5, '#ff4a5e', 0.5)); at('body').push(tatter(10, 2, 22, '#24212e', 10)); return m; }; }
+/* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
    ===================================================================== */
 const uiEl = document.getElementById('ui');
@@ -14583,6 +14751,8 @@ const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padSt
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 
 const storyNote = () => { const c = camp(), e = epiCount(c); return `${!c.began ? 'The story has not begun.' : c.a >= AREAS.length ? 'The story is told.' : `${CHAPTERS[AREAS[c.a].ch].n}: ${AREAS[c.a].n}.`}${e ? ` ${e} of ${EPITAPHS.length} epitaphs read.` : ''}${Save.d.mapsOpen ? ' Maps are open.' : ''}`; };
+/** The looks a hero can wear, on the hero screen. */
+const looksHtml = cls => { const on = (skinOf(cls) || [''])[0], l = looksOf(cls), me = l.find(q => q[0] === on); return `<div class="looks" role="group" aria-label="Looks">${l.map(q => `<button class="${q[0] === on ? 'on' : ''}" data-act="skin:${q[0]}" aria-pressed="${q[0] === on}" aria-label="${q[1]}" title="${q[1]}">${face(cls + (q[0] && '.' + q[0]))}</button>`).join('')}<p><b>${me[1]}</b><span>${me[2]}</span></p></div>`; };
 /** Toughness, speed, reach and difficulty out of five, for the hero screen. */
 const HEROFACTS = { chrono: [2, 4, 5, 3], warden: [5, 2, 2, 1], blight: [3, 3, 4, 3], bell: [4, 3, 3, 5], lamp: [3, 4, 4, 4], scriv: [3, 5, 2, 4], cutter: [3, 5, 3, 4] };
 const SCREENS = {
@@ -14591,8 +14761,8 @@ const SCREENS = {
     const M = HEROFACTS[s.cls], c0 = camp(), pips = (t, n) => `<div><dt>${t}</dt><dd aria-label="${n} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</dd></div>`;
     return `<div class="wake" style="--c:${C.col}"><header><h2>Who gets up?</h2><div class="corner"><button class="quiet" data-act="files">Save files</button>${window.isDesktop ? '<button class="quiet" data-act="quit">Quit</button>' : ''}</div></header>
     <button class="nx l" data-act="turn:-1" aria-label="Previous hero"></button><button class="nx" data-act="turn:1" aria-label="Next hero"></button>
-    <div class="plate"><div class="roster" role="group" aria-label="Heroes">${Object.keys(CLASSES).map(k => `<button class="${s.cls === k ? 'on' : ''}" style="--c:${CLASSES[k].col}" data-act="cls:${k}" aria-pressed="${s.cls === k}" aria-label="${CLASSES[k].name}, level ${hero(k).lvl}">${face(k)}<span>${hero(k).lvl}</span></button>`).join('')}</div>
-    <div class="about"><div><h1>${C.name}</h1><p class="sub">${C.title}, level ${hero().lvl}${hero().pit ? `, ${hero().pit} ${hero().pit === 1 ? 'floor' : 'floors'} down the Pit` : ''}</p><p class="pitch">${C.pitch}</p></div><div class="side">${Deep.more ? `<div class="abil">${POOL[s.cls].map(id => `<div><canvas data-ab="${id}" width="68" height="68"></canvas><p><b>${ABIL[id].n}</b> ${ABIL[id].t}</p></div>`).join('')}</div>` : `<dl>${pips('Toughness', M[0])}${pips('Speed', M[1])}${pips('Reach', M[2])}${pips('Difficulty', M[3])}</dl><p class="dim"><b>${C.res}.</b> ${C.resText}</p>`}<button class="quiet" data-act="more">${Deep.more ? 'Hide skills' : 'See every skill'}</button></div></div>
+    <div class="plate"><div class="roster" role="group" aria-label="Heroes">${Object.keys(CLASSES).map(k => `<button class="${s.cls === k ? 'on' : ''}" style="--c:${CLASSES[k].col}" data-act="cls:${k}" aria-pressed="${s.cls === k}" aria-label="${CLASSES[k].name}, level ${hero(k).lvl}">${face(lookOf(k))}<span>${hero(k).lvl}</span></button>`).join('')}</div>
+    <div class="about"><div><h1>${C.name}</h1><p class="sub">${C.title}, level ${hero().lvl}${hero().pit ? `, ${hero().pit} ${hero().pit === 1 ? 'floor' : 'floors'} down the Pit` : ''}</p><p class="pitch">${C.pitch}</p>${looksHtml(s.cls)}</div><div class="side">${Deep.more ? `<div class="abil">${POOL[s.cls].map(id => `<div><canvas data-ab="${id}" width="68" height="68"></canvas><p><b>${ABIL[id].n}</b> ${ABIL[id].t}</p></div>`).join('')}</div>` : `<dl>${pips('Toughness', M[0])}${pips('Speed', M[1])}${pips('Reach', M[2])}${pips('Difficulty', M[3])}</dl><p class="dim"><b>${C.res}.</b> ${C.resText}</p>`}<button class="quiet" data-act="more">${Deep.more ? 'Hide skills' : 'See every skill'}</button></div></div>
     <footer><p class="where dim">File ${Save.i + 1}. ${storyNote()}</p><button class="quiet" data-act="page:learn">Skills and gear</button><button class="alt" data-act="sanctuary">Sanctuary</button><button class="go" data-act="story" data-main>${!c0.began ? 'Get up' : c0.a >= AREAS.length ? 'Walk it again' : 'Continue'}</button></footer></div></div>`;
   },
   shrine() {
@@ -14604,6 +14774,8 @@ const SCREENS = {
 const ACT = {
   hub() { run = null; Snd.play('ui'); UI.show('hub'); },
   cls(k) { Save.d.cls = k; Save.write(); Snd.play('ui'); UI.refresh(); },
+  skin(id) { wearSkin(Save.d.cls, id); Snd.play('ui'); UI.refresh(); },
+  nextskin() { const l = looksOf(Save.d.cls), on = (skinOf(Save.d.cls) || [''])[0]; ACT.skin(l[(l.findIndex(q => q[0] === on) + 1) % l.length][0]); },
   turn(d) { const k = Object.keys(CLASSES); ACT.cls(k[(k.indexOf(Save.d.cls) + +d + k.length) % k.length]); },
   shrine() { Snd.play('ui'); UI.show('shrine'); },
   unshrine() { Snd.play('ui'); if (run) { computeStats(); P.hp = P.st.maxHp; P.maxPotions = P.potions = flasks(); UI.hide(); } else UI.show('hub'); },
@@ -14645,7 +14817,7 @@ const chips = (act, on, list) => `<div class="seg">${list.map(q => `<button clas
 const saveQuit = `<button class="alt" data-act="save" title="Save game">${icon('save', 'currentColor')}<span>Save game</span></button><button class="alt" data-act="leave" title="Quit">${icon('leave', 'currentColor')}<span>Quit</span></button>`;
 const page = body => {
   const on = UI.open, tabs = tabsNow(), cur = tabs.find(t => t[3].some(s => s[0] === on)) || tabs[0], n = { skill: skillPoints() + twistsWaiting().length, tree: pointsLeft() + (oathWaiting() ? 1 : 0), quest: questsToClaim(), maps: marksLeft() }; Tab[cur[0]] = on;
-  const h = hero(), C = CLASSES[Save.d.cls], me = `<div class="me" style="--c:${C.col}">${face(Save.d.cls)}<p><b>${C.name}</b><span>Level ${h.lvl}</span><u class="meter"><i style="width:${h.lvl < CHAR_MAX ? (h.xp / charNeed(h.lvl) * 100).toFixed(1) : 100}%"></i></u></p></div>`;
+  const h = hero(), C = CLASSES[Save.d.cls], me = `<div class="me" style="--c:${C.col}">${face(lookOf(Save.d.cls))}<p><b>${C.name}</b><span>Level ${h.lvl}</span><u class="meter"><i style="width:${h.lvl < CHAR_MAX ? (h.xp / charNeed(h.lvl) * 100).toFixed(1) : 100}%"></i></u></p></div>`;
   return shell((cur[3].length > 1 ? '' : 'single ') + (on === 'tree' || on === 'atree' || on === 'atlas' ? 'p-chart ' : '') + 'p-' + on, `<nav class="tabs">${roomy() ? me : ''}${tabs.map(t => `<button class="${t === cur ? 'on' : ''}" title="${t[1]}" data-act="page:${t[3].some(s => s[0] === Tab[t[0]]) ? Tab[t[0]] : t[3][0][0]}">${icon(t[2], 'currentColor')}<span>${t[1]}</span>${n[t[0]] > 0 ? `<b>${n[t[0]]}</b>` : ''}${keyMark(HOTKEY[t[0]])}</button>`).join('')}${roomy() ? `<div class="leave">${saveQuit}</div>` : ''}</nav>`, cur[3].length > 1 ? chips('page', on, cur[3].map(s => [s[0], s[1] + keyMark(PAGE_KEY[s[0]])])) : `<h2>${cur[1]}</h2>`, body, 'back');
 };
 /** A list on one side, the picked thing on the other. On an upright phone the details dock at the bottom. */
@@ -14662,7 +14834,7 @@ function deltas(it, old) { const sum = (q, k) => q ? itemStats(q).filter(a => a[
 function doll(h, on, held, foot, pane, col, key) {
   const C = CLASSES[Save.d.cls], niche = k => { const q = h.gear[k]; return `<button class="niche n-${k} ${k === on ? 'on' : ''} ${q ? '' : 'none'}" style="--c:${q ? hue(q) : '#6f6a62'}" data-act="gear:${k}" aria-pressed="${k === on}"><i>${q ? itemArt(q) : `<canvas data-slot="${k}" data-col="#3a342b" width="44" height="44"></canvas>`}</i><b>${q ? shortName(q) : 'Empty'}</b><small>${k}</small></button>`; };
   const st = run && P && P.st, facts = st ? [['Health', fmt(st.maxHp)], ['Damage', Math.round(st.dmg * 100) + '%'], ['Armour', Math.round(st.armor * 100) + '%'], ['Crit chance', Math.round(st.crit * 100) + '%']] : [];
-  return `<div class="gearpage"><div class="doll" style="--c:${C.col}">${['helm', 'armor', 'gloves', 'boots'].map(niche).join('')}<div class="stand"><canvas data-face="${Save.d.cls}" data-whole="1" width="420" height="420" role="img" aria-label="${C.name}"></canvas></div>${['weapon', 'offhand', 'ring', 'relic'].map(niche).join('')}</div>
+  return `<div class="gearpage"><div class="doll" style="--c:${C.col}">${['helm', 'armor', 'gloves', 'boots'].map(niche).join('')}<div class="stand"><canvas data-face="${lookOf(Save.d.cls)}" data-whole="1" width="420" height="420" role="img" aria-label="${C.name}"></canvas><button class="quiet lookbtn" data-act="nextskin" title="Change look">Look: ${skinName(Save.d.cls)}</button></div>${['weapon', 'offhand', 'ring', 'relic'].map(niche).join('')}</div>
     <div class="pane card2" data-k="${key}" style="--c:${col}">${pane}</div>
     <div class="under">${facts.length ? `<dl>${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl>` : ''}${held.length ? `<div class="held">${held.map(k => `<button class="${Deep.gear === k ? 'on' : ''}" data-act="gear:${k}" title="${BOONS[k].n}">${BOONS[k].ic}${bn(k) > 1 ? `<small>×${bn(k)}</small>` : ''}</button>`).join('')}</div>` : ''}${foot}</div></div>`;
 }
@@ -15005,7 +15177,7 @@ const face = (who, cls = '') => `<canvas class="face ${cls}" data-face="${who}" 
 /* ---------- Lessons: they stay until they are answered ---------- */
 SCREENS.tip = () => {
   const D = LESSONS[Tips.id], pages = D.pages, S = pages ? pages[Tips.page] : D, last = !pages || Tips.page === pages.length - 1, way = Input.touch ? 'touch' : Input.usingPad ? 'pad' : 'keys', sk = S.sk && SKILLS[S.sk];
-  return `<div class="tip" role="dialog" aria-modal="true" aria-label="${S.t}" style="--c:${sk ? sk.col : '#ffd89a'}">${face(S.art === 'hero' ? Save.d.cls : S.art)}<div class="tiptext">${pages ? `<p class="count">${D.t}, ${Tips.page + 1} of ${pages.length}</p>` : ''}<h2>${S.t}${sk ? ` <small>level ${skill(S.sk)}</small>` : ''}</h2>${S.p(way).map(q => `<p>${q}</p>`).join('')}</div>
+  return `<div class="tip" role="dialog" aria-modal="true" aria-label="${S.t}" style="--c:${sk ? sk.col : '#ffd89a'}">${face(S.art === 'hero' ? lookOf(Save.d.cls) : S.art)}<div class="tiptext">${pages ? `<p class="count">${D.t}, ${Tips.page + 1} of ${pages.length}</p>` : ''}<h2>${S.t}${sk ? ` <small>level ${skill(S.sk)}</small>` : ''}</h2>${S.p(way).map(q => `<p>${q}</p>`).join('')}</div>
     <footer>${pages && Tips.page ? '<button class="quiet" data-act="tipback">Back</button>' : `<button class="quiet" data-act="tipoff">${pages ? 'Skip this' : 'Turn off tips'}</button>`}<i></i>${last && S.go ? `<button class="alt" data-act="tipok">Later</button><button class="go" data-act="tipgo" data-main>${S.go[0]}</button>` : `<button class="go" data-act="tipok" data-main>${last ? 'Got it' : 'Next'}</button>`}</footer></div>`;
 };
 /** Ignore presses that were already on their way when the lesson appeared. */
@@ -15417,7 +15589,7 @@ const steps = (a, b, gap = 0.36, v = 0.5) => every(a, b, gap, () => Score.step(v
 const STONE = [168, 18];
 
 const FILMS = {
-  intro: () => { const hero = Save.d.cls; return {
+  intro: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: 'Graven Deep',
     score: [...chords(0, 6.1, [DM, BB, GM, AM, DM, BB, GM, AM, DM]), ...tuneAt(7.2, 1.25, n => Score.bell(n, 0.07, 3.4)), ...tuneAt(26, 1.25, n => Score.bow(n - 12, 1.7, 0.03)), [47.1, () => Score.toll(0.7)], ...tuneAt(56.5, 0.95, n => Score.bell(n, 0.06, 3)), [0, () => Score.rain(22, 0.05)], [0, () => Score.wind(8, 160, 0.09)], [32, () => Score.rain(43, 0.06)]],
     shots: [
@@ -15448,13 +15620,13 @@ const FILMS = {
         } },
       { d: 13.5, cut: 'flash', stage: 'rim', amb: t => (t > 2.3 && t < 2.42) || (t > 2.5 && t < 2.66) ? '#d0dcf0' : '#2a3446', cam: (t, k) => { const e = span(t, 0, 8.6), f = smooth(span(t, 6.8, 13.5)); return [lerp(lerp(546, 566, e), 520, f), lerp(lerp(384, 362, e), 330, f), lerp(lerp(3.2, 2.6, e), 1.35, f)]; }, say: [[0.9, 4, 'Now you wake in the rain upon the rim,'], [4.3, 7.5, 'a chisel in your hand,'], [8, 12.3, 'and a silence where your name should be.']], ev: [[2.3, () => Score.thunder(1)], [4.2, () => Score.step(0.8)], [4.4, () => Score.chisel(0.6)], [5.8, () => Score.step(1)]],
         act(t, k, S) {
-          const up = smooth(span(t, 3.6, 6)); S.put('hero', hero, 560, 370, lerp(0.35, FC, up), { lie: 1 - up, hold: 0.45, nod: up > 0.95 ? smooth(span(t, 6, 6.6)) * (1 - smooth(span(t, 8.4, 9.4))) * 0.5 : 0, look: t > 9.4 ? Math.sin((t - 9.4) * 1.1) * 0.5 : 0 }); S.light(560, 370, 250, '#c8d8f0', 0.8); S.light(560, 370, 130, CLASSES[hero].col, 0.45); if (up < 0.6) { S.put('chisel', 'cs_chisel', 590, 392, 0.4); S.light(590, 392, 60, '#ffffff', 0.6); if (t > 2.3 && t < 3.6) S.air(596, 394, 4, (X, Y) => { const r = Math.sin(span(t, 2.3, 3.6) * Math.PI) * 9; line([X - r, Y, X + r, Y], '#ffffff', 1.6); line([X, Y - r, X, Y + r], '#ffffff', 1.6); }); }
+          const up = smooth(span(t, 3.6, 6)); S.put('hero', hero, 560, 370, lerp(0.35, FC, up), { lie: 1 - up, hold: 0.45, nod: up > 0.95 ? smooth(span(t, 6, 6.6)) * (1 - smooth(span(t, 8.4, 9.4))) * 0.5 : 0, look: t > 9.4 ? Math.sin((t - 9.4) * 1.1) * 0.5 : 0 }); S.light(560, 370, 250, '#c8d8f0', 0.8); S.light(560, 370, 130, CLASSES[cls].col, 0.45); if (up < 0.6) { S.put('chisel', 'cs_chisel', 590, 392, 0.4); S.light(590, 392, 60, '#ffffff', 0.6); if (t > 2.3 && t < 3.6) S.air(596, 394, 4, (X, Y) => { const r = Math.sin(span(t, 2.3, 3.6) * Math.PI) * 9; line([X - r, Y, X + r, Y], '#ffffff', 1.6); line([X, Y - r, X, Y + r], '#ffffff', 1.6); }); }
           S.put('ns', 'rest', 440, 250, FC); S.light(460, 270, 220, '#ffd89a', 0.85); for (let i = 0; i < 5; i++) S.put('e' + i, 'epiread', 300 + i * 150, 190 + (i % 2) * 260, FC + (hash2(i, 3) - 0.5) * 0.3);
         } },
       { d: 8, look: 'deep', paint: (t, k) => PAINT.deep(t + 40, 1 + k * 0.5), title: ['', 'Graven Deep'], ev: [[0.4, () => Score.toll(1)]] }
     ] }; },
 
-  ch1: () => { const hero = Save.d.cls; return {
+  ch1: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[0].t, score: [...chords(0, 5.6, [DM, GM, BB, AM, DM]), ...tuneAt(1.2, 1.35, n => Score.bell(n - 12, 0.07, 3)), [0, () => Score.rain(27, 0.06)], [14, () => Score.wind(12, 120, 0.12)]],
     shots: [
       { d: 8.5, inn: 1.2, to: [418, 118, 3.2], look: 'deep', paint: (t, k) => PAINT.deep(t + 11, 1.6 + k * 1.1, { walker: [3, lerp(4.05, 4.75, k)] }), say: [[0.6, 4.9, 'The Deep falls away in terraces, each face a ledger of stone.'], [5.1, 8.4, 'Nine hundred years of chisels shaped these walls.']] },
@@ -15466,7 +15638,7 @@ const FILMS = {
       { d: 8, look: 'deep', paint: (t, k) => PAINT.deep(t + 60, 3 + k * 0.4), title: [CHAPTERS[0].n, CHAPTERS[0].t], ev: [[0.4, () => Score.toll(0.9)]] }
     ] }; },
 
-  ch2: () => { const hero = Save.d.cls; return {
+  ch2: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[1].t, score: [...chords(0, 6, [FM, GM, DM, BB, AM]), ...tuneAt(1, 1.5, n => Score.bow(n, 1.9, 0.022)), ...tuneAt(16, 1.2, n => Score.bell(n, 0.045, 3)), [0, () => Score.wind(30, 300, 0.06, 'bandpass', 1.5, 520)]],
     shots: [
       { d: 9.5, inn: 1.4, to: [452, 372, 3.2], look: 'orchard', paint: t => PAINT.orchard(t), say: [[0.8, 5, 'When the stone grew full, they laid the dead beneath the roots'], [5.3, 9.1, 'and hung a lantern in the boughs for each.']] },
@@ -15481,7 +15653,7 @@ const FILMS = {
   /** Lanterns hanging from the orchard's trees. */
   trees(t, S, on = 1) { STAGES.orchard.pillars.forEach(([x, y], i) => { const f = on * (0.9 + Math.sin(t * 6 + i * 3) * 0.08); S.light((x + 0.8) * T, (y + 0.8) * T, 220, '#ffb45a', 0.85 * f); S.air(x * T + 40, y * T + 33, 56, (X, Y) => { g.globalCompositeOperation = 'lighter'; glow(X, Y, (24 + (on > 1 ? 14 : 0)) * f + 2, '#ffb45a', Math.min(1, 0.6 * f)); g.globalCompositeOperation = 'source-over'; }); }); },
 
-  ch3: () => { const hero = Save.d.cls; return {
+  ch3: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[2].t, score: [...chords(0, 5.5, [GM, DM, BB, AM, DM]), ...tuneAt(1.5, 1.1, n => { Score.ok() && Snd.tone(Score.hz(n), Score.hz(n), 0.5, 'triangle', 0.06, 0, Score.bus); }), ...tuneAt(11.5, 0.9, n => { Score.ok() && Snd.tone(Score.hz(n + 12), Score.hz(n + 12), 0.35, 'triangle', 0.035, 0, Score.bus); })],
     shots: [
       { d: 9.5, inn: 1.2, cam: (t, k) => [400, lerp(255, 330, glide(k)), 1.14 + k * 0.08], to: [400, 420, 2.6], look: 'ledger', paint: (t, k) => PAINT.ledger(t, 0.02 + k * 0.9), say: [[0.7, 4.3, 'Every name was inked before the stone received it.'], [4.6, 9.1, 'Every erasure began with a single stroke of the pen.']], ev: every(0.55, 9, 1.508, () => { if (Score.ok()) { Snd.noise(0.75, 3600, 5200, 0.09, 'bandpass', 2.4, 0, Score.bus); } }) },
@@ -15495,7 +15667,7 @@ const FILMS = {
     S.put('quill', 'boss_quill', 190, 320, lerp(0.05, 0.6, turn), { nod: 0.3 * (1 - turn), cast: 0.4 }); S.light(230, 330, 280, '#e0b0a0', 0.55);
   },
 
-  ch4: () => { const hero = Save.d.cls; return {
+  ch4: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[3].t, score: [...chords(0, 5.4, [AM, DM, BB, GM, DM, AM]), ...every(0.4, 9.4, 1.8, () => { if (Score.ok()) { Snd.tone(58, 34, 0.7, 'sine', 0.3, 0, Score.bus); Snd.noise(0.2, 420, 140, 0.12, 'lowpass', 1, 0, Score.bus); } }), ...tuneAt(19.5, 1.05, n => Score.bell(n, 0.06, 3.6)), [0, () => Score.wind(19, 95, 0.2, 'lowpass', 0.8, 150)], [18.6, () => Score.wind(16, 380, 0.05, 'bandpass', 1, 600)]],
     shots: [
       { d: 9, inn: 1.2, to: [205, 125, 4.6, 1.5], stage: 'kiln', amb: '#342b29', cam: pan([540, 260, 1.12], [380, 150, 1.28]), say: [[0.8, 3.4, 'Shaved stone turns to dust.'], [3.7, 6.2, 'Fired dust turns to lime.'], [6.4, 8.8, 'Lime yields plaster—']], ev: [...every(0.2, 8.8, 0.45, () => Score.step(1.1)), [4.5, () => Snd.play('boom')], [8.5, () => Snd.play('boom')]],
@@ -15530,7 +15702,7 @@ const FILMS = {
     for (const [x, y] of [[640, 90], [860, 150], [150, 480]]) { S.put('bl' + x, 'barrel', x, y, 0); S.put('bm' + x, 'barrel', x + 34, y + 16, 1); }
   },
 
-  ch5: () => { const hero = Save.d.cls; return {
+  ch5: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[4].t, score: [...chords(0, 5.2, [DM, AM]), [10.3, () => { [-12, -5, 4, 9].forEach(n => Score.pad(n - 2 + 2, 6, 0.045)); }], [15.4, () => { [-14, -2, 5, 9].forEach(n => Score.pad(n, 4.6, 0.04)); }], ...tuneAt(10.6, 0.95, n => Score.bell(n + 12, 0.055, 2.6), TUNE_SPRING), [10.2, () => Score.wind(9.4, 1500, 0.03, 'bandpass', 0.7, 2600)], ...tuneAt(21.6, 1.5, n => Score.bow(n - 12, 1.9, 0.034)), ...chords(20.6, 5, [BB, GM, DM]), [0, () => Score.wind(10, 110, 0.1)], [19.8, () => Score.wind(17, 110, 0.1)]],
     shots: [
       { d: 10, inn: 1.6, to: [...STONE, 9.4], stage: 'hall', amb: '#2e3240', cam: pan([560, 400, 1.0], [340, 190, 1.28]), say: [[1.2, 7.4, 'At the bottom waits a black slab, polished and bare.']], ev: steps(0.8, 7.6, 0.55, 0.9),
@@ -15627,7 +15799,7 @@ function leaveNote() {
 }
 /** The hero goes: what they carry is banked, and a map with nothing left to do closes. Returns the shards that brought home. */
 function shutWay() { const w = onWay(); if (w) gatherChase(); return !w ? 0 : w.done || w.left <= 0 ? closeWay() : bankCarried(w); }
-SCREENS.quit = () => `<div class="quitbox" style="--c:${CLASSES[Save.d.cls].col}">${face(Save.d.cls)}<h2>Rest here?</h2><p>Your progress is saved in file ${Save.i + 1}.</p><p class="dim">${leaveNote()}</p><button class="go" data-act="back" data-main>Keep playing</button><button class="alt" data-act="totitle">Save and quit to title</button>${window.isDesktop ? '<button class="alt" data-act="quit">Save and close the game</button>' : ''}</div>`;
+SCREENS.quit = () => `<div class="quitbox" style="--c:${CLASSES[Save.d.cls].col}">${face(lookOf(Save.d.cls))}<h2>Rest here?</h2><p>Your progress is saved in file ${Save.i + 1}.</p><p class="dim">${leaveNote()}</p><button class="go" data-act="back" data-main>Keep playing</button><button class="alt" data-act="totitle">Save and quit to title</button>${window.isDesktop ? '<button class="alt" data-act="quit">Save and close the game</button>' : ''}</div>`;
 Object.assign(ACT, {
   async save() {
     const ok = await saveNow(); Snd.play(ok ? 'buy' : 'deny');
@@ -15748,6 +15920,7 @@ const Title = {
     if (!this.rigs) {
       const s = new THREE.Scene(), key = new THREE.DirectionalLight('#ff9a48', 5.2), sky = new THREE.HemisphereLight('#6f8cb0', '#1a1410', 0.62), back = new THREE.DirectionalLight('#9cc0e0', 1.5); back.position.set(-90, 60, -30); s.add(key, key.target, sky, back, back.target); this.rigs = { s, key, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000), fire: new Rig('brazier') }; for (const k of Object.keys(CLASSES)) this.rigs[k] = new Rig(k); for (const k of ['fire', ...Object.keys(CLASSES)]) { this.rigs[k].material(Mat.std); s.add(this.rigs[k].root); }
     }
+    for (const k of Object.keys(CLASSES)) if (this.rigs[k].type !== lookOf(k)) { this.rigs.s.remove(this.rigs[k].root); this.rigs[k] = new Rig(lookOf(k)); this.rigs[k].material(Mat.std); this.rigs.s.add(this.rigs[k].root); }
     const R = this.rigs, me = Save.d.cls, rest = ['bell', 'chrono', 'warden', 'cutter', 'scriv', 'blight', 'lamp'].filter(k => k !== me), spots = [[-212, 14], [-158, -14], [-108, -26], [66, -22], [128, 2], [196, 16]], put = (k, sx, d, a) => { R[k].root.position.set((sx + d) * R2, 0, (d - sx) * R2); R[k].root.rotation.y = -a; R[k].root.visible = true; }, U3 = 1.5; // one model unit is U3 units of the picture
     put('fire', 0, 6, 0); put(me, -56 / U3, 14, 0.42); rest.forEach((k, i) => { put(k, spots[i][0] / U3, spots[i][1], 0.785 - Math.sign(spots[i][0]) * (0.3 + Math.abs(spots[i][0]) * 0.0021)); R[k].root.visible = wide; });
     for (const k of [me, ...rest]) { const n = k.charCodeAt(0); R[k].pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t * 0.8 + n, cast: k === 'blight' ? 0.3 : 0, hold: 0.42 }); if (R[k].j.head) { R[k].j.head.rotation.y += Math.sin(t * 0.31 + n) * 0.22; R[k].j.head.rotation.z -= 0.06 + Math.sin(t * 0.23 + n * 2) * 0.05; } }

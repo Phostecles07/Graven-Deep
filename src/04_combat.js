@@ -124,7 +124,7 @@ function killFoe(e, o = {}) {
   Snd.play(e.boss ? 'boom' : 'kill', 0.05); stop(e.boss ? 0.3 : e.elite ? 0.11 : 0.04); shake(e.boss ? 24 : e.elite ? 9 : 3);
   if (e.ring && L.ring) L.ring.worth += F.cost;
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
-  corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
+  corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.body || e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
   baseKill(e); deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }

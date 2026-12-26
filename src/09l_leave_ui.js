@@ -14,7 +14,7 @@ function leaveNote() {
 }
 /** The hero goes: what they carry is banked, and a map with nothing left to do closes. Returns the shards that brought home. */
 function shutWay() { const w = onWay(); if (w) gatherChase(); return !w ? 0 : w.done || w.left <= 0 ? closeWay() : bankCarried(w); }
-SCREENS.quit = () => `<div class="quitbox" style="--c:${CLASSES[Save.d.cls].col}">${face(Save.d.cls)}<h2>Rest here?</h2><p>Your progress is saved in file ${Save.i + 1}.</p><p class="dim">${leaveNote()}</p><button class="go" data-act="back" data-main>Keep playing</button><button class="alt" data-act="totitle">Save and quit to title</button>${window.isDesktop ? '<button class="alt" data-act="quit">Save and close the game</button>' : ''}</div>`;
+SCREENS.quit = () => `<div class="quitbox" style="--c:${CLASSES[Save.d.cls].col}">${face(lookOf(Save.d.cls))}<h2>Rest here?</h2><p>Your progress is saved in file ${Save.i + 1}.</p><p class="dim">${leaveNote()}</p><button class="go" data-act="back" data-main>Keep playing</button><button class="alt" data-act="totitle">Save and quit to title</button>${window.isDesktop ? '<button class="alt" data-act="quit">Save and close the game</button>' : ''}</div>`;
 Object.assign(ACT, {
   async save() {
     const ok = await saveNow(); Snd.play(ok ? 'buy' : 'deny');

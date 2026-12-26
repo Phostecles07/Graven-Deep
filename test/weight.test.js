@@ -6,6 +6,7 @@ const load = () => vm.runInNewContext(`const Save = { d: { cls: 'warden', shards
   const word = () => false, wordOn = () => false, isGilt = (it, a) => !!it.gilt && it.gilt.includes(a[0]), MATS = {}, matOf = id => id[0] === 'c' ? { n: id, chase: 1 } : null, rand = () => 0, teach = () => {}, addMat = (k, n = 1) => { bankd[k] = (bankd[k] || 0) + n; }, bankd = Save.d.bankd = {}; let orbs = [];
   ${src('04n_chase.js')}
   ${src('07f_weight.js').replace(/^function fallSpot\(x, y, away = 0\) \{[\s\S]*?^\}/m, 'function fallSpot(x, y) { return { x, y }; }')}
+  ${src('02u_skins.js')}
   ${src('06b_remnant.js')}
   ({ d: Save.d, enter(left = 1, t = 4) { Save.d.way = Save.d.way || { m: { t } }; Save.d.way.left = left; P.cls = Save.d.cls; run = { mode: 'map', cls: Save.d.cls, hand: takeHand(Save.d.way) }; }, name(n) { names = n; }, P, seeLook, lookWorth, fragPlace, setFrag, PAST, fallInMap, gainChase, bankCarried, closeWay, handWeight, weightHere, loadHere, weightHaste, weightPay, stoneRests, restsLeft, stoneRoom, carrying })`, { console });
 

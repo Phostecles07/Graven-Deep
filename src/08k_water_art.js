@@ -9,7 +9,7 @@ const waterMat = () => new THREE.ShaderMaterial({ uniforms: { time: U.time }, ve
 const DARKGLASS = lamb({ vertexColors: true }, { tint: '#2c5a80', tintA: 0.68 });
 /** Anyone who casts mirrored skills but is not a foe with a figure of its own. */
 function syncMirror(dt) {
-  const w = L.water; if (w && w.on && w.M) { const M = w.M, r = rigFor(M, P.cls), k = M.castT > 0 ? 1 : 0, a = motion(r, M.x, M.y, M.face, dt); r.material(DARKGLASS); r.place(M.x, M.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: 0.5 }); }
+  const w = L.water; if (w && w.on && w.M) { const M = w.M, r = rigFor(M, lookOf()), k = M.castT > 0 ? 1 : 0, a = motion(r, M.x, M.y, M.face, dt); r.material(DARKGLASS); r.place(M.x, M.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: P.cls === 'blight' ? 0.2 : k, hold: 0.5 }); }
   for (const z of zones) if (z.type === 'mbell' || z.type === 'mlamp') { const r = rigFor(z, z.type === 'mbell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.tint('#ff5a6e')); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2)); }
   for (const s of shots) if (s.kind === 'mclay') { const r = rigFor(s, 'pet'); r.place(s.x, s.y, Math.abs(Math.sin(gameT * 9 + s.r)) * 6, s.a); r.pose({ walk: gameT * 12, move: 1, wind: 0, strike: 0, t: gameT }); r.material(Mat.tint('#ff5a6e')); }
 }

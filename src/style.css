@@ -265,3 +265,8 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 @media(max-height:900px){.niche i{width:58px;height:58px;margin-bottom:4px}.niche .art{width:48px;height:48px}.niche canvas:not(.art){width:44px;height:44px}.niche{gap:1px}.niche small{display:none}.niche b{font-size:13px;line-height:1.15}}
 .basis{margin:0 0 10px;color:var(--bone)}
 .niche.none small{display:block}
+
+/* ---------- Looks ---------- */
+.looks{display:flex;align-items:center;gap:8px;margin-top:10px}.looks button{border:2px solid #4a4339;opacity:.72;line-height:0;flex:none}.looks button:hover{opacity:1}.looks .on{border-color:var(--c);opacity:1}.looks .face{width:48px;height:48px;border:0}.looks p{margin:0 0 0 6px;font-size:14px;line-height:1.35;color:var(--mid)}.looks b{display:block;font-weight:400;color:var(--bone)}
+.lookbtn{position:absolute;z-index:1;left:0;right:0;bottom:6px;margin:auto;width:max-content;max-width:100%;font-size:14px;color:var(--mid)}
+@media(max-height:500px){.looks{margin-top:2px}.looks .face{width:32px;height:32px}.looks span{display:none}}
