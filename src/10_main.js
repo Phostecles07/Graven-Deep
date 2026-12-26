@@ -16,6 +16,7 @@ function onKeyAction(code) {
   if (page && (playing || DEEP.includes(UI.open))) { goTo(page); return true; }
   if (playing && code === 'KeyG') { const f = focus(); if (f && f.item) bagItem(f.item); return true; }
   if (playing && code === 'Wear') { const f = focus(); if (f && f.item) wearGround(f.item); return true; }
+  if (playing && code === 'KeyH') { useImprints(); return true; }
   if (playing && code === 'KeyF') { interact(); return true; }
   if (playing && code === 'KeyX') { const f = focus(); if (f && f.item) salvage(f.item); return true; }
   return !!UI.open && menuKey(code);

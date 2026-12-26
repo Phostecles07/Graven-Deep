@@ -6,7 +6,7 @@ MODEL.lordfire = () => prop(limb([0, 0, 0], [0, 4, 0], 13, 11, IRON2, 0.6, 8), l
 function syncLords(dt) {
   for (const z of zones) if (z.type === 'rider') { const r = rigFor(z, 'ghost_rider'), a = motion(r, z.x, z.y, z.a, dt); r.material(Mat.ghost('#8fc4ee', 0.85)); r.place(z.x, z.y, 0, a); r.pose({ walk: gameT * 14, move: 1, wind: 0, strike: 0.7, t: gameT }); }
   const h = lordHere('hale'); if (h) { const r = live.get(h); if (r && r.j.horse) { const down = h.stagger > 0 && h.phase > 1; r.j.horse.visible = !down; if (down) r.root.position.y -= 34; } }
-  const S = run.shade; if (S && !P.dead) { const r = rigFor(S, P.cls), a = motion(r, S.x, S.y, S.face, dt), k = S.hit > 0 ? 1 : 0; r.material(Mat.ghost('#9fe8ff', 0.6)); r.place(S.x, S.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: k, hold: 0.5 }); }
+  const S = run.shade; if (S && !P.dead) { const r = rigFor(S, lookOf()), a = motion(r, S.x, S.y, S.face, dt), k = S.hit > 0 ? 1 : 0; r.material(Mat.ghost('#9fe8ff', 0.6)); r.place(S.x, S.y, 0, a); r.pose({ walk: r.walk, move: r.vel, wind: 0, strike: k, t: gameT, cast: k, hold: 0.5 }); }
 }
 function lightLords() {
   const e = lordHere(); if (run.shade) light(run.shade.x, run.shade.y, 90, '#9fe8ff', 0.6); if (!e) return; const r = e.room; for (const x of [0.25, 0.75]) for (const y of [0.25, 0.75]) light(lerp(r.x0, r.x1, x) * T, lerp(r.y0, r.y1, y) * T, 430, LORD_BITS[e.lord].col, 0.4);

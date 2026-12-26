@@ -6,7 +6,7 @@
 /** Everything that can be moved: [action, what it does, its pad button]. Its first key is its name. */
 const ACTIONS = {
   Walk: [['KeyW', 'Walk up'], ['KeyS', 'Walk down'], ['KeyA', 'Walk left'], ['KeyD', 'Walk right']],
-  Fight: [['M0', 'Attack', 7], ['M2', 'First skill', 6], ['KeyQ', 'Second skill', 2], ['KeyE', 'Third skill', 1], ['Space', 'Dash', 0], ['KeyZ', 'Fourth skill', 10], ['KeyV', 'Fifth skill', 11], ['KeyR', 'Healing draught', 4]],
+  Fight: [['M0', 'Attack', 7], ['M2', 'First skill', 6], ['KeyQ', 'Second skill', 2], ['KeyE', 'Third skill', 1], ['Space', 'Dash', 0], ['KeyZ', 'Fourth skill', 10], ['KeyV', 'Fifth skill', 11], ['KeyR', 'Healing draught', 4], ['KeyH', 'Trigger item buffs', 13]],
   Loot: [['KeyF', 'Use and pick up', 3], ['KeyX', 'Salvage loot', 5]],
   Pages: [['Tab', 'Gear and pause', 8], ['KeyB', 'Bag'], ['KeyT', 'Stash'], ['KeyJ', 'Abilities'], ['KeyU', 'Gems'], ['KeyC', 'Combos'], ['KeyN', 'Names'], ['KeyK', 'Skill levels'], ['KeyP', 'Passives'], ['KeyO', 'Oath'], ['KeyM', 'Atlas'], ['KeyL', 'Quests']]
 };

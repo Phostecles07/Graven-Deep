@@ -19,8 +19,8 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 /* ---------- Derived stats from class, Sanctuary, items and boons ---------- */
 function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
-  P.uniq = {}; P.ult = null; P.epi = {}; P.bind = {}; P.syl = {}; P.word = null;
-  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = Math.max(P.epi[it.epi] || 0, isBase(it, 'wire') ? 2 : 1); if (it.bind) P.bind[it.bind] = 1; for (const k of it.syl || []) P.syl[k] = 1; if (it.word) P.word = it.word; }
+  P.uniq = {}; P.ult = null; P.epi = {}; P.bind = {}; P.syl = {}; P.word = null; P.imp = {};
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = Math.max(P.epi[it.epi] || 0, isBase(it, 'wire') ? 2 : 1); if (it.bind) P.bind[it.bind] = 1; for (const k of it.syl || []) P.syl[k] = 1; if (it.word) P.word = it.word; if (it.imp && !it.mute) P.imp[it.imp] = 1; }
   readBases(s); deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
@@ -67,7 +67,7 @@ function hitFoe(e, dmg, o = {}) {
   let d = dmg * P.st.dmg * sly; if (P.lesser && srcAb === 2) d *= WAY_SHARE; if (!o.proc || o.dot) d *= deepMult(e, o);
   if (e.vuln > 0) d *= 1.35; if (P.cls === 'bell') d *= 1 + P.res * 0.03;
   if (e.inStasis) d *= 1.2; if (e.stagger > 0) d *= STAGGER_DMG; const keen = keenHit(o); if (keen) d *= KEEN_DMG;
-  d *= nameMult(e) * oathMore(e, o) * baseMult(e, o) * castShare * bindDmg(); if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
+  d *= nameMult(e) * oathMore(e, o) * baseMult(e, o) * castShare * bindDmg() * impDmg(); if (uq('lastStand') && P.hp < P.st.maxHp * 0.35) d *= 1.45;
   if (uq('giant') && (e.elite || firm(e))) d *= 1.35;
   if (o.proj && bn('split')) d *= 0.8;
   const crit = !o.dot && (o.crit || chance(P.st.crit + gem('keen') / 100 + oathCrit(e, o)));
@@ -87,7 +87,7 @@ function hitFoe(e, dmg, o = {}) {
     if (!e.duel && !(e.lord && !d)) tally(e, d, crit);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
-    if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); wordHit(e, d, crit); jewelHit(e, crit); baseHit(e, dmg, o); if (e.borne) borneStruck(e); }
+    if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); wordHit(e, d, crit); jewelHit(e, crit); baseHit(e, dmg, o); if (crit) impCrit(); if (e.borne) borneStruck(e); }
   } else if (d > 0) tally(e, d, false, o.col || '#b5ef5c');
   if (uq('execute') && !firm(e) && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
@@ -124,9 +124,9 @@ function killFoe(e, o = {}) {
   Snd.play(e.boss ? 'boom' : 'kill', 0.05); stop(e.boss ? 0.3 : e.elite ? 0.11 : 0.04); shake(e.boss ? 24 : e.elite ? 9 : 3);
   if (e.ring && L.ring) L.ring.worth += F.cost;
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
-  corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
+  corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.body || e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  baseKill(e); deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
+  baseKill(e); deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -162,12 +162,12 @@ function hurt(amt, src, o = {}) {
   // flat: the harm is already worked out, so only what the hero does about it can change it
   let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
   if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1); const whole = d;
-  if (!o.flat) { d *= 1 - Math.min(0.75, P.st.armor + oathArmor() + epiArmor() + crowdArmor()); if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; } if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
+  if (!o.flat) { d *= 1 - Math.min(0.75, P.st.armor + oathArmor() + epiArmor() + crowdArmor() + impArmor()); if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; } if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
   if (P.cls === 'warden') {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
-  if (P.stand > 0) d *= 0.6; d = epiTakes(d, o.dot); d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough() * bindTakes(src || o.by)))); d = buckleTakes(sylBlow(d, o.dot), src || o.by, o.dot); if (P.oath) oathStore(whole - d);
+  if (P.stand > 0) d *= 0.6; d = epiTakes(d, o.dot); d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough() * bindTakes(src || o.by) * impTakes()))); d = buckleTakes(sylBlow(d, o.dot), src || o.by, o.dot); if (impStops(d, o.dot)) return false; if (P.oath) oathStore(whole - d);
   P.hp -= d; wordHurt(o.dot); run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
   if (!o.dot) {
     run.struck = (run.struck || 0) + 1; guardStruck(); oathStruck(); maskStruck(); hushStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
@@ -182,11 +182,11 @@ function hurt(amt, src, o = {}) {
   return true;
 }
 /** drink: from a draught, the only healing that Heart of the Vein lets through. */
-function heal(v, quiet, drink) { if (P.dead || P.grave || frozen() || (ul('vein') && !drink)) return; v *= mm('dry') ? 0.6 : 1; const b = P.hp; P.hp = Math.max(b, Math.min(healCap(), P.hp + v)); wordOver(v - (P.hp - b)); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
+function heal(v, quiet, drink) { if (P.dead || P.grave || frozen() || (ul('vein') && !drink)) return; v *= (mm('dry') ? 0.6 : 1) * impHeal(); const b = P.hp; P.hp = Math.max(b, Math.min(healCap(), P.hp + v)); wordOver(v - (P.hp - b)); if (!quiet && P.hp - b >= 1) num(P.x, P.y, '+' + Math.round(P.hp - b), '#7dff9a', 17); }
 /** How much of its resource a hero can hold. */
 const resMax = () => P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 100;
 /** What a skill costs this hero. Borrowed skills are paid for in the hero's own resource, as a share of the whole. */
-function costOf(id) { if (word('marrow')) return 0; const A = ABIL[id], k = (id === 'lamp' && P.night > 0) || (id === 'well' && P.wells) ? 0 : A.cost || 0; return !k || A.cls === P.cls ? k : resMax() * (A.cls === 'warden' ? 0.25 : k / 100); }
+function costOf(id) { if (word('marrow') || impFree()) return 0; const A = ABIL[id], k = (id === 'lamp' && P.night > 0) || (id === 'well' && P.wells) ? 0 : A.cost || 0; return !k || A.cls === P.cls ? k : resMax() * (A.cls === 'warden' ? 0.25 : k / 100); }
 /** Grant a fraction of the class resource. */
 function gainRes(f) {
   if (P.cls === 'warden') P.res = Math.min(P.st.maxCharge, P.res + f * P.st.maxCharge * P.st.res);
@@ -196,7 +196,7 @@ function gainRes(f) {
 
 /* ---------- Props, chests, shrines ---------- */
 function hitProp(p, dmg) {
-  if (p.dead || p.use || (p.hp -= dmg) > 0) return; p.dead = true; L.props.splice(L.props.indexOf(p), 1);
+  if (p.dead || p.use || (p.hp -= dmg) > 0) return; p.dead = true; L.props.splice(L.props.indexOf(p), 1); impSmash();
   gainSk('delving', 4); if (p.kind === 'barrel') {
     const x = p.x, y = p.y; flash(x, y, 60, '#ffb35c', 0.25);
     after(0.12, () => { Snd.play('boom', 0.08); shake(8); stop(0.05); ringFx(x, y, 125, '#ffb35c'); flash(x, y, 190, '#ff8a3d', 0.3); burst(x, y, '#ff9b52', 40, 460, 4); blast(x, y, 120, 34 * (1 + run.floor * 0.2), { proc: true, kb: 380 }); if (hypot(P.x - x, P.y - y) < 95) hurt(14, null, { env: true }); });
@@ -232,7 +232,7 @@ function makeItem(rar, slot = pick(SLOTS)) {
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + word : pick(ITEM_PRE) + ' ' + word + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0)) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0) + (it.imp ? IMP_SCORE[IMPRINTS[it.imp].q] : 0)) : 0;
 function dropItem(x, y, min = 0) {
   const it = makeItem(rollRarity(min)); if (ul('load')) return loadPays(it, x, y); if ((atl('uncarved') && it.rar < 3) || melts(it, x, y)) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });

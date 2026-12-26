@@ -1,7 +1,7 @@
 /* =====================================================================
    4n. CHASE CURRENCIES: finding them, keeping them, using them
    On an item: mir, a mirrored copy, which nothing can change. gilt, a list of the stats whose affix is gold.
-               slate, the number that decides its next Seal, Over-Carving or Soul-Binding. See slateRun in 04g.
+               slate, the number that decides its next Seal of either kind, Over-Carving or Soul-Binding. See slateRun in 04g.
    In the save: way.hold, what is carried and not yet safe, { id: how many }. fell.hold and past.hold, what a Remnant took.
    Anything whose entry in matOf has chase: 1 follows the same rules.
    ===================================================================== */
@@ -30,7 +30,7 @@ const holdText = h => { const l = heldList(h).map(([k, n]) => n > 1 ? `${n} × $
 /** Put what is in one hold into another. */
 function pourHold(from, to) { for (const k in from || {}) if (from[k] > 0) to[k] = (to[k] || 0) + from[k]; return to; }
 /** Into the hand of a hero in an unfinished map, or straight to the stash. */
-function gainChase(id, n = 1) { const w = onWay(); if (w && !w.done) { pourHold({ [id]: n }, w.hold || (w.hold = {})); teach(MATS[id] && MATS[id].syl ? 'syl' : 'chase'); } else addMat(id, n); Save.write(); }
+function gainChase(id, n = 1) { const w = onWay(); if (w && !w.done) { pourHold({ [id]: n }, w.hold || (w.hold = {})); teach(MATS[id] && (MATS[id].lesson || MATS[id].syl && 'syl') || 'chase'); } else addMat(id, n); Save.write(); }
 function takeChase(id) { const M = matOf(id), w = onWay(); gainChase(id); num(P.x, P.y - 16, M.n, M.col, 18); burst(P.x, P.y - 10, M.col, 30, 200, 3, 1, -120); Snd.play('drop'); if (w && !w.done) toast('Not safe until you bank it', M.col, 3); }
 /** Make what a way holds safe. Returns its words, empty when there was nothing. */
 function bankHold(w) { const t = holdText(w && w.hold); if (!w || !w.hold) return ''; for (const k in w.hold) addMat(k, w.hold[k]); delete w.hold; if (t) toast(`${t}: safe in the stash`, '#ffe2a0', 4); return t; }

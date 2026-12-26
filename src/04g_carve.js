@@ -9,8 +9,8 @@ const lockWord = it => it.mir ? 'A mirrored copy can never be changed.' : it.wor
 /** Something decided by the save file and not by the moment, so loading the same save again gives the same result. */
 function byFate(fn) { const n = Save.d.cast = (Save.d.cast || 0) + 1; return seeded((Save.d.fate ^ Math.imul(n, 0x9E3779B1)) >>> 0, () => (Math.random(), Math.random(), fn())); }
 
-/** What an Uncarved Slate has settled about an item: the same answer each time it is asked, for looking and for doing. k: seal, over or bind. */
-const SLATE_FOR = { seal: 0x3C6EF372, over: 0x1B873593, bind: 0x5BD1E995 };
+/** What an Uncarved Slate has settled about an item: the same answer each time it is asked, for looking and for doing. k: seal, pull, over or bind. */
+const SLATE_FOR = { seal: 0x3C6EF372, over: 0x1B873593, bind: 0x5BD1E995, pull: 0x27D4EB2F };
 const slateRun = (it, k, fn) => seeded((it.slate ^ SLATE_FOR[k]) >>> 0, fn);
 const freshSlate = () => byFate(() => randi(1, 2e9));
 
@@ -57,7 +57,7 @@ function overCarve(it, k, ink) {
 
 /* ---------- What Epitaphs do ---------- */
 /** How far the hero's light reaches, before anything makes it flicker. */
-const lightReach = () => (bn('dark') ? 380 : 620) * (mm('dim') ? 0.65 : 1) * (epiOn('little') ? epiNum('little', 'light') : 1) * lampLight();
+const lightReach = () => (bn('dark') ? 380 : 620) * (mm('dim') ? 0.65 : 1) * (epiOn('little') ? epiNum('little', 'light') : 1) * lampLight() * (imp('wick') ? IMP.wick : 1);
 /** Slow at the edge of the light. It is not counted as a slow by skills that look for one. */
 function edgeSlow(e) { if (!epiOn('little') || e.calm) return 1; const r = lightReach(), d = dist(e, P); return d < r && d > r * EPI.edge && canSee(e, P) ? EPI.slow : 1; }
 const epiArmor = () => epiOn('masons') ? Math.min(epiNum('masons', 'foes'), P.close || 0) / 100 : 0;

@@ -153,7 +153,7 @@ function addAffix(it, craft = 0) {
   if (it.blk && it.stats.length > OVER.room) return false;
   const has = it.stats.map(a => a[0]), k = pick(Object.keys(STATS).filter(q => !has.includes(q))); if (!k) return false; it.stats.push([k, 1, roll(craft)]); return true;
 }
-const affTier = a => 'T' + (5 - Math.min(4, Math.floor(a[2] * 5)));
+const affTier = a => 'T' + (5 - Math.min(4, Math.floor(a[2] * 5))) + (a[2] > 1 ? '+' : '');
 /** Final item stats with quality and jewels included. */
 function itemStats(it) {
   const o = it.stats.map(a => [a[0], Math.round(a[1] * (1 + (it.qual || 0) / 100) * (isGilt(it, a) ? Math.max(1, it.boost || 1) : it.boost || 1) * (it.epa === a[0] && isAff(a) ? isBase(it, 'wire') ? EPI2.hand : EPI.hand : 1))]);
