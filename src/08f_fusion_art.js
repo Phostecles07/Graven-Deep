@@ -32,6 +32,7 @@ function fuseOver() {
   if (P.wisps > 0) for (let i = 0; i < P.wisps; i++) { const q = wispAt(i), X = IX(q.x, q.y), Y = IY(q.x, q.y, 34 + Math.sin(gameT * 5 + i) * 4); glow(X, Y, 17, '#ffb45a', 0.8); poly([X, Y - 8, X + 3.6, Y + 1, X, Y + 5, X - 3.6, Y + 1], '#fff0c8', 0); }
   if (has('osmer') && P.kingT > 0 && P.kingT < 4) for (const [x, y] of kingBeams()) { const p = [IX(P.x, P.y), IY(P.x, P.y, 24), IX(x, y), IY(x, y, 24)], w = Math.min(1, P.kingT * 4, (4 - P.kingT) * 4) * (7 + Math.sin(gameT * 30)); line(p, 'rgba(255,224,160,.4)', w * 2.2); line(p, '#ffe0a0', w); line(p, '#ffffff', w * 0.4); }
   if (doorUp()) barsAt(P.x + Math.cos(P.aim) * 34, P.y + Math.sin(P.aim) * 34, P.aim, 30, 62, P.doorHit > 0 ? '#ffffff' : '#9fc4e8', 0.85);
+  if (P.plates > 0) for (let i = 0; i < P.plates; i++) { const q = plateAt(i), X = IX(q.x, q.y), Y = IY(q.x, q.y, 30); poly([X - 6, Y - 9, X + 6, Y - 9, X + 7, Y + 5, X, Y + 11, X - 7, Y + 5], '#a8742e', 2, '#ffcf8a'); }
   if (P.nward > 0) { const X = IX(P.x, P.y), Y = IY(P.x, P.y, 32); g.strokeStyle = 'rgba(127,198,255,.75)'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(X, Y, 31, 40, 0, 0, TAU); g.stroke(); }
   if (P.listed && !P.listed.dead && inView(P.listed.x, P.listed.y)) { const e = P.listed; label('next', IX(e.x, e.y), IY(e.x, e.y, e.boss ? 140 : 72 + e.r), 13, '#c9adff', 'center', SERIF); }
 }

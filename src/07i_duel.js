@@ -16,7 +16,7 @@ function duelGround(lv, r, st) {
 const DUEL_MAN = { kind: 'npc_crowther', npc: 'crowther', r: 12, use: 'Speak to the stone-cutter' }, DUEL_STONE = { kind: 'duelstone', npc: null, r: 16, use: 'Choose a line to cut' };
 EVENTS.duel = {
   from: 7, odds: () => 0.05, words: 'the Chisel Duel',
-  build(lv, ev, from, boss) { const r = pick(eventRooms(lv, from, boss)); if (r) duelGround(lv, r, ev); }
+  build(lv, ev, from, boss) { const r = pick(eventRooms(lv, from, boss)); if (r) { r.claimed = 1; duelGround(lv, r, ev); } }
 };
 const duelBook = () => { if (run.mode !== 'story') return eventHere('duel'); const f = camp().f; return f.duel || (f.duel = {}); };
 /** Run something in a moment, once nothing else is on screen. */

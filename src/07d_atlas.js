@@ -8,8 +8,10 @@ const spotOpen = i => ATLAS[i].t === 1 || i in Save.d.wall || ATLAS[i].to.some(i
 const carvedCount = () => ATLAS.filter(a => isCarved(a.i)).length;
 /** One Atlas Point for every name carved. Whatever spends them only has to remember what it spent. */
 const atlasPoints = () => carvedCount();
+/** The modifier a map has from its place, or the one Black Wax put there instead (m.k). */
+const builtIn = m => m.k || (spotOf(m) || {}).mod || null;
 /** The modifiers a map is run with: the one its spot always has, then its own. */
-const mapMods = m => { if (m.lord) return []; const a = spotOf(m); return a && a.mod ? [a.mod, ...m.m.filter(k => k !== a.mod)] : m.m; };
+const mapMods = m => { if (m.lord) return []; const own = builtIn(m); return own ? [own, ...m.m.filter(k => k !== own)] : m.m; };
 
 /** A spot for a rubbing: an open one of that tier or the nearest shallower, with names not carved yet three times as likely. */
 function openSpot(t) {
@@ -28,7 +30,7 @@ function placeMaps() {
   const d = Save.d, taken = new Set(d.maps.map(m => m.s)), fits = m => { const a = spotOf(m); return !!a && a.t === m.t && a.b === m.b; };
   const rank = (m, a) => (a.b === m.b ? 4 : 0) + (taken.has(a.i) ? 0 : 2) + (spotOpen(a.i) ? 1 : 0), find = m => { const t = clamp(Math.round(m.t) || 1, 1, MAP_TIERS), all = ATLAS.filter(a => a.t === t); return all.reduce((x, a) => rank(m, a) > rank(m, x) ? a : x); };
   for (const m of d.maps) {
-    if (!fits(m)) { const a = find(m), n = m.m.length; taken.add(a.i); m.s = a.i; m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); rollMods(m, n - m.m.length); }
+    if (!fits(m)) { const a = find(m), n = m.m.length; taken.add(a.i); m.s = a.i; m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== builtIn(m)); rollMods(m, n - m.m.length); }
     holdSpot(m.s);
   }
   // The way that is already open keeps the ground it was drawn with; finishing it carves the nearest match.

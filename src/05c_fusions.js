@@ -87,7 +87,7 @@ function fuseCash(e, n) {
 }
 /** After a blow lands on the hero. */
 function fuseHurt(d, src, dot) {
-  P.nakedT = 0; if (dot) return;
+  P.nakedT = 0; if (dot) return; breakPlate();
   if (P.bulwark > 0 && cb('alarm') && offCd('alarm', 0.4)) {
     shout('alarm'); const a = src && src.x !== undefined ? angTo(P, src) : P.aim, r = 240 * P.st.area; Snd.play('gong'); shake(5);
     asSkill('peal', () => { for (let i = 0; i < 3; i++) after(i * 0.05, () => zones.push({ type: 'arc', x: P.x, y: P.y, r, a, half: 0.75, t: 0.3, m: 0.3, age: 0 })); for (const e of near(P.x, P.y, r)) if (Math.abs(angDiff(a, angTo(P, e))) < 0.85) hitFoe(e, 27, { col: '#ffe07a', kb: 200, ang: angTo(P, e) }); for (const z of bells()) if (dist(z, P) < r + 40) ringBell(z, 20, 140); });
@@ -150,7 +150,7 @@ function takeName(k, x, y) {
   teach('name'); if (P && P.nm) computeStats();
 }
 function dropNames(e) {
-  if (e.minion || e.bare) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = e.lord || Object.keys(NAMES).find(q => NAMES[q].boss === i); if (NAMES[k]) takeName(k, e.x, e.y); return; }
+  if (e.minion || e.bare) return; if (e.boss) { const k = nameFrom(e); if (k) takeName(k, e.x, e.y); return; }
   if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.born || e.elite); if (NAMES[k] && (first || chance(epiOn('corin') ? epiNum('corin', 'corin') : 0.18))) takeName(k, e.x, e.y);
 }
 /** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
@@ -158,7 +158,7 @@ function carved(cls = Save.d.cls) {
   if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] && !wearsUlt(h, 'own') ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? Math.min(DEPTH_AT.length, nameDepth(g) + (boundOn(h, 'great') ? 1 : 0)) : 1, ld: l ? nameDepth(l) : 1, x: overNames(h, g, l) };
 }
 const namesFixed = () => !!onWay();
-function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = 0; return true; }
+function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = P.plates = P.inkN = 0; return true; }
 
 const has = k => nameShare(k) > 0;
 /** How much of its strength a name has on this hero: all of it on the weapon or from the Drunk Cup, less when Over-Carved, none if it is not there. */
@@ -171,8 +171,8 @@ const doorUp = () => has('halloran') && P.moveT < -0.35 && !P.dash && !P.zip;
 /** A shot the door turns back: only from the front. */
 const doorTurns = s => doorUp() && Math.abs(angDiff(P.aim, Math.atan2(s.y - P.y, s.x - P.x))) < 1;
 const nameSpeed = () => P.quick > 0 && has('hasted') ? 1 + nameHaste(nameD('hasted')) * nameShare('hasted') : 1;
-const nameMult = e => nameReach(e) * (P.listed === e && has('quill') ? 1 + nameList(nameD('quill')) * nameShare('quill') : 1);
-const nameTough = () => doorUp() ? 1 - nameDoor(nameD('halloran')) * nameShare('halloran') : 1;
+const nameMult = e => nameReach(e) * nameRung(e) * (P.listed === e && has('quill') ? 1 + nameList(nameD('quill')) * nameShare('quill') : 1);
+const nameTough = () => platesTake() * (doorUp() ? 1 - nameDoor(nameD('halloran')) * nameShare('halloran') : 1);
 /** What the ward takes from a blow. Returns what is left. */
 function wardTakes(d) { if (!(P.nward > 0)) return d; const a = Math.min(P.nward, d); P.nward -= a; if (P.nward <= 0) { ringFx(P.x, P.y, 60, '#7fc6ff'); Snd.play('shatter'); } return d - a; }
 /** A killing blow, once in each place. */
@@ -183,7 +183,7 @@ function nameDeath() {
 /** With Osmer worn, a skill does what the names do on an attack and on a dash as well. */
 function nameCast(i, aim) {
   if (i === 0) twistBasic(aim);
-  srcAb = -1; const all = isWorn(i) && word('osmer');
+  srcAb = -1; if (isWorn(i)) inkSpit(); const all = isWorn(i) && word('osmer');
   if (i === 4 || all) {
     if (has('edrin')) P.edge = gameT + 2.5; if (has('hale')) rainTrail(P.castAt || P, all ? aim : null);
     if (has('clerks')) { const s = P.castAt || P, cut = new Set(), a0 = aim + 0.52; Snd.play('scratch'); Snd.play('lance', 0.05); for (let j = 0; j < 6; j++) { const a = a0 + j * TAU / 6, d = rayDist(s.x, s.y, a, 250), x2 = s.x + Math.cos(a) * d, y2 = s.y + Math.sin(a) * d; beams.push({ fx: true, x: s.x, y: s.y, x2, y2, w: 9, col: '#b18cff', t: 0.3, m: 0.3 }); for (const e of foes) if (awake(e) && segDist(e.x, e.y, s.x, s.y, x2, y2) < 17 + e.r) cut.add(e); } for (const e of cut) hitFoe(e, 27 * nameK('clerks'), { proc: true, col: '#c9adff', ang: angTo(s, e) }); }
@@ -216,7 +216,7 @@ function tickNames(dt) {
   if (has('quill')) { if (offCd('list', 0.6)) { const c = foes.filter(e => awake(e) && !e.calm && dist(e, P) < 520).sort((a, b) => b.hp - a.hp)[0] || null; if (!P.listed || P.listed.dead || dist(P.listed, P) > 700) P.listed = c; } } else P.listed = null;
   if (has('molten') && P.dash && offCd('molten', 0.04)) embers(P.x, P.y, 34, 2 + 0.4 * nameD('molten') * nameShare('molten'));
   if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(nameD('shielding')) * nameShare('shielding'); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT) && !word('hale')) P.nward = 0;
-  lordNames(fight);
+  lordNames(fight); growPlates(dt);
   if (has('mortar') && fight && offCd('mortar', 4)) { const got = shuffle(foes.filter(e => awake(e) && !e.calm && dist(e, P) < 430)).slice(0, 3); for (let i = 0; got.length && i < 3; i++) { const e = got[i % got.length], x = e.x + (i < got.length ? 0 : rand(-40, 40)), y = e.y + (i < got.length ? 0 : rand(-40, 40)); after(i * 0.16, () => { zones.push({ type: 'slag', x, y, r: 58, t: 0.4, m: 0.4, age: 0, col: '#d58bff' }); after(0.4, () => pop(x, y, 66, 27 * nameK('mortar'), '#d58bff')); }); } }
 }
 /** Ends of the king's two beams. */

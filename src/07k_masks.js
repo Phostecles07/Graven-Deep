@@ -6,7 +6,7 @@
 EVENTS.mask = {
   from: 3, odds: () => 0.08, words: 'the Borrowed Face',
   build(lv, ev, from, boss) {
-    const way = new Set(wayTo(from, boss)), l = eventRooms(lv, from, boss), side = l.filter(r => !way.has(r)), r = pick(side.length ? side : l); if (!r) return; clearCircle(lv, r, 60); ev.r = r.id;
+    const way = new Set(wayTo(from, boss)), l = eventRooms(lv, from, boss), side = l.filter(r => !way.has(r)), r = pick(side.length ? side : l); if (!r) return; r.claimed = 1; clearCircle(lv, r, 60); ev.r = r.id;
     lv.props.push({ kind: 'facemirror', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, rot: Math.PI / 4, sealed: true, use: ev.on || ev.done ? null : 'Touch the mirror', go: 'face' });
   },
   /** There must be faces to take: two elites who have one, away from the mirror. */

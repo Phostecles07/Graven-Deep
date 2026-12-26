@@ -8,7 +8,7 @@
      tick      (dt, ev) every step
      goal      (ev) a line for the display while it is under way, or null
      kill      (e, ev) a foe that was not summoned has fallen
-     words     what the Atlas and later wax call it
+     words     what the Atlas and Blue Wax call it
    A map's own events are the list way.ev. Each is { k: which, ...whatever it must remember }, and they are kept in the save.
    ===================================================================== */
 const EVENTS = {};
@@ -26,8 +26,8 @@ const enterEvents = () => { for (const e of eventsHere()) if (EVENTS[e.k].enter)
 const tickEvents = dt => { for (const e of eventsHere()) if (EVENTS[e.k].tick) EVENTS[e.k].tick(dt, e); };
 const eventKill = f => { for (const e of eventsHere()) if (EVENTS[e.k].kill) EVENTS[e.k].kill(f, e); };
 const eventGoal = () => { for (const e of eventsHere()) { const t = EVENTS[e.k].goal && EVENTS[e.k].goal(e); if (t) return t; } return null; };
-/** Rooms an event may use: ordinary ones, without the Namestone. */
-const eventRooms = (lv, from, boss) => { const taken = stoneRoom(from, boss); return lv.rooms.filter(r => (r.type === 'combat' || r.type === 'elite') && r !== taken); };
+/** Rooms an event may use: ordinary ones, without the Namestone, that no other event has claimed. */
+const eventRooms = (lv, from, boss) => { const taken = stoneRoom(from, boss); return lv.rooms.filter(r => (r.type === 'combat' || r.type === 'elite') && r !== taken && !r.claimed); };
 
 /** Room to run in the middle of a room: no water, pillars, traps or crates inside a circle. */
 function clearCircle(lv, r, R) {
@@ -56,7 +56,7 @@ const RING_R = 290, RING_T = 30, RING_FULL = 60, RING_MOST = 16;
 EVENTS.shrine = {
   from: 1, odds: () => 0.15 + (atl('shrine') ? 0.2 : 0), words: 'a Namestone Shrine',
   build(lv, ev, from, boss) {
-    const r = pick(eventRooms(lv, from, boss)); if (!r) return; clearCircle(lv, r, RING_R);
+    const r = pick(eventRooms(lv, from, boss)); if (!r) return; r.claimed = 1; clearCircle(lv, r, RING_R);
     lv.props.push({ kind: ev.done ? 'ringdone' : 'ringstone', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, sealed: true, use: ev.done ? null : ev.offer ? 'Choose what to learn' : 'Touch the shrine', go: 'ring' });
   },
   tick(dt, ev) { if (L.ring) tickRing(dt, ev); else if (run.state === 'play' && !(gameT < (this.at || 0))) { this.at = gameT + 0.5; if (!inFight() && L.props.some(p => p.kind === 'ringstone' && !p.sealed && dist(p, P) < 300)) teach('ring'); } },

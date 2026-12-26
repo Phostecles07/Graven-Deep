@@ -162,27 +162,29 @@ const MAP_CRAFT = {
   ember: { t: 'Rewrites every line.', can: m => m.r > 0, fn(m) { const n = randi(m.r * 2 - 1, m.r * 2); m.m = []; rollMods(m, n + (m.pre ? 1 : 0)); } },
   graft: { t: 'Adds a line if there is room.', can: m => m.m.length < MAP_MAXMODS[m.r], fn(m) { rollMods(m, 1); } },
   ash: { t: 'Scrapes away the last line.', can: m => m.m.length > 0, fn(m) { m.m.pop(); } },
-  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m, keep) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = (m.x || 0) + 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; if (!keep) m.m = []; rollMods(m, 6); return keep ? 'Six more lines wrote themselves' : 'Every line changed at once'; } }
+  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m, keep) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== builtIn(m)); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = (m.x || 0) + 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; if (!keep) m.m = []; rollMods(m, 6); return keep ? 'Six more lines wrote themselves' : 'Every line changed at once'; } }
 };
 function craftMap(k, m) { if (m.cor || !MAP_CRAFT[k].can(m) || mat(k) < 1) return false; addMat(k, -1); const s = MAP_CRAFT[k].fn(m); spareMats([[k, 1]]); gainSk('smithing', 25 + m.t * 6); return s || true; }
+/** How much a map has had put into it, so that a trade takes the plain ones first. */
+const worked = m => [m.d, m.red, m.blue, m.k].filter(Boolean).length;
 /** Three maps of one tier buy one of the next. */
-function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => !!a.d - !!b.d || a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
+function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => worked(a) - worked(b) || a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
 /** The way keeps the Atlas Tree as it is now, so changing the tree changes the next map and not this one. */
 function openMap(m) {
   const tree = Save.d.atree.slice(), boons = tree.includes('bad') ? { [pick(Object.keys(BOONS).filter(k => k !== 'vault'))]: 1 } : {};
-  closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); rollGuard(Save.d.way); Save.d.runs++; Save.write(); openDoor();
+  waxBack(m); closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); rollGuard(Save.d.way); Save.d.runs++; Save.write(); openDoor();
 }
 /** back: the hero comes up from a place under the map, which costs no entry. */
 function enterMap(back) {
   const w = Save.d.way; if (!w || (w.left <= 0 && !back)) return; if (!back) w.left--; const M = w.m.lord ? Object.assign({}, MAPS[w.m.b], { n: mapName(w.m) }) : MAPS[w.m.b];
   newRun('map', wayRun(w)); if (run.mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
-  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings') || !!w.m.lord, open: openFloor(w), stone: !atl('dark'), events: rollEvents(w) }); placeHole(w); if (back) return; if (w.m.d) toast(DRAUGHTS[w.m.d].n, DRAUGHTS[w.m.d].col, 3); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings') || !!w.m.lord, open: openFloor(w), stone: !atl('dark'), events: waxEvents(w) }); placeHole(w); if (back) return; if (w.m.d) toast(DRAUGHTS[w.m.d].n, DRAUGHTS[w.m.d].col, 3); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
   const w = Save.d.way, m = run.map; if (!w) return; if (e.lord) return lordDown(e, w); const opened = carveSpot(m.s); w.done = 1; swayMoves(m.s); Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
   for (let n = poured('mourn') ? 2 : 1; n > 0; n--) guardMaps(e, m, opened);
-  rollScrap(e, m);
+  rollScrap(e, m); rollWax(e, m);
   if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
 }
 function guardMaps(e, m, opened) {

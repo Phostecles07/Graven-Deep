@@ -4711,7 +4711,7 @@ const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
 const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
 const newGame = opt => ({
   ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, wall: {}, atree: [], way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
-  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, scraps: {}, fragm: {}, felled: [], vowed: 0, key: null, pot: null, last: { n: 0, u: 0 }, vowed3: 0, tonics: {}, sip: null, task: null, pour: {}, fate: 1 + Math.floor(Math.random() * 1e9),
+  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, scraps: {}, fragm: {}, wax: {}, felled: [], vowed: 0, key: null, pot: null, last: { n: 0, u: 0 }, vowed3: 0, tonics: {}, sip: null, task: null, pour: {}, fate: 1 + Math.floor(Math.random() * 1e9),
   opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
 });
 const Save = {
@@ -4731,10 +4731,10 @@ const Save = {
   /** Fill the current game from a stored one, tolerating old or partial ones. */
   take(s) {
     const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
-    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras', 'pour', 'scraps', 'fragm']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps', 'felled']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null; if (!Array.isArray(d.key)) d.key = null; if (!d.last || typeof d.last !== 'object') d.last = { n: 0, u: 0 };
+    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras', 'pour', 'scraps', 'fragm', 'wax']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps', 'felled']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null; if (!Array.isArray(d.key)) d.key = null; if (!d.last || typeof d.last !== 'object') d.last = { n: 0, u: 0 };
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
     this.last = this.body(); mendGear(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
-    if (!s.wall || typeof s.wall !== 'object') creditWall(); if (!Array.isArray(s.felled)) d.vowed = s.mapsOpen && carvedCount() >= 50 ? 1 : 0; if (!s.last) d.vowed3 = s.mapsOpen && carvedCount() >= 80 ? 1 : 0; mendMarks(); mendFacets(); rubStones(); placeMaps();
+    if (!s.wall || typeof s.wall !== 'object') creditWall(); if (!Array.isArray(s.felled)) d.vowed = s.mapsOpen && carvedCount() >= 50 ? 1 : 0; if (!s.last) d.vowed3 = s.mapsOpen && carvedCount() >= 80 ? 1 : 0; mendMarks(); mendFacets(); mendNames(); rubStones(); placeMaps();
   },
   /** Saves from before the campaign: anyone who had already played gets maps at once, up to the Torment they had reached. */
   upgrade(s) { const d = this.d; d.ver = 3; d.way = null; if (s.runs > 0) { d.mapsOpen = 1; const top = Math.min(16, 1 + 2 * (s.tierMax || 0)); for (const t of [top, top, top, Math.max(1, top - 1), 1]) d.maps.push(makeMap(t, 0)); } delete d.tier; delete d.tierMax; this.write(); },
@@ -6027,9 +6027,9 @@ const ATLAS = (() => {
 const MARK_KEYS = 2, MARK_REFUND = 25, SHARD_CAP = 4;
 /**
  * Marks that wait for a part of the game that is not built yet. They are left out of the tree until their word is taken off this list.
- * rift: Echoing Rifts. pit: the Bottomless Pit. wax: Atlas currency. scrap: Lords' Scraps and Fragments.
+ * Nothing waits at the moment.
  */
-const ATLAS_SOON = new Set(['wax']);
+const ATLAS_SOON = new Set();
 /**
  * Each branch has three limbs. A limb is twelve small marks of one kind (add: what one gives, k: which sum it goes to), up to four notables
  * (three around the limb and one near its foot) and up to two keystones at its tip. need: a word in ATLAS_SOON.
@@ -6046,7 +6046,7 @@ const ATLAS_BRANCHES = {
       ['first', 'First Cut', '15% more of your map drops are pre-carved'], ['spare', 'Spare Chisels', 'Map guardians have a further 8% chance to drop a Name Chisel'], ['rubbing', 'Rubbing Table', 'Map guardians have a further 12% chance to drop an Epitaph rubbing']] }] },
   l: { n: 'Lantern', t: 'crowds', col: '#ffd66b', ic: 'lamp', deg: 45, limbs: [
     { n: 'Company', k: 'foe', add: 1.5, t: v => `+${v}% foes`, notes: [['stair', 'Crowded Stair', 'Each room has a 40% chance of one more pack'], ['wick', 'Long Wick', '40 kills in 20 seconds call an elite pack, up to 3 times a map']],
-      keys: [['flood', 'The Overflowing Stair', 'Twice as many packs', 'Map guardians drop nothing except maps and names']] },
+      keys: [['flood', 'The Overflowing Stair', 'Twice as many packs', 'Map guardians drop nothing except maps, names, Scraps and wax']] },
     { n: 'Titles', k: 'elite', add: 2, t: v => `+${v}% more elites`, notes: [['two', 'Two Names Each', '20% of elites carry two affixes'], ['odd', 'Odd Habits', 'Elites have a 2% higher chance to drop a Rare Twist'], ['last', 'Last One Standing', 'The last elite in a map always drops a Support Gem of rank II or better']],
       keys: [['rank', 'Persons of Rank', 'Every pack is led by an elite with two affixes', 'Half as many packs']] },
     { n: 'Facets', k: 'gem', add: 2, t: v => `+${v}% Support Gems found`, notes: [['cutter', 'Gem Cutter\'s Lamp', 'Elites have a further 10% chance to drop a Support Gem'], ['shrine', 'Shrine Keeper', '+20% chance of a Namestone Shrine', 'shrine']] }] },
@@ -6054,7 +6054,7 @@ const ATLAS_BRANCHES = {
     { n: 'The Keeper\'s Share', k: 'keep', add: 2, t: v => `+${v}% loot from map guardians`, notes: [['second', 'Second Keeper', '10% chance that a map has two guardians at once'], ['grudge', 'Old Grudge', 'A guardian whose name you hold at depth 5 drops one more item']],
       keys: [['deep', 'The Overcrowded Deep', 'Each map guardian drops a jewel or a rare crafting material', 'Map guardians have 50% more health and poise'], ['kings', 'Nothing but Kings', 'Maps are only the guardian\'s hall', 'A map gives one entry']] },
     { n: 'Scraps', k: 'scrap', add: 1, need: 'scrap', t: v => `+${v}% chance of a Lord's Scrap`, notes: [['loose', 'Loose Scraps', '+10% chance of a Lord\'s Scrap'], ['marked', 'Marked Stones', '4 maps are influenced at a time instead of 3'], ['seal', 'Broken Seal', 'Erased Lords have a 15% chance to drop a second Fragment']] },
-    { n: 'Wax', k: 'wax', add: 1, need: 'wax', t: v => `+${v}% chance of Atlas currency`, notes: [['merchant', 'Wax Merchant', 'Map guardians have a 10% chance to drop Atlas currency'], ['trophy', 'Trophy Shelf', 'Ultra Uniques are 25% more likely']] }] },
+    { n: 'Wax', k: 'wax', add: 1, need: 'wax', t: v => `+${v}% chance of Atlas wax`, notes: [['merchant', 'Wax Merchant', 'Map guardians have a further 10% chance to drop Atlas wax'], ['trophy', 'Trophy Shelf', 'Ultra Uniques are 25% more likely']] }] },
   h: { n: 'Hollow', t: 'risk', col: '#b18cff', ic: 'delving', deg: 225, limbs: [
     { n: 'Small Print', k: 'boon', add: 2, t: v => `+${v}% loot while you hold a bargain`, notes: [['bad', 'Bad Bargain', 'Start every map with a random bargain, drawback included'], ['stain', 'Deep Stain', 'A Nameless Seal can also give an item a second special power, or every affix at its maximum. Ruin is 5 points more likely'],
       ['toss', 'Double or Nothing', 'Once per map, toss a coin for what is in a coffer: double or empty'], ['heavy', 'Heavy Hand on the Stone', 'Weight of Names gives 25% more reward', 'weight']], keys: [['dark', 'The Dark Road', 'All loot is increased by 60%', 'Maps have no Namestones', 'stone']] },
@@ -6381,6 +6381,34 @@ Object.assign(SOUNDS, {
 Object.assign(LESSONS, {
   chase: { t: 'Hardly anyone finds one of these', art: 'npc_hessel', p: () => ['You only carry it for now, like Soul Shards. The Namestone will keep it safe, and so will finishing the map or going home.', 'If you fall first, your Remnant has it. Fall again before you put that down and it is gone for good. Once it is safe, it waits under Currencies in the stash.'], go: ['See the currencies', 'chase'] }
 });
+/* =====================================================================
+   2q. ATLAS WAX: three kinds pressed onto a map before it is opened, and the names of the three Guardians
+   ===================================================================== */
+/** from: the shallowest keeper that can leave it. w: its share among those that can. t: what it does. */
+const WAX = {
+  blue: { n: 'Blue Wax', col: '#7fb4ff', from: 1, w: 5, t: 'The map holds one more event, and you pick which' },
+  black: { n: 'Black Wax', col: '#b3a6c4', from: 6, w: 4, t: 'The line this place always has becomes another one, at random' },
+  red: { n: 'Red Wax', col: '#ff6a5e', from: 11, w: 3, t: `An Atlas Guardian is sure to keep this map, at tier ${SWAY_FROM} to ${SWAY_TO}` }
+};
+/** Chance that a map's keeper leaves some, before the Atlas Tree, and what Wax Merchant adds. */
+const WAX_ODDS = 0.08, WAX_MERCHANT = 0.1;
+/** What each event asks for and gives, for whoever is choosing one. */
+const EVENT_TELL = {
+  shrine: 'Thirty seconds in a closed ring, for skill experience', walk: 'Three pilgrims to bring safely to the last hall, for a Memory Cache', mask: 'A mirror that lets you fight with an elite\'s own blows', hush: 'Rooms without sound or warnings, and a blow that grows in them',
+  water: 'A fight against your own reflection, for a Mirror-Cut Jewel', duel: 'The stone-cutter\'s circle, for one better line on your gear', rift: 'A timed room with another class\'s skills, for a Class-Twisted Jewel'
+};
+Object.assign(LESSONS, {
+  wax: { t: 'Atlas wax', art: 'npc_tobin', p: () => ['Tobin keeps wax for the stones worth sealing. Press it onto a map before you open the way, and the place changes.', 'Red calls a Guardian. Blue adds an event of your choice. Black turns the line a place always has into another. The keepers of maps leave it now and then.'], go: ['To the maps', 'maps'] }
+});
+
+/* ---------- The Guardians' names. guard: a key of GUARDS ---------- */
+const nameBell = d => 0.12 + 0.04 * d, namePlate = d => 0.05 + 0.01 * d, PLATE_MOST = 3, PLATE_REST = 5;
+Object.assign(NAMES, {
+  ink: { n: 'The Ink-Drinker', guard: 'ink', col: '#a193f0', by: 'It drank the names first. The ink was only what was left.', t: () => 'Every third skill you cast spits four drops of ink that hunt down foes.' },
+  ringer: { n: 'The Bell-Ringer', guard: 'ringer', col: '#e8dcc0', by: 'Nobody had told him everyone was dead.', t: d => `A Perfect Dodge rings a bell that harms and stuns everyone near. They take ${pct(nameBell(d) * 100)} more damage from you for 5s.` },
+  ore: { n: 'The Ore-Golem', guard: 'ore', col: '#ffb45a', by: 'They dug until something dug back.', t: d => `Up to ${PLATE_MOST} plates grow on you, one every ${PLATE_REST}s. Each turns away ${pct(namePlate(d) * 100)} of the harm done to you. A blow breaks one, and the pieces hit everyone near.` }
+});
+for (const k in GUARDS) NAMES[k].id = k;
 /* =====================================================================
    2r. FORGOTTEN SYLLABLES AND TRUE WORDS: letters off the scraped walls
    A Syllable is a material, Save.d.mat.syl_<key>, and does something alone in a socket. The right ones in the right order,
@@ -8402,7 +8430,8 @@ function flaskLand(s) {
   if (twistLand(s)) { s.dead = true; return; }
   const F = FLASK[s.el], r = F.r * (s.big || 1) * AR() * (P.bitter > 0 ? 1.4 : 1); s.dead = true; Snd.play('glass'); burst(s.tx, s.ty, F.col, 14, 260, 3, 0.45);
   ringFx(s.tx, s.ty, r, F.col, 0.25, 4);
-  blast(s.tx, s.ty, r, F.dmg * (s.k || 1), { col: F.col, proj: true, fn: e => { if (s.el === 'acid') poison(e, 2); else if (s.el === 'fire') e.burn = Math.max(e.burn, 3); else { e.chill = 2.5; } } });
+  const lift = s.el === 'acid' && P.cls === 'blight' ? 1 + 0.5 * clamp((15 - hero(P.cls).lvl) / 10, 0, 1) : 1; // A young Blightcaller has no reactions yet: +50% to level 5, gone by 15.
+  blast(s.tx, s.ty, r, F.dmg * lift * (s.k || 1), { col: F.col, proj: true, fn: e => { if (s.el === 'acid') poison(e, 2); else if (s.el === 'fire') e.burn = Math.max(e.burn, 3); else { e.chill = 2.5; } } });
   twistPuddle(s, r);
 }
 function poison(e, n) { e.poison = Math.min(25, e.poison + n); e.poisonT = 4; if (P.cls === 'blight') { P.res = Math.min(100, P.res + n * 0.8 * P.st.res); P.idleT = 0; } }
@@ -9053,7 +9082,7 @@ function fuseCash(e, n) {
 }
 /** After a blow lands on the hero. */
 function fuseHurt(d, src, dot) {
-  P.nakedT = 0; if (dot) return;
+  P.nakedT = 0; if (dot) return; breakPlate();
   if (P.bulwark > 0 && cb('alarm') && offCd('alarm', 0.4)) {
     shout('alarm'); const a = src && src.x !== undefined ? angTo(P, src) : P.aim, r = 240 * P.st.area; Snd.play('gong'); shake(5);
     asSkill('peal', () => { for (let i = 0; i < 3; i++) after(i * 0.05, () => zones.push({ type: 'arc', x: P.x, y: P.y, r, a, half: 0.75, t: 0.3, m: 0.3, age: 0 })); for (const e of near(P.x, P.y, r)) if (Math.abs(angDiff(a, angTo(P, e))) < 0.85) hitFoe(e, 27, { col: '#ffe07a', kb: 200, ang: angTo(P, e) }); for (const z of bells()) if (dist(z, P) < r + 40) ringBell(z, 20, 140); });
@@ -9116,7 +9145,7 @@ function takeName(k, x, y) {
   teach('name'); if (P && P.nm) computeStats();
 }
 function dropNames(e) {
-  if (e.minion || e.bare) return; if (e.boss) { const i = BOSSES.indexOf(e.boss), k = e.lord || Object.keys(NAMES).find(q => NAMES[q].boss === i); if (NAMES[k]) takeName(k, e.x, e.y); return; }
+  if (e.minion || e.bare) return; if (e.boss) { const k = nameFrom(e); if (k) takeName(k, e.x, e.y); return; }
   if (!e.elite) return; const first = !Object.keys(nameBook()).some(k => NAMES[k] && NAMES[k].el), k = pick(e.born || e.elite); if (NAMES[k] && (first || chance(epiOn('corin') ? epiNum('corin', 'corin') : 0.18))) takeName(k, e.x, e.y);
 }
 /** The names on a hero's weapon and how deep they are. They follow the hand that cut them, so a new weapon keeps them. In a map they are the ones it was opened with. */
@@ -9124,7 +9153,7 @@ function carved(cls = Save.d.cls) {
   if (run && run.hand && run.cls === cls) return run.hand; const h = hero(cls), c = h.carve || {}, b = nameBook(), on = !!h.gear.weapon, g = on && b[c.g] && !wearsUlt(h, 'own') ? c.g : null, l = on && b[c.l] ? c.l : null; return { g, l, gd: g ? Math.min(DEPTH_AT.length, nameDepth(g) + (boundOn(h, 'great') ? 1 : 0)) : 1, ld: l ? nameDepth(l) : 1, x: overNames(h, g, l) };
 }
 const namesFixed = () => !!onWay();
-function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = 0; return true; }
+function carve(k) { const h = hero(), side = NAMES[k].el ? 'l' : 'g'; if (namesFixed() || !h.gear.weapon || !nameBook()[k]) return false; h.carve = h.carve || {}; h.carve[side] = h.carve[side] === k ? null : k; if (run && P) P.wisps = P.nward = P.plates = P.inkN = 0; return true; }
 
 const has = k => nameShare(k) > 0;
 /** How much of its strength a name has on this hero: all of it on the weapon or from the Drunk Cup, less when Over-Carved, none if it is not there. */
@@ -9137,8 +9166,8 @@ const doorUp = () => has('halloran') && P.moveT < -0.35 && !P.dash && !P.zip;
 /** A shot the door turns back: only from the front. */
 const doorTurns = s => doorUp() && Math.abs(angDiff(P.aim, Math.atan2(s.y - P.y, s.x - P.x))) < 1;
 const nameSpeed = () => P.quick > 0 && has('hasted') ? 1 + nameHaste(nameD('hasted')) * nameShare('hasted') : 1;
-const nameMult = e => nameReach(e) * (P.listed === e && has('quill') ? 1 + nameList(nameD('quill')) * nameShare('quill') : 1);
-const nameTough = () => doorUp() ? 1 - nameDoor(nameD('halloran')) * nameShare('halloran') : 1;
+const nameMult = e => nameReach(e) * nameRung(e) * (P.listed === e && has('quill') ? 1 + nameList(nameD('quill')) * nameShare('quill') : 1);
+const nameTough = () => platesTake() * (doorUp() ? 1 - nameDoor(nameD('halloran')) * nameShare('halloran') : 1);
 /** What the ward takes from a blow. Returns what is left. */
 function wardTakes(d) { if (!(P.nward > 0)) return d; const a = Math.min(P.nward, d); P.nward -= a; if (P.nward <= 0) { ringFx(P.x, P.y, 60, '#7fc6ff'); Snd.play('shatter'); } return d - a; }
 /** A killing blow, once in each place. */
@@ -9149,7 +9178,7 @@ function nameDeath() {
 /** With Osmer worn, a skill does what the names do on an attack and on a dash as well. */
 function nameCast(i, aim) {
   if (i === 0) twistBasic(aim);
-  srcAb = -1; const all = isWorn(i) && word('osmer');
+  srcAb = -1; if (isWorn(i)) inkSpit(); const all = isWorn(i) && word('osmer');
   if (i === 4 || all) {
     if (has('edrin')) P.edge = gameT + 2.5; if (has('hale')) rainTrail(P.castAt || P, all ? aim : null);
     if (has('clerks')) { const s = P.castAt || P, cut = new Set(), a0 = aim + 0.52; Snd.play('scratch'); Snd.play('lance', 0.05); for (let j = 0; j < 6; j++) { const a = a0 + j * TAU / 6, d = rayDist(s.x, s.y, a, 250), x2 = s.x + Math.cos(a) * d, y2 = s.y + Math.sin(a) * d; beams.push({ fx: true, x: s.x, y: s.y, x2, y2, w: 9, col: '#b18cff', t: 0.3, m: 0.3 }); for (const e of foes) if (awake(e) && segDist(e.x, e.y, s.x, s.y, x2, y2) < 17 + e.r) cut.add(e); } for (const e of cut) hitFoe(e, 27 * nameK('clerks'), { proc: true, col: '#c9adff', ang: angTo(s, e) }); }
@@ -9182,7 +9211,7 @@ function tickNames(dt) {
   if (has('quill')) { if (offCd('list', 0.6)) { const c = foes.filter(e => awake(e) && !e.calm && dist(e, P) < 520).sort((a, b) => b.hp - a.hp)[0] || null; if (!P.listed || P.listed.dead || dist(P.listed, P) > 700) P.listed = c; } } else P.listed = null;
   if (has('molten') && P.dash && offCd('molten', 0.04)) embers(P.x, P.y, 34, 2 + 0.4 * nameD('molten') * nameShare('molten'));
   if (has('shielding')) { if (P.nakedT > 6 && !(P.nward > 0)) { P.nward = P.st.maxHp * nameWard(nameD('shielding')) * nameShare('shielding'); P.nakedT = 0; ringFx(P.x, P.y, 54, '#7fc6ff'); Snd.play('ward'); } } else if (!(P.sapT > gameT) && !word('hale')) P.nward = 0;
-  lordNames(fight);
+  lordNames(fight); growPlates(dt);
   if (has('mortar') && fight && offCd('mortar', 4)) { const got = shuffle(foes.filter(e => awake(e) && !e.calm && dist(e, P) < 430)).slice(0, 3); for (let i = 0; got.length && i < 3; i++) { const e = got[i % got.length], x = e.x + (i < got.length ? 0 : rand(-40, 40)), y = e.y + (i < got.length ? 0 : rand(-40, 40)); after(i * 0.16, () => { zones.push({ type: 'slag', x, y, r: 58, t: 0.4, m: 0.4, age: 0, col: '#d58bff' }); after(0.4, () => pop(x, y, 66, 27 * nameK('mortar'), '#d58bff')); }); } }
 }
 /** Ends of the king's two beams. */
@@ -10259,6 +10288,33 @@ function tickStoryUltras(dt) {
   if (ul('lamp') && !P.dead && (P.litT = (P.litT || 0) - dt) <= 0) { P.litT = LAMPLIT.every; for (const e of near(P.x, P.y, lampReach())) if (!e.wait && canSee(P, e)) e.burn = Math.max(e.burn, LAMPLIT.every * 1.6); }
 }
 /* =====================================================================
+   5j. WHAT THE GUARDIANS' NAMES DO. Words and numbers are in 02q_wax.js
+   ===================================================================== */
+/** Which name a keeper gives up, or undefined. */
+const nameFrom = e => { if (e.lord || e.guard) return NAMES[e.lord || e.guard] && (e.lord || e.guard); const i = BOSSES.indexOf(e.boss); return Object.keys(NAMES).find(k => NAMES[k].boss === i); };
+/** Files from before these names: a Guardian that has already fallen gives its name up once. Its Ultra Unique was found, or has been missed at least once. */
+function mendNames() { const d = Save.d, l = Object.keys(GUARDS).filter(k => d.ultras[GUARDS[k].ult] || d.luck[GUARDS[k].ult] > 0); if (l.length) { const b = nameBook(); for (const k of l) if (!b[k]) b[k] = 1; } }
+
+/** ink: every third worn skill. It waits on the brink while nobody is near. */
+function inkSpit() {
+  if (!has('ink') || (P.inkN = (P.inkN || 0) + 1) < 3) return; P.inkN = 0; if (!foes.some(e => awake(e) && !e.calm && dist(e, P) < 520)) { P.inkN = 2; return; }
+  Snd.play('eshot', 0.1); for (let i = 0; i < 4; i++) seeker(P.x, P.y, 18 * nameK('ink'), { col: '#a193f0', kind: 'shard', r: 10 });
+}
+/** ringer: the bell of a Perfect Dodge. */
+ON.dodge.push(() => {
+  if (!has('ringer')) return; const r = 240, keep = srcAb; srcAb = -1; Snd.play('gong'); shake(6); ringFx(P.x, P.y, r, '#e8dcc0', 0.5, 9); ringFx(P.x, P.y, r * 0.6, '#e8dcc0', 0.35, 5);
+  blast(P.x, P.y, r, 36 * nameK('ringer'), { proc: true, kb: 120, col: '#e8dcc0', fn: e => { stunFoe(e, 1); e.rung = gameT + 5; } }); srcAb = keep;
+});
+const nameRung = e => e.rung > gameT && has('ringer') ? 1 + nameBell(nameD('ringer')) * nameShare('ringer') : 1;
+/** ore: plates that grow back one at a time. */
+const platesTake = () => P.plates > 0 && has('ore') ? 1 - P.plates * namePlate(nameD('ore')) * nameShare('ore') : 1;
+function growPlates(dt) { if (!has('ore')) { P.plates = 0; P.plateT = 0; return; } if ((P.plates || 0) >= PLATE_MOST) return; P.plateT = (P.plateT || 0) + dt; if (P.plateT < PLATE_REST) return; P.plateT = 0; P.plates = (P.plates || 0) + 1; Snd.play('clank', 0.2); }
+function breakPlate() {
+  if (!(P.plates > 0)) return; P.plates--; P.plateT = 0; const keep = srcAb; srcAb = -1; Snd.play('shatter', 0.1); burst(P.x, P.y - 10, '#ffb45a', 18, 340, 4, 0.5, 300); ringFx(P.x, P.y, 150, '#ffb45a', 0.3, 6); blast(P.x, P.y, 150, 34 * nameK('ore'), { proc: true, kb: 200, col: '#ffb45a' }); srcAb = keep;
+}
+/** Where a plate hangs, for the picture. */
+const plateAt = i => { const a = gameT * 1.1 + i * TAU / PLATE_MOST; return { x: P.x + Math.cos(a) * 30, y: P.y + Math.sin(a) * 30 }; };
+/* =====================================================================
    6. FOES: spawning, AI, elites and multi-phase bosses
    ===================================================================== */
 /** The story is one long climb with rests, so it presses harder than a single map of the same depth. */
@@ -11321,27 +11377,29 @@ const MAP_CRAFT = {
   ember: { t: 'Rewrites every line.', can: m => m.r > 0, fn(m) { const n = randi(m.r * 2 - 1, m.r * 2); m.m = []; rollMods(m, n + (m.pre ? 1 : 0)); } },
   graft: { t: 'Adds a line if there is room.', can: m => m.m.length < MAP_MAXMODS[m.r], fn(m) { rollMods(m, 1); } },
   ash: { t: 'Scrapes away the last line.', can: m => m.m.length > 0, fn(m) { m.m.pop(); } },
-  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m, keep) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = (m.x || 0) + 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; if (!keep) m.m = []; rollMods(m, 6); return keep ? 'Six more lines wrote themselves' : 'Every line changed at once'; } }
+  sigil: { t: 'Corrupts it: great, strange or ruinous.', can: () => true, fn(m, keep) { m.cor = 1; const x = Math.random(); if (x < 0.35 && m.t < MAP_TIERS) { m.s = deeperSpot(m.s); const a = spotOf(m); m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== builtIn(m)); holdSpot(m.s); return 'It leads somewhere deeper'; } if (x < 0.6) { m.x = (m.x || 0) + 30; return 'It is worth far more than it was'; } if (x < 0.85) { rollMods(m, 2); return 'Two more lines wrote themselves'; } m.r = 3; if (!keep) m.m = []; rollMods(m, 6); return keep ? 'Six more lines wrote themselves' : 'Every line changed at once'; } }
 };
 function craftMap(k, m) { if (m.cor || !MAP_CRAFT[k].can(m) || mat(k) < 1) return false; addMat(k, -1); const s = MAP_CRAFT[k].fn(m); spareMats([[k, 1]]); gainSk('smithing', 25 + m.t * 6); return s || true; }
+/** How much a map has had put into it, so that a trade takes the plain ones first. */
+const worked = m => [m.d, m.red, m.blue, m.k].filter(Boolean).length;
 /** Three maps of one tier buy one of the next. */
-function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => !!a.d - !!b.d || a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
+function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, b) => worked(a) - worked(b) || a.r - b.r).slice(0, 3); if (!canTrade(t)) return null; Save.d.maps = Save.d.maps.filter(m => !pickd.includes(m)); const n = makeMap(t + 1, undefined, openSpot(t + 1)); giveMap(n); return n; }
 /** The way keeps the Atlas Tree as it is now, so changing the tree changes the next map and not this one. */
 function openMap(m) {
   const tree = Save.d.atree.slice(), boons = tree.includes('bad') ? { [pick(Object.keys(BOONS).filter(k => k !== 'vault'))]: 1 } : {};
-  closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); rollGuard(Save.d.way); Save.d.runs++; Save.write(); openDoor();
+  waxBack(m); closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); rollGuard(Save.d.way); Save.d.runs++; Save.write(); openDoor();
 }
 /** back: the hero comes up from a place under the map, which costs no entry. */
 function enterMap(back) {
   const w = Save.d.way; if (!w || (w.left <= 0 && !back)) return; if (!back) w.left--; const M = w.m.lord ? Object.assign({}, MAPS[w.m.b], { n: mapName(w.m) }) : MAPS[w.m.b];
   newRun('map', wayRun(w)); if (run.mods.thirst) P.maxPotions = Math.max(1, P.maxPotions - 2);
-  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings') || !!w.m.lord, open: openFloor(w), stone: !atl('dark'), events: rollEvents(w) }); placeHole(w); if (back) return; if (w.m.d) toast(DRAUGHTS[w.m.d].n, DRAUGHTS[w.m.d].col, 3); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
+  enterLevel(w.seed, { b: M.b, map: M, hall: !!atl('kings') || !!w.m.lord, open: openFloor(w), stone: !atl('dark'), events: waxEvents(w) }); placeHole(w); if (back) return; if (w.m.d) toast(DRAUGHTS[w.m.d].n, DRAUGHTS[w.m.d].col, 3); drinkTonic(); if (!w.gift) { w.gift = 1; if (atl('bad')) for (const k in w.boons) toast(`A bargain already struck: ${BOONS[k].n}`, '#ff9ab0', 4); const n = Save.up('cache'); if (n) dropItem(P.x + 40, P.y - 20, n - 1); }
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
   const w = Save.d.way, m = run.map; if (!w) return; if (e.lord) return lordDown(e, w); const opened = carveSpot(m.s); w.done = 1; swayMoves(m.s); Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
   for (let n = poured('mourn') ? 2 : 1; n > 0; n--) guardMaps(e, m, opened);
-  rollScrap(e, m);
+  rollScrap(e, m); rollWax(e, m);
   if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
 }
 function guardMaps(e, m, opened) {
@@ -11415,8 +11473,10 @@ const spotOpen = i => ATLAS[i].t === 1 || i in Save.d.wall || ATLAS[i].to.some(i
 const carvedCount = () => ATLAS.filter(a => isCarved(a.i)).length;
 /** One Atlas Point for every name carved. Whatever spends them only has to remember what it spent. */
 const atlasPoints = () => carvedCount();
+/** The modifier a map has from its place, or the one Black Wax put there instead (m.k). */
+const builtIn = m => m.k || (spotOf(m) || {}).mod || null;
 /** The modifiers a map is run with: the one its spot always has, then its own. */
-const mapMods = m => { if (m.lord) return []; const a = spotOf(m); return a && a.mod ? [a.mod, ...m.m.filter(k => k !== a.mod)] : m.m; };
+const mapMods = m => { if (m.lord) return []; const own = builtIn(m); return own ? [own, ...m.m.filter(k => k !== own)] : m.m; };
 
 /** A spot for a rubbing: an open one of that tier or the nearest shallower, with names not carved yet three times as likely. */
 function openSpot(t) {
@@ -11435,7 +11495,7 @@ function placeMaps() {
   const d = Save.d, taken = new Set(d.maps.map(m => m.s)), fits = m => { const a = spotOf(m); return !!a && a.t === m.t && a.b === m.b; };
   const rank = (m, a) => (a.b === m.b ? 4 : 0) + (taken.has(a.i) ? 0 : 2) + (spotOpen(a.i) ? 1 : 0), find = m => { const t = clamp(Math.round(m.t) || 1, 1, MAP_TIERS), all = ATLAS.filter(a => a.t === t); return all.reduce((x, a) => rank(m, a) > rank(m, x) ? a : x); };
   for (const m of d.maps) {
-    if (!fits(m)) { const a = find(m), n = m.m.length; taken.add(a.i); m.s = a.i; m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== a.mod); rollMods(m, n - m.m.length); }
+    if (!fits(m)) { const a = find(m), n = m.m.length; taken.add(a.i); m.s = a.i; m.t = a.t; m.b = a.b; m.m = m.m.filter(k => k !== builtIn(m)); rollMods(m, n - m.m.length); }
     holdSpot(m.s);
   }
   // The way that is already open keeps the ground it was drawn with; finishing it carves the nearest match.
@@ -11499,7 +11559,7 @@ const foeMats = () => atl('uncarved') && !ul('load') ? 3 : 1, foeShards = () => 
 function keeperLoot(e) {
   if (atl('flood')) return; const more = atl('keep'), item = (x, y, min) => { for (let n = share(1 + more + 0.6 * atl('dark')); n > 0; n--) dropItem(x, y, min); };
   dropShards(e.x, e.y, 26 + run.floor * 9, more + foeShards()); item(e.x - 30, e.y, 2); item(e.x + 30, e.y, 1); if (chance(0.5)) item(e.x, e.y + 20);
-  if (atl('grudge')) { const i = BOSSES.indexOf(e.boss), k = Object.keys(NAMES).find(q => NAMES[q].boss === i); if (k && nameDepth(k) >= 5) dropItem(e.x, e.y - 26, 1); }
+  if (atl('grudge')) { const k = nameFrom(e); if (k && nameDepth(k) >= 5) dropItem(e.x, e.y - 26, 1); }
   carveLoot(e); if (atl('deep')) orbs.push(Object.assign(chance(0.5) ? { kind: 'jewel', id: pick(Object.keys(JEWELS)), q: clamp(Math.floor(run.map.t / 4) + randi(0, 1), 1, 4) } : { kind: 'mat', id: pick(['kindle', 'dust', 'drill', 'sigil']) }, { x: e.x, y: e.y, vx: rand(-90, 90), vy: rand(-90, 90), t: 120, v: 1 }));
 }
 /** After crafting: sometimes the material is still in your hand. used: [[material, how many]]. */
@@ -11532,7 +11592,7 @@ function atlasKill(e) {
 /** Weight for each cut of depth. */
 const WEIGHT = { small: 2, great: 5, max: 100, fallen: 20 };
 const STONE_RESTS = 2, WEIGHT_HASTE = 0.25, WEIGHT_PAY = 0.5;
-const nameWeight = (k, d) => !k ? 0 : d * (NAMES[k].lord ? LORD_WEIGHT : NAMES[k].el ? WEIGHT.small : WEIGHT.great);
+const nameWeight = (k, d) => !k ? 0 : d * (NAMES[k].lord || NAMES[k].guard ? LORD_WEIGHT : NAMES[k].el ? WEIGHT.small : WEIGHT.great);
 /** An Over-Carved name weighs half. */
 const overWeight = (k, d) => Math.round(nameWeight(k, d) / 2);
 const handWeight = h => Math.min(WEIGHT.max, nameWeight(h.g, h.gd) + nameWeight(h.l, h.ld) + Object.keys(h.x || {}).reduce((s, k) => s + overWeight(k, h.x[k]), 0));
@@ -11605,7 +11665,7 @@ Object.assign(LESSONS, {
      tick      (dt, ev) every step
      goal      (ev) a line for the display while it is under way, or null
      kill      (e, ev) a foe that was not summoned has fallen
-     words     what the Atlas and later wax call it
+     words     what the Atlas and Blue Wax call it
    A map's own events are the list way.ev. Each is { k: which, ...whatever it must remember }, and they are kept in the save.
    ===================================================================== */
 const EVENTS = {};
@@ -11623,8 +11683,8 @@ const enterEvents = () => { for (const e of eventsHere()) if (EVENTS[e.k].enter)
 const tickEvents = dt => { for (const e of eventsHere()) if (EVENTS[e.k].tick) EVENTS[e.k].tick(dt, e); };
 const eventKill = f => { for (const e of eventsHere()) if (EVENTS[e.k].kill) EVENTS[e.k].kill(f, e); };
 const eventGoal = () => { for (const e of eventsHere()) { const t = EVENTS[e.k].goal && EVENTS[e.k].goal(e); if (t) return t; } return null; };
-/** Rooms an event may use: ordinary ones, without the Namestone. */
-const eventRooms = (lv, from, boss) => { const taken = stoneRoom(from, boss); return lv.rooms.filter(r => (r.type === 'combat' || r.type === 'elite') && r !== taken); };
+/** Rooms an event may use: ordinary ones, without the Namestone, that no other event has claimed. */
+const eventRooms = (lv, from, boss) => { const taken = stoneRoom(from, boss); return lv.rooms.filter(r => (r.type === 'combat' || r.type === 'elite') && r !== taken && !r.claimed); };
 
 /** Room to run in the middle of a room: no water, pillars, traps or crates inside a circle. */
 function clearCircle(lv, r, R) {
@@ -11653,7 +11713,7 @@ const RING_R = 290, RING_T = 30, RING_FULL = 60, RING_MOST = 16;
 EVENTS.shrine = {
   from: 1, odds: () => 0.15 + (atl('shrine') ? 0.2 : 0), words: 'a Namestone Shrine',
   build(lv, ev, from, boss) {
-    const r = pick(eventRooms(lv, from, boss)); if (!r) return; clearCircle(lv, r, RING_R);
+    const r = pick(eventRooms(lv, from, boss)); if (!r) return; r.claimed = 1; clearCircle(lv, r, RING_R);
     lv.props.push({ kind: ev.done ? 'ringdone' : 'ringstone', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, sealed: true, use: ev.done ? null : ev.offer ? 'Choose what to learn' : 'Touch the shrine', go: 'ring' });
   },
   tick(dt, ev) { if (L.ring) tickRing(dt, ev); else if (run.state === 'play' && !(gameT < (this.at || 0))) { this.at = gameT + 0.5; if (!inFight() && L.props.some(p => p.kind === 'ringstone' && !p.sealed && dist(p, P) < 300)) teach('ring'); } },
@@ -11850,7 +11910,7 @@ EVENTS.water = {
   from: 9, odds: () => 0.05, words: 'the Weightless Floor',
   build(lv, ev, from, boss) {
     // Ordinary fights only: the elite room keeps its elite. No walls, pools, traps or crates in the way
-    const l = eventRooms(lv, from, boss), plain = l.filter(r => r.type === 'combat'), r = pick(plain.length ? plain : l); if (!r) return; r.type = 'quiet'; r.shape = 'cut';
+    const l = eventRooms(lv, from, boss), plain = l.filter(r => r.type === 'combat'), r = pick(plain.length ? plain : l); if (!r) return; r.claimed = 1; r.type = 'quiet'; r.shape = 'cut';
     for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) lv.tile[y * MW + x] = 1;
     lv.traps = lv.traps.filter(t => !(t.x > (r.x0 - 3) * T && t.x < (r.x1 + 4) * T && t.y > (r.y0 - 3) * T && t.y < (r.y1 + 4) * T)); lv.props = lv.props.filter(p => p.use || p.room !== r);
     lv.water = { room: r, on: false, M: null }; if (!ev.done) lv.props.push({ kind: 'waterstone', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, use: 'Look into the water', go: 'water' });
@@ -11927,7 +11987,7 @@ function duelGround(lv, r, st) {
 const DUEL_MAN = { kind: 'npc_crowther', npc: 'crowther', r: 12, use: 'Speak to the stone-cutter' }, DUEL_STONE = { kind: 'duelstone', npc: null, r: 16, use: 'Choose a line to cut' };
 EVENTS.duel = {
   from: 7, odds: () => 0.05, words: 'the Chisel Duel',
-  build(lv, ev, from, boss) { const r = pick(eventRooms(lv, from, boss)); if (r) duelGround(lv, r, ev); }
+  build(lv, ev, from, boss) { const r = pick(eventRooms(lv, from, boss)); if (r) { r.claimed = 1; duelGround(lv, r, ev); } }
 };
 const duelBook = () => { if (run.mode !== 'story') return eventHere('duel'); const f = camp().f; return f.duel || (f.duel = {}); };
 /** Run something in a moment, once nothing else is on screen. */
@@ -12042,8 +12102,8 @@ function tendSway(not = -1) {
   while (d.sway.length < SWAY_MAPS + atlNow('marked')) { const quarters = d.sway.map(i => ATLAS[i].q), all = shuffle(ATLAS.filter(a => swayable(a) && a.i !== not && !d.sway.includes(a.i))), rank = a => (spotOpen(a.i) ? 2 : 0) + (quarters.includes(a.q) ? 0 : 1); d.sway.push(all.reduce((x, a) => rank(a) > rank(x) ? a : x).i); }
   if (!had) teach('sway');
 }
-/** A way has been opened: does a Guardian stand in it? */
-function rollGuard(w) { tendSway(); if (swayed(w.m.s) && Math.random() < GUARD_ODDS) w.guard = pick(Object.keys(GUARDS)); }
+/** A way has been opened: does a Guardian stand in it? Red Wax makes sure. */
+function rollGuard(w) { tendSway(); if (w.m.red || (swayed(w.m.s) && Math.random() < GUARD_ODDS)) w.guard = pick(Object.keys(GUARDS)); }
 /** The Guardian of the map the hero is in, or null. */
 const guardHere = () => run.mode === 'map' && Save.d.way && GUARDS[Save.d.way.guard] || null;
 /** The keeper of a marked place is down, so the mark moves on. */
@@ -12056,7 +12116,7 @@ function swayMoves(i) { if (swayed(i)) Save.d.sway = Save.d.sway.filter(k => k !
 EVENTS.mask = {
   from: 3, odds: () => 0.08, words: 'the Borrowed Face',
   build(lv, ev, from, boss) {
-    const way = new Set(wayTo(from, boss)), l = eventRooms(lv, from, boss), side = l.filter(r => !way.has(r)), r = pick(side.length ? side : l); if (!r) return; clearCircle(lv, r, 60); ev.r = r.id;
+    const way = new Set(wayTo(from, boss)), l = eventRooms(lv, from, boss), side = l.filter(r => !way.has(r)), r = pick(side.length ? side : l); if (!r) return; r.claimed = 1; clearCircle(lv, r, 60); ev.r = r.id;
     lv.props.push({ kind: 'facemirror', x: r.px, y: r.py, r: 20, hp: 1e9, room: r, seed: 0, rot: Math.PI / 4, sealed: true, use: ev.on || ev.done ? null : 'Touch the mirror', go: 'face' });
   },
   /** There must be faces to take: two elites who have one, away from the mirror. */
@@ -12177,7 +12237,7 @@ EVENTS.hush = {
   from: 5, odds: () => 0.1, words: 'a Silence Zone',
   build(lv, ev, from, boss) {
     const way = wayTo(from, boss), fit = eventRooms(lv, from, boss).filter(r => way.includes(r)); if (!fit.length) return; const a = pick(fit), b = way[way.indexOf(a) + 1]; lv.hush = chance(0.5) && fit.includes(b) ? [a, b] : [a];
-    for (const r of lv.hush) { lv.traps = lv.traps.filter(t => !inRoom(r, t.x, t.y, t.kind === 'vent' ? -160 : 0)); for (const s of doorways(r)) lv.props.push({ kind: 'husharch', x: s.x, y: s.y, r: -90, hp: 1e9, room: r, seed: 0, rot: s.rot, sealed: false, use: null }); }
+    for (const r of lv.hush) { r.claimed = 1; lv.traps = lv.traps.filter(t => !inRoom(r, t.x, t.y, t.kind === 'vent' ? -160 : 0)); for (const s of doorways(r)) lv.props.push({ kind: 'husharch', x: s.x, y: s.y, r: -90, hp: 1e9, room: r, seed: 0, rot: s.rot, sealed: false, use: null }); }
   },
   tick(dt, ev) {
     if (P.dead || !L.hush) return; if (hushed()) { ev.t = HUSH.keep; return; }
@@ -12382,7 +12442,7 @@ EVENTS.rift = {
   from: RIFT.from, odds: () => RIFT.odds + atl('rift') + (atl('thin') ? 0.04 : 0), words: 'an Echoing Rift',
   build(lv, ev, from, boss) {
     if (!ev.c) { ev.c = pick(Object.keys(POOL).filter(k => k !== Save.d.cls)); ev.ask = pick(Object.keys(RIFT_ASK)); } if (ev.done && !ev.offer) return;
-    const r = pick(eventRooms(lv, from, boss)); if (r) lv.props.push({ kind: 'riftdoor', x: r.px, y: r.py, r: 1, hp: 1e9, room: r, seed: 0, sealed: true, col: CLASSES[ev.c].col, use: ev.offer ? 'Choose what to keep' : 'Look into the Rift', go: 'rift' });
+    const r = pick(eventRooms(lv, from, boss)); if (!r) return; r.claimed = 1; lv.props.push({ kind: 'riftdoor', x: r.px, y: r.py, r: 1, hp: 1e9, room: r, seed: 0, sealed: true, col: CLASSES[ev.c].col, use: ev.offer ? 'Choose what to keep' : 'Look into the Rift', go: 'rift' });
   },
   tick() { if (run.state === 'play' && !(gameT < (this.at || 0))) { this.at = gameT + 0.5; if (!inFight() && L.props.some(p => p.kind === 'riftdoor' && !p.sealed && dist(p, P) < 260)) teach('rift'); } }
 };
@@ -12407,6 +12467,46 @@ function riftWon() {
 }
 /** Keep one of the jewels a Rift left. */
 function takeTwisted(k) { const ev = away() ? run.ev : eventHere('rift'); if (!ev || !ev.offer || !ev.offer.includes(k)) return false; delete ev.offer; facets().push({ c: 'twist', k }); L.props = L.props.filter(p => p.kind !== 'riftdoor'); Save.write(); teach('classjewel'); return true; }
+/* =====================================================================
+   7p. ATLAS WAX: finding it, pressing it onto a map, and what the map does then
+   Save.d.wax counts what is held. A map keeps its wax: m.red is 1, m.blue the event chosen, m.k the line that took the place of its own.
+   ===================================================================== */
+const wax = k => (Save.d.wax || {})[k] || 0;
+const waxHeld = () => Object.keys(WAX).some(k => wax(k) > 0);
+
+/* ---------- Finding it ---------- */
+/** more: what the small marks of the Atlas Tree add. */
+const waxOdds = (more, merchant) => Math.min(1, WAX_ODDS + more + (merchant ? WAX_MERCHANT : 0));
+/** Which kind, from a number between 0 and 1: only those of use at that depth. */
+function waxKind(t, x) { const l = Object.keys(WAX).filter(k => t >= WAX[k].from); x *= l.reduce((s, k) => s + WAX[k].w, 0); return l.find(k => (x -= WAX[k].w) < 0) || l[0]; }
+/** A map's keeper is down. What it leaves was settled when the map was opened, so this never disturbs any other roll. */
+function rollWax(e, m) {
+  if (fated(30) >= waxOdds(atl('wax'), atl('merchant'))) return; const k = waxKind(m.t, fated(31)), W = WAX[k]; addTo('wax', k, 1);
+  burst(e.x, e.y, W.col, 30, 240, 4, 1); ringFx(e.x, e.y, 120, W.col, 0.6, 6); Snd.play('mythic', 0.2); toast(W.n, W.col, 4.5); teach('wax');
+}
+
+/* ---------- Pressing it on ---------- */
+/** Why this wax will not take on this map, or ''. ev: the event chosen, for blue. */
+function waxBar(k, m, ev) {
+  if (k === 'red') return m.red ? 'It is marked for a Guardian already' : m.t < SWAY_FROM || m.t > SWAY_TO ? `Only for maps of tier ${SWAY_FROM} to ${SWAY_TO}` : atlNow('open') ? 'The Open Floor leaves no keeper to call' : '';
+  if (k === 'blue') return m.blue ? 'It holds an event of your choice already' : atlNow('kings') ? 'Nothing but Kings leaves no room for one' : ev && EVENTS[ev].from > m.t ? `From tier ${EVENTS[ev].from}` : '';
+  return m.cor ? 'Corrupted maps cannot be changed' : !builtIn(m) ? 'This place has no line of its own' : '';
+}
+/** Press one on. True when it took. */
+function pressWax(k, m, ev) {
+  if (!m || !WAX[k] || wax(k) < 1 || (k === 'blue' && !EVENTS[ev]) || waxBar(k, m, ev)) return false;
+  if (k === 'black') { const have = new Set([...mapMods(m), spotOf(m).mod]), l = Object.keys(MAP_MODS).filter(q => !have.has(q)); if (!l.length) return false; m.k = byFate(() => pick(l)); m.m = m.m.filter(q => q !== m.k); } else if (k === 'blue') m.blue = ev; else m.red = 1;
+  addTo('wax', k, -1); return true;
+}
+
+/* ---------- Once the way is open ---------- */
+/** The Atlas Tree may have changed since the wax went on. What can no longer work comes back. */
+function waxBack(m) { const own = Save.d.atree, back = (k, why) => { delete m[k]; addTo('wax', k, 1); toast(`${why}. Your ${WAX[k].n} is back`, WAX[k].col, 4); }; if (m.red && own.includes('open')) back('red', 'The Open Floor has no keeper'); if (m.blue && own.includes('kings')) back('blue', 'Nothing but Kings has no room for an event'); }
+/** What a map holds by chance, and the event pressed into it. If chance had already given the same one, the wax comes back. */
+function waxEvents(w) {
+  const own = rollEvents(w), k = w.m.blue; if (!k || w.blued || w.done || !EVENTS[k]) return own; w.blued = 1;
+  if (own.some(e => e.k === k)) { addTo('wax', 'blue', 1); toast(`This place already had ${EVENTS[k].words}. Your Blue Wax is back`, WAX.blue.col, 4.5); } else addEvent(w, k); return own;
+}
 /* =====================================================================
    8a. MODELS: every figure and prop is modelled in code, then posed per frame
    Models face +X, +Y is up, +Z is the figure's right hand.
@@ -13581,6 +13681,7 @@ function fuseOver() {
   if (P.wisps > 0) for (let i = 0; i < P.wisps; i++) { const q = wispAt(i), X = IX(q.x, q.y), Y = IY(q.x, q.y, 34 + Math.sin(gameT * 5 + i) * 4); glow(X, Y, 17, '#ffb45a', 0.8); poly([X, Y - 8, X + 3.6, Y + 1, X, Y + 5, X - 3.6, Y + 1], '#fff0c8', 0); }
   if (has('osmer') && P.kingT > 0 && P.kingT < 4) for (const [x, y] of kingBeams()) { const p = [IX(P.x, P.y), IY(P.x, P.y, 24), IX(x, y), IY(x, y, 24)], w = Math.min(1, P.kingT * 4, (4 - P.kingT) * 4) * (7 + Math.sin(gameT * 30)); line(p, 'rgba(255,224,160,.4)', w * 2.2); line(p, '#ffe0a0', w); line(p, '#ffffff', w * 0.4); }
   if (doorUp()) barsAt(P.x + Math.cos(P.aim) * 34, P.y + Math.sin(P.aim) * 34, P.aim, 30, 62, P.doorHit > 0 ? '#ffffff' : '#9fc4e8', 0.85);
+  if (P.plates > 0) for (let i = 0; i < P.plates; i++) { const q = plateAt(i), X = IX(q.x, q.y), Y = IY(q.x, q.y, 30); poly([X - 6, Y - 9, X + 6, Y - 9, X + 7, Y + 5, X, Y + 11, X - 7, Y + 5], '#a8742e', 2, '#ffcf8a'); }
   if (P.nward > 0) { const X = IX(P.x, P.y), Y = IY(P.x, P.y, 32); g.strokeStyle = 'rgba(127,198,255,.75)'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(X, Y, 31, 40, 0, 0, TAU); g.stroke(); }
   if (P.listed && !P.listed.dead && inView(P.listed.x, P.listed.y)) { const e = P.listed; label('next', IX(e.x, e.y), IY(e.x, e.y, e.boss ? 140 : 72 + e.r), 13, '#c9adff', 'center', SERIF); }
 }
@@ -13915,6 +14016,9 @@ const ITEM_ART = {
   'frag.corvane': '0 91 94 95 96 97 98 107 112 113 114 163 166 167 168 169 170|.12ab2a.13a3.3abfeba.2a.8ab3a.2abedba.aha.6abfedba2bfedba2hjha.6abe2b7a2hjhba.6abe2bf6bhkihfba.5abfbgf6hkihe2ba.2a3.abg3f4hkihed2ba.ab3abg3b4hkiheb3a.2bfefbf2gb2alhkihed2ba.3be3bf3balqhjhbd3ba.3ab2ebf3blphjhlbd3b2a2.2a2b2f3blpohmlbd3beb2a.3abf3balnmlabd3be3b.3abf2eb2al2ab2cd2bdedb.2ab3e3b6c3bab3a.abf2ebe3d4c3ba.a3.2abe2d2bed6cbdba.5abdb3abd6be2ba.6aba3.ab7e2ba.7a.3abfedba2bfedba.10abfeba.2ab3a.11abedba.3a3.13ab2a.12',
   'frag.isham': '0 51 56 57 58 75 79 80 81 91 94 95 96 97 98 195 198 199 200 201 202|.2a8.a2.12ab8aj2a3.8abe8bp3j2a2.7abed4cbt4pnj2a.6abed4cbtp2t2pm2ja.6abed2cbtpa2ptpm3ja.5ajbecbutpa2ptspjm2fa.4ajbecbu2pa2ps2pjf2ifa.2ajnob2pupa.2apf3ihgfa.2ajn2japupa3f2ih2gf2ja.2ajnja2ptpf3ihg2f2jlja.ajn2ja2f3ih2gf3a2jl2ja2jn2jf2i2hgf3prpa2jl2ja.ajf2ih2gf2a3prpa2jlja.2afihgf3pa.2apqpajl2ja.2afgf2apspa.2apqpajklja.3afm2jps2pa2pq2pjk2ja.4ajm2jpsrpa2prqpjk2ja.5ajm3prpa2prpk3ja.7ajm2pr2p2r2pk2ja.9aj2lpr4plj2a.11a2j2p4j2a2.14a3j2a3.19a2.11',
   'frag.merrow': '0 87 88 89 90 99 103 104 105 106 147 148 149 150|.55a.3a4.15afa3k4a.13afjfk2n4ka.11afjijfnm4nka.10afji2jfm5nka.8afji2hfm4ecmnka.7afji2hfm4dm3nka.5afji2hfcm4dm4nka.4afji2hfc2m3dm4lka.3afjh3fm2ce3cm4lka.4af4m3c4dm4lka.4aknm4dcm3d2m3lka.4aknm4cbm4d2mlka.6aknm2dcm6d2lka.6aknm11l2fa.6aknm10f3jfa.6aknm7f2j3hfa.7aknl2m3fj2i3hfa.8ak3nl2kf2jh2gfa.9a3k3a3f4a.13a3.3a4.28',
+  'wax.red': '0 112 113 163 164 165 166 167 168 169 170|.14a.22ada.14a2.4adhda.12ad2a4dhghda.10adh2d4hg3hda.8adh2gh3j2g4hda.6adh2g2kj6ig2hda.5adhg2k2g6i2g2hda.3adhg2k2gh2c2gfei2gfda.3adhg2jgh3c2gfcghg2hda.2adhg2jgchc6ehg2fda.2adhgj2gc8eh2g3da2dhg2j2g2c6e2h2g2fda2dhg3jf2c5be2hg2fda.adhg3jgfc4b2eghgfda.2adhg3i2e8g2fda.4adhg3i2ge4g4fda.5adhg3ih6g3fda.6adhg5h2g4f2da.7adhg6f6gda.7adhg2f3d4ge2da.8adhfd3a4d3a.10ad2a3.4a3.12a2.14',
+  'wax.blue': '0 115 116 117 118 119 120 121 122 130|.32a7.13a4b7a3.9ab4gf6b3a2.6abg4f2e5f3b2a.5abgf4e2h2e5f2ba.4abgf3ih6ge3dba.4abgf2i2e6g2e2dba.3abgf2i2ef3e2dcg2edba.3abf2ehef3j2ed2efe2fba.2abfe2hef2ej2edc2fe2dba.2abfeh2e2j6c2f2edba.2abfeh2e2j6c2f2edba.2abfe2hd4j2c4fe2dba.3abfehed3j2c3efe2dba.3abfeg2c8e3dba.4abfe2g2ec4e5dba.5abfe2gf6e3d2ba.5abfe5f2e4d2ba.7abfd6e3d2cba.8ab7e2db3a.10a7beba3.18aba.22a.9',
+  'wax.black': '0 144 145 146 147 148 149 150 151 152 153 154|.11a2.19a3e2a3.15ae3i2e3a2.12aei3h2i3e2a.10aei2h7i2ea.8aei2h3k2h5iea.6aei2hlk6jh3iea.4aei2hl2h6j2h2gea.3aei2hl2hidc3dcj2h2iea.2aeih2khidbh2b3hih3iea.aeih2khdch4gf2ih3gea.aeihk2hc4dg2f2i2h2gea.aeihk2h4bc3f2i2hgea.2aeih2kg6dcf2ih2gea.2aeih2khg4fcbfhih2gea.2aeih2j2dc4bf2h3gea.3aeih3j2hf2bfh5gea.4aeih3ji6h3gea.6aeih5i2h4gea.8aeih9gea.10aeig3h4gea.12ae4ig3ea.14a4e4a.19a4.9',
   'lastkey': '0 3 7 8 9 10 89 113 130 201|.4a2b2a3.16ab2e2b3a.14abfe2i2edba.12abf3e3d3ba.10abf4b3d4ba.9abef2ba3bdc2ba.9be3ba.3abc2ba.9beheba.3abcjba.9abheba.3abcjba.9abed2ba3b3cba.9abd4b4edb2a.10abd2c4bd3ba.11abdc2g2cbd3ba.11ab8d3ba.a.9a8bd3baba.16abd3beba.16abdbedcba.16abedcbaba.14abedcbdbeba.13abdcbdbedcb.14ab2abedcba.15a2bedcba.17abdcba.19ab2a.3',
   'mat.firstink': '0 19 23 24 25 51 56 57 58 67 71 72 73 105 106 115 116 117 118 119 145|.18afihfa.9a5.4afhgfa.8aj5a.2afihfa.8ajml4ja.afhgfa.8ajl4kja2fihfa.9abj5ba2fhgfa.8abed6bfihfa.9abd6cbfhgfa.10ab7fihfa.10apt7fhgfa.9apt2s5fihfa.9apt2s6fhgfa.9apts6fihftpa.7aptos6fhgfstpa.5aptsos7f2s4pa.4aptsnr2q9srpa.4aptsr2q10r2pa.4aptsrq5u2q4rqpa.5aptq6uq6pa.6aptq11rqpa.6aptr10q3pa.7ap14a.9a14.29',
   'ultra.page': '0 22 23 51 53 54 55 56 57 58 97|.10a7.11a6d7a.9ad6j7da.7adj7i6fda.6adj6i7f2da.5adj5i8f2eda.4adj4i11hda.4adj3ic4b2i5hda.4adj2i13hda.4adji14hda.4adji3c6b2i3hda.4adji14hda.4adji14hda.5adji2c5i5hda.6adji12hda.6adji12hda.6adji12hda.6adji11h2da.6adjikikikikikh2gda.6adji9h3gda.6adji6h4g3da.6adjh6d7a.8ad7a7.10a7.12',
@@ -13971,7 +14075,7 @@ const baseArt = (k, slot) => `base.${k}${BASES[k].fam ? '.' + slot : ''}`;
 /** Every picture the game can ask for, from its own tables, so a new item without one shows up here. */
 function artNeeded() {
   const k = Object.keys, of = (kind, l) => l.map(q => `${kind}.${q}`), W = SLOT_NAMES.weapon;
-  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon' && SLOT_NAMES[s]).flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), ...of('ultra', k(ULTRAS)), ...of('scrap', LORD_KEYS), ...of('frag', LORD_KEYS), ...of('epi', k(EPIS)), ...of('draught', k(DRAUGHTS)), ...of('ct', k(POOL)), ...SLOTS.flatMap(s => basesFor(s).map(b => baseArt(b, s))), 'letter', 'mirror', 'echo', 'lastkey'];
+  return [...k(W).flatMap(c => of(c, k(W[c]))), ...SLOTS.filter(s => s !== 'weapon' && SLOT_NAMES[s]).flatMap(s => of(s, k(SLOT_NAMES[s]))), ...of('gem', k(GEMS)), ...of('jewel', k(JEWELS)), ...of('ore', k(ORES)), ...of('herb', k(HERBS)), ...of('mat', k(MATS)), ...of('tonic', k(TONICS)), ...of('map', k(MAPS)), ...of('twist', k(TWISTS)), ...of('power', k(UNIQUES)), ...of('ultra', k(ULTRAS)), ...of('scrap', LORD_KEYS), ...of('frag', LORD_KEYS), ...of('wax', k(WAX)), ...of('epi', k(EPIS)), ...of('draught', k(DRAUGHTS)), ...of('ct', k(POOL)), ...SLOTS.flatMap(s => basesFor(s).map(b => baseArt(b, s))), 'letter', 'mirror', 'echo', 'lastkey'];
 }
 const artMissing = () => artNeeded().filter(k => !ITEM_ART[k]);
 
@@ -15101,16 +15205,16 @@ SCREENS.fallen = () => { const w = Save.d.way, map = run.mode === 'map', left = 
 /* ---------- The map table ---------- */
 const notYet = () => page(`<div class="one"><p>"Not yet," says Tobin, cheerfully. "You want to see the bottom first."</p><p class="dim">Finish the story with any hero to begin running maps.</p></div>`);
 /** What a map is and what it does, for the picked map here and on the wall. */
-const mapFacts = m => { const a = spotOf(m), gain = mapGain(m), mods = mapMods(m); return `${m.pre ? '<p class="up1">Pre-carved: one line more than it should hold</p>' : ''}${mods.length ? `<ul>${mods.map(k => `<li class="dn1">${MAP_MODS[k][1]}${k === a.mod ? ' <small class="dim">always here</small>' : ''}</li>`).join('')}</ul>` : ''}${gain[0] + gain[1] ? `<p class="up1">${gain[0]}% more loot, ${gain[1]}% better rarity</p>` : ''}${pourLine(m)}`; };
+const mapFacts = m => { const gain = mapGain(m), mods = mapMods(m); return `${m.pre ? '<p class="up1">Pre-carved: one line more than it should hold</p>' : ''}${mods.length ? `<ul>${mods.map(k => `<li class="dn1">${MAP_MODS[k][1]}${ownWord(m, k)}</li>`).join('')}</ul>` : ''}${gain[0] + gain[1] ? `<p class="up1">${gain[0]}% more loot, ${gain[1]}% better rarity</p>` : ''}${pourLine(m)}${waxLine(m)}`; };
 const sortMaps = () => Save.d.maps.sort((a, b) => b.t - a.t || b.r - a.r || a.s - b.s);
 SCREENS.maps = () => {
   if (!Save.d.mapsOpen) return notYet();
   const s = Save.d; freeMap(); sortMaps(); if (!(Deep.map < s.maps.length)) Deep.map = s.maps.length ? 0 : null;
   const m = s.maps[Deep.map], M = m && MAPS[m.b], w = s.way, mode = Deep.mmode || 'map';
   const info = m ? `<div class="ihead">${mapArt(m)}<div><h3>${esc(mapName(m))} <small>tier ${m.t}${m.cor ? ', <span class="dn1">corrupted</span>' : ''}</small></h3><p class="dim">${M.n}. Kept by ${BOSSES[M.boss].n}.</p></div></div>${mapFacts(m)}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}` : '<p class="dim">No maps. Finish the open way, or ask again when it closes.</p>';
-  const body = !m ? '' : mode === 'pour' ? pourPane(m) : mode === 'write' ? m.cor ? '<p class="dn1">Corrupted maps cannot be changed.</p>' : Object.keys(MAP_CRAFT).map(k => craftRow('mat.' + k, 'mcraft:' + k, MATS[k].col, MATS[k].n, MAP_CRAFT[k].t, mat(k), mat(k) > 0 && MAP_CRAFT[k].can(m))).join('')
+  const body = !m ? '' : mode === 'pour' ? pourPane(m) : mode === 'wax' ? waxPane(m) : mode === 'write' ? m.cor ? '<p class="dn1">Corrupted maps cannot be changed.</p>' : Object.keys(MAP_CRAFT).map(k => craftRow('mat.' + k, 'mcraft:' + k, MATS[k].col, MATS[k].n, MAP_CRAFT[k].t, mat(k), mat(k) > 0 && MAP_CRAFT[k].can(m))).join('')
     : `<div class="acts2"><button class="go" data-act="mopen" data-main>Open the way</button></div><p class="dim">${w ? `This closes ${esc(mapName(w.m))}, which has ${w.left} left.` : 'You get three entries. Falling uses one up.'}</p>${weightNote()}<div class="acts2">${canTrade(m.t) ? `<button class="alt" data-act="mtrade">Trade 3 for a tier ${m.t + 1}</button>` : ''}<button class="quiet" data-act="msell">Sell for ${mapWorth(m)} shards</button><button class="quiet" data-act="onwall:${m.s}">Show on the wall</button></div>`;
-  return page(split(cap(`Maps ${s.maps.length} / ${MAPS_MAX}`) + s.maps.map((q, i) => row('map:' + i, Deep.map === i, RARITY[q.r].col, esc(mapName(q)), (isCarved(q.s) ? '' : '<i class="up1">new</i> ') + 'T' + q.t, mapArt(q))).join(''), chips('mmode', mode, [['map', 'Map'], ['write', 'Rewrite'], ['pour', 'Pour']]) + info + body, Deep.map + mode, m ? RARITY[m.r].col : undefined));
+  return page(split(cap(`Maps ${s.maps.length} / ${MAPS_MAX}`) + s.maps.map((q, i) => row('map:' + i, Deep.map === i, RARITY[q.r].col, esc(mapName(q)), (isCarved(q.s) ? '' : '<i class="up1">new</i> ') + 'T' + q.t, mapArt(q))).join(''), chips('mmode', mode, [['map', 'Map'], ['write', 'Rewrite'], ['pour', 'Pour'], ['wax', 'Wax']]) + info + body, Deep.map + mode, m ? RARITY[m.r].col : undefined));
 };
 Object.assign(ACT, {
   say() { sayNext(); }, pick(i) { sayPick(+i); }, next() { const f = Card.next; Card.next = null; Snd.play('ui'); if (f) f(); },
@@ -15269,7 +15373,7 @@ const PRIZE = k => !!MATS[k].chase || k === 'firstink' || k.startsWith('syl_');
 /** What the last fights ask for: Scraps for two visits to every Lord, a key with the Fragments for another, wax, every name, three of each rare material and one of each Ultra Unique. */
 function openLastDoors() {
   const d = Save.d; for (const k of LORD_KEYS) { d.scraps[k] = SCRAP.need * 2; d.fragm[k] = 1; } d.key = []; d.vowed = d.vowed3 = 1;
-  if (typeof WAX !== 'undefined') for (const k in WAX) d.wax[k] = 5;
+  for (const k in WAX) d.wax[k] = 5;
   for (const k in MATS) if (PRIZE(k)) d.mat[k] = 3;
   const b = nameBook(); for (const k in NAMES) b[k] = DEPTH_AT[3];
   for (const k in ULTRAS) { d.ultras[k] = 1; toStash(makeUltra(k)); }
@@ -15840,7 +15944,7 @@ SCREENS.names = () => {
   const fixed = namesFixed(), total = heroWeight(), open = Save.d.way && Save.d.way.hands && Save.d.way.hands[Save.d.cls];
   const line = k => { const q = NAMES[k], e = nameDepth(k), cut = on.g === k || on.l === k; return row('name:' + k, k === id, e ? q.col : '#6f6a62', e ? q.n : 'Not yet taken', cut ? '<b class="pts">Carved</b>' : e ? pipsOf(e) : '', '', e ? '' : 'low'); };
   const list = (N && wearsUlt(h, 'own') ? '<p class="dn1 note">Your Own Name is worn. No great name works beside it.</p>' : '') + (w ? '' : '<p class="dim note">You need a weapon to carve.</p>') + (fixed ? '<p class="dim note">Names stay as they are while you are in a map.</p>' : open && !Save.d.way.done && (open.g !== on.g || open.l !== on.l || Object.keys(open.x || {}).join() !== Object.keys(on.x || {}).join()) ? '<p class="dim note">The map that is open keeps the names it was opened with.</p>' : '') + (Save.d.mapsOpen && total ? `<p class="note"><b>Weight ${total}.</b> ${weightWords(total, fixed ? atl('heavy') : atlNow('heavy'))}</p>` : '') + cap('Great names', `${all.filter(k => !NAMES[k].el && b[k]).length} of ${all.filter(k => !NAMES[k].el).length}`) + all.filter(k => !NAMES[k].el).map(line).join('') + cap('Small names', `${all.filter(k => NAMES[k].el && b[k]).length} of 6`) + all.filter(k => NAMES[k].el).map(line).join('');
-  const A = AREAS.find(a => a.boss === N.boss), pane = !d ? `<h3>Not yet taken</h3><p>${N.el ? `Some elites called ${ELITE[N.el].n} give up this name when they fall.` : N.lord ? 'Someone behind one of the four corner doors of the Atlas has this one. It was scraped off everything else.' : `The keeper of ${A.n} has this one.`}</p>`
+  const A = AREAS.find(a => a.boss === N.boss), pane = !d ? `<h3>Not yet taken</h3><p>${N.el ? `Some elites called ${ELITE[N.el].n} give up this name when they fall.` : N.guard ? 'Something older has this one. It sometimes stands in for the keeper of a place the struck-out Lords lean on.' : N.lord ? 'Someone behind one of the four corner doors of the Atlas has this one. It was scraped off everything else.' : `The keeper of ${A.n} has this one.`}</p>`
     : `<h3>${N.n}</h3><p class="dim">${N.by}</p><p class="up1">${N.t(d)}</p><p>${pipsOf(d)} Depth ${d} of ${DEPTH_AT.length}${next ? `. Take it ${next - n} more ${next - n > 1 ? 'times' : 'time'} to cut deeper.` : ', as deep as it goes.'}</p><p>Weighs ${nameWeight(id, d)} in maps.</p><div class="acts2"><button class="${on[side] === id ? 'alt' : 'go'}" data-act="carve:${id}" ${w && !fixed ? '' : 'disabled'}>${on[side] === id ? 'Rub it out' : on[side] ? `Carve over ${NAMES[on[side]].n}` : 'Carve it'}</button></div><p class="dim">One great name and one small name fit. They stay with you when you change weapons, and rubbing one out does not lose it.</p>${overNote(h)}`;
   return page(split(list, pane, id, d ? N.col : undefined));
 };
@@ -16273,7 +16377,7 @@ SCREENS.atlas = () => {
   const pane = st ? `<div class="ihead">${artHtml('map.' + a.b)}<div><h3>${esc(a.n)}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[st]}</p></div></div><p>${esc(M.n)}. Kept by ${BOSSES[M.boss].n}.</p>${swayed(i) ? '<p class="sways">Someone whose name was struck out leans on this place. One time in three, something older keeps it instead.</p>' : ''}` : `<h3>A lost name</h3><p class="dim">Tier ${a.t}. Carve the names around it to clear the fog.</p>`;
   const pickd = held.length > 1 ? `<div class="rubs">${held.map((q, k) => row('wmap:' + k, q === m, RARITY[q.r].col, RARITY[q.r].name, q.m.length ? `${q.m.length} ${q.m.length === 1 ? 'line' : 'lines'}` : 'plain')).join('')}</div>` : '';
   const rest = !inHub() ? '<p class="dim">Tobin opens the ways, in the Sanctuary.</p>' : st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
-    : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button>${!m.d && Object.values(pours()).some(n => n > 0) ? '<button class="alt" data-act="topour">Pour a draught</button>' : ''}</div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
+    : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button>${!m.d && Object.values(pours()).some(n => n > 0) ? '<button class="alt" data-act="topour">Pour a draught</button>' : ''}${waxHeld() ? '<button class="alt" data-act="towax">Press wax</button>' : ''}</div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
   return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" data-seekable viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${door ? door.lord : i}">${cap(`${n} of ${ATLAS.length} carved`, marksLeft() > 0 ? `<button class="quiet" data-act="page:atree">${marksLeft()} ${marksLeft() === 1 ? 'point' : 'points'} to spend</button>` : '')}${door === LAST ? keyPane() : door ? doorPane(door) : pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${door ? '' : rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Recenter</button></div>${seekBox()}</div><div id="nodetip" hidden></div></div>`);
 };
 
@@ -16538,8 +16642,10 @@ function pourPane(m) {
 Object.assign(ACT, {
   mix(k) { if (!mix(k)) return no(); changed('glass'); },
   pour(k) { const m = Save.d.maps[Deep.map], r = pour(k, m); if (!r) return no(); Deep.msg = r === true ? '' : r; sortMaps(); Deep.map = Save.d.maps.indexOf(m); changed(k === 'black' ? 'boom' : 'glass'); },
-  topour() { const m = heldAt(Wall.on)[Wall.map] || heldAt(Wall.on)[0]; sortMaps(); Deep.map = Math.max(0, Save.d.maps.indexOf(m)); Deep.mmode = 'pour'; ACT.page('maps'); }
+  topour() { toTable('pour'); }
 });
+/** From the wall to the map table, with the same map picked. */
+function toTable(mode) { const m = heldAt(Wall.on)[Wall.map] || heldAt(Wall.on)[0]; sortMaps(); Deep.map = Math.max(0, Save.d.maps.indexOf(m)); Deep.mmode = mode; ACT.page('maps'); }
 /** What the hero carries more of than two on the weapon, for the Names page. */
 function overNote(h) { const l = SLOTS.filter(s => h.gear[s] && h.gear[s].over); return l.length ? cap('Over-Carved on your gear') + l.map(s => { const it = h.gear[s], k = it.over; return `<p>${inNames(k)} on your ${s}. ${overWorks(it) ? `Works at ${inShare}%, and weighs ${overWeight(k, nameDepth(k))}.` : 'Asleep: two extra names work already, or it is on your weapon too.'}</p>`; }).join('') : ''; }
 /* =====================================================================
@@ -16615,6 +16721,27 @@ SCREENS.riftend = () => {
   return `<div class="wrap narrow"><h2>${l.length > 1 ? 'Keep one of these' : 'Something stays with you'}</h2><p class="lead">${l.length > 1 ? 'You did what the Rift asked, so you may choose.' : 'You cleared the room in time.'} It goes in a socket on the passive tree, and any hero can use it.</p><div class="boons">${l.map((k, i) => { const j = { c: 'twist', k }; return `<button class="boon" style="--c:${facetCol(j)}" data-act="twined:${k}" ${i ? '' : 'data-main'}><span class="ic">${artHtml(facetArt(j))}</span><strong>${CLASSES[k].name}</strong><p>${facetText(j)}</p></button>`; }).join('')}</div></div>`;
 };
 ACT.twined = k => { const out = away(); if (!takeTwisted(k)) return; Snd.play('mythic'); if (out) backToMap(); else UI.hide(); toast(facetName({ c: 'twist', k }), CLASSES[k].col, 4); };
+/* =====================================================================
+   9zc. ATLAS WAX UI: a page of the map table, what a waxed map says, and the stash
+   ===================================================================== */
+const upFirst = s => s[0].toUpperCase() + s.slice(1), eventName = k => upFirst(EVENTS[k].words.replace(/^an? /, ''));
+/** What has been pressed onto a map. The line of Black Wax shows among the others. */
+const waxLine = m => (m.red ? `<p class="up1 has">${artHtml('wax.red', 'sm')}<span>An Atlas Guardian is sure to keep this map in place of its usual keeper.</span></p>` : '') + (m.blue ? `<p class="up1 has">${artHtml('wax.blue', 'sm')}<span>Holds ${EVENTS[m.blue].words}, besides whatever chance gives it.</span></p>` : '');
+/** The word beside the line a map gets from its place. */
+const ownWord = (m, k) => k !== builtIn(m) ? '' : ` <small class="dim">${m.k ? 'from Black Wax' : 'always here'}</small>`;
+function waxPane(m) {
+  const odds = Math.round(waxOdds(marksAdd('wax'), atlNow('merchant')) * 100), pickd = EVENTS[Deep.wev] ? Deep.wev : null, bar = pickd ? waxBar('blue', m, pickd) : '', open = Deep.wopen && wax('blue') > 0 && !waxBar('blue', m);
+  const line = k => { const no = waxBar(k, m); return craftRow('wax.' + k, 'wax:' + k, WAX[k].col, WAX[k].n, WAX[k].t + (no ? `. <i class="dn1">${no}</i>` : ''), wax(k), wax(k) > 0 && !no); };
+  const events = !open ? '' : `<div class="affs" role="group" aria-label="Which event">${Object.keys(EVENTS).map(k => `<button class="${k === pickd ? 'on' : ''}" aria-pressed="${k === pickd}" data-act="waxev:${k}">${eventName(k)}</button>`).join('')}</div>${pickd ? `<p>${EVENT_TELL[pickd]}.</p>${bar ? `<p class="dn1">${bar}.</p>` : ''}` : '<p class="dim">Pick what the map should hold.</p>'}<div class="acts2"><button class="go" data-act="waxblue" ${pickd && !bar ? '' : 'disabled'}>Press it on</button></div>`;
+  return `${line('red')}${line('blue')}${events}${line('black')}<p class="dim">It stays on the map for every entry. Keepers of maps have a ${odds}% chance to leave some.</p>`;
+}
+Object.assign(ACT, {
+  wax(k) { const m = Save.d.maps[Deep.map]; if (k === 'blue') { Deep.wopen = !Deep.wopen; Snd.play('ui'); return UI.refresh(); } if (!pressWax(k, m)) return no(); Deep.msg = k === 'black' ? `Now: ${MAP_MODS[m.k][1]}` : ''; changed(k === 'red' ? 'mythic' : 'scratch'); },
+  waxev(k) { Deep.wev = k; Snd.play('ui'); UI.refresh(); },
+  waxblue() { if (!pressWax('blue', Save.d.maps[Deep.map], Deep.wev)) return no(); Deep.wopen = false; Deep.msg = ''; changed('scratch'); },
+  towax() { toTable('wax'); }
+});
+{ const maps = PILES.maps; PILES.maps = () => [...Object.keys(WAX).map(k => ({ n: WAX[k].n, t: `${WAX[k].t}. Press it on at Tobin's table`, art: 'wax.' + k, col: WAX[k].col, c: wax(k) })), ...maps()]; }
 /* =====================================================================
    9zd. GETTING ABOUT IN MENUS: keys and pads, one step back, moving and using things quickly,
    looking at two items side by side, finding things on the charts, and undoing points
