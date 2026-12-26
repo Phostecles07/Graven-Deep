@@ -10,7 +10,7 @@ const staked = id => { const M = matOf(id); return !!(M && M.chase); };
 /* ---------- Finding them ---------- */
 const pickChase = () => { let q = rand(CHASE_KEYS.reduce((s, k) => s + MATS[k].w4, 0)); for (const k of CHASE_KEYS) if ((q -= MATS[k].w4) <= 0) return k; return CHASE_KEYS[0]; };
 /** One roll in a map of the endgame. Deeper maps and maps with more loot help. */
-const chaseHit = p => !!run && !!run.map && chance(p * (1 + CHASE.tier * (run.map.t - 1)) * (1 + (run.q || 0)));
+const chaseHit = p => !!run && !!run.map && chance(p * (1 + CHASE.tier * (run.map.t - 1)) * (1 + (run.q || 0)) * (1 + (run.tor ? run.tor * TOR.chase : 0)));
 /** It waits for the hero for as long as it takes, and comes from any distance once the fight is over. */
 function dropChase(x, y, id = pickChase()) {
   const M = MATS[id], a = rand(TAU); orbs.push({ kind: 'mat', id, sure: 1, x, y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, t: 120, v: 1 }); Snd.play('c_' + id); shake(12); slowmo = Math.max(slowmo, 0.5);

@@ -4,8 +4,8 @@
 /** Where the hero is, in words: [place, detail]. */
 function whereAmI() {
   if (inHub()) return [L.biome.name, Save.d.mapsOpen ? `Atlas ${carvedCount()} of ${ATLAS.length}` : ''];
-  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}` : `You are a ${CLASSES[P.cls].name}`];
-  return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
+  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}${run.tor ? ', Torment ' + run.tor : ''}` : `You are a ${CLASSES[P.cls].name}`];
+  return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (run.tor ? ', Torment ' + run.tor : '') + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
 }
 SCREENS.talk = () => {
   const [who, words] = Talk.l[Talk.i], last = Talk.i === Talk.l.length - 1, name = PEOPLE[who] || who, pic = faceOf(who) || Talk.face;
@@ -31,7 +31,7 @@ SCREENS.maps = () => {
   const m = s.maps[Deep.map], M = m && MAPS[m.b], w = s.way, mode = Deep.mmode || 'map';
   const info = m ? `<div class="ihead">${mapArt(m)}<div><h3>${esc(mapName(m))} <small>tier ${m.t}${m.cor ? ', <span class="dn1">corrupted</span>' : ''}</small></h3><p class="dim">${M.n}. Kept by ${BOSSES[M.boss].n}.</p></div></div>${mapFacts(m)}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}` : '<p class="dim">No maps. Finish the open way, or ask again when it closes.</p>';
   const body = !m ? '' : mode === 'pour' ? pourPane(m) : mode === 'wax' ? waxPane(m) : mode === 'write' ? m.cor ? '<p class="dn1">Corrupted maps cannot be changed.</p>' : Object.keys(MAP_CRAFT).map(k => craftRow('mat.' + k, 'mcraft:' + k, MATS[k].col, MATS[k].n, MAP_CRAFT[k].t, mat(k), mat(k) > 0 && MAP_CRAFT[k].can(m))).join('')
-    : `<div class="acts2"><button class="go" data-act="mopen" data-main>Open the way</button></div><p class="dim">${w ? `This closes ${esc(mapName(w.m))}, which has ${w.left} left.` : 'You get three entries. Falling uses one up.'}</p>${weightNote()}<div class="acts2">${canTrade(m.t) ? `<button class="alt" data-act="mtrade">Trade 3 for a tier ${m.t + 1}</button>` : ''}<button class="quiet" data-act="msell">Sell for ${mapWorth(m)} shards</button><button class="quiet" data-act="onwall:${m.s}">Show on the wall</button></div>`;
+    : `${torPane(m)}<div class="acts2"><button class="go" data-act="mopen" data-main>Open the way</button></div><p class="dim">${w ? `This closes ${esc(mapName(w.m))}, which has ${w.left} left.` : 'You get three entries. Falling uses one up.'}</p>${weightNote()}<div class="acts2">${canTrade(m.t) ? `<button class="alt" data-act="mtrade">Trade 3 for a tier ${m.t + 1}</button>` : ''}<button class="quiet" data-act="msell">Sell for ${mapWorth(m)} shards</button><button class="quiet" data-act="onwall:${m.s}">Show on the wall</button></div>`;
   return page(split(cap(`Maps ${s.maps.length} / ${MAPS_MAX}`) + s.maps.map((q, i) => row('map:' + i, Deep.map === i, RARITY[q.r].col, esc(mapName(q)), (isCarved(q.s) ? '' : '<i class="up1">new</i> ') + 'T' + q.t, mapArt(q))).join(''), chips('mmode', mode, [['map', 'Map'], ['write', 'Rewrite'], ['pour', 'Pour'], ['wax', 'Wax']]) + info + body, Deep.map + mode, m ? RARITY[m.r].col : undefined));
 };
 Object.assign(ACT, {

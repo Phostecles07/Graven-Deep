@@ -45,8 +45,9 @@ const Touch = {
     b.addEventListener('pointerup', e => up(e, true)); b.addEventListener('pointercancel', e => up(e, false));
   });
   padEl.querySelector('.pot').addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); Input.buf.KeyR = 0.2; });
-  padEl.querySelector('.menu').addEventListener('click', () => { Snd.init(); if (run && run.state === 'play') onKeyAction('Tab'); });
+  padEl.querySelector('.menu').addEventListener('click', () => { Snd.init(); if (run && run.state === 'play') onKeyAction('KeyI'); });
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') Touch.set(true); }, true);
+  cv.addEventListener('pointerdown', e => { const s = BigMap.spot; if (Touch.on && s && e.clientX > s[0] && e.clientX < s[0] + s[2] && e.clientY > s[1] && e.clientY < s[1] + s[3]) onKeyAction('Tab'); });
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 2 && Input.touch) Touch.set(false); }, true);
   // Phones only unlock sound at the end of a touch
   addEventListener('touchend', () => Snd.init(), { passive: true });
@@ -68,7 +69,7 @@ function hudTouch(F) {
   const bk = Object.keys(run.boons); bk.forEach((k, i) => label(BOONS[k].ic, 20 + (i % 8) * 20, y + (i >> 3) * 18, 15, '#ff9ab0', 'center', '"Segoe UI Symbol","Apple Symbols",sans-serif', 400)); if (bk.length) y += 18 * Math.ceil(bk.length / 8);
   const sa = inHub() ? 1 : glance('shards', Save.d.shards + ' ' + carrying()); if (sa > 0) { g.globalAlpha = sa; poly([16, y - 11, 20, y - 5, 16, y + 2, 12, y - 5], '#9fe8ff', 1); label(shardLine(), 26, y, 12, '#e6faff'); y += 16; } g.globalAlpha = 1; y += holdRow(12, y, 20); y += impRow(12, y, 18);
   if (Save.d.task) { const q = Save.d.task, a = glance('task', q.k + q.n); if (a > 0) { g.globalAlpha = a; label(`${FOES[q.k].n} ${q.n} of ${q.need}`, 12, y, 12, '#cdc8c1'); } } g.globalAlpha = 1;
-  const ms = 0.7, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 62, my = 8; drawMap(mx, my, ms); const at = whereAmI(); if (!inFight() && !(run.intro > 0)) { const q = followed(); label(q[1], vw - 12, my + mh + 16, 12, '#e6cfa0', 'right'); }
+  const ms = 0.7, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 62, my = 8; if (BigMap.on) bigMap(cx, vh / 2); else drawMap(mx, my, ms); BigMap.spot = [mx * u, my * u, mw * u, mh * u]; const at = whereAmI(); if (!inFight() && !(run.intro > 0)) { const q = followed(); label(q[1], vw - 12, my + mh + 16, 12, '#e6cfa0', 'right'); }
   if (Save.d.opt.xp && !tall) run.feed.slice(-3).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 12, my + mh + 34 + i * 15, 12, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;
   const b = run.boss; if (b && !b.dead) { const w = tall ? vw - 40 : Math.min(280, vw - 440), x = cx - w / 2 - (tall ? 0 : 6), by = tall ? 132 : 30; label(b.boss.n, x + w / 2, by - 8, 13, '#efece8', 'center'); bar(x, by, w, 9, b.hp / b.max, b.inv > 0 ? '#aaa49a' : '#d42a44'); g.fillStyle = '#1d1a14'; g.fillRect(x + w * 0.33, by, 2, 9); g.fillRect(x + w * 0.66, by, 2, 9); }
   eventHud(cx, tall ? 132 : 34, tall ? 200 : 180); const ty = vh * (tall ? 0.27 : 0.3); toasts.forEach((t, i) => { g.globalAlpha = Math.min(1, t.t * 2.5, (t.m - t.t) * 8); label(t.txt, cx, ty + (run.intro > 0 ? 50 : 0) + i * 22, 16, t.col, 'center'); }); g.globalAlpha = 1;

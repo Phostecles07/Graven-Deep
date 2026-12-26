@@ -4,7 +4,7 @@
    cannot be used waits in Save.d.odd, and both come back when a version that knows them opens the file.
    ===================================================================== */
 /** The marks an item can carry, and the table each has to be found in. */
-const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS });
+const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS, brand: BRANDS });
 /** Put an item right. False when there is no telling what it is. */
 function mendItem(it) {
   if (!it || typeof it !== 'object' || !SLOTS.includes(it.slot) || !Array.isArray(it.stats)) return false;
@@ -13,11 +13,13 @@ function mendItem(it) {
   for (const k in marks) { if (!it[k] && odd[k] && marks[k][odd[k]]) { it[k] = odd[k]; delete odd[k]; } if (it[k] && !marks[k][it[k]]) { odd[k] = it[k]; delete it[k]; } }
   const all = [...it.stats, ...(odd.stats || [])], bad = all.filter(a => !good(a)); if (bad.length || odd.stats) { it.stats = all.filter(good); if (bad.length) odd.stats = bad; else delete odd.stats; } if (!it.stats.length) it.stats = [[IMPLICIT[it.slot][0], 1]];
   if (it.syl || odd.syl) { const l = [...(Array.isArray(it.syl) ? it.syl : []), ...(odd.syl || [])], no = l.filter(k => !SYLS[k]); it.syl = l.filter(k => SYLS[k]); if (!it.syl.length) delete it.syl; if (no.length) odd.syl = no; else delete odd.syl; }
-  if (it.gilt && !Array.isArray(it.gilt)) delete it.gilt; if (it.slate && !isFinite(it.slate)) delete it.slate;
+  if (it.gilt && !Array.isArray(it.gilt)) delete it.gilt; if (it.slate && !isFinite(it.slate)) delete it.slate; if (it.tor !== undefined && !(it.tor >= 1)) delete it.tor; if (it.brand && !(it.brandR >= 0 && it.brandR <= 1)) it.brandR = 0;
   if (!odd.base) oldBase(it); if (Object.keys(odd).length) it.odd = odd; else delete it.odd; recalc(it); return true;
 }
 /** A map only has to be readable: one from an older Atlas has no place of its own yet, and placeMaps finds it one. */
 const mendMap = m => !!m && typeof m === 'object' && isFinite(m.t) && Array.isArray(m.m) && m.m.every(k => MAP_MODS[k]) && (!m.lord || !!LORDS[m.lord]);
+/** The Torment levels a file has open. */
+function mendTorment(d) { const t = d.tor && typeof d.tor === 'object' ? d.tor : {}, n = k => clamp(Math.floor(+t[k]) || 0, 0, TOR.max); d.tor = { at: n('at'), top: n('top'), done: n('done') }; }
 /** Look over every item and map of the open file. Returns how many had to be put aside. */
 function mendGear(d = Save.d) {
   const old = Array.isArray(d.odd) ? d.odd : [], aside = [], fits = (fn, x) => { try { return fn(x); } catch (e) { return false; } }, sift = (l, fn, to) => l.filter(x => fits(fn, x) || (x && aside.push({ to, x }), false));

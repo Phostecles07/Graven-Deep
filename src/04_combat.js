@@ -21,7 +21,7 @@ function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
   P.uniq = {}; P.ult = null; P.epi = {}; P.bind = {}; P.syl = {}; P.word = null; P.imp = {};
   for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = Math.max(P.epi[it.epi] || 0, isBase(it, 'wire') ? 2 : 1); if (it.bind) P.bind[it.bind] = 1; for (const k of it.syl || []) P.syl[k] = 1; if (it.word) P.word = it.word; if (it.imp && !it.mute) P.imp[it.imp] = 1; }
-  readBases(s); deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
+  readBases(s); readBrands(); deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
   st.aspd = 1 + s.aspd / 100; st.crit = s.crit / 100; st.critDmg = 1 + s.critDmg / 100;
@@ -73,12 +73,13 @@ function hitFoe(e, dmg, o = {}) {
   const crit = !o.dot && (o.crit || chance(P.st.crit + gem('keen') / 100 + oathCrit(e, o)));
   if (ks('doom') && !o.dot) d *= crit ? 1.4 : 0.7;
   if (crit) d *= P.st.critDmg; else if (bn('wounds') && !o.dot) d *= 0.85;
+  const brand = brandMult(e, o, crit); d *= brand;   // whatever a blow sets off is worked out without it, and gets its own
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
   if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.lord) d = lordTakes(e, d); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
-  d *= rand(0.93, 1.07); d = faceGuard(e, o, d); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); hushHit(e, real); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, d, crit, o);
-  if (bn('blood')) heal(d * 0.03, true);
+  d *= rand(0.93, 1.07); d = faceGuard(e, o, d); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; const own = d / brand; deepHit(e, real, crit, o, brand); hushHit(e, real); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, own, crit, o);
+  if (bn('blood')) heal(own * 0.03, true);
   if (!o.dot) {
     e.flash = 0.09; e.aggro = true;
     const a = o.ang === undefined ? angTo(P, e) : o.ang;
@@ -87,7 +88,7 @@ function hitFoe(e, dmg, o = {}) {
     if (!e.duel && !(e.lord && !d)) tally(e, d, crit);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
-    if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); wordHit(e, d, crit); jewelHit(e, crit); baseHit(e, dmg, o); if (crit) impCrit(); if (e.borne) borneStruck(e); }
+    if (!o.proc) { procs(e, own, crit, o); kitHit(e, own); nameHit(e, own, crit); wordHit(e, own, crit); jewelHit(e, crit); baseHit(e, dmg, o); if (crit) impCrit(); if (e.borne) borneStruck(e); }
   } else if (d > 0) tally(e, d, false, o.col || '#b5ef5c');
   if (uq('execute') && !firm(e) && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
@@ -126,7 +127,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.body || e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  baseKill(e); deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
+  baseKill(e); deepKill(e); brandKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -139,7 +140,7 @@ function killFoe(e, o = {}) {
   if (e.elite && run.mode === 'map' && chance(0.12 * (1 + bounty()))) dropMap(e.x, e.y, run.map.t + (chance(0.2) ? 1 : 0));
   dropShards(e.x, e.y, F.sh * (e.elite ? 4 : 1), foeShards());
   if (!bn('blood') && chance(e.elite ? 0.6 : 0.055)) orbs.push({ kind: 'hp', x: e.x, y: e.y, vx: rand(-60, 60), vy: rand(-60, 60), t: 20, v: 0.12 });
-  if (e.elite && listShut()) return; if (e.elite) for (let i = poured('loud') ? 2 : 1; i > 0; i--) dropItem(e.x, e.y, bn('elite') ? 2 : 1); else if (chance(0.055 * (1 + 0.7 * bn('swarm')) * (1 + bounty()))) dropItem(e.x, e.y);
+  if (e.elite && listShut()) return; if (e.elite) for (let i = (poured('loud') ? 2 : 1) + (run.tor && chance(TOR.more * run.tor) ? 1 : 0); i > 0; i--) dropItem(e.x, e.y, bn('elite') ? 2 : 1); else if (chance(0.055 * (1 + 0.7 * bn('swarm')) * (1 + bounty()))) dropItem(e.x, e.y);
 }
 /** more: a bonus of its own, added to the others. */
 function dropShards(x, y, n, more = 0) {
@@ -160,7 +161,7 @@ function hurt(amt, src, o = {}) {
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
   if (P.oath && oathWards(src || o.by, o, amt)) return false;
   // flat: the harm is already worked out, so only what the hero does about it can change it
-  let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
+  let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (run.tor ? torHurt() : 1) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
   if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1); const whole = d;
   if (!o.flat) { d *= 1 - Math.min(0.75, P.st.armor + oathArmor() + epiArmor() + crowdArmor() + impArmor()); if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; } if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
   if (P.cls === 'warden') {
@@ -220,7 +221,7 @@ function useProp(p) {
 
 /* ---------- Item generation ---------- */
 function rollRarity(min = 0) {
-  const l = 1 + P.st.luck + (run.floor - 1) * 0.12 + run.tier * 0.12 + (run.rar || 0), x = Math.random();
+  const l = 1 + P.st.luck + (run.floor - 1) * 0.12 + run.tier * 0.12 + (run.tor ? run.tor * TOR.rar : 0) + (run.rar || 0), x = Math.random();
   const my = 0.018 * l, ep = 0.095 * l, ra = 0.33 * l;
   return Math.max(min, x < my ? 3 : x < my + ep ? 2 : x < my + ep + ra ? 1 : 0);
 }
@@ -228,11 +229,12 @@ function makeItem(rar, slot = pick(SLOTS)) {
   const it = { slot, rar, lvl: run.floor, pl: Math.min(22, run.floor - 1 + run.tier * 1.1), stats: [[IMPLICIT[slot][0], 1]] };
   const made = makeBase(it); for (let i = 0; i < RARITY[rar].aff; i++) addAffix(it); if (chance(0.12 + rar * 0.06)) it.sock = chance(0.25) ? 2 : 1;
   if (rar === 3 || (rar === 2 && chance(0.35))) it.uniq = pick(Object.keys(UNIQUES).filter(k => k === 'bounce' || !SLOTS.some(s => s !== slot && P.gear[s] && P.gear[s].uniq === k)));
+  if (run.tor) tormented(it);
   const word = made || pick(SLOT_NAMES[slot]);
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + word : pick(ITEM_PRE) + ' ' + word + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0) + (it.imp ? IMP_SCORE[IMPRINTS[it.imp].q] : 0)) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0) + (it.brand ? brandScore(it) : 0) + (it.imp ? IMP_SCORE[IMPRINTS[it.imp].q] : 0)) : 0;
 function dropItem(x, y, min = 0) {
   const it = makeItem(rollRarity(min)); if (ul('load')) return loadPays(it, x, y); if ((atl('uncarved') && it.rar < 3) || melts(it, x, y)) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
