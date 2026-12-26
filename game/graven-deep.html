@@ -10,7 +10,7 @@
   GRAVEN DEEP: a single-file action RPG. Only the recorded music (music/*.mp3) lives outside this file, and the game plays without it.
 
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
-             F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, H buffs of frayed items, Tab or I or Esc character sheet and pause
+             F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, H buffs of frayed items, Tab map overlay, I or Esc character sheet and pause
              M Atlas, O Oath, T stash. In menus: arrows or WASD move, Enter picks, Q / E turn pages, Esc steps back, / searches
              Every key and pad button can be changed under Options, Controls
              Shift click moves an item between bag and stash, right click wears, uses or refunds, Ctrl Z takes a point back
@@ -178,7 +178,7 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .twist:hover:not([disabled]){border-color:var(--c)}.twist:focus-visible{outline:2px solid #fff}.twist[disabled]{cursor:default;opacity:.55}.twist.on{opacity:1;border-color:#e3bd74;background:rgba(168,134,74,.2)}.twist.on b{color:#ffe9c0}.twist.rare{border-color:#7a4a6c}.twist.rare.on{border-color:#ffb3e6}
 
 /* ---------- Save and quit ---------- */
-.leave .ico,.acts2 .alt .ico{width:20px;height:20px;margin-right:10px}.alt.did{background:#3c4a2c;color:#d6f0b0}.alt.zm{min-width:42px;padding-inline:0}
+.leave .ico,.acts2 .alt .ico{width:20px;height:20px;margin-right:10px}.alt.did{background:#3c4a2c;color:#d6f0b0}.alt.zm{min-width:42px;padding-inline:0}.torment{display:flex;align-items:center;gap:12px;margin:10px 0 2px}.torment b{min-width:104px;text-align:center;color:#ff7a4a}
 #ui.scr-quit{background-color:rgba(8,7,6,.72)}.quitbox{margin:auto;width:min(420px,calc(100% - 24px));padding:28px;display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;background:#171410;border:2px solid #7a6238}.quitbox p{margin:0 auto}.quitbox .dim{margin-bottom:10px}.quitbox .face{margin:0 auto;border-color:var(--c)}
 #tree .ringc{fill:none;stroke:#2b241b}#tree .halo{fill:var(--c);stroke:none;opacity:0}#tree .sign{fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 #tree .on .halo{opacity:.28}#tree .can .halo{opacity:.1}#tree .can .sign{opacity:.95}#tree .on .sign{stroke:#17120c;opacity:1;stroke-width:2.4}#tree .nd:hover .halo,#tree .sel .halo{opacity:.45;stroke:none}#tree .nd:hover .sign,#tree .sel .sign{stroke-width:2.2}#tree .on:hover .sign{stroke:#17120c}
@@ -4711,7 +4711,7 @@ const SAVE_KEY = 'gravenDeep.v1', FILES = 5;
 const fileKey = i => i ? `${SAVE_KEY}.${i + 1}` : SAVE_KEY;
 const newGame = opt => ({
   ver: 3, era: 0, shards: 0, up: {}, cls: 'chrono', maps: [], atlas: {}, wall: {}, atree: [], way: null, mapsOpen: 0, runs: 0, wins: 0, kills: 0, bestFloor: 0,
-  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, scraps: {}, fragm: {}, wax: {}, felled: [], vowed: 0, key: null, pot: null, last: { n: 0, u: 0 }, vowed3: 0, tonics: {}, sip: null, task: null, pour: {}, fate: 1 + Math.floor(Math.random() * 1e9),
+  sk: {}, ch: {}, bag: {}, mat: {}, stash: [], golds: [], sway: null, luck: {}, ultras: {}, scraps: {}, fragm: {}, wax: {}, felled: [], vowed: 0, key: null, pot: null, last: { n: 0, u: 0 }, tor: { at: 0, top: 0, done: 0 }, vowed3: 0, tonics: {}, sip: null, task: null, pour: {}, fate: 1 + Math.floor(Math.random() * 1e9),
   opt: Object.assign({ sfx: 0.8, music: 0.5, shake: 1, numbers: true, crisp: false, wide: false }, opt)
 });
 const Save = {
@@ -4731,7 +4731,7 @@ const Save = {
   /** Fill the current game from a stored one, tolerating old or partial ones. */
   take(s) {
     const d = this.d = Object.assign(newGame(), s, { opt: Object.assign({}, this.d.opt, s.opt) });
-    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras', 'pour', 'scraps', 'fragm', 'wax']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps', 'felled']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null; if (!Array.isArray(d.key)) d.key = null; if (!d.last || typeof d.last !== 'object') d.last = { n: 0, u: 0 };
+    for (const k of ['sk', 'ch', 'bag', 'mat', 'tonics', 'up', 'atlas', 'luck', 'ultras', 'pour', 'scraps', 'fragm', 'wax']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; for (const k of ['stash', 'maps', 'felled']) if (!Array.isArray(d[k])) d[k] = []; if (!Array.isArray(d.sway)) d.sway = null; if (!Array.isArray(d.key)) d.key = null; if (!d.last || typeof d.last !== 'object') d.last = { n: 0, u: 0 }; mendTorment(d);
     if (!Array.isArray(s.golds)) { d.golds = d.stash.filter(it => it.rar === 3).slice(0, GOLD_MAX); d.stash = d.stash.filter(it => !d.golds.includes(it)); } // before the stash had tabs
     this.last = this.body(); mendGear(); if (!(s.ver >= 2)) this.upgrade(s); else if (!(s.ver >= 3)) { d.ver = 3; if (d.way) Object.assign(d.way, { left: 3, st: blank(), done: 0 }); }
     if (!s.wall || typeof s.wall !== 'object') creditWall(); if (!Array.isArray(s.felled)) d.vowed = s.mapsOpen && carvedCount() >= 50 ? 1 : 0; if (!s.last) d.vowed3 = s.mapsOpen && carvedCount() >= 80 ? 1 : 0; mendMarks(); mendFacets(); mendNames(); rubStones(); placeMaps();
@@ -5141,7 +5141,7 @@ const ACTIONS = {
   Walk: [['KeyW', 'Walk up'], ['KeyS', 'Walk down'], ['KeyA', 'Walk left'], ['KeyD', 'Walk right']],
   Fight: [['M0', 'Attack', 7], ['M2', 'First skill', 6], ['KeyQ', 'Second skill', 2], ['KeyE', 'Third skill', 1], ['Space', 'Dash', 0], ['KeyZ', 'Fourth skill', 10], ['KeyV', 'Fifth skill', 11], ['KeyR', 'Healing draught', 4], ['KeyH', 'Trigger item buffs', 13]],
   Loot: [['KeyF', 'Use and pick up', 3], ['KeyX', 'Salvage loot', 5]],
-  Pages: [['Tab', 'Gear and pause', 8], ['KeyB', 'Bag'], ['KeyT', 'Stash'], ['KeyJ', 'Abilities'], ['KeyU', 'Gems'], ['KeyC', 'Combos'], ['KeyN', 'Names'], ['KeyK', 'Skill levels'], ['KeyP', 'Passives'], ['KeyO', 'Oath'], ['KeyM', 'Atlas'], ['KeyL', 'Quests']]
+  Pages: [['Tab', 'Map overlay', 8], ['KeyI', 'Gear and pause'], ['KeyB', 'Bag'], ['KeyT', 'Stash'], ['KeyJ', 'Abilities'], ['KeyU', 'Gems'], ['KeyC', 'Combos'], ['KeyN', 'Names'], ['KeyK', 'Skill levels'], ['KeyP', 'Passives'], ['KeyO', 'Oath'], ['KeyM', 'Atlas'], ['KeyL', 'Quests']]
 };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];
 const KEY_NAMES = { M0: 'Left mouse', M1: 'Middle mouse', M2: 'Right mouse', M3: 'Mouse 4', M4: 'Mouse 5', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', IntlBackslash: '<', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', PageUp: 'Page Up', PageDown: 'Page Down', NumpadEnter: 'Num Enter', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .' };
@@ -6592,6 +6592,53 @@ const skinName = cls => (skinOf(cls) || [0, CLASSES[cls].name])[1];
 const looksOf = cls => [['', CLASSES[cls].name, 'As first buried.'], ...(SKINS[cls] || [])];
 function wearSkin(cls, id) { hero(cls); const h = Save.d.ch[cls]; if (id && SKINS[cls].some(q => q[0] === id)) h.skin = id; else delete h.skin; Save.write(); }
 /* =====================================================================
+   2v. TORMENT: ten levels above the map tiers, the gear that only drops there, and the Brands on it
+   In the save: tor, { at: the level the next map opens at, top: the deepest one open, done: the deepest one finished }.
+   On a way: tor, the level it was opened at. On an item: tor, the level it dropped at, brand, a key of BRANDS, and brandR,
+   how good the roll was, from 0 to 1. Saves hold these keys, so never rename one. See 04r_torment.js.
+   ===================================================================== */
+/**
+ * max: levels. from: lowest map tier it can be used on. hp, hurt: what each level multiplies foes' health and blows by; steep: how much more each level adds than the one before.
+ * loot, rar, chase, xp: added to each kind of find per level. more: chance per level of a second item from an elite.
+ * stat: how much each level adds to these stats of an item. mark: chance of a Brand by rarity. stone: chance of a Branding Iron from a keeper, and more per level.
+ */
+const TOR = { max: 10, from: 10, hp: 1.5, steep: 1.042, hurt: 1.08, loot: 0.12, rar: 0.25, chase: 0.15, xp: 0.2, more: 0.08, stat: { dmg: 0.2, hp: 0.15, regen: 0.15, critDmg: 0.06 }, mark: [0.1, 0.3, 0.65, 1], stone: [0.25, 0.05] };
+/** The map tier that has to be finished at a level to open the next. 0 is no Torment at all. */
+const torNeed = l => Math.min(16, TOR.from + l);
+/**
+ * Brands multiply damage, each on its own condition, and different ones multiply each other. Two of the same count once.
+ * s: what a perfect one adds at the last level, 1 being +100%. on: whether it counts for this blow, or how far, up to CAP for the ones that grow.
+ */
+const BRAND = { cap: 1.5, near: 260, keen: 4 };
+const BRANDS = {
+  crack: { n: 'Cracked Bell', s: 1.3, t: 'with critical hits', on: (e, o, crit) => crit },
+  rot: { n: 'Slow Rot', s: 3, t: 'over time', on: (e, o) => !!o.dot },
+  plain: { n: 'Plain Speech', s: 2, t: 'with your basic attack', on: () => srcAb === 0 },
+  craft: { n: 'Trade Secret', s: 1.5, t: 'with the skills you wear', on: () => isWorn(srcAb) },
+  lent: { n: 'Lent Hands', s: 2.2, t: 'with skills of another class', on: () => isWorn(srcAb) && borrowed(P.kit[srcAb], P.cls) },
+  keen: { n: 'Near Miss', s: 2.4, t: `for ${BRAND.keen} seconds after a Perfect Dodge`, on: () => P.brandT > gameT },
+  fallen: { n: 'Kneeling Stone', s: 3, t: 'to staggered foes', on: e => e.stagger > 0 },
+  whole: { n: 'Unbroken', s: 1.5, t: 'while you are above 80% health', on: () => P.hp > P.st.maxHp * 0.8 },
+  brink: { n: 'Last Candle', s: 3, t: 'while you are below 40% health', on: () => P.hp < P.st.maxHp * 0.4 },
+  rooted: { n: 'Deep Footing', s: 1.8, t: 'while you stand still', on: () => !(P.moveT > 0) },
+  stride: { n: 'Long Road', s: 1.4, t: 'while you move', on: () => P.moveT > 0 },
+  crowd: { n: 'Full House', s: 1.8, t: 'with three or more foes close to you', on: () => P.close > 2 },
+  alone: { n: 'One Chair', s: 1.8, t: 'with one foe or none close to you', on: () => !(P.close > 1) },
+  tall: { n: 'Named Grudge', s: 1.6, t: 'to elites and keepers', on: e => !!e.elite || firm(e) },
+  sick: { n: 'Salted Wound', s: 1.4, t: 'to foes that are burning, poisoned, chilled or stunned', on: e => e.burn > 0 || e.poison > 0 || e.chill > 0 || e.freeze > 0 || e.stun > 0 },
+  over: { n: 'Past Counting', s: 1.8, grows: 1, t: 'at 200% crit chance, and more or less with every point above 100%', on: () => P.st.crit - 1 },
+  haste: { n: 'Hurried Hand', s: 1.6, grows: 1, t: 'at 200% attack speed, and more or less with every point above 100%', on: () => P.st.aspd - 1 },
+  flesh: { n: 'Heavy Bones', s: 1.4, grows: 1, t: 'at 5,000 health, and more or less with every point you have', on: () => P.st.maxHp / 5000 }
+};
+const BRAND_KEYS = Object.keys(BRANDS), BRAND_COL = '#ff7a4a';
+MATS.brand = { n: 'Branding Iron', col: BRAND_COL, chase: 1, w4: 0, lesson: 'brand', t: 'Raises an item to the deepest Torment you have finished and burns a new Brand into it. Works on Ultra Uniques and corrupted items too.' };
+CHASE_KEYS.push('brand');
+Object.assign(LESSONS, {
+  torment: { t: 'It can get worse', art: 'npc_tobin', p: () => [`Torment is open. Before you open a map of tier ${TOR.from} or deeper, choose a level beside it. Each level gives foes far more health than the last and makes them hit harder.`, 'Gear that drops there is stronger the higher the level, and can carry a Brand. Brands multiply your damage, and they multiply each other. The best builds wear eight different ones that all fit.'], go: ['See the Atlas', 'atlas'] },
+  brand: { t: 'Still hot', art: 'npc_hessel', p: () => ['A Branding Iron raises an item to the deepest Torment you have finished, and gives it a new Brand in place of any it has. It works on things nothing else can change.', 'You only carry it for now. Bank it at the Namestone, finish the map, or go home to keep it.'], go: ['See the currencies', 'chase'] }
+});
+SOUNDS.c_brand = s => { s.noise(1.1, 6200, 900, 0.22, 'bandpass', 1.4); [196, 294, 392, 587].forEach((f, i) => { s.tone(f, f, 1.3, 'triangle', 0.14, 0.12 + i * 0.12); s.tone(f * 2, f * 1.98, 0.9, 'sine', 0.05, 0.14 + i * 0.12); }); s.tone(65, 49, 1.6, 'sine', 0.35); };
+/* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
 const CW = 34, CH = 28, GW = 4, GH = 4, MW = CW * GW, MH = CH * GH;
@@ -6837,7 +6884,7 @@ function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
   P.uniq = {}; P.ult = null; P.epi = {}; P.bind = {}; P.syl = {}; P.word = null; P.imp = {};
   for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = Math.max(P.epi[it.epi] || 0, isBase(it, 'wire') ? 2 : 1); if (it.bind) P.bind[it.bind] = 1; for (const k of it.syl || []) P.syl[k] = 1; if (it.word) P.word = it.word; if (it.imp && !it.mute) P.imp[it.imp] = 1; }
-  readBases(s); deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
+  readBases(s); readBrands(); deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
   st.aspd = 1 + s.aspd / 100; st.crit = s.crit / 100; st.critDmg = 1 + s.critDmg / 100;
@@ -6889,12 +6936,13 @@ function hitFoe(e, dmg, o = {}) {
   const crit = !o.dot && (o.crit || chance(P.st.crit + gem('keen') / 100 + oathCrit(e, o)));
   if (ks('doom') && !o.dot) d *= crit ? 1.4 : 0.7;
   if (crit) d *= P.st.critDmg; else if (bn('wounds') && !o.dot) d *= 0.85;
+  const brand = brandMult(e, o, crit); d *= brand;   // whatever a blow sets off is worked out without it, and gets its own
   // Oathguards block from the front unless vulnerable
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
   if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.lord) d = lordTakes(e, d); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
-  d *= rand(0.93, 1.07); d = faceGuard(e, o, d); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; deepHit(e, real, crit, o); hushHit(e, real); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, d, crit, o);
-  if (bn('blood')) heal(d * 0.03, true);
+  d *= rand(0.93, 1.07); d = faceGuard(e, o, d); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; const own = d / brand; deepHit(e, real, crit, o, brand); hushHit(e, real); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, own, crit, o);
+  if (bn('blood')) heal(own * 0.03, true);
   if (!o.dot) {
     e.flash = 0.09; e.aggro = true;
     const a = o.ang === undefined ? angTo(P, e) : o.ang;
@@ -6903,7 +6951,7 @@ function hitFoe(e, dmg, o = {}) {
     if (!e.duel && !(e.lord && !d)) tally(e, d, crit);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
-    if (!o.proc) { procs(e, d, crit, o); kitHit(e, d); nameHit(e, d, crit); wordHit(e, d, crit); jewelHit(e, crit); baseHit(e, dmg, o); if (crit) impCrit(); if (e.borne) borneStruck(e); }
+    if (!o.proc) { procs(e, own, crit, o); kitHit(e, own); nameHit(e, own, crit); wordHit(e, own, crit); jewelHit(e, crit); baseHit(e, dmg, o); if (crit) impCrit(); if (e.borne) borneStruck(e); }
   } else if (d > 0) tally(e, d, false, o.col || '#b5ef5c');
   if (uq('execute') && !firm(e) && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
@@ -6942,7 +6990,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.body || e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  baseKill(e); deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
+  baseKill(e); deepKill(e); brandKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -6955,7 +7003,7 @@ function killFoe(e, o = {}) {
   if (e.elite && run.mode === 'map' && chance(0.12 * (1 + bounty()))) dropMap(e.x, e.y, run.map.t + (chance(0.2) ? 1 : 0));
   dropShards(e.x, e.y, F.sh * (e.elite ? 4 : 1), foeShards());
   if (!bn('blood') && chance(e.elite ? 0.6 : 0.055)) orbs.push({ kind: 'hp', x: e.x, y: e.y, vx: rand(-60, 60), vy: rand(-60, 60), t: 20, v: 0.12 });
-  if (e.elite && listShut()) return; if (e.elite) for (let i = poured('loud') ? 2 : 1; i > 0; i--) dropItem(e.x, e.y, bn('elite') ? 2 : 1); else if (chance(0.055 * (1 + 0.7 * bn('swarm')) * (1 + bounty()))) dropItem(e.x, e.y);
+  if (e.elite && listShut()) return; if (e.elite) for (let i = (poured('loud') ? 2 : 1) + (run.tor && chance(TOR.more * run.tor) ? 1 : 0); i > 0; i--) dropItem(e.x, e.y, bn('elite') ? 2 : 1); else if (chance(0.055 * (1 + 0.7 * bn('swarm')) * (1 + bounty()))) dropItem(e.x, e.y);
 }
 /** more: a bonus of its own, added to the others. */
 function dropShards(x, y, n, more = 0) {
@@ -6976,7 +7024,7 @@ function hurt(amt, src, o = {}) {
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
   if (P.oath && oathWards(src || o.by, o, amt)) return false;
   // flat: the harm is already worked out, so only what the hero does about it can change it
-  let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
+  let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (run.tor ? torHurt() : 1) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
   if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1); const whole = d;
   if (!o.flat) { d *= 1 - Math.min(0.75, P.st.armor + oathArmor() + epiArmor() + crowdArmor() + impArmor()); if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; } if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
   if (P.cls === 'warden') {
@@ -7036,7 +7084,7 @@ function useProp(p) {
 
 /* ---------- Item generation ---------- */
 function rollRarity(min = 0) {
-  const l = 1 + P.st.luck + (run.floor - 1) * 0.12 + run.tier * 0.12 + (run.rar || 0), x = Math.random();
+  const l = 1 + P.st.luck + (run.floor - 1) * 0.12 + run.tier * 0.12 + (run.tor ? run.tor * TOR.rar : 0) + (run.rar || 0), x = Math.random();
   const my = 0.018 * l, ep = 0.095 * l, ra = 0.33 * l;
   return Math.max(min, x < my ? 3 : x < my + ep ? 2 : x < my + ep + ra ? 1 : 0);
 }
@@ -7044,11 +7092,12 @@ function makeItem(rar, slot = pick(SLOTS)) {
   const it = { slot, rar, lvl: run.floor, pl: Math.min(22, run.floor - 1 + run.tier * 1.1), stats: [[IMPLICIT[slot][0], 1]] };
   const made = makeBase(it); for (let i = 0; i < RARITY[rar].aff; i++) addAffix(it); if (chance(0.12 + rar * 0.06)) it.sock = chance(0.25) ? 2 : 1;
   if (rar === 3 || (rar === 2 && chance(0.35))) it.uniq = pick(Object.keys(UNIQUES).filter(k => k === 'bounce' || !SLOTS.some(s => s !== slot && P.gear[s] && P.gear[s].uniq === k)));
+  if (run.tor) tormented(it);
   const word = made || pick(SLOT_NAMES[slot]);
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + word : pick(ITEM_PRE) + ' ' + word + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0) + (it.imp ? IMP_SCORE[IMPRINTS[it.imp].q] : 0)) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0) + (it.brand ? brandScore(it) : 0) + (it.imp ? IMP_SCORE[IMPRINTS[it.imp].q] : 0)) : 0;
 function dropItem(x, y, min = 0) {
   const it = makeItem(rollRarity(min)); if (ul('load')) return loadPays(it, x, y); if ((atl('uncarved') && it.rar < 3) || melts(it, x, y)) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
@@ -7209,7 +7258,7 @@ const loose = it => it.stats.filter(a => isAff(a) && !isGilt(it, a));
 const strip = it => { it.stats = it.stats.filter(a => !isAff(a) || isGilt(it, a)); };
 function recalc(it) {
   const R = RARITY[it.rar], part = slotShare(it);
-  for (const a of it.stats) if (!isAff(a)) { const [, ib, ig] = implicitOf(it, a[0]); a[1] = Math.max(1, Math.round((ib + ig * it.pl) * R.mul * part * (it.blk ? OVER.base : 1))); } else { const S = STATS[a[0]]; a[1] = Math.max(1, Math.round((lerp(S[1] * 0.75, S[2] * 1.2, a[2]) + S[3] * it.pl * (0.75 + a[2] * 0.4)) * R.mul * part)); }
+  for (const a of it.stats) if (!isAff(a)) { const [, ib, ig] = implicitOf(it, a[0]); a[1] = Math.max(1, Math.round((ib + ig * it.pl) * R.mul * part * (it.tor ? torStat(it, a[0]) : 1) * (it.blk ? OVER.base : 1))); } else { const S = STATS[a[0]]; a[1] = Math.max(1, Math.round((lerp(S[1] * 0.75, S[2] * 1.2, a[2]) + S[3] * it.pl * (0.75 + a[2] * 0.4)) * R.mul * part * (it.tor ? torStat(it, a[0]) : 1))); }
   it.score = itemScore(it); return it;
 }
 /** Crafted rolls lean upward with Smithing. */
@@ -7300,10 +7349,10 @@ function deepMult(e, o) {
   return m;
 }
 /** Everything that happens because a foe was struck by an ability. */
-function deepHit(e, d, crit, o) {
+function deepHit(e, d, crit, o, brand = 1) {
   const worth = d / hpScale() * (1 + run.floor * 0.12 + run.tier * 0.3); if (!(worth > 0)) return;
   gainSk('onslaught', worth * 0.055); gainSk('vitality', worth * 0.03); if (crit) gainSk('precision', worth * 0.08);
-  if (o.dot || o.proc) return; const raw = d / P.st.dmg;
+  if (o.dot || o.proc) return; const raw = d / P.st.dmg / brand;
   if (srcAb >= 0) {
     gainSk(ABIL[P.kit[srcAb]].cls, worth * 0.065); let v; if (!srcAb && P.sips) gainRes(0.022);
     if ((v = gem('chain'))) { const n = nearFoe(e.x, e.y, 200, [e]); if (n) { bolt(e.x, e.y - 10, n.x, n.y - 10, '#bfe9ff'); hitFoe(n, raw * v / 100, { proc: true, col: '#bfe9ff' }); } }
@@ -7325,7 +7374,7 @@ function deepHurt(d, src, dot) {
 function deepKill(e) {
   if (P.st.leech) heal(P.st.leech, true); if (ks('under')) { heal(P.st.maxHp * 0.02, true); gainRes(0.04); }
   if (srcAb >= 0 && gem('reap')) P.cd[srcAb] = Math.max(0, P.cd[srcAb] - gem('reap'));
-  if (e.minion) return; const F = e.boss ? null : FOES[e.type], k = (1 + (run.floor - 1) * 0.3) * (1 + run.tier * 0.4);
+  if (e.minion) return; const F = e.boss ? null : FOES[e.type], k = (1 + (run.floor - 1) * 0.3) * (1 + run.tier * 0.4) * (1 + (run.tor || 0) * TOR.xp);
   if (!atl('learn')) gainXp((e.boss ? 90 : F.cost * 3 * (e.elite ? 4 : 1)) * k);
   if (e.boss) { if (atl('flood') || away()) return; const more = 1 + atl('keep'); dropMat(e.x, e.y, 4 * more * foeMats()); findGem(e.x, e.y, 1.5 * more); if (chance(0.3 + run.tier * 0.08)) for (let n = share(more * foeMats() * (1 + atl('mat'))); n > 0; n--) orbs.push({ kind: 'mat', id: 'sigil', x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); return; }
   if (e.bare) return; taskKill(e); if (e.elite) { questEvent('elite'); dropMat(e.x, e.y, (1 + (chance(0.5) ? 1 : 0)) * foeMats()); findGem(e.x, e.y, 0.4); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y, foeMats()); findGem(e.x, e.y, 0.012); }
@@ -7822,7 +7871,7 @@ function jewelKill(e) { if (P.ct !== 'lamp' || e.minion || (P.wicks = (P.wicks |
 /** hold: seconds without a blow before a number leaves. long: the most one number may run. near: how close foes share one. most: numbers for ordinary foes at once. */
 const TALLY = { hold: 0.7, fade: 0.35, long: 3, near: 95, most: 5 };
 let tallies = [];
-const tallyWord = v => { const n = Math.round(v); return n < 10000 ? String(n) : n < 999500 ? (n / 1000).toFixed(n < 99950 ? 1 : 0) + 'k' : (n / 1e6).toFixed(1) + 'M'; };
+const tallyWord = v => { const n = Math.round(v); return n < 10000 ? String(n) : n < 999500 ? (n / 1000).toFixed(n < 99950 ? 1 : 0) + 'k' : n < 999.5e6 ? (n / 1e6).toFixed(n < 99.95e6 ? 1 : 0) + 'M' : n < 999.5e9 ? (n / 1e9).toFixed(n < 99.95e9 ? 2 : 0) + 'B' : (n / 1e12).toFixed(2) + 'T'; };
 /** The number a blow on this foe belongs to. Bosses and elites keep their own. Ordinary foes standing together share one. */
 function tallyOf(e) {
   const own = !!(e.elite || firm(e)), open = tallies.filter(t => !t.off && t.own === own);
@@ -7930,7 +7979,7 @@ function rollOrb(o, dt) {
    cannot be used waits in Save.d.odd, and both come back when a version that knows them opens the file.
    ===================================================================== */
 /** The marks an item can carry, and the table each has to be found in. */
-const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS });
+const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS, brand: BRANDS });
 /** Put an item right. False when there is no telling what it is. */
 function mendItem(it) {
   if (!it || typeof it !== 'object' || !SLOTS.includes(it.slot) || !Array.isArray(it.stats)) return false;
@@ -7939,11 +7988,13 @@ function mendItem(it) {
   for (const k in marks) { if (!it[k] && odd[k] && marks[k][odd[k]]) { it[k] = odd[k]; delete odd[k]; } if (it[k] && !marks[k][it[k]]) { odd[k] = it[k]; delete it[k]; } }
   const all = [...it.stats, ...(odd.stats || [])], bad = all.filter(a => !good(a)); if (bad.length || odd.stats) { it.stats = all.filter(good); if (bad.length) odd.stats = bad; else delete odd.stats; } if (!it.stats.length) it.stats = [[IMPLICIT[it.slot][0], 1]];
   if (it.syl || odd.syl) { const l = [...(Array.isArray(it.syl) ? it.syl : []), ...(odd.syl || [])], no = l.filter(k => !SYLS[k]); it.syl = l.filter(k => SYLS[k]); if (!it.syl.length) delete it.syl; if (no.length) odd.syl = no; else delete odd.syl; }
-  if (it.gilt && !Array.isArray(it.gilt)) delete it.gilt; if (it.slate && !isFinite(it.slate)) delete it.slate;
+  if (it.gilt && !Array.isArray(it.gilt)) delete it.gilt; if (it.slate && !isFinite(it.slate)) delete it.slate; if (it.tor !== undefined && !(it.tor >= 1)) delete it.tor; if (it.brand && !(it.brandR >= 0 && it.brandR <= 1)) it.brandR = 0;
   if (!odd.base) oldBase(it); if (Object.keys(odd).length) it.odd = odd; else delete it.odd; recalc(it); return true;
 }
 /** A map only has to be readable: one from an older Atlas has no place of its own yet, and placeMaps finds it one. */
 const mendMap = m => !!m && typeof m === 'object' && isFinite(m.t) && Array.isArray(m.m) && m.m.every(k => MAP_MODS[k]) && (!m.lord || !!LORDS[m.lord]);
+/** The Torment levels a file has open. */
+function mendTorment(d) { const t = d.tor && typeof d.tor === 'object' ? d.tor : {}, n = k => clamp(Math.floor(+t[k]) || 0, 0, TOR.max); d.tor = { at: n('at'), top: n('top'), done: n('done') }; }
 /** Look over every item and map of the open file. Returns how many had to be put aside. */
 function mendGear(d = Save.d) {
   const old = Array.isArray(d.odd) ? d.odd : [], aside = [], fits = (fn, x) => { try { return fn(x); } catch (e) { return false; } }, sift = (l, fn, to) => l.filter(x => fits(fn, x) || (x && aside.push({ to, x }), false));
@@ -7965,7 +8016,7 @@ const staked = id => { const M = matOf(id); return !!(M && M.chase); };
 /* ---------- Finding them ---------- */
 const pickChase = () => { let q = rand(CHASE_KEYS.reduce((s, k) => s + MATS[k].w4, 0)); for (const k of CHASE_KEYS) if ((q -= MATS[k].w4) <= 0) return k; return CHASE_KEYS[0]; };
 /** One roll in a map of the endgame. Deeper maps and maps with more loot help. */
-const chaseHit = p => !!run && !!run.map && chance(p * (1 + CHASE.tier * (run.map.t - 1)) * (1 + (run.q || 0)));
+const chaseHit = p => !!run && !!run.map && chance(p * (1 + CHASE.tier * (run.map.t - 1)) * (1 + (run.q || 0)) * (1 + (run.tor ? run.tor * TOR.chase : 0)));
 /** It waits for the hero for as long as it takes, and comes from any distance once the fight is over. */
 function dropChase(x, y, id = pickChase()) {
   const M = MATS[id], a = rand(TAU); orbs.push({ kind: 'mat', id, sure: 1, x, y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, t: 120, v: 1 }); Snd.play('c_' + id); shake(12); slowmo = Math.max(slowmo, 0.5);
@@ -8305,6 +8356,44 @@ function useImprints() {
   for (const k of go) { impRest(k, IMPRINTS[k].cd); const keep = srcAb; srcAb = -1; IMP_CAST[k](); srcAb = keep; num(P.x, P.y - 22, IMPRINTS[k].n, IMP_COL[IMPRINTS[k].q], 15); }
 }
 /* =====================================================================
+   4r. TORMENT: opening levels, how much harder and richer they are, and what Brands do. Numbers and words are in 02v_torment.js.
+   On the hero: P.brand, { key: multiplier } for each Brand worn, the strongest of its kind, set in computeStats.
+   ===================================================================== */
+/** The deepest level open. Somebody who has finished a tier 10 map before Torment existed has the first. */
+const torTop = () => { const d = Save.d; return Math.max(d.tor.top, Object.values(d.atlas).some(t => t >= TOR.from) || ATLAS.some(a => a.t >= TOR.from && isCarved(a.i)) ? 1 : 0); };
+const torAt = () => clamp(Save.d.tor.at, 0, torTop());
+/** The level a map would be opened at now. */
+const torFor = m => m.t >= TOR.from ? torAt() : 0;
+const torHp = (l = run.tor) => Math.pow(TOR.hp, l) * Math.pow(TOR.steep, l * l), torHurt = (l = run.tor) => Math.pow(TOR.hurt, l);
+/** A map has been finished. was: the deepest level open before it. */
+function torDone(w, was) {
+  const T = Save.d.tor, l = w.tor || 0; T.top = torTop(); if (l) T.done = Math.max(T.done, l);
+  if (l && l === T.top && l < TOR.max && w.m.t >= torNeed(l)) T.top = l + 1; if (T.top <= was) return;
+  toast(`Torment ${T.top} is open`, BRAND_COL, 5); Snd.play('c_brand'); teach('torment');
+}
+
+/* ---------- Gear ---------- */
+const torStat = (it, k) => 1 + (TOR.stat[k] || 0) * it.tor;
+const pickBrand = not => pick(BRAND_KEYS.filter(k => k !== not));
+function setBrand(it) { it.brand = pickBrand(it.brand); it.brandR = Math.random(); }
+/** Something made in a map at a Torment level belongs to it. */
+function tormented(it) { it.tor = run.tor; if (chance(TOR.mark[it.rar])) setBrand(it); }
+/** What a Brand multiplies damage by when it counts in full. */
+const brandVal = it => 1 + BRANDS[it.brand].s * (0.35 + 0.65 * (it.brandR || 0)) * ((it.tor || 1) + 3) / (TOR.max + 3);
+const brandScore = it => (brandVal(it) - 1) * 120;
+function readBrands() { P.brand = {}; for (const k of SLOTS) { const it = P.gear[k]; if (it && it.brand) P.brand[it.brand] = Math.max(P.brand[it.brand] || 1, brandVal(it)); } }
+/** All Brands that count for this blow, together. */
+function brandMult(e, o, crit) { let m = 1; for (const k in P.brand) { const x = BRANDS[k].on(e, o, crit); if (x > 0) m *= 1 + (P.brand[k] - 1) * Math.min(BRAND.cap, +x); } return m; }
+ON.dodge.push(() => { if (!phantom) P.brandT = gameT + BRAND.keen; });
+
+/* ---------- The Branding Iron ---------- */
+function brandKill(e) { if (!run.tor || !e.boss || e.minion || e.bare || e.past || e.duel || !onWay() || atl('flood')) return; if (e.lord || chance(TOR.stone[0] + TOR.stone[1] * run.tor)) dropChase(e.x, e.y, 'brand'); }
+/** It sits outside whatever else was done to an item, so corruption does not stop it. A mirrored copy never changes. */
+const canBrand = it => chaseLeft('brand') && !it.mir;
+function brandItem(it) { if (!canBrand(it)) return false; it.tor = Math.max(it.tor || 0, Save.d.tor.done, 1); setBrand(it); recalc(it); addMat('brand', -1); gainSk('smithing', 250); return `Torment ${it.tor}, ${BRANDS[it.brand].n}: ${brandSay(it)}`; }
+CHASE_USE.brand = { can: canBrand, run: brandItem };
+const brandSay = it => `${brandVal(it).toFixed(2)} times the damage ${BRANDS[it.brand].t}`;
+/* =====================================================================
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
@@ -8529,7 +8618,7 @@ function updatePlayer(dt) {
     if (tw('bulwark.dome')) dome(P.x, P.y, 95, 3, '#ffd9a8'); if (tw('bulwark.paid') && P.absorbed > 0) heal(Math.min(P.absorbed * 0.25, P.st.maxHp * 0.25)); srcAb = -1;
   }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
-  if (ks('host') || ks('lone') || epiOn('masons')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
+  if (ks('host') || ks('lone') || epiOn('masons') || P.brand.crowd || P.brand.alone) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
   tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt); tickBases(dt); tickTies(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }
@@ -10319,7 +10408,7 @@ const plateAt = i => { const a = gameT * 1.1 + i * TAU / PLATE_MOST; return { x:
    ===================================================================== */
 /** The story is one long climb with rests, so it presses harder than a single map of the same depth. */
 const press = (a, b) => run.mode === 'story' ? (a + b * run.area) * (1 - 0.07 * (camp().st.fell || 0)) : 1;   // each death in an area wears its dead down a little
-const hpScale = () => 1.45 * press(1.15, 0.07) * (1 + (run.floor - 1) * 0.72 + Math.pow(run.floor - 1, 2) * 0.09) * Math.pow(1.62, run.tier) * (mm('thick') ? 1.3 : 1) * Math.pow(1.12, bn('blades'));
+const hpScale = () => 1.45 * press(1.15, 0.07) * (1 + (run.floor - 1) * 0.72 + Math.pow(run.floor - 1, 2) * 0.09) * Math.pow(1.62, run.tier) * (run.tor ? torHp() : 1) * (mm('thick') ? 1.3 : 1) * Math.pow(1.12, bn('blades'));
 const dmgScale = () => press(1.65, 0.15) * (1.3 + (run.floor - 1) * 0.42);
 const foeSpeed = () => (mm('swift') ? 1.15 : 1) * (1 + 0.15 * bn('volatile'));
 
@@ -11229,10 +11318,10 @@ const inHub = () => !!run && run.mode === 'hub';
 /** Saved state of the place the hero stands in, or null in the Sanctuary. */
 const place = () => run.mode === 'story' ? camp().st : run.mode === 'map' && Save.d.way ? Save.d.way.st : null;
 const mm = id => !!(run && run.mods && run.mods[id]);
-const bounty = () => (run.q || 0) + (Object.keys(run.boons).length && !ul('cup') ? atl('boon') : 0) + 0.6 * atl('dark');
+const bounty = () => (run.q || 0) + (Object.keys(run.boons).length && !ul('cup') ? atl('boon') : 0) + 0.6 * atl('dark') + (run.tor || 0) * TOR.loot;
 
 function newRun(mode, o = {}) {
-  Tips.q.length = 0; const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
+  Tips.q.length = 0; const cls = Save.d.cls; run = Object.assign({ cls, mode, tier: 0, tor: 0, floor: 1, boons: {}, mods: null, q: 0, rar: 0, kills: 0, shards: 0, time: 0, dealt: 0, taken: 0, casts: 0, state: 'play', rerolls: Save.up('reroll'), winded: false, boss: null, drops: {}, feed: [] }, o);
   if (!Save.d.task) newTask(); newPlayer(run.lent ? run.lent.cls : cls);
 }
 /** Drink the readied tonic. Tonics are saved for the road, never spent in the Sanctuary. */
@@ -11356,7 +11445,7 @@ function enterHub() {
   if (c.f.truth && (c.a >= 7 || c.done)) put('npc_edrin', 2.6, -4.4, 'Speak with Edrin', null, { npc: 'edrin', talk: 'edrin1' });
   openDoor(); if (Save.d.pot) { payPot(); toast('What you won under the map is in your stash', '#d9b48a', 4); }
 }
-function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}${w.m.lord ? '' : `, tier ${w.m.t}`} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
+function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}${w.m.lord ? '' : `, tier ${w.m.t}`}${w.tor ? `, Torment ${w.tor}` : ''} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
 /** Walk out of wherever the hero is. A map with nothing left to do closes behind them. */
 function leavePlace() { tellSafe(shutWay()); Save.write(); enterHub(); }
 
@@ -11387,7 +11476,7 @@ function tradeUp(t) { const pickd = Save.d.maps.filter(m => m.t === t).sort((a, 
 /** The way keeps the Atlas Tree as it is now, so changing the tree changes the next map and not this one. */
 function openMap(m) {
   const tree = Save.d.atree.slice(), boons = tree.includes('bad') ? { [pick(Object.keys(BOONS).filter(k => k !== 'vault'))]: 1 } : {};
-  waxBack(m); closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); rollGuard(Save.d.way); Save.d.runs++; Save.write(); openDoor();
+  waxBack(m); closeWay(); Save.d.maps.splice(Save.d.maps.indexOf(m), 1); Save.d.way = { m, tor: torFor(m), left: tree.includes('kings') ? 1 : 3, seed: randi(1, 1e9), st: blank(), boons, tree, done: 0 }; takeHand(Save.d.way); rollGuard(Save.d.way); Save.d.runs++; Save.write(); openDoor();
 }
 /** back: the hero comes up from a place under the map, which costs no entry. */
 function enterMap(back) {
@@ -11397,7 +11486,7 @@ function enterMap(back) {
 }
 /** The guardian of a map is down: note it, and pay out maps so there is always a next one. */
 function mapBossDown(e) {
-  const w = Save.d.way, m = run.map; if (!w) return; if (e.lord) return lordDown(e, w); const opened = carveSpot(m.s); w.done = 1; swayMoves(m.s); Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t);
+  const w = Save.d.way, m = run.map; if (!w) return; if (e.lord) return lordDown(e, w); const was = torTop(), opened = carveSpot(m.s); w.done = 1; swayMoves(m.s); Save.d.fed = 0; bankCarried(w); questEvent('map'); Save.d.atlas[m.b] = Math.max(Save.d.atlas[m.b] || 0, m.t); torDone(w, was);
   for (let n = poured('mourn') ? 2 : 1; n > 0; n--) guardMaps(e, m, opened);
   rollScrap(e, m); rollWax(e, m);
   if (!atl('flood')) dropShards(e.x, e.y, 20 + m.t * 3, atl('keep') + foeShards());
@@ -12300,7 +12389,7 @@ const canOpen = k => !!Save.d.mapsOpen && scraps(k) >= SCRAP.need;
 /** Three Scraps, and the way is open. Marks of the Atlas Tree about maps mean nothing in there; the ones about Lords do. */
 function openLord(k) {
   if (!LORD_KEYS.includes(k) || !canOpen(k) || (run && !inHub())) return false; closeWay(); addTo('scraps', k, -SCRAP.need); const s = ATLAS.find(a => a.t === MAP_TIERS && a.q === LORDS[k].q).i;
-  Save.d.way = { m: { s, b: LORDS[k].place, t: MAP_TIERS, r: 0, m: [], x: 0, lord: k }, left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['seal', 'trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
+  Save.d.way = { m: { s, b: LORDS[k].place, t: MAP_TIERS, r: 0, m: [], x: 0, lord: k }, tor: torAt(), left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['seal', 'trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
 }
 
 /* ---------- When one falls ---------- */
@@ -12333,7 +12422,7 @@ const keyFull = () => LORD_KEYS.every(k => keyNames().includes(k) && nameDepth(k
 function openLast() {
   if (!keyHeld() || !Save.d.mapsOpen || (run && !inHub())) return false; const full = keyFull(); closeWay(); Save.d.key = null;
   const m = { s: ATLAS.find(a => a.t === MAP_TIERS).i, b: LAST.place, t: MAP_TIERS, r: 0, m: [], x: 0, lord: 'unwritten' }; if (full) m.uber = 1;
-  Save.d.way = { m, left: full ? 1 : LAST_KEY.entries, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
+  Save.d.way = { m, tor: torAt(), left: full ? 1 : LAST_KEY.entries, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
 }
 /** It has fallen. Called in place of lordDown. */
 function lastDown(e, w) {
@@ -12353,7 +12442,7 @@ function lastDown(e, w) {
    ===================================================================== */
 const inPit = () => !!run && run.mode === 'pit', inRift = () => !!run && run.mode === 'rift', away = () => inPit() || inRift();
 /** How a map is run, the same for the places under it. */
-function wayRun(w) { const g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1; return { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree), hand: takeHand(w) }; }
+function wayRun(w) { const g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1; return { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, tor: w.tor || 0, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree), hand: takeHand(w) }; }
 
 /* ---------- The way down ---------- */
 const openFloor = w => !!w && !w.m.lord && (w.tree || []).includes('open');
@@ -13249,7 +13338,7 @@ const lootKeys = () => { const f = Binds.say('KeyF'), x = Binds.say('KeyX'); ret
 /** Loot at your feet: only what would change if you put it on. */
 function comparePanel(it, vw, vh) {
   const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = hue(it), tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
-  const notes = [...(it.base ? [[`${it.old ? 'Counts as ' : ''}${BASES[it.base].n}${handsOf(it)}`, BASES[it.base].col]] : []), ...(handsFull(it) ? [['Your weapon needs both hands', '#ff9aa6']] : twoHanded(it) && P.gear.offhand ? [['Your offhand comes off', '#ff9aa6']] : []), ...(it.ult ? [[ULTRAS[it.ult].up, '#ffd9a0'], [ULTRAS[it.ult].dn, '#c9a0a0']].flatMap(q => wrap(q[0], w - 32).map(l => [l, q[1]])) : []), ...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(old ? [old.epi && EPIS[old.epi].n, old.over && NAMES[old.over].n, old.word && WORDS[old.word].n] : []).filter(Boolean).flatMap(n => wrap('Loses: ' + n, w - 32).map(l => [l, '#ff9aa6'])), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
+  const notes = [...(it.base ? [[`${it.old ? 'Counts as ' : ''}${BASES[it.base].n}${handsOf(it)}`, BASES[it.base].col]] : []), ...(handsFull(it) ? [['Your weapon needs both hands', '#ff9aa6']] : twoHanded(it) && P.gear.offhand ? [['Your offhand comes off', '#ff9aa6']] : []), ...(it.ult ? [[ULTRAS[it.ult].up, '#ffd9a0'], [ULTRAS[it.ult].dn, '#c9a0a0']].flatMap(q => wrap(q[0], w - 32).map(l => [l, q[1]])) : []), ...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(old ? [old.epi && EPIS[old.epi].n, old.over && NAMES[old.over].n, old.word && WORDS[old.word].n] : []).filter(Boolean).flatMap(n => wrap('Loses: ' + n, w - 32).map(l => [l, '#ff9aa6'])), ...(it.tor ? [[`Torment ${it.tor}${old && old.tor ? `, yours ${old.tor}` : ''}`, BRAND_COL]] : []), ...(it.brand ? wrap(`${BRANDS[it.brand].n} ×${brandVal(it).toFixed(2)} ${BRANDS[it.brand].t}`, w - 32).map(l => [l, BRAND_COL]) : []), ...(old && old.brand ? wrap(`Loses: ${BRANDS[old.brand].n} ×${brandVal(old).toFixed(2)}`, w - 32).map(l => [l, '#ff9aa6']) : []), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
   g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 86).slice(0, 2), h = 50 + Math.max(2, name.length) * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); artAt(artOf(it), x + 38, y + 34, 48); if (it.uniq) artAt('power.' + it.uniq, x + 25, y + 21, 22); let yy = y + 26; for (const l of name) { label(l, x + 70, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, against yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 70, yy, 12, '#a79f8f'); yy += name.length > 1 ? 24 : 43;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
@@ -13415,10 +13504,15 @@ function windowLight(k, x, y, f, c1, c2, steps) {
 }
 /** Soul Shards in hand, and what is only carried. */
 const shardLine = () => Save.d.shards + (carrying() ? `, carrying ${carrying()}` : '');
+/** The map laid over the whole view, with the hero in the middle, while the game goes on underneath. spot: where the small one is, for a finger. */
+const BigMap = { on: false, spot: null, size: 4.4, mark: 1.7 };
+function bigMap(cx, cy) {
+  const k = BigMap.mark, ms = BigMap.size / k, x = P.x / T, y = P.y / T; g.save(); g.fillStyle = 'rgba(4,3,8,.38)'; g.fillRect(0, 0, cx * 2, cy * 2); g.translate(cx, cy); g.scale(k, k); drawMap(-(MH + x - y) * R2 * ms, -(x + y) * R2 * ms * 0.5, ms); g.restore();
+}
 /** Automap, turned to match the view. */
-function drawMap(mx, my, ms) {
+function drawMap(mx, my, ms, see = 0.92) {
   if (hallDark()) return;
-  g.save(); g.globalAlpha = 0.92; g.translate(mx + MH * R2 * ms, my); g.transform(R2 * ms, R2 * ms * 0.5, -R2 * ms, R2 * ms * 0.5, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(L.map, 0, 0); g.imageSmoothingEnabled = true; g.restore(); const mp = (x, y) => [mx + (MH + x - y) * R2 * ms, my + (x + y) * R2 * ms * 0.5];
+  g.save(); g.globalAlpha = see; g.translate(mx + MH * R2 * ms, my); g.transform(R2 * ms, R2 * ms * 0.5, -R2 * ms, R2 * ms * 0.5, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(L.map, 0, 0); g.imageSmoothingEnabled = true; g.restore(); const mp = (x, y) => [mx + (MH + x - y) * R2 * ms, my + (x + y) * R2 * ms * 0.5];
   for (const r of L.rooms) if (L.seen[r.cy * MW + r.cx]) { const [x, y] = mp(r.cx + .5, r.cy + .5), has = k => L.props.some(p => p.room === r && p.kind === k && p.use); if (r.type === 'boss' && r.state !== 'clear') oval(x, y, 5, 5, '#ff3b2e', 1.5); else if (has('chest')) poly([x - 4, y - 3, x + 4, y - 3, x + 4, y + 3, x - 4, y + 3], '#c7b9a3', 1); else if (has('door')) oval(x, y, 4, 4, '#ffd89a', 1); else if (has('rest')) poly([x - 3, y + 5, x - 3, y - 4, x + 3, y - 4, x + 3, y + 5], '#ffd89a', 1); else if (has('epi')) poly([x - 2, y + 3, x - 2, y - 3, x + 2, y - 3, x + 2, y + 3], '#ffffff', 1); else if (has('shrine')) oval(x, y, 3.6, 3.6, '#7dff9a', 1); else if (has('stairs')) poly([x, y + 5, x + 5, y - 3, x - 5, y - 3], '#c7b9a3', 1); else if (r.type === 'elite' && r.state !== 'clear') poly([x, y - 5, x + 4.5, y, x, y + 5, x - 4.5, y], '#d58bff', 1); }
   for (const p of L.props) if (p.node && !p.sealed && L.seen[p.room.cy * MW + p.room.cx]) { const [x, y] = mp(p.x / T, p.y / T); g.fillStyle = (p.node === 'ore' ? ORES : HERBS)[p.t].col; g.fillRect(x - 1.8, y - 1.8, 3.6, 3.6); }
   for (const i of items) if (i.left && lootShown(i)) { const [x, y] = mp(i.x / T, i.y / T); poly([x, y - 5, x + 4, y, x, y + 5, x - 4, y], hue(i.it), 1.5, '#ffffff'); }
@@ -13434,6 +13528,7 @@ function hud(F) {
   const low = P.hp / P.st.maxHp < 0.3 && !P.dead ? 0.24 + Math.sin(gameT * 6) * 0.1 : 0, ra = Math.max(low, redFlash * 0.55);
   const vg = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.42, cv.width / 2, cv.height / 2, cv.width * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, ra > 0 ? `rgba(160,8,30,${ra + 0.2})` : P.over > 0 ? 'rgba(91,78,58,.5)' : 'rgba(0,0,0,.5)'); g.fillStyle = vg; g.fillRect(0, 0, cv.width, cv.height);
   const us = u * DPR * KP; g.setTransform(us, 0, 0, us, 0, 0); g.imageSmoothingEnabled = false; const cx = vw / 2;
+  if (BigMap.on) bigMap(cx, vh / 2);
   // a stone ledge between two windows: health on the left, the hero's own resource on the right
   if (!panelCv || leadFor !== P.cls || Math.abs(panelCv.s - us) > 0.001) bakePanel(u); const by = vh - 14, hf = clamp(P.hp / P.st.maxHp, 0, 1), sheet = c => g.drawImage(c, cx - 240, vh - 130, c.width / c.s, c.height / c.s); sheet(panelCv);
   if (hf < 0.3 && !P.dead) glow(cx - WIN_X, by - 40, 66, '#ff3a2a', 0.35 + Math.sin(gameT * 6) * 0.2);
@@ -13451,8 +13546,8 @@ function hud(F) {
   comboLinks(cx, vh - 64); extraSlots(cx, vh);
   { const x = cx + SLOT_X(5); g.save(); g.translate(x, yy + 1); g.scale(1.15, 1.15); g.globalAlpha = draughts() ? 1 : 0.3; poly([-2.6, -14, 2.6, -14, 2.6, -8, 7.5, 3, 6, 12, -6, 12, -7.5, 3, -2.6, -8], '#c0161c', 1.6, '#ccc6bc'); oval(-2.5, 3, 1.6, 3.6, '#ff9a88', 0); g.restore(); g.globalAlpha = 1; label(draughts(), x + 18, yy + 18, 14, '#fff', 'right', SERIF); label(Binds.say('KeyR', undefined, true) || '-', x, vh - 4, 12, '#cdc8c1', 'center'); }
   // automap, turned to match the view
-  const ms = PIX() ? 1.18 : 1.26, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 14, my = 12; drawMap(mx, my, ms);
-  const at = whereAmI(), bk = Object.keys(run.boons); bk.forEach((k, i) => { label(BOONS[k].ic, 28 + i * 26, 34, 17, '#ff9ab0', 'center', '"Segoe UI Symbol",' + SANS, 400); if (run.boons[k] > 1) label(run.boons[k], 38 + i * 26, 42, 10, '#fff', 'center'); });
+  const ms = PIX() ? 1.18 : 1.26, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 14, my = 12, at = whereAmI(); if (BigMap.on) { label(at[0], vw - 16, 28, 16, '#eae7e3', 'right', SERIF); label(at[1], vw - 16, 46, 13, '#b6aea2', 'right'); } else drawMap(mx, my, ms);
+  const bk = Object.keys(run.boons); bk.forEach((k, i) => { label(BOONS[k].ic, 28 + i * 26, 34, 17, '#ff9ab0', 'center', '"Segoe UI Symbol",' + SANS, 400); if (run.boons[k] > 1) label(run.boons[k], 38 + i * 26, 42, 10, '#fff', 'center'); });
   // shards and the slayer task: shown when they change
   let y0 = bk.length ? 68 : 36; const sa = inHub() ? 1 : glance('shards', Save.d.shards + ' ' + carrying()); if (sa > 0) { g.globalAlpha = sa; poly([24, y0 - 15, 30, y0 - 6, 24, y0 + 4, 18, y0 - 6], '#9fe8ff', 1.4, '#fff'); label(shardLine(), 38, y0, 16, '#e6faff'); y0 += 26; } g.globalAlpha = 1; y0 += holdRow(18, y0, 24); y0 += impRow(18, y0, 22);
   if (Save.d.task) { const t = Save.d.task, a = glance('task', t.k + t.n); if (a > 0) { g.globalAlpha = a; label(`${FOES[t.k].n} ${t.n} of ${t.need}`, 18, y0, 13, '#cdc8c1'); } } g.globalAlpha = 1;
@@ -13889,6 +13984,7 @@ const ITEM_ART = {
   'mat.master': '0 3 8 9 10 58 83 86 87 88 89 91 95 96 97 98 163 168 169 170|.17ala.20alola.18alonq2a.17aloqtsqa.15agjlqsrqla.13agjkilq2n2l.10a.agjki3lnmla.9alagjki3h2l2a.9alpgjki3h2ga2.9alpgj2i3h2ga.11alpgji3h2ga.12ablgi3h2ga.12abedlgih2ga.12abededlg3la.11abeded3lola.5a.5abeded3cbla.5afa.4abe2d3cba2.5afafa.2abe2d2c2ba.8afa.2abefd2cb2a.10a.2abe2d2cba2.14abfd2cba.17abecba.19ab2a.21a2.19',
   'mat.stamp': '0 59 61 62 63 64 65 66 86 91 94 95 96 97 98 171 175 176 177 178|.8ab6a.15abh3g2fba.13abgh2g3feba.12abghg3f2eba.12abg4f2e2ba.12abg3f2e2dba.12abf2b4dcba.2a.6a.3ab2f4b2a.2aoa.4aoa.3abfe2dba.2aoaoa.2aoaoa.abfe3dba.3aoa.4aoa4bfe5ba3.a.6a2j14a.7ajon13ja.5ajo15mja.4ajn2m13lja.4ajnm13lkja.3ajnml13k2mja.3aj18a.3ap20a.apt16s4pa2pt4isi2sisi2sis2r2qpa2pts3i2riririri2r2q3pa.ap20a.3a20.2',
   'mat.fray': '0 57 58 83 87 88 89 90 98 163 164 165 166 167 168 169 180 181|.32a6.16a2j6a2.13aj2o6j2a.10a2jp4o4n2ja.8arqp5m2o3n2ja.7aq3pmn2m3l2n2mja.5ajopq2nopo3nlknm2ja.4ajop2q2p3o2c2knm2ja.4ajo2mnq3oc2bmk2m2ja.3ajo3mo2q2cbn2mlkml2ja.2ajno2mnoc2bqnmc2kmlkja.3ajo2lmcbn2qc2bk2l2ja.4ajn3lmn2c2bq2kml2ja.4ajn3k2lcbl2kq2ld2ja.5ajn3k8qdg2da.a.4adm5k2ml3qdg2daia.2adgdm5ld2lkjqdgd2a.2adhfdj2l3dgedja3dfda.2adgda3j3dfda2.adgeda.adhfda.2a3dfda.adgeda.2adgda.5adeda.adfda.4adia.4adgeia.2ada.6a2.6ad2a.4a.5',
+  'mat.brand': '0 3 7 8 59 64 65 83 85 86 87 88 89 90 164 165 166 167 168|.2ae2a.19aeg2ea.17aeg2f2ea.16aegf4ea.16aef5ea.16aef5ea.16aef3b2ea.9a.6aefbdcbea.a5.ama.6aebc3ba2h5a.a.8aebc3bhm4lha.10aebc2hn3m3lha.10a2bhn2rsnrql2ha.10ahn2s3nrn2lkha.8ahmnrs3n3mpkjh.8ahm2r4n2mqpkjh.8ahm2r3n2mqpokjh.8ahlmqrn3qp2oj2h.8ahl2qn2mnp2o2jih.9ahl2nmpnpo2jiha.10ahk2o2mo2j2ha.12ahk3j3iha2.11amahj3i2ha2ma.11a.ah5a.2a.15a5.5',
   'mat.slate': '0 19 21 22 23 24 25 51 56 57 58 119 120 128 181 182|.4a16.7ab16a.5abg5f11ba.4abgf5e9dba.4abgfm3l5p4e2fba.3abgfm2l5p5e2dba.3abgfml5p7edba.3abf2l5p8edba.3abfel4p8e2dba.3abfel3pn4p4e2dba.2abfe2l2pnp4np3e2dba.2abfe2lp6np4e2dba.2abfe2p6np5e2dba.2abfe2p12edba2.2abfe2p6np5edbh2a.abfep12oedhkjh.abfep11o2dhkjih.abfe2p9o3hkjiha.abfe2p8o3hkjiha.3abfep6e3dhkjiha.4abfe9dhkjihba.5abfd8hkjihcba.6ab8hkjihb2a.8a8hjiha3.4',
   'mat.syl_r': '0 3 5 6 7 8 9 180|.8a11.8a5b11a.6ab5gf10ba.4abg5f2e9fba.3abgf5e2d6e3fba.2abgfe5d8e2dba.2abgfe4d10edba.2abgfe3dh6d4edba.2abf2e2d2hd4hd4edba.2abfe2d3hd4hd4edba.2abfed4h5d5edba.2abfed4hd2hd6edba.2abfed4hd3hd5edba.2abfed4hd4hd5ba.3abfed4hd4h2d2cdba.3abfed12cedba.3abfed11c2d2ba.3abfed10c3d2ba.3abfe2d8c4dcba.3abfe3d6ced4cba.4abfe9d3c3ba.5abfd9b5a.7ab10a5.9a10.9',
   'mat.syl_le': '0 3 5 6 7 8 9 180|.5a10.13ab10a5.7abg3f7b5a.5abgf5e5f5ba.4abgfe5d2e6dba.4abgfe4d8edba.3abgf2e3d9edba.3abf2e3dhd8edba.3abf2e2d2hd2h3d3edba.3abfe2d3hd2hd7ba.3abfed4hd2h2d5efba.2abfed4hd2hd6edba.2abfed4hd2h3d4edba.2abfed4hd9edba.2abfed4h6d3cedba.2abfed12c2d2ba.2abfed11c3dcba.2abfed10c3d2cba.2abfed9c3d2cba.3abfe8dc3d2cba.4abfd6e4d3cba.6ab7fd4c2ba.8a7b7a.16a7.7',
@@ -14850,7 +14946,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
-const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}${carveWords(it)}</p></div></div><ul>${it.stats.map((a, i) => `<li${isGilt(it, a) ? ' class="gilt"' : ''}>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${isGilt(it, a) ? ' <small>gilded</small>' : ''}${pullNote(it, a)}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${baseHtml(it)}${ultraHtml(it)}${sylHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}${impHtml(it)}${carveHtml(it)}</div>`;
+const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.tor ? `, <b style="color:${BRAND_COL}">Torment ${it.tor}</b>` : ''}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}${carveWords(it)}</p></div></div><ul>${it.stats.map((a, i) => `<li${isGilt(it, a) ? ' class="gilt"' : ''}>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${isGilt(it, a) ? ' <small>gilded</small>' : ''}${pullNote(it, a)}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${baseHtml(it)}${ultraHtml(it)}${sylHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}${brandHtml(it)}${impHtml(it)}${carveHtml(it)}</div>`;
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 
@@ -14907,7 +15003,7 @@ const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- One layout for every menu: tabs, a short list, and details for what is picked ---------- */
 const TABS = [['hero', 'Hero', 'warding', [['sheet', 'Gear'], ['stats', 'Stats'], ['skills', 'Levels']]], ['skill', 'Skills', 'onslaught', [['learn', 'Abilities'], ['gems', 'Gems']]], ['tree', 'Passives', 'herbalism', [['tree', 'Passives']]], ['craft', 'Craft', 'smithing', [['forge', 'Forge'], ['brew', 'Alchemy']]], ['maps', 'Maps', 'delving', [['atlas', 'Wall'], ['atree', 'Tree'], ['maps', 'Maps']]], ['opts', 'Options', 'sliders', [['options', 'Options'], ['controls', 'Controls']]]];
-const HOTKEY = { hero: 'Tab', bag: 'KeyB', skill: 'KeyJ', tree: 'KeyP', quest: 'KeyL', maps: 'KeyM' };
+const HOTKEY = { hero: 'KeyI', bag: 'KeyB', skill: 'KeyJ', tree: 'KeyP', quest: 'KeyL', maps: 'KeyM' };
 /** The player's key for a page or tab, as a small mark beside its name. */
 const keyMark = a => { const t = roomy() && a && !Input.touch ? Binds.say(a, undefined, true) : ''; return t ? ` <kbd>${esc(t)}</kbd>` : ''; };
 /** Room for the wide menus: anything but a phone. Matches the queries in style.css. */
@@ -14952,10 +15048,10 @@ SCREENS.sheet = () => {
 SCREENS.stats = () => {
   const s = P.st, C = CLASSES[P.cls], h = hero(), pc = v => Math.round(v * 100) + '%', at = whereAmI().filter(Boolean);
   const cols = [['Attack', [['Damage', pc(s.dmg)], ['Attack speed', pc(s.aspd)], ['Crit chance', pc(s.crit)], ['Crit damage', pc(s.critDmg)], ['Damage over time', '+' + pc(s.dot)], ['Elite damage', '+' + pc(s.boss)]]], ['Defence', [['Health', Math.ceil(P.hp) + ' / ' + s.maxHp], ['Armour', pc(s.armor)], ['Health per 5s', (s.regen * 5).toFixed(0)], ['Health per kill', s.leech.toFixed(0)], ['Thorns', Math.round(s.thorns)]]], ['Other', [['Move speed', pc(s.move / C.move)], ['Cooldowns', pc(s.cdr)], ['Area of effect', pc(s.area)], ['Resource gain', pc(s.res)], ['Loot rarity', '+' + pc(s.luck)]]]];
-  return page(`<div class="one" style="--c:${C.col}"><div class="who"><h3>${C.name}, level ${h.lvl}</h3>${h.lvl < CHAR_MAX ? `<u class="meter"><i style="width:${(h.xp / charNeed(h.lvl) * 100).toFixed(1)}%"></i></u>` : ''}<p class="dim">${at[0]}. ${fmtTime(run.time)}, ${run.kills} slain.</p></div><div class="cols">${cols.map(c => `<section>${cap(c[0])}<table>${c[1].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table></section>`).join('')}</div></div>`);
+  return page(`<div class="one" style="--c:${C.col}"><div class="who"><h3>${C.name}, level ${h.lvl}</h3>${h.lvl < CHAR_MAX ? `<u class="meter"><i style="width:${(h.xp / charNeed(h.lvl) * 100).toFixed(1)}%"></i></u>` : ''}<p class="dim">${at[0]}. ${fmtTime(run.time)}, ${run.kills} slain.</p></div><div class="cols">${cols.map(c => `<section>${cap(c[0])}<table>${c[1].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table>${c[0] === 'Attack' ? brandRows() : ''}</section>`).join('')}</div></div>`);
 };
 SCREENS.options = () => {
-  const C = CLASSES[Save.d.cls], k = a => esc(Binds.say(a) || 'None'), keys = [[['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(k).join(' '), 'Walk'], [Input.usingPad ? 'Right stick' : 'Mouse', 'Aim'], [k('M0'), 'Attack'], [['M2', 'KeyQ', 'KeyE'].map(k).join(', '), 'Skills'], [k('Space'), 'Dash'], [k('KeyR'), 'Healing draught'], [k('KeyF'), 'Use, pick up, hold to wear'], [k('KeyX'), 'Salvage loot'], [k('Tab'), 'This menu']];
+  const C = CLASSES[Save.d.cls], k = a => esc(Binds.say(a) || 'None'), keys = [[['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(k).join(' '), 'Walk'], [Input.usingPad ? 'Right stick' : 'Mouse', 'Aim'], [k('M0'), 'Attack'], [['M2', 'KeyQ', 'KeyE'].map(k).join(', '), 'Skills'], [k('Space'), 'Dash'], [k('KeyR'), 'Healing draught'], [k('KeyF'), 'Use, pick up, hold to wear'], [k('KeyX'), 'Salvage loot'], [k('Tab'), 'Map overlay'], [k('KeyI'), 'This menu']];
   if (Input.usingPad) keys[0][0] = 'Left stick';
   return page(`<div class="one"><div class="cols two"><section>${cap('Settings')}${optionsHtml()}${Cloud.note() ? `<p class="dim">${Cloud.note()}</p>` : ''}<div class="acts2">${roomy() ? '' : saveQuit}<button class="alt" data-act="files">Save files</button><button class="quiet" data-act="tutorial">Show the tips again</button></div>${Updates.link()}</section><section style="--c:${C.col}">${cap('How to play the ' + C.name)}<ol>${C.loop.map(l => `<li>${l}</li>`).join('')}</ol>${cap('Controls')}${Input.touch ? '<table><tr><th>Left thumb</th><td>Move</td></tr><tr><th>Tap an ability</th><td>Hits the nearest foe</td></tr><tr><th>Slide off a button</th><td>Aim by hand</td></tr></table>' : `<table>${keys.map(k => `<tr><th>${k[1]}</th><td>${k[0]}</td></tr>`).join('')}</table><div class="acts2"><button class="alt" data-act="page:controls">Change controls</button></div>`}</section></div></div>`);
 };
@@ -15051,7 +15147,7 @@ SCREENS.forge = () => {
   let act = '';
   if (it) {
     if (mode === 'item') { const old = !q.w && h.gear[it.slot], d = q.w || notMine(it) ? [] : deltas(it, old); act = `<div class="acts2">${q.w ? '<button class="alt" data-act="unequip">Move to stash</button>' : `<button class="go" data-act="wear" ${notMine(it) || ultraClash(it) ? 'disabled' : ''}>${notMine(it) ? 'Wrong class' : ultraClash(it) ? clashSay(it)[0].toUpperCase() + clashSay(it).slice(1) : 'Equip'}</button><button class="alt" data-act="scrapit" ${it.fav ? 'disabled' : ''}>${it.fav ? 'Favourite' : Deep.sure === 'trash' + q.key ? 'Sure? It is gone for good' : 'Salvage'}</button>`}</div>${q.w ? '' : handNote(it)}${d.length ? cap('Compared with what you wear') + `<ul class="delta">${d.map(x => `<li class="${x[2] ? 'up1' : 'dn1'}"><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>` : ''}`; }
-    else if (locked(it)) act = `<p class="dn1">${lockWord(it)}</p>`;
+    else if (locked(it)) act = `<p class="dn1">${lockWord(it)}</p>${mode === 'craft' && canBrand(it) ? chaseRow('brand', it) : ''}`;
     else if (mode === 'craft') act = (it.slate ? slatePane(it) : '') + fragRows(it) + Object.keys(CRAFT).map(k => { const M = MATS[k], c = craftCost(k, it), ok = mat(k) >= c && CRAFT[k].can(it); return craftRow('mat.' + k, 'craft:' + k, M.col, M.n, k === 'ash' ? 'Scrapes away the affix picked below.' : M.t, c > 1 ? `${mat(k)} of ${c}` : mat(k), ok) + (k === 'ash' && it.stats.length > 1 ? `<div class="affs">${it.stats.slice(1).map((a, i) => isGilt(it, a) ? '' : `<button class="${Deep.aff === i + 1 ? 'on' : ''}" data-act="aff:${i + 1}">${STATS[a[0]][0]}</button>`).join('')}</div>` : ''); }).join('') + chaseRows(it);
     else if (mode === 'temper') act = `<p class="dim">Tempering raises an item up to +20%. Each blow uses 2 ore and 3 scrap. You have ${mat('scrap')} scrap.</p>` + ORES.map((o, t) => craftRow('ore.' + t, 'temper:' + t, o.col, o.n, skill('smithing') < TIER_REQ[t] ? `Needs Smithing ${TIER_REQ[t]}` : `+${temperGain(t)}%`, mat('ore' + t), canTemper(it, t))).join('');
     else act = Object.keys(JEWELS).flatMap(k => (jw[k] || []).map((n, z) => n ? craftRow('jewel.' + k, `jewel:${k}_${z}`, JEWELS[k].col, `${JEWEL_Q[z]} ${JEWELS[k].n}`, `+${Math.round(JEWELS[k].v * (z + 1))}${STATS[JEWELS[k].s][5] ? '%' : ''} ${STATS[JEWELS[k].s][0]}`, n, true) : '')).join('') + sylRows(it) || '<p class="dim">No jewels or Syllables. Ore veins sometimes hold jewels, and maps hold Syllables.</p>';
@@ -15150,8 +15246,9 @@ const Touch = {
     b.addEventListener('pointerup', e => up(e, true)); b.addEventListener('pointercancel', e => up(e, false));
   });
   padEl.querySelector('.pot').addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); Input.buf.KeyR = 0.2; });
-  padEl.querySelector('.menu').addEventListener('click', () => { Snd.init(); if (run && run.state === 'play') onKeyAction('Tab'); });
+  padEl.querySelector('.menu').addEventListener('click', () => { Snd.init(); if (run && run.state === 'play') onKeyAction('KeyI'); });
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') Touch.set(true); }, true);
+  cv.addEventListener('pointerdown', e => { const s = BigMap.spot; if (Touch.on && s && e.clientX > s[0] && e.clientX < s[0] + s[2] && e.clientY > s[1] && e.clientY < s[1] + s[3]) onKeyAction('Tab'); });
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 2 && Input.touch) Touch.set(false); }, true);
   // Phones only unlock sound at the end of a touch
   addEventListener('touchend', () => Snd.init(), { passive: true });
@@ -15173,7 +15270,7 @@ function hudTouch(F) {
   const bk = Object.keys(run.boons); bk.forEach((k, i) => label(BOONS[k].ic, 20 + (i % 8) * 20, y + (i >> 3) * 18, 15, '#ff9ab0', 'center', '"Segoe UI Symbol","Apple Symbols",sans-serif', 400)); if (bk.length) y += 18 * Math.ceil(bk.length / 8);
   const sa = inHub() ? 1 : glance('shards', Save.d.shards + ' ' + carrying()); if (sa > 0) { g.globalAlpha = sa; poly([16, y - 11, 20, y - 5, 16, y + 2, 12, y - 5], '#9fe8ff', 1); label(shardLine(), 26, y, 12, '#e6faff'); y += 16; } g.globalAlpha = 1; y += holdRow(12, y, 20); y += impRow(12, y, 18);
   if (Save.d.task) { const q = Save.d.task, a = glance('task', q.k + q.n); if (a > 0) { g.globalAlpha = a; label(`${FOES[q.k].n} ${q.n} of ${q.need}`, 12, y, 12, '#cdc8c1'); } } g.globalAlpha = 1;
-  const ms = 0.7, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 62, my = 8; drawMap(mx, my, ms); const at = whereAmI(); if (!inFight() && !(run.intro > 0)) { const q = followed(); label(q[1], vw - 12, my + mh + 16, 12, '#e6cfa0', 'right'); }
+  const ms = 0.7, mw = (MW + MH) * R2 * ms, mh = mw / 2, mx = vw - mw - 62, my = 8; if (BigMap.on) bigMap(cx, vh / 2); else drawMap(mx, my, ms); BigMap.spot = [mx * u, my * u, mw * u, mh * u]; const at = whereAmI(); if (!inFight() && !(run.intro > 0)) { const q = followed(); label(q[1], vw - 12, my + mh + 16, 12, '#e6cfa0', 'right'); }
   if (Save.d.opt.xp && !tall) run.feed.slice(-3).forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 1.6); label(`${SKILLS[f.k].n} +${f.v}`, vw - 12, my + mh + 34 + i * 15, 12, SKILLS[f.k].col, 'right'); }); g.globalAlpha = 1;
   const b = run.boss; if (b && !b.dead) { const w = tall ? vw - 40 : Math.min(280, vw - 440), x = cx - w / 2 - (tall ? 0 : 6), by = tall ? 132 : 30; label(b.boss.n, x + w / 2, by - 8, 13, '#efece8', 'center'); bar(x, by, w, 9, b.hp / b.max, b.inv > 0 ? '#aaa49a' : '#d42a44'); g.fillStyle = '#1d1a14'; g.fillRect(x + w * 0.33, by, 2, 9); g.fillRect(x + w * 0.66, by, 2, 9); }
   eventHud(cx, tall ? 132 : 34, tall ? 200 : 180); const ty = vh * (tall ? 0.27 : 0.3); toasts.forEach((t, i) => { g.globalAlpha = Math.min(1, t.t * 2.5, (t.m - t.t) * 8); label(t.txt, cx, ty + (run.intro > 0 ? 50 : 0) + i * 22, 16, t.col, 'center'); }); g.globalAlpha = 1;
@@ -15186,8 +15283,8 @@ function hudTouch(F) {
 /** Where the hero is, in words: [place, detail]. */
 function whereAmI() {
   if (inHub()) return [L.biome.name, Save.d.mapsOpen ? `Atlas ${carvedCount()} of ${ATLAS.length}` : ''];
-  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}` : `You are a ${CLASSES[P.cls].name}`];
-  return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
+  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}${run.tor ? ', Torment ' + run.tor : ''}` : `You are a ${CLASSES[P.cls].name}`];
+  return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (run.tor ? ', Torment ' + run.tor : '') + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
 }
 SCREENS.talk = () => {
   const [who, words] = Talk.l[Talk.i], last = Talk.i === Talk.l.length - 1, name = PEOPLE[who] || who, pic = faceOf(who) || Talk.face;
@@ -15213,7 +15310,7 @@ SCREENS.maps = () => {
   const m = s.maps[Deep.map], M = m && MAPS[m.b], w = s.way, mode = Deep.mmode || 'map';
   const info = m ? `<div class="ihead">${mapArt(m)}<div><h3>${esc(mapName(m))} <small>tier ${m.t}${m.cor ? ', <span class="dn1">corrupted</span>' : ''}</small></h3><p class="dim">${M.n}. Kept by ${BOSSES[M.boss].n}.</p></div></div>${mapFacts(m)}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}` : '<p class="dim">No maps. Finish the open way, or ask again when it closes.</p>';
   const body = !m ? '' : mode === 'pour' ? pourPane(m) : mode === 'wax' ? waxPane(m) : mode === 'write' ? m.cor ? '<p class="dn1">Corrupted maps cannot be changed.</p>' : Object.keys(MAP_CRAFT).map(k => craftRow('mat.' + k, 'mcraft:' + k, MATS[k].col, MATS[k].n, MAP_CRAFT[k].t, mat(k), mat(k) > 0 && MAP_CRAFT[k].can(m))).join('')
-    : `<div class="acts2"><button class="go" data-act="mopen" data-main>Open the way</button></div><p class="dim">${w ? `This closes ${esc(mapName(w.m))}, which has ${w.left} left.` : 'You get three entries. Falling uses one up.'}</p>${weightNote()}<div class="acts2">${canTrade(m.t) ? `<button class="alt" data-act="mtrade">Trade 3 for a tier ${m.t + 1}</button>` : ''}<button class="quiet" data-act="msell">Sell for ${mapWorth(m)} shards</button><button class="quiet" data-act="onwall:${m.s}">Show on the wall</button></div>`;
+    : `${torPane(m)}<div class="acts2"><button class="go" data-act="mopen" data-main>Open the way</button></div><p class="dim">${w ? `This closes ${esc(mapName(w.m))}, which has ${w.left} left.` : 'You get three entries. Falling uses one up.'}</p>${weightNote()}<div class="acts2">${canTrade(m.t) ? `<button class="alt" data-act="mtrade">Trade 3 for a tier ${m.t + 1}</button>` : ''}<button class="quiet" data-act="msell">Sell for ${mapWorth(m)} shards</button><button class="quiet" data-act="onwall:${m.s}">Show on the wall</button></div>`;
   return page(split(cap(`Maps ${s.maps.length} / ${MAPS_MAX}`) + s.maps.map((q, i) => row('map:' + i, Deep.map === i, RARITY[q.r].col, esc(mapName(q)), (isCarved(q.s) ? '' : '<i class="up1">new</i> ') + 'T' + q.t, mapArt(q))).join(''), chips('mmode', mode, [['map', 'Map'], ['write', 'Rewrite'], ['pour', 'Pour'], ['wax', 'Wax']]) + info + body, Deep.map + mode, m ? RARITY[m.r].col : undefined));
 };
 Object.assign(ACT, {
@@ -16305,7 +16402,7 @@ SCREENS.atlas = () => {
   const pane = st ? `<div class="ihead">${artHtml('map.' + a.b)}<div><h3>${esc(a.n)}</h3><p class="dim">Tier ${a.t}. ${STATE_TEXT[st]}</p></div></div><p>${esc(M.n)}. Kept by ${BOSSES[M.boss].n}.</p>${swayed(i) ? '<p class="sways">Someone whose name was struck out leans on this place. One time in three, something older keeps it instead.</p>' : ''}` : `<h3>A lost name</h3><p class="dim">Tier ${a.t}. Carve the names around it to clear the fog.</p>`;
   const pickd = held.length > 1 ? `<div class="rubs">${held.map((q, k) => row('wmap:' + k, q === m, RARITY[q.r].col, RARITY[q.r].name, q.m.length ? `${q.m.length} ${q.m.length === 1 ? 'line' : 'lines'}` : 'plain')).join('')}</div>` : '';
   const rest = !inHub() ? '<p class="dim">Tobin opens the ways, in the Sanctuary.</p>' : st === 1 ? `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">Carve a name linked to it first: ${a.to.filter(spotOpen).map(k => esc(ATLAS[k].n)).join(', ')}.</p>` : st < 1 ? ''
-    : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button>${!m.d && Object.values(pours()).some(n => n > 0) ? '<button class="alt" data-act="topour">Pour a draught</button>' : ''}${waxHeld() ? '<button class="alt" data-act="towax">Press wax</button>' : ''}</div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
+    : `${here ? `<p class="up1">This way is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${m ? `${pickd}${mapFacts(m)}${torPane(m)}<div class="acts2"><button class="go" data-act="wopen" data-main>Open the way</button>${!m.d && Object.values(pours()).some(n => n > 0) ? '<button class="alt" data-act="topour">Pour a draught</button>' : ''}${waxHeld() ? '<button class="alt" data-act="towax">Press wax</button>' : ''}</div>${w ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}` : `${a.mod ? `<ul><li class="dn1">${MAP_MODS[a.mod][1]} <small class="dim">always here</small></li></ul>` : ''}<p class="dim">You hold no map of this spot.</p>`}<div class="acts2"><button class="alt" data-act="wbuy" ${full || s.shards < price ? 'disabled' : ''}>Buy a map for ${price} shards</button></div>${full ? '<p class="dim">Your map case is full.</p>' : s.shards < price ? `<p class="dim">You have ${fmt(s.shards)} shards.</p>` : ''}`;
   return page(`<div class="split wide treemap" style="--c:${st === 3 ? '#f0c265' : '#d9ccb4'}"><div class="wall"><canvas id="wallcv" aria-hidden="true"></canvas><svg id="wall" data-seekable viewBox="${Wall.view.join(' ')}">${names}</svg></div><div class="pane" data-k="${door ? door.lord : i}">${cap(`${n} of ${ATLAS.length} carved`, marksLeft() > 0 ? `<button class="quiet" data-act="page:atree">${marksLeft()} ${marksLeft() === 1 ? 'point' : 'points'} to spend</button>` : '')}${door === LAST ? keyPane() : door ? doorPane(door) : pane}${Deep.msg ? `<p class="up1 msg">${esc(Deep.msg)}</p>` : ''}${door ? '' : rest}<div class="treego"><button class="alt zm" data-act="wzoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="wzoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="wview:all">Whole wall</button><button class="alt" data-act="wview:home">Recenter</button></div>${seekBox()}</div><div id="nodetip" hidden></div></div>`);
 };
 
@@ -16592,7 +16689,7 @@ function doorPane(B) {
   const k = B.lord, W = LORD_BITS[k], n = scraps(k), f = fragsOf(k), w = Save.d.way, here = w && w.m.lord === k, known = lordKnown(k), wins = nameBook()[k] || 0, ok = canOpen(k);
   return `<div class="ihead">${artHtml('scrap.' + k)}<div><h3>${known ? esc(B.full) : 'A name scraped out'}</h3><p class="dim">${known ? `${esc(B.room)}. Beaten ${wins} ${wins === 1 ? 'time' : 'times'}` : 'One of the four corners of the wall'}</p></div></div><p>${known ? 'The door shuts behind each visit. It opens for the same price.' : 'Somebody took a chisel to this lintel, carefully, every letter. The door behind it has no handle.'}</p>
   <p class="${ok ? 'up1' : ''}">${n} of ${SCRAP.need} Scraps held.</p><p class="dim">Keepers of tier ${SCRAP.from} to ${SCRAP.to} in this quarter of the wall have a ${Math.round((SCRAP.odds + marksAdd('scrap') + (atlNow('loose') ? SCRAP.loose : 0)) * (atlNow('kings') ? SCRAP.kings : 1) * 100)}% chance to leave one.</p>${f || known ? `<p>${esc(W.frag)}: ${f} held.</p>` : ''}
-  ${here ? `<p class="up1">This door is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}<div class="acts2"><button class="go" data-act="lord:${k}" data-main ${ok && inHub() ? '' : 'disabled'}>Open the door</button></div>${w && !here && ok ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${ok ? `<p class="dim">Tier ${MAP_TIERS}. Three entries, and nothing in there but the hall.</p>${weightNote()}` : ''}`;
+  ${here ? `<p class="up1">This door is open, ${w.left} ${w.left === 1 ? 'entry' : 'entries'} left.</p>` : ''}${ok ? torPane({ t: MAP_TIERS, lord: k }) : ''}<div class="acts2"><button class="go" data-act="lord:${k}" data-main ${ok && inHub() ? '' : 'disabled'}>Open the door</button></div>${w && !here && ok ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${ok ? `<p class="dim">Tier ${MAP_TIERS}. Three entries, and nothing in there but the hall.</p>${weightNote()}` : ''}`;
 }
 /** What a kind of small mark adds up to in the tree as it is now. */
 const marksAdd = k => markSums(Save.d.atree)[k] || 0;
@@ -16622,7 +16719,7 @@ function keyPane() {
   if (!keyHeld()) return `${head}<p>${n ? 'The door shuts behind each visit. Its key does not come back out.' : 'No name was ever cut here. There is a keyhole, in four pieces.'}</p>${LORD_KEYS.map(k => row('nokey', false, fragsOf(k) ? LORD_BITS[k].col : '#6f6a62', lordKnown(k) ? esc(LORD_BITS[k].frag) : 'A Fragment from someone whose name is gone', `×${fragsOf(k)}`, artHtml('frag.' + k), fragsOf(k) ? '' : 'low')).join('')}<div class="acts2"><button class="go" data-act="keyjoin" data-main ${canJoin() ? '' : 'disabled'}>Fit them together</button></div><p class="dim">One Fragment from each of the four makes a key. Each Erased Lord leaves one when beaten.</p>`;
   const line = k => { const on = cut.includes(k), bar = keyBar(k), deep = nameDepth(k) >= LAST_KEY.depth; return `<div class="keyline"><span style="color:${on || deep ? NAMES[k].col : '#8d887f'}">${esc(NAMES[k].n)}</span>${on ? '<b class="pts">Cut</b>' : bar ? `<small class="dim">${bar}</small>` : `<button class="alt" data-act="keycut:${k}">Cut it</button>`}</div>`; };
   return `${head}<p class="up1">You hold the key. It works once.</p>${LORD_KEYS.map(line).join('')}<p class="dim">Each name uses one Name Chisel. You have ${mat('chisel')}. The name stays yours.</p>
-  <div class="acts2"><button class="go" data-act="keyturn" data-main ${inHub() ? '' : 'disabled'}>${full ? 'Read the names and turn it' : 'Turn the key'}</button></div>${full ? '<p class="dn1">With all four names: twice the health, harder blows, a fifth faster, and two borrowed attacks at once. One entry, and nothing saves you from death in there.</p><p class="up1">It always leaves First Ink, and it can leave Your Own Name.</p>' : `<p class="dim">Three entries. ${cut.length ? 'Names already cut are lost with the key. ' : ''}All four names at depth ${LAST_KEY.depth} wake something worse, and better paid.</p>`}${w && !here ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}`;
+  ${torPane({ t: MAP_TIERS, lord: 'unwritten' })}<div class="acts2"><button class="go" data-act="keyturn" data-main ${inHub() ? '' : 'disabled'}>${full ? 'Read the names and turn it' : 'Turn the key'}</button></div>${full ? '<p class="dn1">With all four names: twice the health, harder blows, a fifth faster, and two borrowed attacks at once. One entry, and nothing saves you from death in there.</p><p class="up1">It always leaves First Ink, and it can leave Your Own Name.</p>' : `<p class="dim">Three entries. ${cut.length ? 'Names already cut are lost with the key. ' : ''}All four names at depth ${LAST_KEY.depth} wake something worse, and better paid.</p>`}${w && !here ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}`;
 }
 Object.assign(ACT, {
   nokey() { /* only a list */ },
@@ -16674,7 +16771,7 @@ Object.assign(ACT, {
    9zd. GETTING ABOUT IN MENUS: keys and pads, one step back, moving and using things quickly,
    looking at two items side by side, finding things on the charts, and undoing points
    ===================================================================== */
-const PAGE_KEY = { sheet: 'Tab', names: 'KeyN', skills: 'KeyK', bag: 'KeyB', stash: 'KeyT', learn: 'KeyJ', gems: 'KeyU', combos: 'KeyC', tree: 'KeyP', oath: 'KeyO', quests: 'KeyL', atlas: 'KeyM' };
+const PAGE_KEY = { sheet: 'KeyI', names: 'KeyN', skills: 'KeyK', bag: 'KeyB', stash: 'KeyT', learn: 'KeyJ', gems: 'KeyU', combos: 'KeyC', tree: 'KeyP', oath: 'KeyO', quests: 'KeyL', atlas: 'KeyM' };
 /** Pages that open where they were left. The others are questions, and always start fresh. */
 const KEEPS = name => name !== 'quit' && (DEEP.includes(name) || name === 'shrine' || name === 'files');
 /** The page, and the shelf of it that is open: each has its own memory. */
@@ -16955,7 +17052,7 @@ NONE_YET.chase = 'Nothing yet. Anyone and anything in a map can leave one of the
 function askMirror(q) { if (Deep.sure === 'mirror' + q.key) { Deep.sure = null; return false; } Deep.sure = 'mirror' + q.key; Deep.msg = `Sure? Pick ${q.it.name} again to copy it as it is now. The copy can never be changed`; redraw(); return true; }
 
 /* ---------- At the Forge ---------- */
-const chaseRows = it => CHASE_KEYS.filter(k => mat(k) > 0).map(k => craftRow('mat.' + k, 'chase:' + k, MATS[k].col, MATS[k].n, MATS[k].t, mat(k), CHASE_USE[k].can(it))).join('');
+const chaseRow = (k, it) => craftRow('mat.' + k, 'chase:' + k, MATS[k].col, MATS[k].n, MATS[k].t, mat(k), CHASE_USE[k].can(it)), chaseRows = it => CHASE_KEYS.filter(k => mat(k) > 0).map(k => chaseRow(k, it)).join('');
 ACT.chase = k => {
   const q = selItem(), C = CHASE_USE[k]; if (!q || !C || !atStash() || !handsFree() || !C.can(q.it)) return no(); if (CHASE_ASK[k] && CHASE_ASK[k](q)) return;
   const it = q.it, r = atWork(() => C.run(it)); if (!r) return no(); Deep.sel = q.w ? 'g' + q.w : keyOf(it); Deep.msg = r; changed(C.snd ? C.snd(it) : 'c_' + k);
@@ -17100,6 +17197,21 @@ function impRow(x, y, s) {
   l.forEach(([k, t, on], i) => { g.globalAlpha = on ? 1 : 0.45; artAt('mat.fray', x + s / 2, y + i * h, s); label(`${IMPRINTS[k].n} ${t}`, x + s + 6, y + 5 + i * h, 13, IMP_COL[IMPRINTS[k].q]); }); g.globalAlpha = 1; return l.length * h;
 }
 /* =====================================================================
+   9zj. TORMENT UI: choosing a level before a map is opened, and the Brand on an item
+   ===================================================================== */
+const times = v => v < 10 ? v.toFixed(1) : fmt(v);
+/** Beside the button that opens a map, or a door. */
+function torPane(m) {
+  const top = torTop(), l = torFor(m); if (m.t < TOR.from) return top ? `<p class="dim">Torment needs a map of tier ${TOR.from} or deeper.</p>` : '';
+  if (!top) return m.lord ? '' : '<p class="dim">Finish this map to open Torment, where better gear drops.</p>';
+  const next = top < TOR.max && !m.lord ? `<p class="dim">${l === top ? m.t >= torNeed(top) ? `Finish it to open Torment ${top + 1}.` : `A tier ${torNeed(top)} map here opens Torment ${top + 1}.` : `Torment ${top + 1} opens at Torment ${top}, tier ${torNeed(top)}.`}</p>` : '';
+  return `<div class="torment"><button class="alt zm" data-act="tor:-1" aria-label="Lower Torment" ${l > 0 ? '' : 'disabled'}>-</button><b>${l ? `Torment ${l}` : 'No Torment'}</b><button class="alt zm" data-act="tor:1" aria-label="Higher Torment" ${l < top ? '' : 'disabled'}>+</button></div>${l ? `<p class="dn1">Foes have ${times(torHp(l))} times the health and hit ${Math.round((torHurt(l) - 1) * 100)}% harder.</p><p class="up1">Torment ${l} gear, ${Math.round(TOR.loot * l * 100)}% more loot, better rarity and more currencies.</p>` : ''}${next}`;
+}
+ACT.tor = d => { Save.d.tor.at = clamp(torAt() + +d, 0, torTop()); changed('ui'); };
+const brandHtml = it => it.brand ? `<p class="uq brand">${artHtml('mat.brand', 'sm')}<span><b style="color:${BRAND_COL}">${BRANDS[it.brand].n}.</b> ${brandSay(it)}.${BRANDS[it.brand].grows ? ` At most ${(1 + (brandVal(it) - 1) * BRAND.cap).toFixed(2)} times.` : ''}</span></p>` : '';
+/** For the character sheet: each Brand worn, and all of them together. */
+const brandRows = () => { const l = Object.keys(P.brand || {}); return l.length ? cap('Brands') + `<table>${l.map(k => `<tr><th>${BRANDS[k].n}</th><td>×${P.brand[k].toFixed(2)}</td></tr>`).join('')}<tr><th>All at once</th><td>×${times(l.reduce((m, k) => m * P.brand[k], 1))}</td></tr></table>` : ''; };
+/* =====================================================================
    10. MAIN: events and the clamped game loop
    ===================================================================== */
 /** Actions that happen at once instead of being buffered for the player update. code is an action, not the key that was pressed: see Binds. */
@@ -17107,6 +17219,7 @@ function onKeyAction(code) {
   if (Film.on) { if (/^(Escape|Space|Enter|KeyF)$/.test(code)) ACT.skip(); return true; }
   const playing = run && !UI.open && run.state === 'play';
   if (code === 'Escape' && UI.open) { stepBack(); return true; }
+  if (code === 'Tab' && playing) { BigMap.on = !BigMap.on; Snd.play('ui'); return true; }
   if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run) UI.hide(); else ACT.back(); } else if (UI.open) stepBack(); else if (playing && !(code === 'Escape' && performance.now() - UI.shut < 250)) { UI.show('sheet'); Snd.play('ui'); } return true; } // a quick second Esc is still closing things
   if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) { if (!Talk.pick[0].fn) return false; ACT.pick(0); return true; } ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }

@@ -3,7 +3,7 @@
    ===================================================================== */
 /** The story is one long climb with rests, so it presses harder than a single map of the same depth. */
 const press = (a, b) => run.mode === 'story' ? (a + b * run.area) * (1 - 0.07 * (camp().st.fell || 0)) : 1;   // each death in an area wears its dead down a little
-const hpScale = () => 1.45 * press(1.15, 0.07) * (1 + (run.floor - 1) * 0.72 + Math.pow(run.floor - 1, 2) * 0.09) * Math.pow(1.62, run.tier) * (mm('thick') ? 1.3 : 1) * Math.pow(1.12, bn('blades'));
+const hpScale = () => 1.45 * press(1.15, 0.07) * (1 + (run.floor - 1) * 0.72 + Math.pow(run.floor - 1, 2) * 0.09) * Math.pow(1.62, run.tier) * (run.tor ? torHp() : 1) * (mm('thick') ? 1.3 : 1) * Math.pow(1.12, bn('blades'));
 const dmgScale = () => press(1.65, 0.15) * (1.3 + (run.floor - 1) * 0.42);
 const foeSpeed = () => (mm('swift') ? 1.15 : 1) * (1 + 0.15 * bn('volatile'));
 

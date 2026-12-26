@@ -4,7 +4,7 @@
 /** hold: seconds without a blow before a number leaves. long: the most one number may run. near: how close foes share one. most: numbers for ordinary foes at once. */
 const TALLY = { hold: 0.7, fade: 0.35, long: 3, near: 95, most: 5 };
 let tallies = [];
-const tallyWord = v => { const n = Math.round(v); return n < 10000 ? String(n) : n < 999500 ? (n / 1000).toFixed(n < 99950 ? 1 : 0) + 'k' : (n / 1e6).toFixed(1) + 'M'; };
+const tallyWord = v => { const n = Math.round(v); return n < 10000 ? String(n) : n < 999500 ? (n / 1000).toFixed(n < 99950 ? 1 : 0) + 'k' : n < 999.5e6 ? (n / 1e6).toFixed(n < 99.95e6 ? 1 : 0) + 'M' : n < 999.5e9 ? (n / 1e9).toFixed(n < 99.95e9 ? 2 : 0) + 'B' : (n / 1e12).toFixed(2) + 'T'; };
 /** The number a blow on this foe belongs to. Bosses and elites keep their own. Ordinary foes standing together share one. */
 function tallyOf(e) {
   const own = !!(e.elite || firm(e)), open = tallies.filter(t => !t.off && t.own === own);

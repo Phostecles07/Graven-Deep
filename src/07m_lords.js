@@ -27,7 +27,7 @@ const canOpen = k => !!Save.d.mapsOpen && scraps(k) >= SCRAP.need;
 /** Three Scraps, and the way is open. Marks of the Atlas Tree about maps mean nothing in there; the ones about Lords do. */
 function openLord(k) {
   if (!LORD_KEYS.includes(k) || !canOpen(k) || (run && !inHub())) return false; closeWay(); addTo('scraps', k, -SCRAP.need); const s = ATLAS.find(a => a.t === MAP_TIERS && a.q === LORDS[k].q).i;
-  Save.d.way = { m: { s, b: LORDS[k].place, t: MAP_TIERS, r: 0, m: [], x: 0, lord: k }, left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['seal', 'trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
+  Save.d.way = { m: { s, b: LORDS[k].place, t: MAP_TIERS, r: 0, m: [], x: 0, lord: k }, tor: torAt(), left: 3, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['seal', 'trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
 }
 
 /* ---------- When one falls ---------- */

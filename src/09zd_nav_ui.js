@@ -2,7 +2,7 @@
    9zd. GETTING ABOUT IN MENUS: keys and pads, one step back, moving and using things quickly,
    looking at two items side by side, finding things on the charts, and undoing points
    ===================================================================== */
-const PAGE_KEY = { sheet: 'Tab', names: 'KeyN', skills: 'KeyK', bag: 'KeyB', stash: 'KeyT', learn: 'KeyJ', gems: 'KeyU', combos: 'KeyC', tree: 'KeyP', oath: 'KeyO', quests: 'KeyL', atlas: 'KeyM' };
+const PAGE_KEY = { sheet: 'KeyI', names: 'KeyN', skills: 'KeyK', bag: 'KeyB', stash: 'KeyT', learn: 'KeyJ', gems: 'KeyU', combos: 'KeyC', tree: 'KeyP', oath: 'KeyO', quests: 'KeyL', atlas: 'KeyM' };
 /** Pages that open where they were left. The others are questions, and always start fresh. */
 const KEEPS = name => name !== 'quit' && (DEEP.includes(name) || name === 'shrine' || name === 'files');
 /** The page, and the shelf of it that is open: each has its own memory. */

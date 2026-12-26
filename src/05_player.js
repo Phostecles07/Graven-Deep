@@ -223,7 +223,7 @@ function updatePlayer(dt) {
     if (tw('bulwark.dome')) dome(P.x, P.y, 95, 3, '#ffd9a8'); if (tw('bulwark.paid') && P.absorbed > 0) heal(Math.min(P.absorbed * 0.25, P.st.maxHp * 0.25)); srcAb = -1;
   }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
-  if (ks('host') || ks('lone') || epiOn('masons')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
+  if (ks('host') || ks('lone') || epiOn('masons') || P.brand.crowd || P.brand.alone) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
   tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt); tickBases(dt); tickTies(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }

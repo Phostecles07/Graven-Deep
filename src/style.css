@@ -153,7 +153,7 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .twist:hover:not([disabled]){border-color:var(--c)}.twist:focus-visible{outline:2px solid #fff}.twist[disabled]{cursor:default;opacity:.55}.twist.on{opacity:1;border-color:#e3bd74;background:rgba(168,134,74,.2)}.twist.on b{color:#ffe9c0}.twist.rare{border-color:#7a4a6c}.twist.rare.on{border-color:#ffb3e6}
 
 /* ---------- Save and quit ---------- */
-.leave .ico,.acts2 .alt .ico{width:20px;height:20px;margin-right:10px}.alt.did{background:#3c4a2c;color:#d6f0b0}.alt.zm{min-width:42px;padding-inline:0}
+.leave .ico,.acts2 .alt .ico{width:20px;height:20px;margin-right:10px}.alt.did{background:#3c4a2c;color:#d6f0b0}.alt.zm{min-width:42px;padding-inline:0}.torment{display:flex;align-items:center;gap:12px;margin:10px 0 2px}.torment b{min-width:104px;text-align:center;color:#ff7a4a}
 #ui.scr-quit{background-color:rgba(8,7,6,.72)}.quitbox{margin:auto;width:min(420px,calc(100% - 24px));padding:28px;display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;background:#171410;border:2px solid #7a6238}.quitbox p{margin:0 auto}.quitbox .dim{margin-bottom:10px}.quitbox .face{margin:0 auto;border-color:var(--c)}
 #tree .ringc{fill:none;stroke:#2b241b}#tree .halo{fill:var(--c);stroke:none;opacity:0}#tree .sign{fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 #tree .on .halo{opacity:.28}#tree .can .halo{opacity:.1}#tree .can .sign{opacity:.95}#tree .on .sign{stroke:#17120c;opacity:1;stroke-width:2.4}#tree .nd:hover .halo,#tree .sel .halo{opacity:.45;stroke:none}#tree .nd:hover .sign,#tree .sel .sign{stroke-width:2.2}#tree .on:hover .sign{stroke:#17120c}

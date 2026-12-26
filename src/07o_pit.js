@@ -9,7 +9,7 @@
    ===================================================================== */
 const inPit = () => !!run && run.mode === 'pit', inRift = () => !!run && run.mode === 'rift', away = () => inPit() || inRift();
 /** How a map is run, the same for the places under it. */
-function wayRun(w) { const g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1; return { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree), hand: takeHand(w) }; }
+function wayRun(w) { const g0 = mapGain(w.m), mods = {}; for (const k of mapMods(w.m)) mods[k] = 1; return { floor: 5, tier: 0.5 + (w.m.t - 1) * 0.72, tor: w.tor || 0, mods, q: g0[0] / 100, rar: g0[1] / 100, map: w.m, boons: w.boons, at: markSums(w.tree), hand: takeHand(w) }; }
 
 /* ---------- The way down ---------- */
 const openFloor = w => !!w && !w.m.lord && (w.tree || []).includes('open');

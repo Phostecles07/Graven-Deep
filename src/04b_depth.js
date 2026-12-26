@@ -144,7 +144,7 @@ const loose = it => it.stats.filter(a => isAff(a) && !isGilt(it, a));
 const strip = it => { it.stats = it.stats.filter(a => !isAff(a) || isGilt(it, a)); };
 function recalc(it) {
   const R = RARITY[it.rar], part = slotShare(it);
-  for (const a of it.stats) if (!isAff(a)) { const [, ib, ig] = implicitOf(it, a[0]); a[1] = Math.max(1, Math.round((ib + ig * it.pl) * R.mul * part * (it.blk ? OVER.base : 1))); } else { const S = STATS[a[0]]; a[1] = Math.max(1, Math.round((lerp(S[1] * 0.75, S[2] * 1.2, a[2]) + S[3] * it.pl * (0.75 + a[2] * 0.4)) * R.mul * part)); }
+  for (const a of it.stats) if (!isAff(a)) { const [, ib, ig] = implicitOf(it, a[0]); a[1] = Math.max(1, Math.round((ib + ig * it.pl) * R.mul * part * (it.tor ? torStat(it, a[0]) : 1) * (it.blk ? OVER.base : 1))); } else { const S = STATS[a[0]]; a[1] = Math.max(1, Math.round((lerp(S[1] * 0.75, S[2] * 1.2, a[2]) + S[3] * it.pl * (0.75 + a[2] * 0.4)) * R.mul * part * (it.tor ? torStat(it, a[0]) : 1))); }
   it.score = itemScore(it); return it;
 }
 /** Crafted rolls lean upward with Smithing. */
@@ -235,10 +235,10 @@ function deepMult(e, o) {
   return m;
 }
 /** Everything that happens because a foe was struck by an ability. */
-function deepHit(e, d, crit, o) {
+function deepHit(e, d, crit, o, brand = 1) {
   const worth = d / hpScale() * (1 + run.floor * 0.12 + run.tier * 0.3); if (!(worth > 0)) return;
   gainSk('onslaught', worth * 0.055); gainSk('vitality', worth * 0.03); if (crit) gainSk('precision', worth * 0.08);
-  if (o.dot || o.proc) return; const raw = d / P.st.dmg;
+  if (o.dot || o.proc) return; const raw = d / P.st.dmg / brand;
   if (srcAb >= 0) {
     gainSk(ABIL[P.kit[srcAb]].cls, worth * 0.065); let v; if (!srcAb && P.sips) gainRes(0.022);
     if ((v = gem('chain'))) { const n = nearFoe(e.x, e.y, 200, [e]); if (n) { bolt(e.x, e.y - 10, n.x, n.y - 10, '#bfe9ff'); hitFoe(n, raw * v / 100, { proc: true, col: '#bfe9ff' }); } }
@@ -260,7 +260,7 @@ function deepHurt(d, src, dot) {
 function deepKill(e) {
   if (P.st.leech) heal(P.st.leech, true); if (ks('under')) { heal(P.st.maxHp * 0.02, true); gainRes(0.04); }
   if (srcAb >= 0 && gem('reap')) P.cd[srcAb] = Math.max(0, P.cd[srcAb] - gem('reap'));
-  if (e.minion) return; const F = e.boss ? null : FOES[e.type], k = (1 + (run.floor - 1) * 0.3) * (1 + run.tier * 0.4);
+  if (e.minion) return; const F = e.boss ? null : FOES[e.type], k = (1 + (run.floor - 1) * 0.3) * (1 + run.tier * 0.4) * (1 + (run.tor || 0) * TOR.xp);
   if (!atl('learn')) gainXp((e.boss ? 90 : F.cost * 3 * (e.elite ? 4 : 1)) * k);
   if (e.boss) { if (atl('flood') || away()) return; const more = 1 + atl('keep'); dropMat(e.x, e.y, 4 * more * foeMats()); findGem(e.x, e.y, 1.5 * more); if (chance(0.3 + run.tier * 0.08)) for (let n = share(more * foeMats() * (1 + atl('mat'))); n > 0; n--) orbs.push({ kind: 'mat', id: 'sigil', x: e.x, y: e.y, vx: 60, vy: 60, t: 120, v: 1 }); return; }
   if (e.bare) return; taskKill(e); if (e.elite) { questEvent('elite'); dropMat(e.x, e.y, (1 + (chance(0.5) ? 1 : 0)) * foeMats()); findGem(e.x, e.y, 0.4); } else { if (chance(0.03 + F.cost * 0.006)) dropMat(e.x, e.y, foeMats()); findGem(e.x, e.y, 0.012); }
