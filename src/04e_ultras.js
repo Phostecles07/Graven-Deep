@@ -35,7 +35,7 @@ const cupHas = k => ul('cup') && !!P.cup && P.cup[k] > gameT;
 const clapFull = () => Math.max(CLAP_LEAST, CLAP_FOR * P.st.cdr);
 /** Skills share one clock, started by the first one used. */
 function clapCd(i) { const m = clapFull(); if (!(P.clap > 0)) P.clap = m; P.cd[i] = P.clap; P.cdm[i] = m; }
-ON.dodge.push(() => { if (!ul('clapper')) return; P.clap = 0; for (let i = 1; i < 4; i++) P.cd[i] = 0; Snd.play('gong', 0.2); ringFx(P.x, P.y, 130, '#e8dcc0', 0.5, 5); });
+ON.dodge.push(() => { if (!ul('clapper') || phantom) return; P.clap = 0; for (let i = 1; i < 4; i++) P.cd[i] = 0; Snd.play('gong', 0.2); ringFx(P.x, P.y, 130, '#e8dcc0', 0.5, 5); });
 
 /* ---------- Heart of the Vein ---------- */
 /** What the shell leaves of a blow. The one that breaks it goes no further. */

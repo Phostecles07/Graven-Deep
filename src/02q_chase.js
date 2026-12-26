@@ -7,7 +7,7 @@ Object.assign(MATS, {
   mirror: { n: 'Unbroken Mirror', col: '#cfefff', chase: 1, w4: 4, t: 'Makes a perfect copy of an item, names and Epitaph included. Not Mythic, Ultra or corrupted ones. The copy can never be changed.' },
   master: { n: 'Master\'s Chisel', col: '#ffab6b', chase: 1, w4: 28, t: 'Rolls the value of every affix again, each one inside the tier it already has.' },
   stamp: { n: 'Gilded Stamp', col: '#ffd84a', chase: 1, w4: 30, t: 'Turns one affix to gold, picked by chance. Nothing can reroll, scrape away or weaken it after. For Rare items and better.' },
-  slate: { n: 'Uncarved Slate', col: '#a9bdd6', chase: 1, w4: 38, t: 'Lay it on an item to see what a Nameless Seal, Over-Carving or Soul-Binding will do before you do it.' }
+  slate: { n: 'Uncarved Slate', col: '#a9bdd6', chase: 1, w4: 38, t: 'Lay it on an item to see what a Nameless Seal, a Frayed Seal, Over-Carving or Soul-Binding will do before you do it.' }
 });
 const CHASE_KEYS = Object.keys(MATS).filter(k => MATS[k].chase);
 /** Chance of any of the four from one source at tier 1. tier: how much each tier above adds. w4 on the entries above: how they share it. A Lord counts as two guardians. */
