@@ -6,6 +6,7 @@ function onKeyAction(code) {
   if (Film.on) { if (/^(Escape|Space|Enter|KeyF)$/.test(code)) ACT.skip(); return true; }
   const playing = run && !UI.open && run.state === 'play';
   if (code === 'Escape' && UI.open) { stepBack(); return true; }
+  if (code === 'Tab' && playing) { BigMap.on = !BigMap.on; Snd.play('ui'); return true; }
   if (code === 'Tab' || code === 'KeyI' || code === 'Escape') { if (DEEP.includes(UI.open)) { if (run) UI.hide(); else ACT.back(); } else if (UI.open) stepBack(); else if (playing && !(code === 'Escape' && performance.now() - UI.shut < 250)) { UI.show('sheet'); Snd.play('ui'); } return true; } // a quick second Esc is still closing things
   if (UI.open === 'talk') { if (/^(KeyF|Space|Enter)$/.test(code)) { if (Talk.pick && Talk.i === Talk.l.length - 1) { if (!Talk.pick[0].fn) return false; ACT.pick(0); return true; } ACT.say(); return true; } if (/^Digit[1-3]$/.test(code)) { ACT.pick(+code[5] - 1); return true; } }
   if (UI.open === 'tip') { if (/^(Space|Enter|KeyF|Escape)$/.test(code)) { const b = uiEl.querySelector('[data-main]'); if (b && code !== 'Escape') b.click(); else ACT.tipok(); } return true; }

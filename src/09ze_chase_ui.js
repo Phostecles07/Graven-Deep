@@ -13,7 +13,7 @@ NONE_YET.chase = 'Nothing yet. Anyone and anything in a map can leave one of the
 function askMirror(q) { if (Deep.sure === 'mirror' + q.key) { Deep.sure = null; return false; } Deep.sure = 'mirror' + q.key; Deep.msg = `Sure? Pick ${q.it.name} again to copy it as it is now. The copy can never be changed`; redraw(); return true; }
 
 /* ---------- At the Forge ---------- */
-const chaseRows = it => CHASE_KEYS.filter(k => mat(k) > 0).map(k => craftRow('mat.' + k, 'chase:' + k, MATS[k].col, MATS[k].n, MATS[k].t, mat(k), CHASE_USE[k].can(it))).join('');
+const chaseRow = (k, it) => craftRow('mat.' + k, 'chase:' + k, MATS[k].col, MATS[k].n, MATS[k].t, mat(k), CHASE_USE[k].can(it)), chaseRows = it => CHASE_KEYS.filter(k => mat(k) > 0).map(k => chaseRow(k, it)).join('');
 ACT.chase = k => {
   const q = selItem(), C = CHASE_USE[k]; if (!q || !C || !atStash() || !handsFree() || !C.can(q.it)) return no(); if (CHASE_ASK[k] && CHASE_ASK[k](q)) return;
   const it = q.it, r = atWork(() => C.run(it)); if (!r) return no(); Deep.sel = q.w ? 'g' + q.w : keyOf(it); Deep.msg = r; changed(C.snd ? C.snd(it) : 'c_' + k);

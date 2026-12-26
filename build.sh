@@ -15,7 +15,7 @@ export LC_ALL=C
   GRAVEN DEEP: a single-file action RPG. Only the recorded music (music/*.mp3) lives outside this file, and the game plays without it.
 
   Controls   WASD move, mouse aim, LMB / RMB / Q / E abilities, Space dash
-             F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, H buffs of frayed items, Tab or I or Esc character sheet and pause
+             F pick up (hold to wear), mine, gather or interact, X salvage, B bag, P passive tree, J skills, C combos, U gems, N names, K skill levels, L quests, R healing draught, H buffs of frayed items, Tab map overlay, I or Esc character sheet and pause
              M Atlas, O Oath, T stash. In menus: arrows or WASD move, Enter picks, Q / E turn pages, Esc steps back, / searches
              Every key and pad button can be changed under Options, Controls
              Shift click moves an item between bag and stash, right click wears, uses or refunds, Ctrl Z takes a point back

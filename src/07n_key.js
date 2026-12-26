@@ -20,7 +20,7 @@ const keyFull = () => LORD_KEYS.every(k => keyNames().includes(k) && nameDepth(k
 function openLast() {
   if (!keyHeld() || !Save.d.mapsOpen || (run && !inHub())) return false; const full = keyFull(); closeWay(); Save.d.key = null;
   const m = { s: ATLAS.find(a => a.t === MAP_TIERS).i, b: LAST.place, t: MAP_TIERS, r: 0, m: [], x: 0, lord: 'unwritten' }; if (full) m.uber = 1;
-  Save.d.way = { m, left: full ? 1 : LAST_KEY.entries, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
+  Save.d.way = { m, tor: torAt(), left: full ? 1 : LAST_KEY.entries, seed: randi(1, 1e9), st: blank(), boons: {}, tree: Save.d.atree.filter(id => ['trophy', 'heavy'].includes(id)), done: 0, ev: [] }; takeHand(Save.d.way); Save.d.runs++; Save.write(); openDoor(); return true;
 }
 /** It has fallen. Called in place of lordDown. */
 function lastDown(e, w) {
