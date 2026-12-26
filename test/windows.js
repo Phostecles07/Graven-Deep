@@ -9,7 +9,11 @@ const booted = p => p.waitForFunction(() => typeof Updates !== 'undefined' && Up
 
 const launch = async () => { const a = await _electron.launch({ executablePath: exe, args: args(data), timeout: 90000 }); a.process().stderr.on('data', d => { for (const l of String(d).split('\n')) if (l.includes('[updates]')) console.log(l.trim()); }); return a; };
 
-const done = p => p.waitForFunction(() => !Updates.busy && !['idle', 'off', 'checking', 'loading'].includes(Updates.v.status), null, { timeout: 90000 }).catch(() => {});
+const settled = p => p.waitForFunction(() => !Updates.busy && !['idle', 'off', 'checking', 'loading'].includes(Updates.v.status), null, { timeout: 90000 }).catch(() => {});
+/** Wait for the check. GitHub now and then answers 503 for a moment, which the app rightly calls offline, so ask again a few times as a player would. */
+const done = async p => {
+  await settled(p); for (let n = 0; n < 4 && await p.evaluate(() => Updates.v.status) === 'offline'; n++) { console.log('GitHub was out of reach, checking again'); await p.waitForTimeout(5000 * (n + 1)); await p.evaluate(() => Updates.ask('check')); await settled(p); }
+};
 /** A stranger's first evening: an outdated exe, no key, and it still ends up on the newest game. */
 async function update() {
   let t0 = Date.now(), a = await launch(), p = await a.firstWindow(); await booted(p); console.log('playable after', Math.round((Date.now() - t0) / 1000), 's'); await done(p);
