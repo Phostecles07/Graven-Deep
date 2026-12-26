@@ -141,7 +141,7 @@ function enterHub() {
   if (c.f.truth && (c.a >= 7 || c.done)) put('npc_edrin', 2.6, -4.4, 'Speak with Edrin', null, { npc: 'edrin', talk: 'edrin1' });
   openDoor(); if (Save.d.pot) { payPot(); toast('What you won under the map is in your stash', '#d9b48a', 4); }
 }
-function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}${w.m.lord ? '' : `, tier ${w.m.t}`}${w.tor ? `, Torment ${w.tor}` : ''} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
+function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}${w.m.lord ? '' : `, tier ${w.m.t}`}${w.tor ? `, Depth ${w.tor}` : ''} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
 /** Walk out of wherever the hero is. A map with nothing left to do closes behind them. */
 function leavePlace() { tellSafe(shutWay()); Save.write(); enterHub(); }
 

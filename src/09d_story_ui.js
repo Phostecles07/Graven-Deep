@@ -4,8 +4,8 @@
 /** Where the hero is, in words: [place, detail]. */
 function whereAmI() {
   if (inHub()) return [L.biome.name, Save.d.mapsOpen ? `Atlas ${carvedCount()} of ${ATLAS.length}` : ''];
-  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}${run.tor ? ', Torment ' + run.tor : ''}` : `You are a ${CLASSES[P.cls].name}`];
-  return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (run.tor ? ', Torment ' + run.tor : '') + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
+  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}${run.tor ? ', Depth ' + run.tor : ''}` : `You are a ${CLASSES[P.cls].name}`];
+  return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (run.tor ? ', Depth ' + run.tor : '') + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
 }
 SCREENS.talk = () => {
   const [who, words] = Talk.l[Talk.i], last = Talk.i === Talk.l.length - 1, name = PEOPLE[who] || who, pic = faceOf(who) || Talk.face;

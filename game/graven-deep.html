@@ -260,10 +260,10 @@ h1{font-size:48px;text-shadow:0 3px 0 #594e3e,0 6px 0 #28221a}h2{font-size:24px}
 .p-atlas .rubs{margin:4px 0 10px;max-height:150px;overflow:auto}.p-atlas .pane .r{min-height:36px}.page.p-atlas>.bar button,.page.p-tree>.bar button{pointer-events:auto;text-shadow:0 3px 0 #080706}
 .mirs .line{flex-wrap:wrap}.mirs .line>div{flex:1 1 170px}.mirs .line>button{margin-left:62px}
 .chisel .line{padding:5px 0}.chisel .line>button{min-height:36px;padding:4px 12px}.chisel .ihead{margin:10px 0 4px}
-.cell.ultra{animation:beat 1.3s infinite}@keyframes beat{0%,60%,100%{box-shadow:0 0 0 1px #ff4256}20%{box-shadow:0 0 0 3px #ff4256,0 0 16px #ff4256}}
-.cell.unlit canvas{filter:brightness(0) opacity(.55)}.ultras{display:grid;grid-template-columns:repeat(auto-fill,64px);gap:8px;margin:0 0 12px}.ultrasay{margin:0 0 14px;max-width:460px}.ultra p.ultra,.ultrasay p.ultra{color:#ffd9a0}.gear.ultra{border-left:3px solid #ff4256;padding-left:10px}
+.cell.ultra{animation:beat 1.3s infinite}@keyframes beat{0%,60%,100%{box-shadow:0 0 0 1px var(--c,#ff4256)}20%{box-shadow:0 0 0 3px var(--c,#ff4256),0 0 16px var(--c,#ff4256)}}
+.cell.unlit canvas{filter:brightness(0) opacity(.55)}.ultras{display:grid;grid-template-columns:repeat(auto-fill,64px);gap:8px;margin:0 0 12px}.ultrasay{margin:0 0 14px;max-width:460px}.ultra p.ultra,.ultrasay p.ultra{color:#ffd9a0}.gear.ultra{border-left:3px solid var(--c,#ff4256);padding-left:10px}
 .door rect{fill:transparent;stroke:none}.door.sel rect{stroke:#6fd0ff;stroke-width:5}#wall .door text{fill:#cfc5b2}#wall .door.ready text{fill:#ffd9a0}#wall .door path{stroke:#0b0a08;stroke-width:4}.steps svg{width:100%;height:min(58vh,520px)}.steps g{cursor:pointer}.steps rect{fill:#2a241c;stroke:#a2947b;stroke-width:1.4}.steps .done rect{fill:#3a2a14;stroke:#f0c265}.steps .boss rect{stroke:#ff4256}.steps g:hover rect,.steps g:focus-visible rect{stroke:#fff;outline:none}.steps line{stroke:#5b5142;stroke-width:3}.steps text{font:400 4.6px var(--px);fill:#cfc5b2;text-anchor:middle;pointer-events:none}
-.sway{fill:none;stroke:#ff4256;stroke-width:6}.sways{color:#ff8a96}@media(prefers-reduced-motion:reduce){.cell.ultra{animation:none;box-shadow:0 0 0 2px #ff4256}}
+.sway{fill:none;stroke:#ff4256;stroke-width:6}.sways{color:#ff8a96}@media(prefers-reduced-motion:reduce){.cell.ultra{animation:none;box-shadow:0 0 0 2px var(--c,#ff4256)}}
 .oathsteps{list-style:none;margin:0;padding:0}.oathsteps li{display:flex;flex-direction:column;padding:6px 0 6px 14px;border-left:3px solid #3a342b;opacity:.65}.oathsteps li.on{border-color:#e3bd74;opacity:1}.oathsteps span{color:#a79f8f}.oathname{display:flex;align-items:center;gap:10px}.oathic{width:30px;height:30px;flex:none;fill:none}
 .uq .sm{vertical-align:-7px;margin-right:8px}.odds{margin:12px 0}.odds li{max-width:none;gap:18px;padding:6px 0;border-bottom:1px solid var(--line)}.odds li span{color:var(--mid)}.odds li b{display:block;font-weight:400;color:var(--bone)}.cutit{display:block}.p-bench .hold{position:sticky;bottom:-24px;margin:0 -26px;padding:10px 26px 14px;background:#14110d;z-index:1}.p-bench .affs{border:0}
 
@@ -6051,7 +6051,7 @@ const ATLAS_BRANCHES = {
       keys: [['rank', 'Persons of Rank', 'Every pack is led by an elite with two affixes', 'Half as many packs']] },
     { n: 'Facets', k: 'gem', add: 2, t: v => `+${v}% Support Gems found`, notes: [['cutter', 'Gem Cutter\'s Lamp', 'Elites have a further 10% chance to drop a Support Gem'], ['shrine', 'Shrine Keeper', '+20% chance of a Namestone Shrine', 'shrine']] }] },
   r: { n: 'Relic', t: 'guardians', col: '#e8707c', ic: 'slayer', deg: 135, limbs: [
-    { n: 'The Keeper\'s Share', k: 'keep', add: 2, t: v => `+${v}% loot from map guardians`, notes: [['second', 'Second Keeper', '10% chance that a map has two guardians at once'], ['grudge', 'Old Grudge', 'A guardian whose name you hold at depth 5 drops one more item']],
+    { n: 'The Keeper\'s Share', k: 'keep', add: 2, t: v => `+${v}% loot from map guardians`, notes: [['second', 'Second Keeper', '10% chance that a map has two guardians at once'], ['grudge', 'Old Grudge', 'A guardian whose name is cut 5 deep drops one more item']],
       keys: [['deep', 'The Overcrowded Deep', 'Each map guardian drops a jewel or a rare crafting material', 'Map guardians have 50% more health and poise'], ['kings', 'Nothing but Kings', 'Maps are only the guardian\'s hall', 'A map gives one entry']] },
     { n: 'Scraps', k: 'scrap', add: 1, need: 'scrap', t: v => `+${v}% chance of a Lord's Scrap`, notes: [['loose', 'Loose Scraps', '+10% chance of a Lord\'s Scrap'], ['marked', 'Marked Stones', '4 maps are influenced at a time instead of 3'], ['seal', 'Broken Seal', 'Erased Lords have a 15% chance to drop a second Fragment']] },
     { n: 'Wax', k: 'wax', add: 1, need: 'wax', t: v => `+${v}% chance of Atlas wax`, notes: [['merchant', 'Wax Merchant', 'Map guardians have a further 10% chance to drop Atlas wax'], ['trophy', 'Trophy Shelf', 'Ultra Uniques are 25% more likely']] }] },
@@ -6111,7 +6111,7 @@ const ULTRAS = {
 const ULTRA_COL = '#ff4256';
 const ultraBoss = u => u.uber ? LAST_FULL : u.lord ? LORDS[u.lord] : u.guard ? GUARDS[u.guard] : BOSSES[u.boss];
 /** The colour an item is shown in, and the word for how rare it is. */
-const hue = it => it.ult ? ULTRA_COL : it.word ? WORD_COL : RARITY[it.rar].col, rareName = it => it.ult ? 'Ultra' : it.word ? 'True Word' : RARITY[it.rar].name;
+const hue = it => it.ult ? ULTRA_COL : it.une ? UNE_COL : it.word ? WORD_COL : RARITY[it.rar].col, rareName = it => it.ult ? 'Ultra' : it.une ? 'Unerased' : it.word ? 'True Word' : RARITY[it.rar].name;
 /** Chance from one kill: 10% from the Unwritten read in full, 5% from it otherwise, 4% from an Erased Lord, 3% from a Guardian, and from a story boss 0.5% at tier 11 rising to 1% at tier 16. */
 const ultraOdds = (u, t) => u.uber ? 0.1 : u.lord === 'unwritten' ? 0.05 : u.lord ? 0.04 : u.guard ? 0.03 : t < 11 ? 0 : 0.005 * (1 + Math.min(1, (t - 11) / 5));
 /** Chance of this kill when x is how far bad luck has come, from 0 to 1. It creeps up first and climbs steeply at the end. */
@@ -6232,7 +6232,7 @@ const BINDS = {
   debt: { on: 'relic', t: '+1 rank to all borrowed skills' },
   knees: { on: 'ring', t: 'Foes stay staggered half a second longer' },
   rinse: { on: 'helm', t: 'Healing draughts also clear burning, toxin and slows' },
-  great: { on: 'relic', t: 'Your great name counts one depth deeper, up to 5' },
+  great: { on: 'relic', t: 'Your great name counts one cut deeper, up to 5' },
   nape: { on: 'armor', t: '10% less damage from anything you are not facing' },
   sip: { on: 'helm', t: 'Tonics last for two entries' },
   burden: { on: 'ring', t: '15% more damage while you carry 50 Weight or more' }
@@ -6592,24 +6592,25 @@ const skinName = cls => (skinOf(cls) || [0, CLASSES[cls].name])[1];
 const looksOf = cls => [['', CLASSES[cls].name, 'As first buried.'], ...(SKINS[cls] || [])];
 function wearSkin(cls, id) { hero(cls); const h = Save.d.ch[cls]; if (id && SKINS[cls].some(q => q[0] === id)) h.skin = id; else delete h.skin; Save.write(); }
 /* =====================================================================
-   2v. TORMENT: ten levels above the map tiers, the gear that only drops there, and the Brands on it
+   2v. DEPTH: levels above the map tiers, the gear that only drops there, and the Brands on it
+   It was called Torment at first, so the code still says tor. Players only ever read Depth.
    In the save: tor, { at: the level the next map opens at, top: the deepest one open, done: the deepest one finished }.
    On a way: tor, the level it was opened at. On an item: tor, the level it dropped at, brand, a key of BRANDS, and brandR,
    how good the roll was, from 0 to 1. Saves hold these keys, so never rename one. See 04r_torment.js.
    ===================================================================== */
 /**
- * max: levels. from: lowest map tier it can be used on. hp, hurt: what each level multiplies foes' health and blows by; steep: how much more each level adds than the one before.
+ * max: levels. from: lowest map tier it can be used on. hp, hurt: what foes' health and blows are multiplied by at each level, from 0. last: the least seconds a keeper stands, and more per level.
  * loot, rar, chase, xp: added to each kind of find per level. more: chance per level of a second item from an elite.
  * stat: how much each level adds to these stats of an item. mark: chance of a Brand by rarity. stone: chance of a Branding Iron from a keeper, and more per level.
  */
-const TOR = { max: 10, from: 10, hp: 1.5, steep: 1.042, hurt: 1.08, loot: 0.12, rar: 0.25, chase: 0.15, xp: 0.2, more: 0.08, stat: { dmg: 0.2, hp: 0.15, regen: 0.15, critDmg: 0.06 }, mark: [0.1, 0.3, 0.65, 1], stone: [0.25, 0.05] };
-/** The map tier that has to be finished at a level to open the next. 0 is no Torment at all. */
+const TOR = { max: 15, from: 10, last: [10, 3], hp: [1, 1.6, 3, 6, 15, 45, 300, 2.2e3, 1.6e4, 1.3e5, 1e6, 2.6e6, 7e6, 1.8e7, 6e7, 2e8], hurt: [1, 1.1, 1.2, 1.4, 1.7, 2.2, 3, 4.4, 6.5, 10, 15, 20, 26, 34, 44, 55], loot: 0.12, rar: 0.25, chase: 0.15, xp: 0.2, more: 0.08, stat: { dmg: 0.2, hp: 0.15, regen: 0.15, critDmg: 0.06 }, mark: [0.1, 0.3, 0.65, 1], stone: [0.25, 0.05] };
+/** The map tier that has to be finished at a level to open the next. 0 is no Depth at all. */
 const torNeed = l => Math.min(16, TOR.from + l);
 /**
  * Brands multiply damage, each on its own condition, and different ones multiply each other. Two of the same count once.
- * s: what a perfect one adds at the last level, 1 being +100%. on: whether it counts for this blow, or how far, up to CAP for the ones that grow.
+ * s: what a perfect one adds at level BRAND.full, 1 being +100%. on: whether it counts for this blow, or how far, up to CAP for the ones that grow.
  */
-const BRAND = { cap: 1.5, near: 260, keen: 4 };
+const BRAND = { cap: 1.5, full: 10, near: 260, keen: 4 };
 const BRANDS = {
   crack: { n: 'Cracked Bell', s: 1.3, t: 'with critical hits', on: (e, o, crit) => crit },
   rot: { n: 'Slow Rot', s: 3, t: 'over time', on: (e, o) => !!o.dot },
@@ -6631,13 +6632,55 @@ const BRANDS = {
   flesh: { n: 'Heavy Bones', s: 1.4, grows: 1, t: 'at 5,000 health, and more or less with every point you have', on: () => P.st.maxHp / 5000 }
 };
 const BRAND_KEYS = Object.keys(BRANDS), BRAND_COL = '#ff7a4a';
-MATS.brand = { n: 'Branding Iron', col: BRAND_COL, chase: 1, w4: 0, lesson: 'brand', t: 'Raises an item to the deepest Torment you have finished and burns a new Brand into it. Works on Ultra Uniques and corrupted items too.' };
+MATS.brand = { n: 'Branding Iron', col: BRAND_COL, chase: 1, w4: 0, lesson: 'brand', t: 'Raises an item to the deepest Depth you have finished and burns a new Brand into it. Works on Ultra Uniques and corrupted items too.' };
 CHASE_KEYS.push('brand');
 Object.assign(LESSONS, {
-  torment: { t: 'It can get worse', art: 'npc_tobin', p: () => [`Torment is open. Before you open a map of tier ${TOR.from} or deeper, choose a level beside it. Each level gives foes far more health than the last and makes them hit harder.`, 'Gear that drops there is stronger the higher the level, and can carry a Brand. Brands multiply your damage, and they multiply each other. The best builds wear eight different ones that all fit.'], go: ['See the Atlas', 'atlas'] },
-  brand: { t: 'Still hot', art: 'npc_hessel', p: () => ['A Branding Iron raises an item to the deepest Torment you have finished, and gives it a new Brand in place of any it has. It works on things nothing else can change.', 'You only carry it for now. Bank it at the Namestone, finish the map, or go home to keep it.'], go: ['See the currencies', 'chase'] }
+  torment: { t: 'It can get worse', art: 'npc_tobin', p: () => [`The Atlas goes deeper. Before you open a map of tier ${TOR.from} or deeper, choose a Depth beside it. Each one gives foes far more health than the last and makes them hit harder.`, 'Gear that drops there is stronger the deeper you are, and can carry a Brand. Brands multiply your damage, and they multiply each other. The best builds wear eight different ones that all fit.'], go: ['See the Atlas', 'atlas'] },
+  brand: { t: 'Still hot', art: 'npc_hessel', p: () => ['A Branding Iron raises an item to the deepest Depth you have finished, and gives it a new Brand in place of any it has. It works on things nothing else can change.', 'You only carry it for now. Bank it at the Namestone, finish the map, or go home to keep it.'], go: ['See the currencies', 'chase'] }
 });
 SOUNDS.c_brand = s => { s.noise(1.1, 6200, 900, 0.22, 'bandpass', 1.4); [196, 294, 392, 587].forEach((f, i) => { s.tone(f, f, 1.3, 'triangle', 0.14, 0.12 + i * 0.12); s.tone(f * 2, f * 1.98, 0.9, 'sine', 0.05, 0.14 + i * 0.12); }); s.tone(65, 49, 1.6, 'sine', 0.35); };
+/* =====================================================================
+   2w. UNERASED ITEMS: the highest kind of gear, found only at the last Depth
+   Things whose names were never scraped away. Each is a Mythic in every other way: it has a base, affixes, a Mythic power and a Brand, and can be crafted.
+   On an item: une, a key of UNERASED. Save.d.une holds the keys ever found. Saves hold these keys, so never rename one. Rules are in 04s_unerased.js.
+   ===================================================================== */
+const UNE_COL = '#4fe8b0';
+/**
+ * from: the Depth they drop at. stat: what every number on one is multiplied by. roll: the worst an affix or a Brand on one can be, of 1.
+ * boss, elite, lord, last: chance from an ordinary keeper, an elite, an Erased Lord and the Unwritten. The Unwritten read in full always leaves one.
+ */
+const UNE = { from: 15, stat: 1.1, roll: 0.7, aff: 5, sock: 2, boss: 0.25, elite: 0.006, lord: 0.5, last: 0.75 };
+/** What each one does, in numbers. */
+const UND = {
+  first: { cut: 0.04, top: 10 }, blade: { each: 0.02, top: 0.5 }, face: { each: 0.3, top: 0.4 }, roll: { each: 0.1, t: 8 },
+  sewn: { ready: 0.35, rest: 90, left: 0.35 }, stone: { after: 3, more: 0.35, less: 0.25 }, signed: { cut: 0.25, more: 0.3 }, full: { above: 0.5, more: 0.6 },
+  road: { t: 6, more: 0.6 }, soles: { step: 90, each: 0.04, top: 10, fade: 1.2, move: 0.2 }, promise: { each: 0.02, top: 25, t: 12, big: 10 }, band: { more: 0.4, hurt: 0.15 },
+  bell: { every: 6, t: 1, more: 2 }, page: { each: 0.025 }, lit: { part: 0.25 }, door: { every: 3, heal: 0.08 }
+};
+const inFull = v => Math.round(v * 100) + '%';
+/** Two for each slot. up is what it does, say is what is written under it. */
+const UNERASED = {
+  first: { n: 'The First Chisel', slot: 'weapon', up: `Every hit cuts a line into a foe, up to ${UND.first.top}. It takes ${inFull(UND.first.cut)} more damage from you for each`, say: 'Everything else was carved with a copy of it.' },
+  blade: { n: 'The Blade He Handed Down', slot: 'weapon', up: `Each second of a fight adds ${inFull(UND.blade.each)} damage, up to ${inFull(UND.blade.top)}. Being hit takes half of it away`, say: 'His name is on the tang. So is his father\'s.' },
+  face: { n: 'The Face They Remembered', slot: 'helm', up: `Every 1% of crit chance above 100% makes critical hits deal ${UND.face.each}% more damage, up to ${inFull(UND.face.top)}`, say: 'Nobody had to be told who it was.' },
+  roll: { n: 'Roll Call', slot: 'helm', up: `Every different skill you used in the last ${UND.roll.t} seconds adds ${inFull(UND.roll.each)} damage`, say: 'All present.' },
+  sewn: { n: 'The Coat With a Name Sewn In', slot: 'armor', up: `A blow that would kill you leaves you at ${inFull(UND.sewn.left)} health instead, once every ${UND.sewn.rest} seconds. While that is ready you deal ${inFull(UND.sewn.ready)} more damage`, say: 'So that somebody would bring him home.' },
+  stone: { n: 'The Headstone Nobody Moved', slot: 'armor', up: `You take ${inFull(UND.stone.less)} less damage. After ${UND.stone.after} seconds without being hit you deal ${inFull(UND.stone.more)} more`, say: 'They tried. It is still there.' },
+  signed: { n: 'Hands That Signed', slot: 'gloves', up: `Worn skills deal ${inFull(UND.signed.more)} more damage, and each basic attack that hits takes ${UND.signed.cut} seconds off their cooldowns`, say: 'In ink, in full, in front of witnesses.' },
+  full: { n: 'Both Hands, Full', slot: 'gloves', up: `You deal ${inFull(UND.full.more)} more damage to foes above half health`, say: 'She would not put either of them down.' },
+  road: { n: 'The Road Back', slot: 'boots', up: `A Perfect Dodge adds ${inFull(UND.road.more)} damage for ${UND.road.t} seconds`, say: 'It was always there. Somebody had to walk it.' },
+  soles: { n: 'Soles Without a Scratch', slot: 'boots', up: `You move ${inFull(UND.soles.move)} faster. Walking stores up to ${UND.soles.top} steps, each worth ${inFull(UND.soles.each)} damage, and standing still spends them`, say: 'Buried in them. Got up in them.' },
+  promise: { n: 'A Promise, Kept', slot: 'ring', up: `Every foe you slay adds ${inFull(UND.promise.each)} damage for ${UND.promise.t} seconds, up to ${inFull(UND.promise.each * UND.promise.top)}. Staggering a keeper counts as ${UND.promise.big}`, say: 'Late, but kept.' },
+  band: { n: 'Band for Two', slot: 'ring', up: `You deal ${inFull(UND.band.more)} more damage to elites and keepers, and they deal ${inFull(UND.band.hurt)} more to you`, say: 'Two names inside. Both still legible.' },
+  bell: { n: 'The Unstruck Bell', slot: 'relic', up: `Every ${UND.bell.every} seconds it rings, and for ${UND.bell.t} second you deal ${1 + UND.bell.more} times the damage`, say: 'It was saving it.' },
+  page: { n: 'The Page With Every Name', slot: 'relic', up: `Each great name you hold adds ${UND.page.each * 100}% damage`, say: 'Read it out loud. Take your time.' },
+  lit: { n: 'The Lantern That Stayed Lit', slot: 'offhand', up: 'Your Brands count for a quarter when their condition is not met', say: 'Eleven years. Nobody came to fill it.' },
+  door: { n: 'Every Door, Open', slot: 'offhand', up: `Every ${UND.door.every === 3 ? 'third' : UND.door.every + 'th'} hit on you is turned aside and heals you for ${inFull(UND.door.heal)} of your health`, say: 'He took them off the hinges so they could not be shut again.' }
+};
+const UNE_KEYS = Object.keys(UNERASED);
+Object.assign(LESSONS, {
+  unerased: { t: 'It still has its name', art: 'npc_hessel', p: () => ['This one was never scraped. It is an Unerased item, and there is nothing above it. All its numbers are higher, its rolls are good, and it does something no other item does.', `You can wear as many as you like, one for each slot. There are ${UNE_KEYS.length}, and they only drop at Depth ${UNE.from}.`], go: ['To the stash', 'stash'] }
+});
 /* =====================================================================
    3. LEVEL: procedural layout, collision, line of sight, flow field
    ===================================================================== */
@@ -6882,8 +6925,8 @@ function clearWorld() { foes = []; shots = []; teles = []; zones = []; rings = [
 /* ---------- Derived stats from class, Sanctuary, items and boons ---------- */
 function computeStats() {
   const C = CLASSES[P.cls], s = { dmg: 0, aspd: 0, crit: 5, critDmg: 60, hp: 0, armor: 0, move: 0, cdr: 0, area: 0, res: 0, regen: 0, luck: 0, hpP: 0, dmgM: 0, dot: 0, thorns: 0, leech: 0, boss: 0, shard: 0, xp: 0, own: 0, bor: 0 };
-  P.uniq = {}; P.ult = null; P.epi = {}; P.bind = {}; P.syl = {}; P.word = null; P.imp = {};
-  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.epi) P.epi[it.epi] = Math.max(P.epi[it.epi] || 0, isBase(it, 'wire') ? 2 : 1); if (it.bind) P.bind[it.bind] = 1; for (const k of it.syl || []) P.syl[k] = 1; if (it.word) P.word = it.word; if (it.imp && !it.mute) P.imp[it.imp] = 1; }
+  P.uniq = {}; P.ult = null; P.un = null; P.epi = {}; P.bind = {}; P.syl = {}; P.word = null; P.imp = {};
+  for (const k of SLOTS) { const it = P.gear[k]; if (!it) continue; for (const a of itemStats(it)) s[a[0]] += a[1]; for (const u of powersOf(it)) P.uniq[u] = (P.uniq[u] || 0) + 1; if (it.ult) P.ult = it.ult; if (it.une) (P.un || (P.un = {}))[it.une] = 1; if (it.epi) P.epi[it.epi] = Math.max(P.epi[it.epi] || 0, isBase(it, 'wire') ? 2 : 1); if (it.bind) P.bind[it.bind] = 1; for (const k of it.syl || []) P.syl[k] = 1; if (it.word) P.word = it.word; if (it.imp && !it.mute) P.imp[it.imp] = 1; }
   readBases(s); readBrands(); deepBag(s); s.luck += Save.up('luck') * 12; s.crit += Save.up('prec') * 3 + (bn('dark') ? 25 : 0);
   const st = P.st = {};
   st.dmg = (1 + s.dmg / 100) * (1 + Save.up('might') * 0.05) * Math.pow(1.5, bn('glass')) * C.dmg;
@@ -6941,7 +6984,7 @@ function hitFoe(e, dmg, o = {}) {
   if (e.type === 'shield' && !o.dot && !(e.vuln > 0) && !(e.stun > 0) && o.ang !== undefined && Math.abs(angDiff(o.ang + Math.PI, e.face)) < 1) { d *= 0.3; Snd.play('clank', .08); spray(e.x + Math.cos(e.face) * 18, e.y + Math.sin(e.face) * 18, e.face, 0.6, '#ffe9b0', 4, 260, 2); }
   if (e.wardHp > 0) { const a = Math.min(e.wardHp, d); e.wardHp -= a; d -= a * 0.75; if (e.wardHp <= 0) { ringFx(e.x, e.y, 60, '#7fc6ff'); Snd.play('shatter'); } }
   if (e.linked) d *= 0.6; if (e.guard) d *= guardTakes(e); if (e.lord) d = lordTakes(e, d); if (e.past) d *= pastTakes(e); if (e.borne && e.borne.takes) d *= e.borne.takes; if (e.duel) d = 0;
-  d *= rand(0.93, 1.07); d = faceGuard(e, o, d); const real = Math.min(d, Math.max(0, e.hp)); e.hp -= d; run.dealt += d; const own = d / brand; deepHit(e, real, crit, o, brand); hushHit(e, real); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, own, crit, o);
+  d *= rand(0.93, 1.07); d = faceGuard(e, o, d); const lost = run.tor && e.boss && !e.minion ? torTakes(e, d) : d, real = Math.min(lost, Math.max(0, e.hp)); e.hp -= lost; run.dealt += d; const own = d / brand; deepHit(e, real, crit, o, brand); hushHit(e, real); if (e.hp > 0) hitPoise(e, o, keen); if (P.oath) oathHit(e, own, crit, o);
   if (bn('blood')) heal(own * 0.03, true);
   if (!o.dot) {
     e.flash = 0.09; e.aggro = true;
@@ -6951,7 +6994,7 @@ function hitFoe(e, dmg, o = {}) {
     if (!e.duel && !(e.lord && !d)) tally(e, d, crit);
     Snd.play(crit ? 'crit' : 'hit', crit ? 0.06 : 0.04);
     if (crit) { stop(0.035); shake(2); }
-    if (!o.proc) { procs(e, own, crit, o); kitHit(e, own); nameHit(e, own, crit); wordHit(e, own, crit); jewelHit(e, crit); baseHit(e, dmg, o); if (crit) impCrit(); if (e.borne) borneStruck(e); }
+    if (!o.proc) { procs(e, own, crit, o); kitHit(e, own); nameHit(e, own, crit); wordHit(e, own, crit); jewelHit(e, crit); if (P.un) unHit(e); baseHit(e, dmg, o); if (crit) impCrit(); if (e.borne) borneStruck(e); }
   } else if (d > 0) tally(e, d, false, o.col || '#b5ef5c');
   if (uq('execute') && !firm(e) && e.hp > 0 && e.hp < e.max * 0.15) { e.hp = 0; num(e.x, e.y - 14, 'EXECUTED', '#ff9d6b', 13); }
   if (e.hp <= 0 && !e.dead) killFoe(e, o);
@@ -6990,7 +7033,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.body || e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  baseKill(e); deepKill(e); brandKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
+  baseKill(e); deepKill(e); brandKill(e); unKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); sealKill(e); impKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -7024,14 +7067,14 @@ function hurt(amt, src, o = {}) {
   if (!o.dot && uq('ward') && P.wardT <= 0) { P.wardT = 8; P.hitInv = 0.4; ringFx(P.x, P.y, 60, '#d9f3ff'); Snd.play('ward'); num(P.x, P.y, 'warded', '#d9f3ff', 15); return false; }
   if (P.oath && oathWards(src || o.by, o, amt)) return false;
   // flat: the harm is already worked out, so only what the hero does about it can change it
-  let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (run.tor ? torHurt() : 1) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
+  let d = o.flat ? amt : amt * borneDmg(src || o.by) * 1.25 * Math.pow(1.36, run.tier) * (run.tor ? o.dot || o.env ? Math.sqrt(torHurt()) : torHurt() : 1) * (ks('paradox') ? 1.15 : 1) * (mm('cruel') ? 1.25 : 1) * Math.pow(1.2, bn('rush'));
   if (o.env) d *= (bn('vault') ? 2 : 1) * (mm('jagged') ? 1.6 : 1); const whole = d;
   if (!o.flat) { d *= 1 - Math.min(0.75, P.st.armor + oathArmor() + epiArmor() + crowdArmor() + impArmor()); if (bn('lead')) d *= 0.65; if (ks('stone')) d *= 0.8; } if (P.bulwark > 0) { P.absorbed += d * 0.5; d *= 0.5; }
   if (P.cls === 'warden') {
     const crowd = P.crowd || 0; d *= 1 - Math.min(0.5, crowd * 0.08);
     if (src && !src.dead && src.hp && !o.dot) { const back = (6 + amt * 0.5) * (1 + crowd * 0.15) * (Save.up('warden3') ? 2 : 1); bolt(P.x, P.y - 10, src.x, src.y - 10, '#ffb06b'); hitFoe(src, back, { proc: true, col: '#ffb06b' }); }
   }
-  if (P.stand > 0) d *= 0.6; d = epiTakes(d, o.dot); d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough() * bindTakes(src || o.by) * impTakes()))); d = buckleTakes(sylBlow(d, o.dot), src || o.by, o.dot); if (impStops(d, o.dot)) return false; if (P.oath) oathStore(whole - d);
+  if (P.stand > 0) d *= 0.6; d = epiTakes(d, o.dot); d = shellTakes(wardTakes(twistTakes(d * nameTough() * oathTough() * bindTakes(src || o.by) * impTakes() * (P.un ? unTakes(src || o.by) : 1)))); d = buckleTakes(sylBlow(d, o.dot), src || o.by, o.dot); if (impStops(d, o.dot) || (P.un && unStops(d, o.dot))) return false; if (P.oath) oathStore(whole - d);
   P.hp -= d; wordHurt(o.dot); run.taken += d; deepHurt(d, src || o.by, o.dot); fuseHurt(d, src || o.by, o.dot); { const by = src || o.by; if (by && o.flat) mStruck(by, o.dot); }
   if (!o.dot) {
     run.struck = (run.struck || 0) + 1; guardStruck(); oathStruck(); maskStruck(); hushStruck(); P.hitInv = 0.45; P.flash = 0.12; redFlash = Math.min(1, 0.35 + d / P.st.maxHp * 2); shake(5 + d * 0.25); stop(0.05); Snd.play('hurt', 0.1);
@@ -7040,7 +7083,7 @@ function hurt(amt, src, o = {}) {
     if (uq('nova')) { ringFx(P.x, P.y, 150, CLASSES[P.cls].col); blast(P.x, P.y, 150, 22, { proc: true, kb: 260 }); }
   } else { P.dotN = (P.dotN || 0) + d; redFlash = Math.max(redFlash, 0.22); if (!(P.dotT > gameT)) { num(P.x, P.y, '-' + Math.max(1, Math.round(P.dotN)), '#ff5a6e', 14); P.dotN = 0; P.dotT = gameT + 0.4; } }
   if (P.hp <= 0) {
-    if (lastWord()) playerDies(src || o.by); else if (ul('second')) { if (!graveOpens(src || o.by)) playerDies(src || o.by); } else if (oathDeath() || twistDeath() || nameDeath()) { /* back on their feet */ } else if (Save.up('wind') && !run.winded) { run.winded = true; P.hp = P.st.maxHp * 0.5; P.inv = 2; flash(P.x, P.y, 420, '#fff', 0.5); ringFx(P.x, P.y, 320, '#fff', 0.6); blast(P.x, P.y, 260, 40, { kb: 500 }); shots = shots.filter(s => s.mine); toast('Second Breath'); Snd.play('mythic'); }
+    if (lastWord()) playerDies(src || o.by); else if (ul('second')) { if (!graveOpens(src || o.by)) playerDies(src || o.by); } else if (oathDeath() || twistDeath() || nameDeath() || unDeath()) { /* back on their feet */ } else if (Save.up('wind') && !run.winded) { run.winded = true; P.hp = P.st.maxHp * 0.5; P.inv = 2; flash(P.x, P.y, 420, '#fff', 0.5); ringFx(P.x, P.y, 320, '#fff', 0.6); blast(P.x, P.y, 260, 40, { kb: 500 }); shots = shots.filter(s => s.mine); toast('Second Breath'); Snd.play('mythic'); }
     else playerDies(src || o.by);
   }
   return true;
@@ -7097,7 +7140,7 @@ function makeItem(rar, slot = pick(SLOTS)) {
   it.name = it.uniq && rar === 3 ? UNIQUES[it.uniq][0] + ', ' + word : pick(ITEM_PRE) + ' ' + word + (rar > 0 ? ' ' + pick(ITEM_SUF) : '');
   return recalc(it);
 }
-const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0) + (it.brand ? brandScore(it) : 0) + (it.imp ? IMP_SCORE[IMPRINTS[it.imp].q] : 0)) : 0;
+const itemScore = it => it ? Math.round((it.sock || 0) * 6 + itemStats(it).reduce((s, a) => s + a[1] * STATS[a[0]][4], 0) + (powersOf(it).length + (it.ult ? 3 : 0) + (it.une ? 8 : 0) + (it.epi ? 1 : 0) + (it.over ? 1 : 0) + (it.bind ? 1 : 0)) * 38 + (it.syl ? sylScore(it) : 0) + (it.brand ? brandScore(it) : 0) + (it.imp ? IMP_SCORE[IMPRINTS[it.imp].q] : 0)) : 0;
 function dropItem(x, y, min = 0) {
   const it = makeItem(rollRarity(min)); if (ul('load')) return loadPays(it, x, y); if ((atl('uncarved') && it.rar < 3) || melts(it, x, y)) return; const a = rand(TAU);
   items.push({ it, x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, z: 0, vz: 260, seed: rand(9) });
@@ -7109,7 +7152,7 @@ function equip(g) {
   const b = P.st.maxHp; computeStats(); if (P.st.maxHp > b) P.hp += P.st.maxHp - b;
   Snd.play('equip'); burst(P.x, P.y - 10, hue(g.it), 16, 180); toast(g.it.name, hue(g.it)); if (g.it.base) teach('base');
 }
-function salvage(g) { if (g.it.ult) { Snd.play('deny', 0.3); num(g.x, g.y, 'not that one', ULTRA_COL, 14); return; } items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, hue(g.it), 18, 220); }
+function salvage(g) { if (g.it.ult || g.it.une) { Snd.play('deny', 0.3); num(g.x, g.y, 'not that one', hue(g.it), 14); return; } items.splice(items.indexOf(g), 1); const v = scrapItem(g.it); bank(v); num(g.x, g.y, '+' + v + ' shards', '#9fe8ff', 15); Snd.play('crate'); burst(g.x, g.y, hue(g.it), 18, 220); }
 /** Shards earned. In a map that is not finished they are only carried. */
 function bank(v) { const w = onWay(); if (w && !w.done) w.carry = (w.carry || 0) + v; else Save.d.shards += v; run.shards += v; }
 /* =====================================================================
@@ -7648,7 +7691,7 @@ function slyHit(e, o) { if (!ul('record') || o.dot || e.sly || firm(e) || !(e.ca
 const draughts = () => ul('record') || frozen() ? 0 : P.potions;
 
 function tickUltra(dt) {
-  tickLordUltras(dt); tickStoryUltras(dt); tickWords(dt);
+  tickLordUltras(dt); tickUnerased(dt); tickStoryUltras(dt); tickWords(dt);
   if (P.daze > 0) P.daze -= dt; if (P.clap > 0) P.clap -= dt;
   if (ul('vein')) { const m = P.st.maxHp; if (P.shell === undefined) P.shell = m; if (P.shell > m) P.shell = m; if (P.shell < m && !(P.shellT > gameT)) { P.shell = m; Snd.play('ward', 0.3); ringFx(P.x, P.y, 60, '#ffb45a'); } } else P.shell = undefined;
 }
@@ -7979,7 +8022,7 @@ function rollOrb(o, dt) {
    cannot be used waits in Save.d.odd, and both come back when a version that knows them opens the file.
    ===================================================================== */
 /** The marks an item can carry, and the table each has to be found in. */
-const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS, brand: BRANDS });
+const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS, brand: BRANDS, une: UNERASED });
 /** Put an item right. False when there is no telling what it is. */
 function mendItem(it) {
   if (!it || typeof it !== 'object' || !SLOTS.includes(it.slot) || !Array.isArray(it.stats)) return false;
@@ -7993,7 +8036,7 @@ function mendItem(it) {
 }
 /** A map only has to be readable: one from an older Atlas has no place of its own yet, and placeMaps finds it one. */
 const mendMap = m => !!m && typeof m === 'object' && isFinite(m.t) && Array.isArray(m.m) && m.m.every(k => MAP_MODS[k]) && (!m.lord || !!LORDS[m.lord]);
-/** The Torment levels a file has open. */
+/** The Depths a file has open. */
 function mendTorment(d) { const t = d.tor && typeof d.tor === 'object' ? d.tor : {}, n = k => clamp(Math.floor(+t[k]) || 0, 0, TOR.max); d.tor = { at: n('at'), top: n('top'), done: n('done') }; }
 /** Look over every item and map of the open file. Returns how many had to be put aside. */
 function mendGear(d = Save.d) {
@@ -8356,43 +8399,109 @@ function useImprints() {
   for (const k of go) { impRest(k, IMPRINTS[k].cd); const keep = srcAb; srcAb = -1; IMP_CAST[k](); srcAb = keep; num(P.x, P.y - 22, IMPRINTS[k].n, IMP_COL[IMPRINTS[k].q], 15); }
 }
 /* =====================================================================
-   4r. TORMENT: opening levels, how much harder and richer they are, and what Brands do. Numbers and words are in 02v_torment.js.
+   4r. DEPTH: opening levels, how much harder and richer they are, and what Brands do. Numbers and words are in 02v_torment.js.
    On the hero: P.brand, { key: multiplier } for each Brand worn, the strongest of its kind, set in computeStats.
    ===================================================================== */
-/** The deepest level open. Somebody who has finished a tier 10 map before Torment existed has the first. */
+/** The deepest level open. Somebody who has finished a tier 10 map before Depths existed has the first. */
 const torTop = () => { const d = Save.d; return Math.max(d.tor.top, Object.values(d.atlas).some(t => t >= TOR.from) || ATLAS.some(a => a.t >= TOR.from && isCarved(a.i)) ? 1 : 0); };
 const torAt = () => clamp(Save.d.tor.at, 0, torTop());
 /** The level a map would be opened at now. */
 const torFor = m => m.t >= TOR.from ? torAt() : 0;
-const torHp = (l = run.tor) => Math.pow(TOR.hp, l) * Math.pow(TOR.steep, l * l), torHurt = (l = run.tor) => Math.pow(TOR.hurt, l);
+const torHp = (l = run.tor) => TOR.hp[l], torHurt = (l = run.tor) => TOR.hurt[l], torLast = (l = run.tor) => TOR.last[0] + TOR.last[1] * l;
+/** What gets through to a keeper. Its health can only fall so fast, with a second's worth saved up, so even the best build has a fight on its hands. */
+function torTakes(e, d) {
+  const each = e.max / torLast(); if (!(e.gaveT <= gameT)) { e.give = each; e.gaveT = gameT; } e.give = Math.min(each, e.give + (gameT - e.gaveT) * each); e.gaveT = gameT; const v = Math.min(d, e.give); e.give -= v; return v;
+}
 /** A map has been finished. was: the deepest level open before it. */
 function torDone(w, was) {
   const T = Save.d.tor, l = w.tor || 0; T.top = torTop(); if (l) T.done = Math.max(T.done, l);
   if (l && l === T.top && l < TOR.max && w.m.t >= torNeed(l)) T.top = l + 1; if (T.top <= was) return;
-  toast(`Torment ${T.top} is open`, BRAND_COL, 5); Snd.play('c_brand'); teach('torment');
+  toast(`Depth ${T.top} is open`, BRAND_COL, 5); Snd.play('c_brand'); teach('torment');
 }
 
 /* ---------- Gear ---------- */
-const torStat = (it, k) => 1 + (TOR.stat[k] || 0) * it.tor;
+const torStat = (it, k) => (1 + (TOR.stat[k] || 0) * it.tor) * (it.une ? UNE.stat : 1);
 const pickBrand = not => pick(BRAND_KEYS.filter(k => k !== not));
 function setBrand(it) { it.brand = pickBrand(it.brand); it.brandR = Math.random(); }
-/** Something made in a map at a Torment level belongs to it. */
+/** Something made in a map at a Depth belongs to it. */
 function tormented(it) { it.tor = run.tor; if (chance(TOR.mark[it.rar])) setBrand(it); }
 /** What a Brand multiplies damage by when it counts in full. */
-const brandVal = it => 1 + BRANDS[it.brand].s * (0.35 + 0.65 * (it.brandR || 0)) * ((it.tor || 1) + 3) / (TOR.max + 3);
+const brandVal = it => 1 + BRANDS[it.brand].s * (0.35 + 0.65 * (it.brandR || 0)) * ((it.tor || 1) + 3) / (BRAND.full + 3);
 const brandScore = it => (brandVal(it) - 1) * 120;
 function readBrands() { P.brand = {}; for (const k of SLOTS) { const it = P.gear[k]; if (it && it.brand) P.brand[it.brand] = Math.max(P.brand[it.brand] || 1, brandVal(it)); } }
 /** All Brands that count for this blow, together. */
-function brandMult(e, o, crit) { let m = 1; for (const k in P.brand) { const x = BRANDS[k].on(e, o, crit); if (x > 0) m *= 1 + (P.brand[k] - 1) * Math.min(BRAND.cap, +x); } return m; }
+function brandMult(e, o, crit) { let m = 1; for (const k in P.brand) { let x = BRANDS[k].on(e, o, crit); if (!(x > UND.lit.part) && un('lit')) x = UND.lit.part; if (x > 0) m *= 1 + (P.brand[k] - 1) * Math.min(BRAND.cap, +x); } return m * unMult(e, o, crit); }
 ON.dodge.push(() => { if (!phantom) P.brandT = gameT + BRAND.keen; });
 
 /* ---------- The Branding Iron ---------- */
 function brandKill(e) { if (!run.tor || !e.boss || e.minion || e.bare || e.past || e.duel || !onWay() || atl('flood')) return; if (e.lord || chance(TOR.stone[0] + TOR.stone[1] * run.tor)) dropChase(e.x, e.y, 'brand'); }
 /** It sits outside whatever else was done to an item, so corruption does not stop it. A mirrored copy never changes. */
 const canBrand = it => chaseLeft('brand') && !it.mir;
-function brandItem(it) { if (!canBrand(it)) return false; it.tor = Math.max(it.tor || 0, Save.d.tor.done, 1); setBrand(it); recalc(it); addMat('brand', -1); gainSk('smithing', 250); return `Torment ${it.tor}, ${BRANDS[it.brand].n}: ${brandSay(it)}`; }
+function brandItem(it) { if (!canBrand(it)) return false; it.tor = Math.max(it.tor || 0, Save.d.tor.done, 1); setBrand(it); recalc(it); addMat('brand', -1); gainSk('smithing', 250); return `Depth ${it.tor}, ${BRANDS[it.brand].n}: ${brandSay(it)}`; }
 CHASE_USE.brand = { can: canBrand, run: brandItem };
 const brandSay = it => `${brandVal(it).toFixed(2)} times the damage ${BRANDS[it.brand].t}`;
+/* =====================================================================
+   4s. UNERASED ITEMS: how they drop and what each one does. Words and numbers are in 02w_unerased.js.
+   On the hero: P.un, { key: 1 } for each one worn, set in computeStats. P.u holds what they remember during a run.
+   Their damage is part of the Brands' share in hitFoe, so whatever a blow sets off gets it once and not twice.
+   ===================================================================== */
+const un = k => !!P && !!P.un && !!P.un[k];
+const unMem = () => P.u || (P.u = { fight: 0, hitT: -99, sewnT: -99, roadT: 0, walk: 0, vow: 0, vowT: 0, ring: 0, blows: 0 });
+
+/* ---------- Finding them ---------- */
+function makeUnerased(id = pick(UNE_KEYS)) {
+  const U = UNERASED[id], was = run.tor; run.tor = Math.max(was || 0, UNE.from); let it; try { it = makeItem(3, U.slot); while (it.stats.filter(isAff).length < UNE.aff && addAffix(it)); } finally { run.tor = was; }
+  for (const a of it.stats) if (isAff(a)) a[2] = Math.max(a[2], rand(UNE.roll, 1)); it.brandR = Math.max(it.brandR || 0, rand(UNE.roll, 1)); it.sock = Math.max(it.sock || 0, UNE.sock);
+  delete it.cls; it.une = id; it.name = U.n; it.fav = 1; return recalc(it);
+}
+const uneOdds = e => e.lord === 'unwritten' ? e.uber ? 1 : UNE.last : e.lord ? UNE.lord : e.boss ? UNE.boss : e.elite ? UNE.elite : 0;
+function unDrop(e) {
+  if (!(run.tor >= UNE.from) || e.minion || e.bare || e.past || e.duel || !onWay() || atl('flood') || !chance(uneOdds(e))) return;
+  const it = makeUnerased(); (Save.d.une || (Save.d.une = {}))[it.une] = 1; items.push({ it, x: e.x, y: e.y + 24, vx: 0, vy: 90, z: 0, vz: 320, seed: rand(9) });
+  Snd.play('mythic'); shake(16); flash(e.x, e.y, 700, UNE_COL, 1); ringFx(e.x, e.y, 320, UNE_COL, 1.1, 12); toast(it.name, UNE_COL, 5); teach('unerased');
+}
+
+/* ---------- Damage ---------- */
+const greatNames = () => Object.keys(NAMES).filter(k => !NAMES[k].el && nameBook()[k] > 0).length;
+/** Different skills cast lately, the basic attack included. */
+const rollCall = () => P.kit.filter((id, i) => id && i !== 4 && P.castN[i] > 0 && gameT - P.castT0[i] < UND.roll.t).length;
+/** Everything the worn ones add to this blow, multiplied together. */
+function unMult(e, o, crit) {
+  const u = unMem(); let m = 1;
+  if (un('first')) m *= 1 + UND.first.cut * (e.lines || 0); if (un('blade')) m *= 1 + u.fight; if (un('face') && crit) m *= 1 + clamp((P.st.crit - 1) * UND.face.each, 0, UND.face.top); if (un('roll')) m *= 1 + UND.roll.each * rollCall();
+  if (un('sewn') && sewnReady()) m *= 1 + UND.sewn.ready; if (un('stone') && gameT - u.hitT > UND.stone.after) m *= 1 + UND.stone.more; if (un('signed') && isWorn(srcAb)) m *= 1 + UND.signed.more; if (un('full') && e.hp > e.max * UND.full.above) m *= 1 + UND.full.more;
+  if (un('road') && u.roadT > gameT) m *= 1 + UND.road.more; if (un('soles')) m *= 1 + UND.soles.each * Math.floor(u.walk); if (un('promise') && u.vowT > gameT) m *= 1 + UND.promise.each * u.vow; if (un('band') && (e.elite || firm(e))) m *= 1 + UND.band.more;
+  if (un('bell') && u.ring > UND.bell.every - UND.bell.t) m *= 1 + UND.bell.more; if (un('page')) m *= 1 + UND.page.each * greatNames(); return m;
+}
+function unHit(e) {
+  if (un('first')) e.lines = Math.min(UND.first.top, (e.lines || 0) + 1);
+  if (un('signed') && srcAb === 0 && !ul('clapper')) for (let i = 1; i < P.cd.length; i++) if (isWorn(i) && P.cd[i] > 0) P.cd[i] = Math.max(0, P.cd[i] - UND.signed.cut);
+}
+function vowKept(n) { const u = unMem(); if (!(u.vowT > gameT)) u.vow = 0; u.vow = Math.min(UND.promise.top, u.vow + n); u.vowT = gameT + UND.promise.t; }
+function unKill(e) { unDrop(e); if (un('promise') && !e.minion) vowKept(1); }
+
+/* ---------- Being hit ---------- */
+const sewnReady = () => gameT - unMem().sewnT > UND.sewn.rest;
+const unTakes = by => (un('stone') ? 1 - UND.stone.less : 1) * (un('band') && by && (by.elite || by.boss) ? 1 + UND.band.hurt : 1);
+/** Counts the blows, and turns some of them aside. */
+function unStops(d, dot) {
+  if (dot || !(d > 0)) return false; const u = unMem();
+  if (un('door') && ++u.blows >= UND.door.every) { u.blows = 0; P.hitInv = 0.4; heal(P.st.maxHp * UND.door.heal); Snd.play('ward'); num(P.x, P.y, 'turned aside', UNE_COL, 15); ringFx(P.x, P.y, 60, UNE_COL, 0.4, 6); return true; }
+  u.hitT = gameT; u.fight *= 0.5; return false;
+}
+/** A killing blow. True when the coat has taken it. */
+function unDeath() {
+  if (!un('sewn') || !sewnReady()) return false; unMem().sewnT = gameT; P.hp = Math.max(1, P.st.maxHp * UND.sewn.left); P.hitInv = 1.2;
+  Snd.play('gong'); flash(P.x, P.y, 420, UNE_COL, 0.8); ringFx(P.x, P.y, 170, UNE_COL, 0.7, 9); num(P.x, P.y - 24, 'NOT YET', UNE_COL, 22); return true;
+}
+ON.dodge.push(() => { if (un('road') && !phantom) unMem().roadT = gameT + UND.road.t; });
+ON.stagger.push(e => { if (un('promise') && firm(e)) vowKept(UND.promise.big); });
+
+function tickUnerased(dt) {
+  if (!P.un || P.dead) return; const u = unMem(), v = hypot(P.vx, P.vy);
+  u.fight = inFight() ? Math.min(UND.blade.top, u.fight + UND.blade.each * dt) : 0; u.walk = v > 40 ? Math.min(UND.soles.top, u.walk + v * dt / UND.soles.step) : Math.max(0, u.walk - UND.soles.fade * dt);
+  if (un('bell') && (u.ring += dt) >= UND.bell.every) u.ring = 0; if (un('bell') && u.ring > UND.bell.every - UND.bell.t && !u.rang) { u.rang = 1; Snd.play('ding', 0.2); ringFx(P.x, P.y, 90, UNE_COL, 0.5, 5); } else if (u.ring < 1) u.rang = 0;
+}
 /* =====================================================================
    5. PLAYER: movement and the three class kits
    ===================================================================== */
@@ -8640,7 +8749,7 @@ function updatePlayer(dt) {
     if (D.cut) D.cut();
     if (D.t <= 0) { P.dash = null; if (D.phase) landPhase(D); if (D.end) D.end(); quake(); wayCast(); }
   } else {
-    let sp = P.st.move * nameSpeed() * gallop() * oathStride() * impStride() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.door ? DOOR.walk : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
+    let sp = P.st.move * nameSpeed() * gallop() * oathStride() * impStride() * (un('soles') ? 1 + UND.soles.move : 1) * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.door ? DOOR.walk : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
     const ox = P.x, oy = P.y; moveBody(P, P.vx * dt, P.vy * dt, P.st.r); P.walk += hypot(P.vx, P.vy) * dt * 0.05; footfall(ox, oy);
     if (tileAt(P.x, P.y) === 2) { P.hazT = (P.hazT || 0) - dt; if (P.hazT <= 0) { P.hazT = 0.35; hurt(4 + run.floor, null, { env: true, dot: true }); burst(P.x, P.y, L.biome.haz, 6, 120); } }
@@ -9230,7 +9339,7 @@ const nameDepth = k => DEPTH_AT.filter(n => (nameBook()[k] || 0) >= n).length;
 /** Take a name from someone who has just fallen. */
 function takeName(k, x, y) {
   const b = nameBook(), was = nameDepth(k), N = NAMES[k]; b[k] = (b[k] || 0) + 1 + nameTwice(); const now = nameDepth(k); if (now === was) return;
-  after(0.3, () => { Snd.play('scratch'); Snd.play('mythic', 0.2); flash(x, y, 240, N.col, 0.4); burst(x, y, N.col, 34, 240, 3.5, 1, -120); toast(was ? `${N.n} cuts deeper: depth ${now}` : `You take a name: ${N.n}`, N.col, 3.4); });
+  after(0.3, () => { Snd.play('scratch'); Snd.play('mythic', 0.2); flash(x, y, 240, N.col, 0.4); burst(x, y, N.col, 34, 240, 3.5, 1, -120); toast(was ? `${N.n} cuts deeper: cut ${now} of ${DEPTH_AT.length}` : `You take a name: ${N.n}`, N.col, 3.4); });
   teach('name'); if (P && P.nm) computeStats();
 }
 function dropNames(e) {
@@ -11445,7 +11554,7 @@ function enterHub() {
   if (c.f.truth && (c.a >= 7 || c.done)) put('npc_edrin', 2.6, -4.4, 'Speak with Edrin', null, { npc: 'edrin', talk: 'edrin1' });
   openDoor(); if (Save.d.pot) { payPot(); toast('What you won under the map is in your stash', '#d9b48a', 4); }
 }
-function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}${w.m.lord ? '' : `, tier ${w.m.t}`}${w.tor ? `, Torment ${w.tor}` : ''} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
+function openDoor() { if (!inHub()) return; const r = L.start, w = Save.d.way; L.props = L.props.filter(p => p.kind !== 'door'); if (w) L.props.push({ kind: 'door', x: r.px, y: r.py + 3.8 * T, r: 1, hp: 1e9, room: r, use: `Enter ${mapName(w.m)}${w.m.lord ? '' : `, tier ${w.m.t}`}${w.tor ? `, Depth ${w.tor}` : ''} (${w.left} ${w.left === 1 ? 'entry' : 'entries'} left)`, go: 'way' }); }
 /** Walk out of wherever the hero is. A map with nothing left to do closes behind them. */
 function leavePlace() { tellSafe(shutWay()); Save.write(); enterHub(); }
 
@@ -12414,7 +12523,7 @@ const midKnown = () => LORD_KEYS.some(lordKnown) || keyHeld() || lastWins() > 0;
 const canJoin = () => !keyHeld() && LORD_KEYS.every(k => fragsOf(k) > 0);
 function joinKey() { if (!canJoin()) return false; for (const k of LORD_KEYS) addTo('fragm', k, -1); Save.d.key = []; Save.write(); return true; }
 /** Why a name cannot be cut into the key. Empty when it can. */
-function keyBar(k) { if (!keyHeld() || !LORD_KEYS.includes(k)) return 'You have no key.'; if (keyNames().includes(k)) return 'It is already there.'; const d = nameDepth(k); return d < LAST_KEY.depth ? `Depth ${d} of ${LAST_KEY.depth}` : mat('chisel') < LAST_KEY.cost ? 'Needs a Name Chisel' : ''; }
+function keyBar(k) { if (!keyHeld() || !LORD_KEYS.includes(k)) return 'You have no key.'; if (keyNames().includes(k)) return 'It is already there.'; const d = nameDepth(k); return d < LAST_KEY.depth ? `Cut ${d} of ${LAST_KEY.depth}` : mat('chisel') < LAST_KEY.cost ? 'Needs a Name Chisel' : ''; }
 /** The name stays with the hero. Only the chisel is used up. */
 function cutKey(k) { if (keyBar(k)) return false; addMat('chisel', -LAST_KEY.cost); spareMats([['chisel', LAST_KEY.cost]]); Save.d.key.push(k); Save.write(); return true; }
 /** All four names, each of them still deep enough. */
@@ -13338,8 +13447,8 @@ const lootKeys = () => { const f = Binds.say('KeyF'), x = Binds.say('KeyX'); ret
 /** Loot at your feet: only what would change if you put it on. */
 function comparePanel(it, vw, vh) {
   const old = P.gear[it.slot], w = 270, rows = deltas(it, old), c = hue(it), tall = vh > vw; g.font = `${fitSize(13)}px ${SANS}`;
-  const notes = [...(it.base ? [[`${it.old ? 'Counts as ' : ''}${BASES[it.base].n}${handsOf(it)}`, BASES[it.base].col]] : []), ...(handsFull(it) ? [['Your weapon needs both hands', '#ff9aa6']] : twoHanded(it) && P.gear.offhand ? [['Your offhand comes off', '#ff9aa6']] : []), ...(it.ult ? [[ULTRAS[it.ult].up, '#ffd9a0'], [ULTRAS[it.ult].dn, '#c9a0a0']].flatMap(q => wrap(q[0], w - 32).map(l => [l, q[1]])) : []), ...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(old ? [old.epi && EPIS[old.epi].n, old.over && NAMES[old.over].n, old.word && WORDS[old.word].n] : []).filter(Boolean).flatMap(n => wrap('Loses: ' + n, w - 32).map(l => [l, '#ff9aa6'])), ...(it.tor ? [[`Torment ${it.tor}${old && old.tor ? `, yours ${old.tor}` : ''}`, BRAND_COL]] : []), ...(it.brand ? wrap(`${BRANDS[it.brand].n} ×${brandVal(it).toFixed(2)} ${BRANDS[it.brand].t}`, w - 32).map(l => [l, BRAND_COL]) : []), ...(old && old.brand ? wrap(`Loses: ${BRANDS[old.brand].n} ×${brandVal(old).toFixed(2)}`, w - 32).map(l => [l, '#ff9aa6']) : []), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
-  g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 86).slice(0, 2), h = 50 + Math.max(2, name.length) * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : vh - h - (PIX() ? 132 : 20);
+  const notes = [...(it.base ? [[`${it.old ? 'Counts as ' : ''}${BASES[it.base].n}${handsOf(it)}`, BASES[it.base].col]] : []), ...(handsFull(it) ? [['Your weapon needs both hands', '#ff9aa6']] : twoHanded(it) && P.gear.offhand ? [['Your offhand comes off', '#ff9aa6']] : []), ...(it.ult ? [[ULTRAS[it.ult].up, '#ffd9a0'], [ULTRAS[it.ult].dn, '#c9a0a0']].flatMap(q => wrap(q[0], w - 32).map(l => [l, q[1]])) : []), ...(it.une ? wrap(UNERASED[it.une].up, w - 32).map(l => [l, UNE_COL]) : []), ...(old && old.une ? wrap('Loses: ' + UNERASED[old.une].n, w - 32).map(l => [l, '#ff9aa6']) : []), ...powersOf(it).flatMap(u => wrap(UNIQUES[u][1], w - 32).map(l => [l, '#ffcf7a'])), ...(old ? powersOf(old) : []).flatMap(u => wrap('Loses: ' + UNIQUES[u][1], w - 32).map(l => [l, '#ff9aa6'])), ...(old ? [old.epi && EPIS[old.epi].n, old.over && NAMES[old.over].n, old.word && WORDS[old.word].n] : []).filter(Boolean).flatMap(n => wrap('Loses: ' + n, w - 32).map(l => [l, '#ff9aa6'])), ...(it.tor ? [[`Depth ${it.tor}${old && old.tor ? `, yours ${old.tor}` : ''}`, BRAND_COL]] : []), ...(it.brand ? wrap(`${BRANDS[it.brand].n} ×${brandVal(it).toFixed(2)} ${BRANDS[it.brand].t}`, w - 32).map(l => [l, BRAND_COL]) : []), ...(old && old.brand ? wrap(`Loses: ${BRANDS[old.brand].n} ×${brandVal(old).toFixed(2)}`, w - 32).map(l => [l, '#ff9aa6']) : []), ...(it.sock ? [[`${it.sock} jewel ${it.sock > 1 ? 'sockets' : 'socket'}`, '#bdb4a4']] : [])];
+  g.font = `${fitSize(16)}px ${SERIF}`; const name = wrap(it.name.replace(/ of .*/, it.rar === 3 ? '$&' : ''), w - 86).slice(0, 2), h = 50 + Math.max(2, name.length) * 19 + rows.length * 19 + notes.length * 17 + (notes.length ? 6 : 0) + (Input.touch ? 0 : 26), x = !Input.touch ? vw - w - 16 : tall ? (vw - w) / 2 : 12, y = Input.touch ? (tall ? 84 : 78) : Math.max(8, vh - h - (PIX() ? 132 : 20));
   g.fillStyle = 'rgba(18,15,12,.94)'; g.fillRect(x, y, w, h); g.fillStyle = c; g.fillRect(x, y, 3, h); artAt(artOf(it), x + 38, y + 34, 48); if (it.uniq) artAt('power.' + it.uniq, x + 25, y + 21, 22); let yy = y + 26; for (const l of name) { label(l, x + 70, yy, 16, c, 'left', SERIF); yy += 19; } label(old ? `${it.slot[0].toUpperCase() + it.slot.slice(1)}, against yours` : `${it.slot[0].toUpperCase() + it.slot.slice(1)}, slot is empty`, x + 70, yy, 12, '#a79f8f'); yy += name.length > 1 ? 24 : 43;
   for (const [n, t, up] of rows) { label(n, x + 16, yy, 13, '#e9e2d2'); label(t.replace('−', '-'), x + w - 16, yy, 13, up ? '#7dff9a' : '#ff8a90', 'right'); yy += 19; } if (notes.length) yy += 4; for (const [l, q] of notes) { label(l, x + 16, yy, 13, q); yy += 17; }
   if (Grab && Grab.g.it === it) { g.fillStyle = c; g.fillRect(x, y + h - 3, w * grabbed(), 3); }
@@ -13434,7 +13543,7 @@ function render() {
 function paintOver() {
   overlayT(); motes(gameT); const F = UI.open ? null : focus();
   if (L.locked) sealDoors();
-  for (const i of items) if (i.it.ult && inView(i.x, i.y)) ultraBeam(i); else if (i.it.rar > 0 && inView(i.x, i.y)) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), h = [0, 70, 130, 220][i.it.rar], c = hue(i.it), q = g.createLinearGradient(0, Y, 0, Y - h); q.addColorStop(0, rgba(c, 0.6)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(X - 1 - i.it.rar, Y - h, 2 + i.it.rar * 2, h); }
+  for (const i of items) if ((i.it.ult || i.it.une) && inView(i.x, i.y)) ultraBeam(i); else if (i.it.rar > 0 && inView(i.x, i.y)) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), h = [0, 70, 130, 220][i.it.rar], c = hue(i.it), q = g.createLinearGradient(0, Y, 0, Y - h); q.addColorStop(0, rgba(c, 0.6)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(X - 1 - i.it.rar, Y - h, 2 + i.it.rar * 2, h); }
   for (const o of orbs) { const X = IX(o.x, o.y), Y = IY(o.x, o.y, 9 + Math.sin(gameT * 4 + o.x) * 2); if (o.sure) chaseBeam(o, X, Y); else if (o.kind === 'hp') { glow(X, Y, 26, '#ff3a3a', 0.6); oval(X, Y, 7.5, 7.5, '#b0141c', 1.8, '#ffd0b0'); oval(X - 2.4, Y - 2.6, 2, 1.6, '#ffc0b0', 0); } else if (o.kind !== 'shard') { const D = o.kind === 'gem' ? GEMS[o.id] : o.kind === 'map' ? { col: RARITY[o.m.r].col } : o.kind === 'twist' ? { col: '#ffb3e6' } : o.kind === 'jewel' ? JEWELS[o.id] : o.kind === 'letter' ? { col: '#ffe9c0' } : matOf(o.id); glow(X, Y - 4, 28, D.col, 0.7); artAt(orbArt(o), X, Y - 4); } else { const s = 4 + Math.min(4, o.v); glow(X, Y, 15, '#6fd0ff', 0.5); poly([X, Y - s, X + s * 0.6, Y, X, Y + s, X - s * 0.6, Y], '#9fe8ff', 1.2, '#eafcff'); } }
   if (P.swing) { const s = P.swing, k = 1 - s.t / s.m, a0 = s.aim - s.half * s.dir, sp = s.half * 2 * s.dir, a = a0 + sp * ease(k); planeAt(24, () => { for (let i = 0; i < 9; i++) { const q = a - sp * 0.05 * i; g.lineCap = 'butt'; g.strokeStyle = rgba(s.third ? '#ffe0b8' : '#e8d8c0', (1 - i / 9) * 0.5); g.lineWidth = 20 - i * 2; g.beginPath(); g.arc(P.x, P.y, s.r - 14, Math.min(q, q - sp * 0.06), Math.max(q, q - sp * 0.06)); g.stroke(); } }); const x = P.x + Math.cos(a) * (s.r - 12), y = P.y + Math.sin(a) * (s.r - 12), n = 8; for (let i = 2; i < n; i++) { const q = i / n; oval(IX(lerp(P.x, x, q), lerp(P.y, y, q)), IY(lerp(P.x, x, q), lerp(P.y, y, q), 26), 3.6, 2.4, i % 2 ? '#6d7078' : '#aeaca8', 1.2); } oval(IX(x, y), IY(x, y, 24), 9, 9, '#95938f', 2); oval(IX(x, y) - 3, IY(x, y, 24) - 3, 3, 2.4, '#ebe9e7', 0); }
   if (bn('blades')) for (let i = 0; i < 3; i++) { const a = gameT * 3.1 + i * TAU / 3, r = 86 * P.st.area, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; glow(IX(x, y), IY(x, y, 22), 24, '#e5d7c2', 0.6); planeAt(22, () => { g.save(); g.translate(x, y); g.rotate(a + 1.9); poly([0, -22, 6, 5, 0, 14, -6, 5], '#f6f1e9', 1.5, '#b4a48b'); g.restore(); }); }
@@ -14157,7 +14266,23 @@ const ITEM_ART = {
   'base.wire.helm': '0 91 94 95 96 97 98 106 163 165 167 168 169 170|.10ab2a.17a3bghba3.13ab2abgebab2a.11abgeb2geb2geba.8a3bgeb2geb2geba3.5abhabgeb6gebabha.3abgb3geb2e3bgeb3eba.2ab2e2b3fdb2e2b3fdb2a.2abgb2e3cbgeb2efdb2eba.2abgeb6geb6geba.2abgeb2geb2geb2geb2geba.2abgeb2geb2geb2geb2geba.2ab3f2b10d2b3a.abf3b3a8b3d3ba2bf2ba3.3a2.3a3bd2ba2bf2ba3.2ai2a.2a3bd2ba2bf3b3a2inmia2b3d3ba.abf4ebim2lkibcd4ba.3ab2e4il2kjic4b2a.5a2b3e2i4c2b3a2.8a3b8a3.13a8.56',
   'base.wire.armor': '0 91 94 95 96 97 98 163 165 166 167 168 169 170|.5ab2a.6ab2a.9abgfba.4abgfba.7ab2f3ba4bgfeb2a.5ab2ebf3b4gfebeb2a.3abfeb4f2h2feb4feba.abgedba3bhnmhba3be3ba2bfdb2a.ahm3kha.ab2e2babfdbeb2a2hl2kjha2b2ebe2bfecb2e2b3hjihb3fdb2e4db2eb2e3bh2befdb2eb2edb2abedb5geb5febab2a3beb2a3bgeba3b2dba3.2ab2e2b4geb4fdb2a.4abfb2e3bgebefdb2dba.4abfeb5geb5edba.4abfb2a3bgeba3b2dba.5abe2b4geb4fdba.6ab3e3bgebefdb3a.6abedb4geb4feba.6ab4a2bgeba2b4a.6abe2b4geb4fdba.6ab3e3bgebefdb3a.7ab14a.9a3b3edb3a3.5',
   'base.wire.gloves': '0 91 94 95 96 97 98 163 167 168 170|.5a2.10a2.7a.ab2a.a.4a.ab2a.a.3ababgebaba.2ababgebaba.abgb2geb2eba2bgb2geb2eba2bgebgebgeba2bgebgebgeba.abebgebgba.2abebgebgba.2abfbgebfba.2abfbgebfba.2abfbgebfb2a2b2fbgebfba.2abfbgebfbgb2fbfbgebfba.2abeb4ebfb2fbeb4eba.2ab2gh2ebgeb2f2bgh2eb2a.ab3hkjhbfba2bfbhkjhb3a2bfdhjihbeba2bebhjihfdba2bfdbh2bfb2a2b2dbh2bfdba2bfdbd2bfdba2bfdbd2bfdba2bfdb4fdba2bfdb4fdba2bfdbf2bfdba2bfdbf2bfdba2bfdb4fdba2bfdb4fdba2b4a2b4a2b4a2b4a2bfb2a2b2dba2bfb2a2b2dba2bfe2b2c2dba2bfe2b2c2dba.ab2ed2cb2a.2ab2ed2cb2a.3a2b4a2.4a2b4a2.6a4.8a4.4',
-  'base.wire.boots': '0 91 95 96 97 98 163 166 167 168 169|.a2.3a2.4a2.3a2.5ab2a3b2a.2ab2a3b2a.4beb4ecba2beb4ecba.3b2e2fb2cba2b2e2fb2cba.3beb2g2eb2a2beb2g2eb2a.3becgkigcba2becgkigcba.3becgjhgcba2becgjhgcba.3beb2g2ecba2beb2g2ecba.3b2e2fb2cba2b2e2fb2cba.3beb2de2b2a2beb2de2b2a.3becb4cba2becb4cba.3becbabecba2becbabecba.3beb4ecba2beb4ecba.3b2e2fb2cba2b2e2fb2cba.3beb2de2b2a2beb2de2b2a.3becb4dba2becb4dba.3beb8abeb8a.2b2f7b4f7b2a.b2d7bdb2d7bdbabeb8ebeb8ecbab9ecb9ecb2ed9bed9cbab22a.a22.'
+  'base.wire.boots': '0 91 95 96 97 98 163 166 167 168 169|.a2.3a2.4a2.3a2.5ab2a3b2a.2ab2a3b2a.4beb4ecba2beb4ecba.3b2e2fb2cba2b2e2fb2cba.3beb2g2eb2a2beb2g2eb2a.3becgkigcba2becgkigcba.3becgjhgcba2becgjhgcba.3beb2g2ecba2beb2g2ecba.3b2e2fb2cba2b2e2fb2cba.3beb2de2b2a2beb2de2b2a.3becb4cba2becb4cba.3becbabecba2becbabecba.3beb4ecba2beb4ecba.3b2e2fb2cba2b2e2fb2cba.3beb2de2b2a2beb2de2b2a.3becb4dba2becb4dba.3beb8abeb8a.2b2f7b4f7b2a.b2d7bdb2d7bdbabeb8ebeb8ecbab9ecb9ecb2ed9bed9cbab22a.a22.',
+  'une.first': '0 3 8 9 10 59 63 64 65 91 95 96 97 98 161 162|.18aj3a.18ajn3ja.16ajn4lj.15afjn3mlj.14afijm3lkj.13afi2hjl2kja.10a3fi2h3j3a.10aj2fi2h3g2fa.10ajnfi2h3g2fa.10ajnmfih3g2fa.12ajmfh3g2fa.12abejfh2g2fa.12abed2jf4ja.11abedp2djm2lja.10abedp2dcbj3a.10abedpodcba4.10abedpodcba.13abedpodcba.13abedpodcba.14abededcba.16abedcba.18abeba.20aba.22a.19',
+  'une.blade': '0 3 8 9 10 67 70 71 72 91 95 96 97 98 161 162|.19ab3a.18abe3b.17abed2cb.16abededcb.15abeded2cb.14abeded2cba.13abeded2cba.13abedpodcba.6a2.5abedpodcba.6aj2a.3abedpodcba.6ajnmja.abedpodcba.6ajnm3jabedpodcba.8ajm4jedpodcba.10ajm4jed2cba.12ajmf2mjdcba.14afihfmjba.14afihgfm2ja.12a2fihgfm4ja.10aj2ihgfajm4ja.8ajn2jgfa.ajm2lja.8jn3lja.3ajlja.9jnm2kja.4aja.10ajlkja.6a.12aj2a.19',
+  'une.face': '0 44 45 46 48 51 56 57 58 91 96 97 98 160 162|.6a2j8a2.11aj2m3l3m2j2a.9ajml2k5l4ja.7ajmlkj8l3ja.6ajmkji2h6jl2ja.5ajmlji2h8jl2ja.4ajlkjih9jl2ja.3ajmljih11jl2ja.2ajlkjhdh8dhjlkja.3aj2h2bc3h2c3bh2j2a.4afih3o2h4o2h3gfa.4afih2o3h4o2nh2gfa.4afih6edh6gfa.5afih5edh5gfa.6afih5edh5gfa.6afih12gfa.6afih12gfa.7afihdc2h2dcbhgfa.9afih2c3bh2gfa.11afigh4g2fa.13af2ih2gf2a.15a2fhgfa2.18af2a.21a2.11',
+  'une.roll': '0 3 7 8 9 10 19 21 22 23 24 25 26 91 94 95 96 97 98 161 162 163 167 168 169|.10anv2yxyv3a.12anvyx7va.10a2vyxwv3wx3va.8ag2vxwvg2av2x2va.7agm2nv2nlkgavx3va.5agm3nsqnlk2gavxwva.4agm4nsqnlk3gav2a.4aglm4nsqnlk3jga2.5agm5nsqnlk3jga.5agl2m3lnsqnk4jiga.4agl6nsqnk3j2iga.4an8rqn8a.3ans3ur4n2r4urq2na.2ansr2uq2tqutquq2uqpona.3anr2uq2tqutquq2upona.4anrquq2tqutquq2upona.4anrb5p4b5ona.5abfe4bn2bfe4ba.6abed2cbj3ibed2cba.7abedcbi4bedcba.8abec2bi2h2bec2ba.9ab2dbg4beb2a.11a2ba6ba2.14a.6a.8',
+  'une.sewn': '0 51 56 57 58 97 115 116 117 118 119 120 121 162|.7a10.13ag3b4g3a.11agmlbe4bl2ga.9agml2bed2cbk2lga.7agml2k2becbk4lga.5agml2k3becbk5lga.3agml2k5b2k7lga.2agl2k15jga.2aglk7jhk7jga.2aglk7jhk7jga.aglk8jhed3k3jga.aglk7fjhn4k5ga2glk8jhd4k4jga2glk8jhd3ck4jga2glj3k4fjhk5j4ga.ag4lk4jhk4jg4a.3a3glk4jhk4jga3.6aglk3fjhk4jga.8aglk4jhk4jga.8aglk4jhk3j2ga.8aglk3fjhk2j2iga.8aglj5hj3i2ga.9ag12a.11a12.6',
+  'une.stone': '0 3 6 7 8 9 10 19 21 22 23 24 25 128 161 162 200|.11a2.19a3b2a3.15ab3f2b3a.13abgf2e2f3ba.11abgf2e6fba.10abf2e3d2e2dba.9abf2e3d4e2fba.7abf2e3d6e2fba.6abfe3d8edba.6abfe2p7odedba.6abfed10edba.6abfed10edba.6abfed10edba.6abfedp7odedba.6abfed9cedba.6abfed3n4dc2d2ba.6abfed7c3dcqa.6abfqd6c4dcba.5a2bqed5c5dqba.4ah15qh3a.2ahm3l13k3ha.ahml3k12j3kha2hmk3j13i3ha.ah20a.',
+  'une.signed': '0 67 71 72 73 74 91 94 95 96 97 98 161 162 183|.28a2.10a2.9ab2a2.7ab2a2.6abf2b2a.5abfeb2a.5abfdbeba.4abedbeba.3ab2edbe2ba.2ab2edecba.2abfbedbecba.abebed2cba.2abe2dcbecba2be3d3cba.2abed3edcba2bed5cba.2abed5cba2bed5cba.2abed5cba2bed5cba.2abed5oba2bed5cba.2abed4ncba2bed5nba.2abed2n2mcba2bed2n2m2ba.2abenmd3cba2ben2md3eba.abed5cba2bed6cba.abed5cba2bed6cba.abg8a2bg9a.agl2k6gagl2k7ga2glj6igaglkj6igaglj9g2kj7igagki7h2g2ki7hga2g10a2g9a.2a10.2a9.2',
+  'une.full': '0 9 10 19 22 23 24 25 26 91 96 97 98 127 128 129 130 155 158 159 160 161 162|.9a6.17ar6a.15arw5vra.13arw6v2ra.11arw2q4wv2ura.10arwq5ov2ura.10arwq4pnvu2ra.10arw2p3ov2utra.10arvwv5u2tra.8a3rv5u3tsra3.5ad3hru5t2srhd3a.3adih2ghrtut3srg2h3da.adic2g3hr6g4cbhda2dhgc2g3hdadhg4cbgfda2dhg3cg3hd2hg3cg3fda2dhg4c2gfd2hgc2g4fda2dhg5cbfd2hcbg5fda2dj2g6fd2hg6j2da2jmlj2g4fd2hg4j2mlja2jl4j2gfed2hg2j2ml2kja.aj2l4jeda2dhjm2lkj2a.3a2j2l2kja.2ajmlkj2a2.6adj3a.4aj3a2.9a4.6a3.6',
+  'une.road': '0 59 60 61 62 63 64 67 69 70 71 72 73 91 95 96 97 98 161 162|.7a9.14an9a.12anr8qna.11anrq7ona.11anrp6o2na.10atan9a.10atsahm2l4kha.9atsahm2k6ha.8atsa2hmli5kha.8at2a2hml6kha.9ata2hmlk6ha.9at2ahmli5kha.10atahml7mha2.7atsahml8mh2a2.4atsa2hml9mlh2a.2at2a.ahml13ha.ata.2ahml5t3l2k3lha.a.3ahml7st3k2jha.5ahml8k5jha.5ahb15ha.5abg2f10e3ba.5abgfe10d2cba.5abfed10c3ba.6ab15a.',
+  'une.soles': '0 3 6 7 8 9 10 70 71 72 98 161 162|.3a6.5a6.6ab6a.3ab6a.4abg3f3ba.abg3f3ba.3abgf3e2ba.abgf3e2ba.3abgj2i2efba2bgj2i2efba.2abfjikiedba2bfjikiedba.2abfi5dba2bfi5dba.abfei5dbabfei5dba.2abfikikidba2bfikikidba.2abfi4hdba2bfi4hdba.2abfi3hedba2bfi3hedba.2abfeih2edba2bfeih2edba.2abfe4dba.abfe4dba.3abfe4dba.abfe4dba.3abfe4dba.abfe4dba.3abfe4dba.abfe4dba.3abfm4lba.abfm4lba.3abfe6ba2bfe6ba.2abfe4d2ba2bfe4d2ba.2abfe2kd2cba2bfe2kd2cba.3abe2d2cba.2abe2d2cba.5abedcba.4abedcba.7abeba.6abeba.9aba.8aba.5',
+  'une.promise': '0 91 95 96 97 98 161 162 163 167 168 169 170|.8a3.2a3.15ai3a2i3a.13aiml2i2l3ia.11aimlm2l2k3lia.10ailkmk6jia.11ailk6jia.13ailk4jia.14abilk2jiba.13abf2iljifeba.11abf4i2f2e2ba.9abf4b4e4ba.7abf3b2a4b2e2dba.6abf3ba.4abd3ba.6abf2ba.6abd2ba.6abf2ba.6abd2ba.6abf2ba.6abd2ba.6abf2ba.6abd2ba.6abfe2ba6bc2dba.7abe3b6c3ba.9abeh8cba.11abg8ba.13ab3d2b3a.15a3b2a3.19a2.11',
+  'une.band': '0 3 7 8 9 10 91 95 96 97 98 155 161 162|.11a2.21al2a.19aln2la.17aln4la.14a3ln3mla3.10a2g4lnmlb4a2.7ag2k4lnmlf4b2a.5agk7l2f5e2ba.3agk4g3bf3b3fe3ba.2agk3ga2bf3bga2be3ba.agk3ga.abf2biga.abe2dba2gk2ga.abf3bi2ga.abd2ba2gk2ga.abf2bgi2ga.abd2ba2gk2ga.abf2bgi2ga.abd2ba2gk2ga.abf3bi2ga.abd2ba2gkj2ga.abfebhga.abc2dba.agj3ga2be3bga2bc3ba.2agj3ig3be2db3dc3ba.3agjn2i4bed4n2cba.5ag2imn2igbdn2mdb2a.7a2g5a2b5a2.10a5.2a5.54',
+  'une.bell': '0 19 21 22 23 24 25 91 94 95 96 97 98 161 162|.10ah2a.19ahm2ha.17ahm2l2ha.16ahmh2kha.16ahlk2jha.15ahlhk2hlha.14ahmkh2kjha.13ahlmk5lha.12ahlmk5jha.12ahl2k5jha.11ahlmlk6lha.10ahlmk7jha.10ahlmo6njha.10ahlmk7jha.9ahlklk9ha.7ahlk11jkha.6ahlk10j2iha.5ahm16ha.3ahl17kha.3ah6bg2febh6a.5a6bf2edba6.11abe2dcba.17ab4a.19a4.10',
+  'une.page': '0 51 54 55 56 57 58 162 163 166 167 168 169 170 182 183|.4a11b2a.9ab11g2ba.7abg11fbeba.6abg6f6be2ba.5abg5f7becdba.4abg4f9b4a.4abg2po11feba.4abg2f13eba.4abgf14eba.4abgfpo11feba.4abgf14eba.4abgf14eba.4abgfh12feba.4abgf14eba.4abgf14eba.4abgfpo11feba.4abgf10i3e2ba.4abgf9inm2idba.4abgfpo6im3lkiba.5abgf7ilmlkjifba.4abgf8ik2jiedba.4abgfe8i3d3ba.4abgeb14a.6ab2a14.3',
+  'une.lit': '0 3 8 9 10 91 94 95 96 97 98 129 130 155 159 160 161 162|.9ab4a.17abe3dba.15abeb4cba.13abe2ba2bc2ba.13abeb4cba.13af10a.11afj10fa.9af2i10f2a.8afkfn8fkfa.8afjfr2q6fjfa.8afjfq2p6fjfa.8afjfqp2m2p3fjfa.8afjfp3m2p3fjfa.8afjfp2m4p2fjfa.8afjfpm6pfjfa.8afjfp2m4p2fjfa.8afjfp2m3lpofjfa.8afjfp2m2l2o2fjfa.8afjf10jfa.7af2jfj8fjf2a.6afkfi10fhfa.5afki2h11gifa.5af16a.7a16.4',
+  'une.door': '0 3 8 9 10 59 60 61 62 63 64 65 91 96 97 98 129 161 162|.31a10.13af10a.11afl3k7fa.10aflk3j5ifa.9aflkhkjigj2hjkfa.7aflk2hj2igj2hj2kfa.6am8gj2hj2ifa.5amp7omj2hj2ifa.5amon7mj2hj2ifa.6am8gj2hj2ifa.6afkj2hj2igjb4ifa.6afkj2hs5e4bfa.6afkj2hr5eb2dbfa.6afkj2hjq3be2c2bfa.6afkj2hj2igjb4ifa.6am8gj2hj2ifa.5amp7omj2hjihfa.5amon7mj2hi2hfa.6am8gj2hi2hfa.6afkj2hj2igjihi2hfa.6afkj2hj2igi2hi2hfa.6afki7h6fa.7af14a.4'
 }; // end of ITEM_ART
 
 /* ---------- Which picture belongs to what ---------- */
@@ -14166,7 +14291,7 @@ function kindOf(it) {
   const l = it.slot === 'weapon' ? SLOT_NAMES.weapon[it.cls] || SLOT_NAMES.weapon.chrono : SLOT_NAMES[it.slot]; if (!l) return 0; const i = l.findIndex(n => it.name.includes(n)); if (i >= 0) return i;
   let h = 0; for (const c of it.name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % l.length;
 }
-const artOf = it => it.ult ? 'ultra.' + it.ult : it.base && !it.old ? baseArt(it.base, it.slot) : `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cls : 'chrono') : it.slot}.${kindOf(it)}`;
+const artOf = it => it.ult ? 'ultra.' + it.ult : it.une ? 'une.' + it.une : it.base && !it.old ? baseArt(it.base, it.slot) : `${it.slot === 'weapon' ? (SLOT_NAMES.weapon[it.cls] ? it.cls : 'chrono') : it.slot}.${kindOf(it)}`;
 const baseArt = (k, slot) => `base.${k}${BASES[k].fam ? '.' + slot : ''}`;
 /** Every picture the game can ask for, from its own tables, so a new item without one shows up here. */
 function artNeeded() {
@@ -14427,7 +14552,7 @@ function guardPips(b, x, y, w) {
   if (b.guard === 'ore') row(b.plates, PLATES, '#ff9a3a'); if (b.guard === 'ringer') row(b.lit > gameT ? LIT_NEED : b.streak, LIT_NEED, '#ffe2a0');
 }
 /** A red beam that beats like a heart over an Ultra Unique on the ground. */
-function ultraBeam(i) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), b = 0.6 + 0.4 * Math.pow(Math.abs(Math.sin(gameT * 2.6)), 3), q = g.createLinearGradient(0, Y, 0, Y - 340); q.addColorStop(0, rgba(ULTRA_COL, 0.8 * b)); q.addColorStop(1, rgba(ULTRA_COL, 0)); g.fillStyle = q; g.fillRect(X - 7 * b, Y - 340, 14 * b, 340); glow(X, Y - 8, 60 * b, ULTRA_COL, 0.7); }
+function ultraBeam(i) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), b = 0.6 + 0.4 * Math.pow(Math.abs(Math.sin(gameT * 2.6)), 3), q = g.createLinearGradient(0, Y, 0, Y - 340); q.addColorStop(0, rgba(hue(i.it), 0.8 * b)); q.addColorStop(1, rgba(hue(i.it), 0)); g.fillStyle = q; g.fillRect(X - 7 * b, Y - 340, 14 * b, 340); glow(X, Y - 8, 60 * b, hue(i.it), 0.7); }
 /* =====================================================================
    8o. OATH ART: what an Oath shows on the floor, over a head and on the glass
    ===================================================================== */
@@ -14946,7 +15071,7 @@ const optionsHtml = () => { const o = Save.d.opt; return `<div class="opts">
   <label><input type="checkbox" data-opt="noCommon" ${o.noCommon ? 'checked' : ''}> Hide common loot on the ground</label>
   <label><input type="checkbox" data-opt="crisp" ${o.crisp ? 'checked' : ''}> Smooth instead of pixel art</label>
   ${Input.touch || o.crisp ? '' : `<label><input type="checkbox" data-opt="wide" ${o.wide ? 'checked' : ''}> Fill a wide screen</label>`}</div>`; };
-const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.tor ? `, <b style="color:${BRAND_COL}">Torment ${it.tor}</b>` : ''}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}${carveWords(it)}</p></div></div><ul>${it.stats.map((a, i) => `<li${isGilt(it, a) ? ' class="gilt"' : ''}>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${isGilt(it, a) ? ' <small>gilded</small>' : ''}${pullNote(it, a)}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${baseHtml(it)}${ultraHtml(it)}${sylHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}${brandHtml(it)}${impHtml(it)}${carveHtml(it)}</div>`;
+const itemHtml = (it, slot, tiers) => `<div class="gear ${it.ult || it.une ? 'ultra' : ''}" style="--c:${hue(it)}"><div class="ihead">${itemArt(it)}<div><h3>${esc(it.name)}</h3><p class="dim">${rareName(it)} ${slot}, power ${Math.round(it.pl) + 1}${it.tor ? `, <b style="color:${BRAND_COL}">Depth ${it.tor}</b>` : ''}${it.qual ? `, tempered +${it.qual}%` : ''}${it.cor ? ', <span class="dn1">corrupted</span>' : ''}${carveWords(it)}</p></div></div><ul>${it.stats.map((a, i) => `<li${isGilt(it, a) ? ' class="gilt"' : ''}>+${itemStats(it)[i][1]}${STATS[a[0]][5] ? '%' : ''} ${STATS[a[0]][0]}${isGilt(it, a) ? ' <small>gilded</small>' : ''}${pullNote(it, a)}${tiers && isAff(a) ? `<i class="t">${affTier(a)}</i>` : ''}</li>`).join('')}${sockHtml(it)}</ul>${baseHtml(it)}${ultraHtml(it)}${uneHtml(it)}${sylHtml(it)}${powersOf(it).map(u => `<p class="uq">${artHtml('power.' + u, 'mk')}${UNIQUES[u][1]}</p>`).join('')}${brandHtml(it)}${impHtml(it)}${carveHtml(it)}</div>`;
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain', run.kills], ['Damage', Math.round(run.dealt).toLocaleString('en-US')], ['Shards', run.shards]].map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
 
@@ -15283,8 +15408,8 @@ function hudTouch(F) {
 /** Where the hero is, in words: [place, detail]. */
 function whereAmI() {
   if (inHub()) return [L.biome.name, Save.d.mapsOpen ? `Atlas ${carvedCount()} of ${ATLAS.length}` : ''];
-  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}${run.tor ? ', Torment ' + run.tor : ''}` : `You are a ${CLASSES[P.cls].name}`];
-  return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (run.tor ? ', Torment ' + run.tor : '') + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
+  if (away()) return [L.name, inPit() ? `As hard as tier ${Math.round((run.map.t + (run.depth - 1) / 3) * 10) / 10}${run.tor ? ', Depth ' + run.tor : ''}` : `You are a ${CLASSES[P.cls].name}`];
+  return run.mode === 'map' ? [mapName(run.map), 'Tier ' + run.map.t + (run.tor ? ', Depth ' + run.tor : '') + (weightHere() ? ', Weight ' + weightHere() : '')] : [L.name, CHAPTERS[AREAS[run.area].ch].n + ', ' + CHAPTERS[AREAS[run.area].ch].t];
 }
 SCREENS.talk = () => {
   const [who, words] = Talk.l[Talk.i], last = Talk.i === Talk.l.length - 1, name = PEOPLE[who] || who, pic = faceOf(who) || Talk.face;
@@ -15963,14 +16088,14 @@ SCREENS.combos = () => {
 /** The combos a skill belongs to, for its page under Abilities. */
 const comboNote = id => { const l = combosOf(id); if (!l.length) return ''; const eq = hero().eq; return cap('Combos') + l.map(c => { const o = c.of.find(q => q !== id); return row('tocombo:' + c.id, false, CLASSES[ABIL[o].cls].col, c.n, eq.includes(id) && eq.includes(o) ? '<b class="pts">Working</b>' : 'with ' + ABIL[o].n); }).join(''); };
 
-const pipsOf = d => `<i class="cuts" role="img" aria-label="Depth ${d} of ${DEPTH_AT.length}">${DEPTH_AT.map((n, i) => `<b class="${i < d ? 'on' : ''}"></b>`).join('')}</i>`;
+const pipsOf = d => `<i class="cuts" role="img" aria-label="Cut ${d} of ${DEPTH_AT.length}">${DEPTH_AT.map((n, i) => `<b class="${i < d ? 'on' : ''}"></b>`).join('')}</i>`;
 SCREENS.names = () => {
   const h = hero(), b = nameBook(), on = carved(), w = h.gear.weapon, all = Object.keys(NAMES), id = NAMES[Deep.name] ? Deep.name : on.g || namesHeld()[0] || all[0], N = NAMES[id], d = nameDepth(id), n = b[id] || 0, side = N.el ? 'l' : 'g', next = DEPTH_AT[d];
   const fixed = namesFixed(), total = heroWeight(), open = Save.d.way && Save.d.way.hands && Save.d.way.hands[Save.d.cls];
   const line = k => { const q = NAMES[k], e = nameDepth(k), cut = on.g === k || on.l === k; return row('name:' + k, k === id, e ? q.col : '#6f6a62', e ? q.n : 'Not yet taken', cut ? '<b class="pts">Carved</b>' : e ? pipsOf(e) : '', '', e ? '' : 'low'); };
   const list = (N && wearsUlt(h, 'own') ? '<p class="dn1 note">Your Own Name is worn. No great name works beside it.</p>' : '') + (w ? '' : '<p class="dim note">You need a weapon to carve.</p>') + (fixed ? '<p class="dim note">Names stay as they are while you are in a map.</p>' : open && !Save.d.way.done && (open.g !== on.g || open.l !== on.l || Object.keys(open.x || {}).join() !== Object.keys(on.x || {}).join()) ? '<p class="dim note">The map that is open keeps the names it was opened with.</p>' : '') + (Save.d.mapsOpen && total ? `<p class="note"><b>Weight ${total}.</b> ${weightWords(total, fixed ? atl('heavy') : atlNow('heavy'))}</p>` : '') + cap('Great names', `${all.filter(k => !NAMES[k].el && b[k]).length} of ${all.filter(k => !NAMES[k].el).length}`) + all.filter(k => !NAMES[k].el).map(line).join('') + cap('Small names', `${all.filter(k => NAMES[k].el && b[k]).length} of 6`) + all.filter(k => NAMES[k].el).map(line).join('');
   const A = AREAS.find(a => a.boss === N.boss), pane = !d ? `<h3>Not yet taken</h3><p>${N.el ? `Some elites called ${ELITE[N.el].n} give up this name when they fall.` : N.guard ? 'Something older has this one. It sometimes stands in for the keeper of a place the struck-out Lords lean on.' : N.lord ? 'Someone behind one of the four corner doors of the Atlas has this one. It was scraped off everything else.' : `The keeper of ${A.n} has this one.`}</p>`
-    : `<h3>${N.n}</h3><p class="dim">${N.by}</p><p class="up1">${N.t(d)}</p><p>${pipsOf(d)} Depth ${d} of ${DEPTH_AT.length}${next ? `. Take it ${next - n} more ${next - n > 1 ? 'times' : 'time'} to cut deeper.` : ', as deep as it goes.'}</p><p>Weighs ${nameWeight(id, d)} in maps.</p><div class="acts2"><button class="${on[side] === id ? 'alt' : 'go'}" data-act="carve:${id}" ${w && !fixed ? '' : 'disabled'}>${on[side] === id ? 'Rub it out' : on[side] ? `Carve over ${NAMES[on[side]].n}` : 'Carve it'}</button></div><p class="dim">One great name and one small name fit. They stay with you when you change weapons, and rubbing one out does not lose it.</p>${overNote(h)}`;
+    : `<h3>${N.n}</h3><p class="dim">${N.by}</p><p class="up1">${N.t(d)}</p><p>${pipsOf(d)} Cut ${d} of ${DEPTH_AT.length}${next ? `. Take it ${next - n} more ${next - n > 1 ? 'times' : 'time'} to cut deeper.` : ', as deep as it goes.'}</p><p>Weighs ${nameWeight(id, d)} in maps.</p><div class="acts2"><button class="${on[side] === id ? 'alt' : 'go'}" data-act="carve:${id}" ${w && !fixed ? '' : 'disabled'}>${on[side] === id ? 'Rub it out' : on[side] ? `Carve over ${NAMES[on[side]].n}` : 'Carve it'}</button></div><p class="dim">One great name and one small name fit. They stay with you when you change weapons, and rubbing one out does not lose it.</p>${overNote(h)}`;
   return page(split(list, pane, id, d ? N.col : undefined));
 };
 /** What is cut into the weapon, for its page under Gear. */
@@ -16230,7 +16355,7 @@ const plain = s => s.replace(/<[^>]*>/g, ' ');
 /** Rarity shows as dots as well as colour. The arrow means better than what is worn. */
 const square = (q, on, act) => {
   const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${rareName(it)} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
-  return `<button class="cell ${it.ult ? 'ultra' : ''} ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${hue(it)}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
+  return `<button class="cell ${it.ult || it.une ? 'ultra' : ''} ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${hue(it)}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
 };
 const squares = (list, room, on, act) => list.map(q => square(q, q.key === on, act)).join('') + '<i class="cell"></i>'.repeat(Math.max(0, room - list.length));
 /** Breaking many things at once asks twice. */
@@ -16523,14 +16648,21 @@ SCREENS.chisel = () => {
   ACT.deeper = cutWith(raiseLine); ACT.another = cutWith(recutLine);
 }
 /* =====================================================================
-   9v. ULTRA UNIQUES UI: their words on an item, and their places on the Uniques shelf
+   9v. ULTRA UNIQUES AND UNERASED ITEMS UI: their words on an item, and their places on the Uniques shelf
    ===================================================================== */
 const ultraHtml = it => { const U = ULTRAS[it.ult]; return U ? `<p class="ultra">${U.up}.</p><p class="dn1">${U.dn}.</p><p class="dim">${U.say}</p>` : ''; };
+const uneHtml = it => { const U = UNERASED[it.une]; return U ? `<p class="ultra" style="color:${UNE_COL}">${U.up}.</p><p class="dim">${U.say}</p>` : ''; };
 /** Places that stay dark until the first time each is found. */
 function ultraShelf() {
   const got = Save.d.ultras, k = Object.keys(ULTRAS), on = Deep.ultra, U = ULTRAS[on];
-  return `${cap(`Ultra Uniques, ${k.filter(q => got[q]).length} of ${k.length} found`)}<div class="ultras">${k.map(q => `<button class="cell ${got[q] ? 'ultra' : 'unlit'} ${on === q ? 'on' : ''}" style="--c:${got[q] ? ULTRA_COL : '#4a4339'}" data-act="ultra:${q}" aria-pressed="${on === q}" aria-label="${got[q] ? esc(ULTRAS[q].n) : 'Not found yet'}">${artHtml('ultra.' + q)}</button>`).join('')}</div>${U ? got[on] ? `<div class="ultrasay" style="--c:${ULTRA_COL}"><h3>${esc(U.n)}</h3>${ultraHtml({ ult: on })}</div>` : `<div class="ultrasay"><h3>Not found yet</h3><p class="dim">${U.uber ? 'The Unwritten has it, but only when all four names are read to it.' : U.lord === 'unwritten' ? 'Whatever is behind the middle of the wall has it.' : U.lord ? 'One of the four behind the corner doors of the Atlas has it.' : `${esc(ultraBoss(U).n)} has it, on the Atlas from tier ${SWAY_FROM}.`}</p></div>` : ''}`;
+  return `${cap(`Ultra Uniques, ${k.filter(q => got[q]).length} of ${k.length} found`)}<div class="ultras">${k.map(q => `<button class="cell ${got[q] ? 'ultra' : 'unlit'} ${on === q ? 'on' : ''}" style="--c:${got[q] ? ULTRA_COL : '#4a4339'}" data-act="ultra:${q}" aria-pressed="${on === q}" aria-label="${got[q] ? esc(ULTRAS[q].n) : 'Not found yet'}">${artHtml('ultra.' + q)}</button>`).join('')}</div>${U ? got[on] ? `<div class="ultrasay" style="--c:${ULTRA_COL}"><h3>${esc(U.n)}</h3>${ultraHtml({ ult: on })}</div>` : `<div class="ultrasay"><h3>Not found yet</h3><p class="dim">${U.uber ? 'The Unwritten has it, but only when all four names are read to it.' : U.lord === 'unwritten' ? 'Whatever is behind the middle of the wall has it.' : U.lord ? 'One of the four behind the corner doors of the Atlas has it.' : `${esc(ultraBoss(U).n)} has it, on the Atlas from tier ${SWAY_FROM}.`}</p></div>` : ''}${uneShelf()}`;
 }
+/** The same for the Unerased, once Depths are open. */
+function uneShelf() {
+  if (!torTop()) return ''; const got = Save.d.une || {}, on = Deep.une, U = UNERASED[on];
+  return `${cap(`Unerased, ${UNE_KEYS.filter(q => got[q]).length} of ${UNE_KEYS.length} found`)}<div class="ultras">${UNE_KEYS.map(q => `<button class="cell ${got[q] ? 'ultra' : 'unlit'} ${on === q ? 'on' : ''}" style="--c:${got[q] ? UNE_COL : '#4a4339'}" data-act="une:${q}" aria-pressed="${on === q}" aria-label="${got[q] ? esc(UNERASED[q].n) : 'Not found yet'}">${artHtml('une.' + q)}</button>`).join('')}</div>${U ? got[on] ? `<div class="ultrasay" style="--c:${UNE_COL}"><h3>${esc(U.n)}</h3>${uneHtml({ une: on })}</div>` : `<div class="ultrasay"><h3>Not found yet</h3><p class="dim">Keepers, Lords and elites at Depth ${UNE.from} can have it.</p></div>` : ''}`;
+}
+ACT.une = k => { Deep.une = Deep.une === k ? null : k; redraw(); };
 ACT.ultra = k => { Deep.ultra = Deep.ultra === k ? null : k; redraw(); };
 /* =====================================================================
    9w. OATHS UI: the page beside the passive tree
@@ -16615,7 +16747,7 @@ function epiPane(it) {
 function overPane(it) {
   const o = overOdds(), l = overPicks(), k = l.includes(Deep.over) ? Deep.over : l[0], bar = overBar(it), poor = mat('chisel') < OVER.cost, sure = Deep.sure === 'over', shown = !bar && it.slate && slateOver(it);
   const chancesHtml = shown ? slateLine('over', it) : `<ul class="delta odds"><li class="up1"><span><b>It holds</b>The name works at ${inShare}% strength and half its Weight</span>${odds100(o.hold)}</li><li><span><b>It cracks</b>No name, and the item can never be changed again</span>${odds100(o.crack)}</li><li class="dn1"><span><b>It goes blank</b>Loses its affixes and Epitaph. Its built-in stat is 60% stronger, with room for three new affixes</span>${odds100(o.blank)}</li></ul>`;
-  return `${bar ? `<p class="${it.over ? 'dim' : 'dn1'}">${bar}</p>` : l.length ? `<div class="affs">${l.map(q => `<button class="${q === k ? 'on' : ''}" data-act="over:${q}">${NAMES[q].n}</button>`).join('')}</div><p>${inNames(k)}, depth ${nameDepth(k)}. ${NAMES[k].t(nameDepth(k))}</p>` : '<p class="dim">You hold no name that is not already at work.</p>'}${chancesHtml}
+  return `${bar ? `<p class="${it.over ? 'dim' : 'dn1'}">${bar}</p>` : l.length ? `<div class="affs">${l.map(q => `<button class="${q === k ? 'on' : ''}" data-act="over:${q}">${NAMES[q].n}</button>`).join('')}</div><p>${inNames(k)}, cut ${nameDepth(k)} deep. ${NAMES[k].t(nameDepth(k))}</p>` : '<p class="dim">You hold no name that is not already at work.</p>'}${chancesHtml}
     ${bar || !l.length ? '' : `<div class="acts2 hold"><button class="go" data-act="overcut:${k}" ${poor ? 'disabled' : ''}>${sure ? shown ? 'Sure? It ends as the Slate shows' : `Sure? ${odds100(1 - o.hold)} chance to lose something` : 'Over-Carve'}</button>${mat('firstink') ? `<button class="alt" data-act="overink:${k}" ${poor ? 'disabled' : ''}>Use First Ink, sure to hold</button>` : ''}</div>${mat('firstink') ? `<p class="up1">You have ${mat('firstink')} First Ink.</p>` : ''}`}<p class="${poor && !bar ? 'dn1' : 'dim'}">Uses ${OVER.cost} Name Chisels, one try for each item. You have ${mat('chisel')}. Two extra names can work at once.</p>`;
 }
 function bindPane(it) {
@@ -16719,7 +16851,7 @@ function keyPane() {
   if (!keyHeld()) return `${head}<p>${n ? 'The door shuts behind each visit. Its key does not come back out.' : 'No name was ever cut here. There is a keyhole, in four pieces.'}</p>${LORD_KEYS.map(k => row('nokey', false, fragsOf(k) ? LORD_BITS[k].col : '#6f6a62', lordKnown(k) ? esc(LORD_BITS[k].frag) : 'A Fragment from someone whose name is gone', `×${fragsOf(k)}`, artHtml('frag.' + k), fragsOf(k) ? '' : 'low')).join('')}<div class="acts2"><button class="go" data-act="keyjoin" data-main ${canJoin() ? '' : 'disabled'}>Fit them together</button></div><p class="dim">One Fragment from each of the four makes a key. Each Erased Lord leaves one when beaten.</p>`;
   const line = k => { const on = cut.includes(k), bar = keyBar(k), deep = nameDepth(k) >= LAST_KEY.depth; return `<div class="keyline"><span style="color:${on || deep ? NAMES[k].col : '#8d887f'}">${esc(NAMES[k].n)}</span>${on ? '<b class="pts">Cut</b>' : bar ? `<small class="dim">${bar}</small>` : `<button class="alt" data-act="keycut:${k}">Cut it</button>`}</div>`; };
   return `${head}<p class="up1">You hold the key. It works once.</p>${LORD_KEYS.map(line).join('')}<p class="dim">Each name uses one Name Chisel. You have ${mat('chisel')}. The name stays yours.</p>
-  ${torPane({ t: MAP_TIERS, lord: 'unwritten' })}<div class="acts2"><button class="go" data-act="keyturn" data-main ${inHub() ? '' : 'disabled'}>${full ? 'Read the names and turn it' : 'Turn the key'}</button></div>${full ? '<p class="dn1">With all four names: twice the health, harder blows, a fifth faster, and two borrowed attacks at once. One entry, and nothing saves you from death in there.</p><p class="up1">It always leaves First Ink, and it can leave Your Own Name.</p>' : `<p class="dim">Three entries. ${cut.length ? 'Names already cut are lost with the key. ' : ''}All four names at depth ${LAST_KEY.depth} wake something worse, and better paid.</p>`}${w && !here ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}`;
+  ${torPane({ t: MAP_TIERS, lord: 'unwritten' })}<div class="acts2"><button class="go" data-act="keyturn" data-main ${inHub() ? '' : 'disabled'}>${full ? 'Read the names and turn it' : 'Turn the key'}</button></div>${full ? '<p class="dn1">With all four names: twice the health, harder blows, a fifth faster, and two borrowed attacks at once. One entry, and nothing saves you from death in there.</p><p class="up1">It always leaves First Ink, and it can leave Your Own Name.</p>' : `<p class="dim">Three entries. ${cut.length ? 'Names already cut are lost with the key. ' : ''}All four names cut ${LAST_KEY.depth} deep wake something worse, and better paid.</p>`}${w && !here ? `<p class="dim">This closes ${esc(mapName(w.m))}, which has ${w.left} left.</p>` : ''}${weightNote()}`;
 }
 Object.assign(ACT, {
   nokey() { /* only a list */ },
@@ -16883,7 +17015,7 @@ function menuStick(p) {
 /** The key of the item a square, a row or a niche stands for. */
 const itemIn = el => { const b = el.closest && el.closest('[data-act]'), m = b && b.dataset.act.match(/^(?:carry|keep|item|aimat):([bsu]\d+|g[a-z]+)$|^gear:([a-z]+)$/); return !m ? null : m[1] || (hero().gear[m[2]] ? 'g' + m[2] : null); };
 /** Things a menu should think twice about: they cannot be made again. */
-const precious = it => it.rar === 3 || !!(it.ult || it.epi || it.over || it.bind || it.mir || it.gilt || it.slate || it.word || it.imp || (it.syl || []).some(k => SYLS[k].t > 2));
+const precious = it => it.rar === 3 || !!(it.ult || it.une || it.epi || it.over || it.bind || it.mir || it.gilt || it.slate || it.word || it.imp || (it.syl || []).some(k => SYLS[k].t > 2));
 /** Asks once more before something precious is broken. True while the question stands. */
 function askFirst(k) { const q = itemAt(k); if (!q || q.it.fav || !precious(q.it) || Deep.sure === 'trash' + k) { Deep.sure = null; return false; } Deep.sure = 'trash' + k; redraw(); return true; }
 /** Corrupting a Mythic or carved item is a gamble with something that cannot be made again. */
@@ -17197,15 +17329,15 @@ function impRow(x, y, s) {
   l.forEach(([k, t, on], i) => { g.globalAlpha = on ? 1 : 0.45; artAt('mat.fray', x + s / 2, y + i * h, s); label(`${IMPRINTS[k].n} ${t}`, x + s + 6, y + 5 + i * h, 13, IMP_COL[IMPRINTS[k].q]); }); g.globalAlpha = 1; return l.length * h;
 }
 /* =====================================================================
-   9zj. TORMENT UI: choosing a level before a map is opened, and the Brand on an item
+   9zj. DEPTH UI: choosing a level before a map is opened, and the Brand on an item
    ===================================================================== */
-const times = v => v < 10 ? v.toFixed(1) : fmt(v);
+const times = v => v < 10 ? v.toFixed(1) : v < 1e4 ? fmt(Math.round(v)) : tallyWord(v), harder = v => v < 2 ? `${Math.round((v - 1) * 100)}% harder` : `${times(v)} times as hard`;
 /** Beside the button that opens a map, or a door. */
 function torPane(m) {
-  const top = torTop(), l = torFor(m); if (m.t < TOR.from) return top ? `<p class="dim">Torment needs a map of tier ${TOR.from} or deeper.</p>` : '';
-  if (!top) return m.lord ? '' : '<p class="dim">Finish this map to open Torment, where better gear drops.</p>';
-  const next = top < TOR.max && !m.lord ? `<p class="dim">${l === top ? m.t >= torNeed(top) ? `Finish it to open Torment ${top + 1}.` : `A tier ${torNeed(top)} map here opens Torment ${top + 1}.` : `Torment ${top + 1} opens at Torment ${top}, tier ${torNeed(top)}.`}</p>` : '';
-  return `<div class="torment"><button class="alt zm" data-act="tor:-1" aria-label="Lower Torment" ${l > 0 ? '' : 'disabled'}>-</button><b>${l ? `Torment ${l}` : 'No Torment'}</b><button class="alt zm" data-act="tor:1" aria-label="Higher Torment" ${l < top ? '' : 'disabled'}>+</button></div>${l ? `<p class="dn1">Foes have ${times(torHp(l))} times the health and hit ${Math.round((torHurt(l) - 1) * 100)}% harder.</p><p class="up1">Torment ${l} gear, ${Math.round(TOR.loot * l * 100)}% more loot, better rarity and more currencies.</p>` : ''}${next}`;
+  const top = torTop(), l = torFor(m); if (m.t < TOR.from) return top ? `<p class="dim">Depths need a map of tier ${TOR.from} or deeper.</p>` : '';
+  if (!top) return m.lord ? '' : '<p class="dim">Finish this map to open Depth 1, where better gear drops.</p>';
+  const next = top < TOR.max && !m.lord ? `<p class="dim">${l === top ? m.t >= torNeed(top) ? `Finish it to open Depth ${top + 1}.` : `A tier ${torNeed(top)} map here opens Depth ${top + 1}.` : `Depth ${top + 1} opens at Depth ${top}, tier ${torNeed(top)}.`}</p>` : '';
+  return `<div class="torment"><button class="alt zm" data-act="tor:-1" aria-label="Lower Depth" ${l > 0 ? '' : 'disabled'}>-</button><b>${l ? `Depth ${l}` : 'Depth 0'}</b><button class="alt zm" data-act="tor:1" aria-label="Higher Depth" ${l < top ? '' : 'disabled'}>+</button></div>${l ? `<p class="dn1">Foes have ${times(torHp(l))} times the health and hit ${harder(torHurt(l))}. Keepers last at least ${Math.round(torLast(l))} seconds.</p><p class="up1">Depth ${l} gear, ${Math.round(TOR.loot * l * 100)}% more loot, better rarity and more currencies.${l >= UNE.from ? ' Unerased items drop here.' : ''}</p>` : ''}${next}`;
 }
 ACT.tor = d => { Save.d.tor.at = clamp(torAt() + +d, 0, torTop()); changed('ui'); };
 const brandHtml = it => it.brand ? `<p class="uq brand">${artHtml('mat.brand', 'sm')}<span><b style="color:${BRAND_COL}">${BRANDS[it.brand].n}.</b> ${brandSay(it)}.${BRANDS[it.brand].grows ? ` At most ${(1 + (brandVal(it) - 1) * BRAND.cap).toFixed(2)} times.` : ''}</span></p>` : '';
