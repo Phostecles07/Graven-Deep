@@ -2,3 +2,4 @@ node_modules/
 /build/stage/
 /build/dist/
 /test/out/
+/build/dist-endgame/

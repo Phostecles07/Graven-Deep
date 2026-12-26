@@ -1,0 +1,18 @@
+{
+  "appId": "game.gravendeep.endgame",
+  "productName": "Graven Deep Endgame",
+  "electronVersion": "45.8.2",
+  "directories": {
+    "output": "dist-endgame",
+    "app": "stage"
+  },
+  "win": {
+    "target": "portable",
+    "icon": "icon.ico"
+  },
+  "portable": {
+    "artifactName": "Graven-Deep-Endgame.exe",
+    "unpackDirName": "GravenDeep-Endgame"
+  },
+  "compression": "normal"
+}

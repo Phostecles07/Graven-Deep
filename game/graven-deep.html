@@ -15088,7 +15088,7 @@ const SCREENS = {
     <button class="nx l" data-act="turn:-1" aria-label="Previous hero"></button><button class="nx" data-act="turn:1" aria-label="Next hero"></button>
     <div class="plate"><div class="roster" role="group" aria-label="Heroes">${Object.keys(CLASSES).map(k => `<button class="${s.cls === k ? 'on' : ''}" style="--c:${CLASSES[k].col}" data-act="cls:${k}" aria-pressed="${s.cls === k}" aria-label="${CLASSES[k].name}, level ${hero(k).lvl}">${face(lookOf(k))}<span>${hero(k).lvl}</span></button>`).join('')}</div>
     <div class="about"><div><h1>${C.name}</h1><p class="sub">${C.title}, level ${hero().lvl}${hero().pit ? `, ${hero().pit} ${hero().pit === 1 ? 'floor' : 'floors'} down the Pit` : ''}</p><p class="pitch">${C.pitch}</p>${looksHtml(s.cls)}</div><div class="side">${Deep.more ? `<div class="abil">${POOL[s.cls].map(id => `<div><canvas data-ab="${id}" width="68" height="68"></canvas><p><b>${ABIL[id].n}</b> ${ABIL[id].t}</p></div>`).join('')}</div>` : `<dl>${pips('Toughness', M[0])}${pips('Speed', M[1])}${pips('Reach', M[2])}${pips('Difficulty', M[3])}</dl><p class="dim"><b>${C.res}.</b> ${C.resText}</p>`}<button class="quiet" data-act="more">${Deep.more ? 'Hide skills' : 'See every skill'}</button></div></div>
-    <footer><p class="where dim">File ${Save.i + 1}. ${storyNote()}</p><button class="quiet" data-act="page:learn">Skills and gear</button><button class="alt" data-act="sanctuary">Sanctuary</button><button class="go" data-act="story" data-main>${!c0.began ? 'Get up' : c0.a >= AREAS.length ? 'Walk it again' : 'Continue'}</button></footer></div></div>`;
+    <footer><p class="where dim">File ${Save.i + 1}. ${storyNote()}</p><button class="quiet" data-act="page:learn">Skills and gear</button>${c0.a >= AREAS.length ? '<button class="alt" data-act="story">Walk it again</button><button class="go" data-act="sanctuary" data-main>Sanctuary</button>' : `<button class="alt" data-act="sanctuary">Sanctuary</button><button class="go" data-act="story" data-main>${c0.began ? 'Continue' : 'Get up'}</button>`}</footer></div></div>`;
   },
   shrine() {
     const groups = [...new Set(UPGRADES.map(u => u.g))], heroes = Object.values(CLASSES).map(c => c.name), tabs = [...groups.filter(q => !heroes.includes(q)), 'Heroes'], on = tabs.includes(Deep.basin) ? Deep.basin : tabs[0], show = on === 'Heroes' ? groups.filter(q => heroes.includes(q)).sort((a, b) => (b === CLASSES[Save.d.cls].name) - (a === CLASSES[Save.d.cls].name)) : [on];
@@ -15535,7 +15535,7 @@ SCREENS.files = () => {
   const i = Files.on, d = Save.file(i), has = Save.used(d), f = has && fileFacts(d), here = Save.live && i === Save.i, name = `File ${i + 1}`;
   const list = Array.from({ length: FILES }, (_, n) => { const q = Save.file(n), u = Save.used(q), t = u && fileFacts(q); return row('file:' + n, n === i, u ? CLASSES[t.cls].col : '#8b857b', u ? `${CLASSES[t.cls].name}, level ${t.lvl}` : 'Empty', Save.live && n === Save.i ? 'playing' : '', `<b class="num">${n + 1}</b>`, u ? '' : 'low'); }).join('');
   const facts = has && [['Story', esc(f.story)], ['Skill levels, total', fmt(f.skills)], ['Soul Shards', fmt(f.shards)], ...(f.others ? [['Other heroes', f.others]] : []), ...(f.at ? [['Last played', f.at]] : [])];
-  const pane = !has ? `<h3>${name}</h3><p>Empty. A new game starts with every hero and every skill at level 1, and no gear.</p><div class="acts2"><button class="go" data-act="filenew" data-main>Start a new game</button></div>`
+  const pane = !has ? `<h3>${name}</h3><p>Empty. A new game starts with every hero and every skill at level 1, and no gear.</p><div class="acts2"><button class="go" data-act="filenew" data-main>Start a new game</button></div><p class="dim">To try the endgame, skip the story: every hero at level ${ENDGAME.lvl} with skills and gear, and maps of every tier.</p><div class="acts2"><button class="alt" data-act="fileend">Start at the endgame</button></div>`
     : Files.sure ? `<h3>${Files.sure === 'over' ? `Start file ${i + 1} over?` : `Erase file ${i + 1}?`}</h3><p>${CLASSES[f.cls].name}, level ${f.lvl}${f.others ? `, and ${f.others}` : ''}. All hero levels, skill levels, gear, quests and story in this file will be lost. This cannot be undone.</p><p class="dim">Your other files stay as they are.</p><div class="acts2"><button class="alt" data-act="filesure" data-main>Keep it</button><button class="go" data-act="${Files.sure === 'over' ? 'filenew' : 'filegone'}">${Files.sure === 'over' ? 'Start over' : 'Erase'}</button></div>`
     : `<div class="asker">${face(f.cls)}<div><h3>${CLASSES[f.cls].name}</h3><p class="dim">${name}, level ${f.lvl}</p></div></div><div class="acts2"><button class="go" data-act="fileplay" data-main>${here ? 'Keep playing' : 'Play this file'}</button><button class="alt" data-act="filesure:over">Start over</button><button class="quiet" data-act="filesure:gone">Erase</button></div><table>${facts.map(q => `<tr><th>${q[0]}</th><td>${q[1]}</td></tr>`).join('')}</table>`;
   return shell('solo', '<div class="tabs"><h2>Save files</h2></div>', `<span class="dim">${Save.healed.has(i) ? 'This file was damaged. It was brought back from its second copy.' : 'Each file is a separate game.'}</span>`, split(list, pane, i + (Files.sure || ''), has ? CLASSES[f.cls].col : undefined), 'unfiles');
@@ -15554,6 +15554,79 @@ Object.assign(ACT, {
   filegone() { if (Save.live && Files.on === Save.i) leaveGame(); Files.sure = null; Save.erase(Files.on); Snd.play('shatter'); UI.refresh(); }
 });
 { const hub = ACT.hub; ACT.hub = () => { if (!Save.live) { if (Save.any()) return ACT.files(); Save.start(0); } hub(); }; }
+/* =====================================================================
+   9h. ENDGAME START: a save file that begins after the story, for trying maps
+   ===================================================================== */
+const ENDGAME = { lvl: 40, skill: 50, mastery: 55, rar: 2, tier: 7, gem: 3, jewel: 2, from: 1, each: 2 };
+/** A hero who has already been through most of the maps, for trying the hardest ones. */
+const LATE = { lvl: 70, skill: 75, mastery: 80, rar: 3, tier: 17, gem: 5, jewel: 4, from: 11, each: 5, all: 1 };
+/** What each hero fills passive points with: worth of one point of a stat. */
+const TREE_WORTH = { dmg: 1, hpP: 1.6, armor: 2, crit: 1.3, aspd: 1.3, cdr: 1, own: 1, leech: 2, area: 0.6, boss: 0.6, regen: 0.5, hp: 0.25, critDmg: 0.25, dot: 0.2 };
+const nodeWorth = (n, cls) => Object.keys(n.st).reduce((s, k) => s + n.st[k] * (k === 'dot' && cls === 'blight' ? 1 : TREE_WORTH[k] || 0), 0);
+/** Spend every point on the notables that give the most for the walk. Keystones have a price, so they are left to the player. */
+function growTree(h, cls) {
+  for (;;) {
+    let best = null, bw = 0; for (const id in TREE) { if (TREE[id].kind !== 'note' || h.tree.includes(id)) continue; const p = treePath(id, h); if (!p.length || p.length > pointsLeft(h) || p.some(q => TREE[q].kind === 'key')) continue; const w = p.reduce((s, q) => s + nodeWorth(TREE[q], cls), 0) / p.length; if (w > bw) { bw = w; best = p; } }
+    if (!best) break; h.tree.push(...best);
+  }
+  while (pointsLeft(h) > 0) { const id = Object.keys(TREE).filter(q => TREE[q].kind !== 'key' && canTake(q, h)).sort((a, b) => nodeWorth(TREE[b], cls) - nodeWorth(TREE[a], cls))[0]; if (!id) break; h.tree.push(id); }
+}
+/** What each hero's gear is made of: weapon, armour material, and an offhand where the weapon leaves a hand free. */
+const MADE_OF = { chrono: ['staff', 'linen'], warden: ['hammer', 'slate'], blight: ['chisel', 'linen', 'lantern'], bell: ['hammer', 'slate'], lamp: ['staff', 'shroud'], scriv: ['quill', 'wire', 'buckler'], cutter: ['shears', 'shroud'] };
+/** One good piece of gear with chosen affixes. base: what it is made of, if its slot has that. */
+function fitItem(set, slot, rar, affixes, uniq, jew, base) {
+  const it = makeItem(rar, slot); if (uniq) it.uniq = uniq; else delete it.uniq; if (base) it.base = base; const word = base ? baseWord(base, slot) : pick(SLOT_NAMES[slot]);
+  it.name = it.rar === 3 && uniq ? UNIQUES[uniq][0] + ', ' + word : pick(ITEM_PRE) + ' ' + word + ' ' + pick(ITEM_SUF);
+  it.stats = [[base ? BASES[base].im[0] : IMPLICIT[slot][0], 1], ...affixes.map(k => [k, 1, 0.7])]; it.qual = 10; it.sock = 2; it.jew = [[jew, set.jewel], [jew, set.jewel]]; return recalc(it);
+}
+function endgameHero(cls, set) {
+  Save.d.cls = cls; const h = hero(cls); P = { cls, gear: h.gear }; h.lvl = set.lvl; h.xp = 0;
+  // Skills: the first three at full rank, one rank in the others, the rest in the basic attack
+  const p = POOL[cls]; h.eq = [p[1], p[2], p[3]]; for (const id of h.eq) h.sk[id] = RANK_MAX; for (const id of p.slice(4, 7)) h.sk[id] = 1; h.sk[p[0]] = Math.min(RANK_MAX - 1, skillPoints(h)); for (const id of p.slice(4, 7)) h.sk[id] += Math.min(RANK_MAX - 1, skillPoints(h));
+  growTree(h, cls);
+  h.gems = [['brutal', 'chain', 'siphon', 'keen'], ...[1, 2, 3].map(() => ['brutal', 'haste', 'expose', 'cull', 'reap', 'wide'])].map((want, a) => want.filter(g => gemFits(cls, a, g)).slice(0, 4).map(g => [g, set.gem]));
+  const [wb, fam, off] = MADE_OF[cls] || [OLD_BASES.weapon[cls][0], 'linen']; h.gear.gloves = fitItem(set, 'gloves', set.rar, ['aspd', 'crit', 'dmg'], null, 'topaz', fam); h.gear.boots = fitItem(set, 'boots', set.rar, ['move', 'hp', 'cdr'], null, 'jade', fam); if (off) h.gear.offhand = fitItem(set, 'offhand', set.rar, ['area', 'hp', 'crit'], null, 'ruby', off);
+  h.gear.weapon = fitItem(set, 'weapon', 3, ['dmg', 'aspd', 'crit', 'critDmg'], 'lance', 'opal', wb); h.gear.helm = fitItem(set, 'helm', set.rar, ['hp', 'cdr', 'armor'], 'leech', 'ruby', fam); h.gear.armor = fitItem(set, 'armor', set.rar, ['hp', 'armor', 'regen'], 'ward', 'jade', fam);
+  h.gear.ring = fitItem(set, 'ring', set.rar, ['dmg', 'crit', 'aspd'], 'giant', 'topaz'); h.gear.relic = fitItem(set, 'relic', set.rar, ['hp', 'dmg', 'cdr'], 'critRes', 'ruby');
+  const c = camp(h); c.a = AREAS.length; c.began = 1; c.done = 1; c.f.truth = 1; c.end = { wren: 1 }; EPITAPHS.forEach((e, i) => { c.epi[i] = 1; });
+}
+/** Materials that are a find in themselves. An ordinary start has none of them. */
+const PRIZE = k => !!MATS[k].chase || k === 'firstink' || k.startsWith('syl_');
+/** What the last fights ask for: Scraps for two visits to every Lord, a key with the Fragments for another, wax, every name, every Depth, three of each rare material and one of each Ultra Unique and Unerased item. */
+function openLastDoors() {
+  const d = Save.d; for (const k of LORD_KEYS) { d.scraps[k] = SCRAP.need * 2; d.fragm[k] = 1; } d.key = []; d.vowed = d.vowed3 = 1; d.tor.top = TOR.max;
+  for (const k in WAX) d.wax[k] = 5;
+  for (const k in MATS) if (PRIZE(k)) d.mat[k] = 3;
+  const b = nameBook(); for (const k in NAMES) b[k] = DEPTH_AT[3];
+  for (const k in ULTRAS) { d.ultras[k] = 1; toStash(makeUltra(k)); }
+  d.une = d.une || {}; for (const k of UNE_KEYS) { d.une[k] = 1; toStash(makeUnerased(k)); }
+}
+/** Begin file i after the story: every hero ready, maps, and materials to work with. */
+function startEndgame(i, set = ENDGAME) {
+  const cls = Save.live ? Save.d.cls : 'warden', wasP = P; Save.start(i); const d = Save.d;
+  for (const k in SKILLS) d.sk[k] = XP_AT[CLASSES[k] ? set.mastery : set.skill]; Object.assign(d, { mapsOpen: 1, runs: 1, wins: 1, bestFloor: 5, shards: 3000 }); d.tut = { off: 1 };
+  for (const u of UPGRADES) d.up[u.id] = Math.ceil(u.max / 2);
+  run = { floor: 5, tier: set.tier, rar: 0 }; try { for (const k in CLASSES) endgameHero(k, set); d.cls = cls; P = { cls, gear: hero(cls).gear }; for (let n = 0; n < 12; n++) toStash(makeItem(n < 2 ? 3 : 2)); if (set.all) openLastDoors(); } finally { run = null; P = wasP; }
+  for (const k in MATS) if (!PRIZE(k)) d.mat[k] = k === 'scrap' ? 300 : 25; for (let t = 0; t < 5; t++) { d.mat['ore' + t] = 20; d.mat['herb' + t] = 20; } for (const k in JEWELS) for (const q of [1, 2, 3]) for (let n = 0; n < 2; n++) addJewel(k, q);
+  for (const g in GEMS) for (const r of [1, 1, 2, 2, 3]) addGem(g, r); for (const t in TONICS) d.tonics[t] = 3;
+  // The wall is carved as far as the tier before these maps, and every map leads to its own spot while there are enough
+  for (const a of ATLAS) if (a.t < set.from) d.wall[a.i] = 1;
+  for (let t = set.from; t <= MAP_TIERS; t++) { const spots = shuffle(ATLAS.filter(a => a.t === t)); for (let k = 0; k < set.each; k++) giveMap(makeMap(t, k ? Math.min(3, 1 + Math.floor(t / 6)) : 0, spots[k % spots.length].i)); }
+  placeMaps();
+  Save.write();
+}
+/** The separate endgame copy of the Windows app fills two save files, once for each edition of them. A newer copy uses empty files, so nothing played in an older one is lost, and erased files stay erased.
+    Raise PACK when a new copy is handed out with better files. */
+const PACK = 2;
+function packedSaves() {
+  const key = SAVE_KEY + '.pack'; let had = 0; try { had = +localStorage.getItem(key) || 0; } catch (e) { /* blocked storage: nothing was kept, so fill them */ }
+  if (had < PACK) {
+    const free = Save.files.map((f, i) => i).filter(i => !Save.used(Save.file(i))); [ENDGAME, LATE].forEach((set, n) => { if (free[n] !== undefined) startEndgame(free[n], set); });
+    try { localStorage.setItem(key, PACK); } catch (e) { /* as above */ }
+  }
+  if (!Save.live) Save.resume(0);
+}
+ACT.fileend = () => { leaveGame(); startEndgame(Files.on); Snd.play('mythic'); UI.show('hub'); };
 /* =====================================================================
    9h. SCENES: short films made from the game's own models, places and palette.
    A film is a list of shots. A shot is either a stage (a small built place with
@@ -17431,5 +17504,5 @@ function frame(now) {
   else { stepFx(clamp(raw, 0, 0.05)); drawMenu(now / 1000); }
   if (!scored) Snd.music(run && !UI.open && L && P ? (L.locked ? 2 : inFight() ? 1 : 0) : 0);
 }
-Save.load(); if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();
+Save.load(); if (window.ENDGAME_COPY) { const fresh = !Save.any(); packedSaves(); if (fresh) Save.open(0); } if (matchMedia('(pointer:coarse)').matches && !window.isDesktop) Touch.set(true); else resize(); UI.show('title'); if (window.isDesktop) Snd.init(); Cloud.boot(); requestAnimationFrame(frame); Updates.boot();
 </script></body></html>

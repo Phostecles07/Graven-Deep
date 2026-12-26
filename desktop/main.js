@@ -3,6 +3,8 @@ const { app, BrowserWindow, Menu, ipcMain, net, safeStorage, clipboard, shell } 
 const path = require('path'), fs = require('fs');
 const { Updater } = require('./updater.js');
 const PKG = require('./package.json');
+/** The separate endgame copy has no updates: the public version would replace what makes it different. */
+const UPDATES = PKG.updates || null;
 /** Opens GitHub's own form with a read-only key filled in; the player still picks the repository there. */
 const KEY_PAGE = 'https://github.com/settings/personal-access-tokens/new?name=Graven+Deep+updates&description=Lets+the+game+download+its+own+updates&expires_in=none&contents=read';
 const START_LIMIT = 45000;
@@ -19,7 +21,7 @@ function failed() {
   if (!starting) return; clearTimeout(watch); starting = false;
   if (playing.file.startsWith(up.dir)) { up.reject(playing); play(); }
 }
-const view = () => up.view(playing ? playing.build : up.base.build);
+const view = () => UPDATES && up.view(playing ? playing.build : up.base.build);
 
 /** Open a page in the player's browser without making the game wait for it. */
 const browse = url => { shell.openExternal(url).catch(() => {}); };
@@ -27,7 +29,7 @@ const browse = url => { shell.openExternal(url).catch(() => {}); };
 const ACTS = {
   view: () => {},
   getkey: () => browse(KEY_PAGE),
-  releases: () => browse(`https://github.com/${PKG.updates.repo}/releases`),
+  releases: () => browse(`https://github.com/${UPDATES.repo}/releases`),
   paste: async () => { const before = up.state.key; await up.useKey(await clipboard.readText()); if (up.state.key !== before) await clipboard.writeText(''); },
   check: () => up.check(),
   forget: () => up.dropKey(),
@@ -42,12 +44,12 @@ else {
     const packed = path.join(__dirname, 'game');
     up = new Updater({
       dir: path.join(app.getPath('userData'), 'updates'), bundled: fs.existsSync(packed) ? packed : path.join(__dirname, '..', 'game'), shell: parseInt(PKG.version, 10),
-      repo: PKG.updates.repo, branch: app.commandLine.getSwitchValue('updates-branch') || PKG.updates.branch, fetch: (u, o) => net.fetch(u, o), log: t => console.error('[updates]', t),
+      repo: UPDATES && UPDATES.repo, branch: app.commandLine.getSwitchValue('updates-branch') || (UPDATES && UPDATES.branch), fetch: (u, o) => net.fetch(u, o), log: t => console.error('[updates]', t),
       crypt: { ok: () => safeStorage.isEncryptionAvailable(), seal: t => safeStorage.encryptString(t).toString('base64'), open: t => safeStorage.decryptString(Buffer.from(t, 'base64')) }
     });
     win = new BrowserWindow({
       width: 1280, height: 720, minWidth: 900, minHeight: 560, fullscreen: true, show: false,
-      backgroundColor: '#08070d', title: 'Graven Deep', icon: path.join(__dirname, 'icon.png'),
+      backgroundColor: '#08070d', title: PKG.productName, icon: path.join(__dirname, 'icon.png'),
       webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: true }
     });
     win.once('ready-to-show', () => win.show());
@@ -63,9 +65,9 @@ else {
     // The game reports in while its page loads, so a page that finished loading in silence is broken.
     win.webContents.on('did-finish-load', () => { if (starting && win.webContents.getURL().endsWith(path.basename(playing.file))) { clearTimeout(watch); watch = setTimeout(failed, 4000); } });
     ipcMain.on('started', () => { clearTimeout(watch); starting = false; });
-    ipcMain.handle('updates', async (e, act) => { if (Object.hasOwn(ACTS, act)) await ACTS[act](); return view(); });
+    ipcMain.handle('updates', async (e, act) => { if (UPDATES && Object.hasOwn(ACTS, act)) await ACTS[act](); return view(); });
     up.onChange = () => { if (win && !win.isDestroyed()) win.webContents.send('updates', view()); };
-    win.loadFile('splash.html').catch(() => {}); await Promise.race([up.check(), new Promise(r => setTimeout(r, PATIENCE))]);
+    win.loadFile('splash.html').catch(() => {}); if (UPDATES) await Promise.race([up.check(), new Promise(r => setTimeout(r, PATIENCE))]);
     if (!win.isDestroyed()) play();
   });
   app.on('window-all-closed', () => app.quit());
