@@ -245,7 +245,7 @@ function updatePlayer(dt) {
     if (D.cut) D.cut();
     if (D.t <= 0) { P.dash = null; if (D.phase) landPhase(D); if (D.end) D.end(); quake(); wayCast(); }
   } else {
-    let sp = P.st.move * nameSpeed() * gallop() * oathStride() * impStride() * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.door ? DOOR.walk : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
+    let sp = P.st.move * nameSpeed() * gallop() * oathStride() * impStride() * (un('soles') ? 1 + UND.soles.move : 1) * (1 + frenzy()) * (P.slow > 0 ? 0.55 : 1) * (P.door ? DOOR.walk : 1) * (P.swing || P.spin > 0 ? 0.75 : 1);
     const grip = footing(m); P.vx = lerp(P.vx, m.x * sp, 1 - Math.exp(-dt * grip)); P.vy = lerp(P.vy, m.y * sp, 1 - Math.exp(-dt * grip));
     const ox = P.x, oy = P.y; moveBody(P, P.vx * dt, P.vy * dt, P.st.r); P.walk += hypot(P.vx, P.vy) * dt * 0.05; footfall(ox, oy);
     if (tileAt(P.x, P.y) === 2) { P.hazT = (P.hazT || 0) - dt; if (P.hazT <= 0) { P.hazT = 0.35; hurt(4 + run.floor, null, { env: true, dot: true }); burst(P.x, P.y, L.biome.haz, 6, 120); } }
