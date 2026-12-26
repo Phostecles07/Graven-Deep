@@ -72,7 +72,7 @@ function fuseCast(id, i, aim) { srcAb = i; const f = FUSE_CAST[id]; if (f) f(ABI
 /* ---------- When a worn skill strikes a foe ---------- */
 function fuseHit(e, d) {
   if (srcAb < 1) return; const id = P.kit[srcAb];
-  if (id === 'anchor') { if (cb('shut')) e.hook = gameT + 3; }
+  if (id === 'anchor') { if (cb('shut')) e.hook = gameT + 3; if (cb('eye')) { shout('eye'); pin(e, 2, true); } }
   else if (id === 'crash') { if (e.hook > gameT) { e.hook = 0; shout('shut'); pop(e.x, e.y, 98 * AR(), 36, '#ffb06b', { kb: 160 }); } }
   else if (id === 'spin') { if (cb('wheel')) e.burn = Math.max(e.burn, 2.5); }
   else if (id === 'peal') { if (cb('brittle') && (e.chill > 0 || e.freeze > 0)) { shout('brittle'); e.chill = e.freeze = 0; Snd.play('shatter', 0.05); burst(e.x, e.y, '#c9f6ff', 18, 380, 4); ringFx(e.x, e.y, 84, '#c9f6ff', 0.3, 6); blast(e.x, e.y, 84 * AR(), 24, { proc: true, col: '#c9f6ff' }); } }
@@ -99,6 +99,7 @@ const fuseDebt = () => cb('paid') ? 85 * (1 - clamp(P.hp / P.st.maxHp, 0, 1)) : 
 /** After a well has collapsed. */
 function fuseWell(z) {
   const R = z.r * 0.62;
+  if (cb('gather')) for (const e of near(z.x, z.y, R)) { shout('gather'); pin(e, 1, true); }
   if (cb('horizon') && zones.some(q => q.type === 'stasis' && q.t > 0 && dist(q, z) < q.r + R)) { shout('horizon'); for (const i of [1, 2]) after(i * 0.36, () => { for (const e of near(z.x, z.y, z.r)) if (!e.boss && !e.heavy) { const a = angTo(z, e); e.pull = { t: 0.16, x: z.x + Math.cos(a) * 26, y: z.y + Math.sin(a) * 26 }; } ringFx(z.x, z.y, R * (1 + i * 0.12), '#8beaff', 0.35, 10); flash(z.x, z.y, 260, '#6fe0ff', 0.25); Snd.play('boom'); shake(8); blast(z.x, z.y, R * (1 + i * 0.12), 26 * z.k, { col: '#8beaff' }); }); }
   if (cb('sinkhole')) asSkill('spore', () => { for (const e of near(z.x, z.y, R)) { const n = e.poison; if (n < 1) continue; shout('sinkhole'); e.poison = 0; burst(e.x, e.y, '#a8f04a', 18, 340, 4); hitFoe(e, 2.4 * n, { proc: true, dot: true, col: '#c4ff5e' }); } zones.push({ type: 'spore', ab: srcAb, x: z.x, y: z.y, vx: 0, vy: 0, r: 92 * AR(), t: 4, age: 0, tick: 0.2, drip: 0.4, seed: rand(99) }); });
 }

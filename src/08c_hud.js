@@ -250,7 +250,7 @@ function drawMap(mx, my, ms) {
 }
 /** How full the class resource is, 0 to 1. */
 const resFrac = () => clamp(P.res / (P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 100), 0, 1);
-const ORBCOL = { warden: ['#ffb45a', '#6a2c06'], chrono: ['#cfb58e', '#3e3425'], blight: ['#c4f050', '#2a4a08'], bell: ['#ffe07a', '#5a4208'], lamp: ['#5fe8b0', '#0c4434'], scriv: ['#b18cff', '#2c1a5c'] };
+const ORBCOL = { warden: ['#ffb45a', '#6a2c06'], chrono: ['#cfb58e', '#3e3425'], blight: ['#c4f050', '#2a4a08'], bell: ['#ffe07a', '#5a4208'], lamp: ['#5fe8b0', '#0c4434'], scriv: ['#b18cff', '#2c1a5c'], cutter: ['#ffe4ee', '#8a5a72'] };
 function hud(F) {
   const u = PIX() ? 1 : clamp(Math.min(W / 1280, H / 720), 0.62, 1.7), vw = W / u, vh = H / u, C = CLASSES[P.cls];
   g.setTransform(KP, 0, 0, KP, 0, 0);
@@ -263,7 +263,7 @@ function hud(F) {
   windowLight('hp', cx - WIN_X, by, hf, P.hitInv > 0.3 ? '#ffb0a0' : '#ff5a40', '#7a0a10', 1); oathHud(cx, vh, by);
   const oc = P.over > 0 ? ['#ffffff', '#b09977'] : ORBCOL[P.cls]; windowLight('res', cx + WIN_X, by, resFrac(), oc[0], oc[1], P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 1); sheet(leadCv);
   label(Math.ceil(P.hp), cx - WIN_X, by - 6, 14, '#fff', 'center', SERIF); label(P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res), cx + WIN_X, by - 6, 14, '#fff', 'center', SERIF);
-  const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= critAt() ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
+  const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= critAt() ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : P.tethers ? P.tethers + (P.tethers > 1 ? ' Threads' : ' Thread') : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
   const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.slice(0, 5).forEach((id, i) => {
     const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(barKey(i), x, vh - 4, 12, '#8d887f', 'center'); return; }
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);

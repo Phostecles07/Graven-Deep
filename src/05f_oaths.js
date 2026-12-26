@@ -29,7 +29,7 @@ function swear(k) { const h = hero(); if (!canSwear(k, h)) return false; if (oat
 /** Picks can be changed for free in the Sanctuary. Out in the field only an empty place can be filled. */
 const canVow = (n, h = hero()) => { const k = oathOf(h); if (!k || !OATHS[k].nt[n]) return false; const l = vowsOf(k, h); return l.includes(n) ? oathHome() : l.length < oathPlaces(); };
 function vow(n) { const h = hero(); if (!canVow(n, h)) return false; const l = vowsOf(h.oath, h), v = h.vows || (h.vows = {}); v[h.oath] = l.includes(n) ? l.filter(q => q !== n) : [...l, n]; oathReset(); return true; }
-function oathReset() { if (run && P && P.cls === Save.d.cls) { P.rot = P.tense = P.anvil = 0; P.stacks = []; computeStats(); } }
+function oathReset() { if (run && P && P.cls === Save.d.cls) { P.rot = P.tense = P.anvil = P.ends = P.loose = 0; P.stacks = []; computeStats(); } }
 function oathBag(h) { const k = oathOf(h); if (!k) return null; const o = { [k]: 1 }; const two = oathTwo(h, OATHS[k].cls); for (const n of two ? Object.keys(OATHS[k].nt) : vowsOf(k, h)) o[k + '.' + n] = 1; if (two) { o[two] = 1; for (const n in OATHS[two].nt) o[two + '.' + n] = 1; } return o; }
 
 /* ---------- Casting something again from another place ---------- */
@@ -72,6 +72,7 @@ function oathMore(e, o) {
   if (oa('maw') || oa('ledger.total')) m += (oa('maw') ? 0.04 : 0.03) * stacks();
   if (oa('mire')) m += 0.05 * Math.min(10, e.mire || 0);
   if (oa('rot')) m += 0.04 * Math.floor(P.rot || 0);
+  if (oa('fray')) m += CUT.shred * (e.shred || 0) + (oa('fray.ravel') && P.loose > gameT ? 0.15 : 0);
   if (oa('moth.dust') && isBlind(e)) m += 0.35;
   if (oa('redactor') && cashing(e) && !o.dot && !o.proc) m += 0.08 * Math.floor((1 - Math.max(0, e.hp) / e.max) * 10);
   return 1 + m;
@@ -83,10 +84,10 @@ function oathCrit(e, o) {
   return oa('chime') && srcAb >= 0 && P.onB[srcAb] ? 0.15 : 0;
 }
 const oathPoise = () => !P.oath ? 1 : oa('great') && P.onB[srcAb] ? 3 : oa('maw') && PULLS.has(P.kit[srcAb]) ? 2 : 1;
-const oathHaste = () => oa('second.pocket') ? 1 + 0.12 * (P.pocket || 0) : 1;
+const oathHaste = () => oa('second.pocket') ? 1 + 0.12 * (P.pocket || 0) : oa('seam.out') && P.inOut > gameT ? 1.25 : 1;
 const oathStride = () => oa('rot') ? 1 + 0.02 * Math.floor(P.rot || 0) : 1;
 const oathArmor = () => oa('anvil.hot') && P.anvil > P.st.maxHp / 2 ? 0.1 : 0;
-const oathTough = () => !P.oath ? 1 : (oa('great.tower') && beatLen() - P.beat < 0.5 ? 0.8 : 1) * (oa('mire.still') && P.wade > 1 ? 0.8 : 1);
+const oathTough = () => !P.oath ? 1 : (oa('great.tower') && beatLen() - P.beat < 0.5 ? 0.8 : 1) * (oa('mire.still') && P.wade > 1 ? 0.8 : 1) * (oa('tailor.weave') ? 1 - 0.02 * Math.min(10, P.tethers) : 1);
 /** How much slower a foe's time runs. */
 function oathSlow(e) { let k = 1; if (oa('mire') && e.wet) k *= firm(e) ? 0.85 : 0.7; if (e.halt > gameT && !(e.freeze > 0)) k *= 0.25; if (e.held > gameT) k *= firm(e) ? 0.8 : 0.6; return k; }
 
@@ -258,6 +259,7 @@ Object.defineProperty(ELITE, 'struck', { value: { n: 'Struck', col: '#8d8478' },
 
 /* ---------- When the hero casts, hits and kills ---------- */
 function oathCast(id, i, aim) {
+  frayCast(id, i);
   if (oa('rewind')) { if (i !== 4 && id !== 'rewind') (P.casts || (P.casts = [])).push({ t: gameT, id, i, aim, far: hypot(P.ax - P.x, P.ay - P.y) }); if (id === 'rewind' && !P.mark) cleanSlate(); }
   if (id === 'rewind' && P.snap && P.snap.t === gameT) cleanSlate();
   if (id === 'bulwark') P.braceAt = gameT;

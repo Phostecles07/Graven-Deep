@@ -37,7 +37,7 @@ const basesFor = slot => BASE_KEYS.filter(k => BASES[k].fam ? FAM_SLOTS.includes
 const baseWord = (k, slot) => BASES[k].fam ? BASES[k].fam[FAM_SLOTS.indexOf(slot)] : BASES[k].n;
 /** Which base each kind of older gear turned out to be, in the order of SLOT_NAMES. */
 const OLD_BASES = {
-  weapon: { chrono: ['staff', 'staff', 'hammer'], warden: ['hammer', 'shears', 'hammer'], blight: ['chisel', 'shears', 'chisel'], bell: ['hammer', 'chisel', 'hammer'], lamp: ['staff', 'shears', 'staff'], scriv: ['quill', 'chisel', 'quill'] },
+  weapon: { chrono: ['staff', 'staff', 'hammer'], warden: ['hammer', 'shears', 'hammer'], blight: ['chisel', 'shears', 'chisel'], bell: ['hammer', 'chisel', 'hammer'], lamp: ['staff', 'shears', 'staff'], scriv: ['quill', 'chisel', 'quill'], cutter: ['shears', 'shears', 'shears'] },
   helm: ['shroud', 'slate', 'wire'], armor: ['shroud', 'slate', 'linen']
 };
 
