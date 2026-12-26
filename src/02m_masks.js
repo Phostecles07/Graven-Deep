@@ -9,7 +9,7 @@ const BINDS = {
   debt: { on: 'relic', t: '+1 rank to all borrowed skills' },
   knees: { on: 'ring', t: 'Foes stay staggered half a second longer' },
   rinse: { on: 'helm', t: 'Healing draughts also clear burning, toxin and slows' },
-  great: { on: 'relic', t: 'Your great name counts one depth deeper, up to 5' },
+  great: { on: 'relic', t: 'Your great name counts one cut deeper, up to 5' },
   nape: { on: 'armor', t: '10% less damage from anything you are not facing' },
   sip: { on: 'helm', t: 'Tonics last for two entries' },
   burden: { on: 'ring', t: '15% more damage while you carry 50 Weight or more' }

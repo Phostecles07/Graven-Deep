@@ -4,7 +4,7 @@
    cannot be used waits in Save.d.odd, and both come back when a version that knows them opens the file.
    ===================================================================== */
 /** The marks an item can carry, and the table each has to be found in. */
-const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS, brand: BRANDS });
+const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS, brand: BRANDS, une: UNERASED });
 /** Put an item right. False when there is no telling what it is. */
 function mendItem(it) {
   if (!it || typeof it !== 'object' || !SLOTS.includes(it.slot) || !Array.isArray(it.stats)) return false;
@@ -18,7 +18,7 @@ function mendItem(it) {
 }
 /** A map only has to be readable: one from an older Atlas has no place of its own yet, and placeMaps finds it one. */
 const mendMap = m => !!m && typeof m === 'object' && isFinite(m.t) && Array.isArray(m.m) && m.m.every(k => MAP_MODS[k]) && (!m.lord || !!LORDS[m.lord]);
-/** The Torment levels a file has open. */
+/** The Depths a file has open. */
 function mendTorment(d) { const t = d.tor && typeof d.tor === 'object' ? d.tor : {}, n = k => clamp(Math.floor(+t[k]) || 0, 0, TOR.max); d.tor = { at: n('at'), top: n('top'), done: n('done') }; }
 /** Look over every item and map of the open file. Returns how many had to be put aside. */
 function mendGear(d = Save.d) {

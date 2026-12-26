@@ -19,7 +19,7 @@ const plain = s => s.replace(/<[^>]*>/g, ' ');
 /** Rarity shows as dots as well as colour. The arrow means better than what is worn. */
 const square = (q, on, act) => {
   const it = q.it, up = !wrongClass(it) && it.score > itemScore(hero().gear[it.slot]), say = `${it.name}, ${rareName(it)} ${it.slot}${up ? ', better than worn' : ''}${it.fav ? ', favourite' : ''}${it.nw ? ', new' : ''}`;
-  return `<button class="cell ${it.ult ? 'ultra' : ''} ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${hue(it)}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
+  return `<button class="cell ${it.ult || it.une ? 'ultra' : ''} ${on ? 'on' : ''} ${wrongClass(it) ? 'other' : ''}" style="--c:${hue(it)}" data-act="${act}:${q.key}" aria-pressed="${on}" aria-label="${esc(say)}">${itemArt(it)}<s>${'<i></i>'.repeat(it.rar)}</s>${up ? '<b class="up1">▲</b>' : ''}${it.fav ? '<u>★</u>' : ''}${it.nw ? '<em></em>' : ''}</button>`;
 };
 const squares = (list, room, on, act) => list.map(q => square(q, q.key === on, act)).join('') + '<i class="cell"></i>'.repeat(Math.max(0, room - list.length));
 /** Breaking many things at once asks twice. */

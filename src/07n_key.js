@@ -12,7 +12,7 @@ const midKnown = () => LORD_KEYS.some(lordKnown) || keyHeld() || lastWins() > 0;
 const canJoin = () => !keyHeld() && LORD_KEYS.every(k => fragsOf(k) > 0);
 function joinKey() { if (!canJoin()) return false; for (const k of LORD_KEYS) addTo('fragm', k, -1); Save.d.key = []; Save.write(); return true; }
 /** Why a name cannot be cut into the key. Empty when it can. */
-function keyBar(k) { if (!keyHeld() || !LORD_KEYS.includes(k)) return 'You have no key.'; if (keyNames().includes(k)) return 'It is already there.'; const d = nameDepth(k); return d < LAST_KEY.depth ? `Depth ${d} of ${LAST_KEY.depth}` : mat('chisel') < LAST_KEY.cost ? 'Needs a Name Chisel' : ''; }
+function keyBar(k) { if (!keyHeld() || !LORD_KEYS.includes(k)) return 'You have no key.'; if (keyNames().includes(k)) return 'It is already there.'; const d = nameDepth(k); return d < LAST_KEY.depth ? `Cut ${d} of ${LAST_KEY.depth}` : mat('chisel') < LAST_KEY.cost ? 'Needs a Name Chisel' : ''; }
 /** The name stays with the hero. Only the chisel is used up. */
 function cutKey(k) { if (keyBar(k)) return false; addMat('chisel', -LAST_KEY.cost); spareMats([['chisel', LAST_KEY.cost]]); Save.d.key.push(k); Save.write(); return true; }
 /** All four names, each of them still deep enough. */

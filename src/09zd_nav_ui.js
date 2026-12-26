@@ -114,7 +114,7 @@ function menuStick(p) {
 /** The key of the item a square, a row or a niche stands for. */
 const itemIn = el => { const b = el.closest && el.closest('[data-act]'), m = b && b.dataset.act.match(/^(?:carry|keep|item|aimat):([bsu]\d+|g[a-z]+)$|^gear:([a-z]+)$/); return !m ? null : m[1] || (hero().gear[m[2]] ? 'g' + m[2] : null); };
 /** Things a menu should think twice about: they cannot be made again. */
-const precious = it => it.rar === 3 || !!(it.ult || it.epi || it.over || it.bind || it.mir || it.gilt || it.slate || it.word || it.imp || (it.syl || []).some(k => SYLS[k].t > 2));
+const precious = it => it.rar === 3 || !!(it.ult || it.une || it.epi || it.over || it.bind || it.mir || it.gilt || it.slate || it.word || it.imp || (it.syl || []).some(k => SYLS[k].t > 2));
 /** Asks once more before something precious is broken. True while the question stands. */
 function askFirst(k) { const q = itemAt(k); if (!q || q.it.fav || !precious(q.it) || Deep.sure === 'trash' + k) { Deep.sure = null; return false; } Deep.sure = 'trash' + k; redraw(); return true; }
 /** Corrupting a Mythic or carved item is a gamble with something that cannot be made again. */

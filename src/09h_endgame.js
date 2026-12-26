@@ -36,13 +36,14 @@ function endgameHero(cls, set) {
 }
 /** Materials that are a find in themselves. An ordinary start has none of them. */
 const PRIZE = k => !!MATS[k].chase || k === 'firstink' || k.startsWith('syl_');
-/** What the last fights ask for: Scraps for two visits to every Lord, a key with the Fragments for another, wax, every name, every Torment level, three of each rare material and one of each Ultra Unique. */
+/** What the last fights ask for: Scraps for two visits to every Lord, a key with the Fragments for another, wax, every name, every Depth, three of each rare material and one of each Ultra Unique and Unerased item. */
 function openLastDoors() {
   const d = Save.d; for (const k of LORD_KEYS) { d.scraps[k] = SCRAP.need * 2; d.fragm[k] = 1; } d.key = []; d.vowed = d.vowed3 = 1; d.tor.top = TOR.max;
   for (const k in WAX) d.wax[k] = 5;
   for (const k in MATS) if (PRIZE(k)) d.mat[k] = 3;
   const b = nameBook(); for (const k in NAMES) b[k] = DEPTH_AT[3];
   for (const k in ULTRAS) { d.ultras[k] = 1; toStash(makeUltra(k)); }
+  d.une = d.une || {}; for (const k of UNE_KEYS) { d.une[k] = 1; toStash(makeUnerased(k)); }
 }
 /** Begin file i after the story: every hero ready, maps, and materials to work with. */
 function startEndgame(i, set = ENDGAME) {

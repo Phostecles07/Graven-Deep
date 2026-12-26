@@ -146,7 +146,7 @@ const nameDepth = k => DEPTH_AT.filter(n => (nameBook()[k] || 0) >= n).length;
 /** Take a name from someone who has just fallen. */
 function takeName(k, x, y) {
   const b = nameBook(), was = nameDepth(k), N = NAMES[k]; b[k] = (b[k] || 0) + 1 + nameTwice(); const now = nameDepth(k); if (now === was) return;
-  after(0.3, () => { Snd.play('scratch'); Snd.play('mythic', 0.2); flash(x, y, 240, N.col, 0.4); burst(x, y, N.col, 34, 240, 3.5, 1, -120); toast(was ? `${N.n} cuts deeper: depth ${now}` : `You take a name: ${N.n}`, N.col, 3.4); });
+  after(0.3, () => { Snd.play('scratch'); Snd.play('mythic', 0.2); flash(x, y, 240, N.col, 0.4); burst(x, y, N.col, 34, 240, 3.5, 1, -120); toast(was ? `${N.n} cuts deeper: cut ${now} of ${DEPTH_AT.length}` : `You take a name: ${N.n}`, N.col, 3.4); });
   teach('name'); if (P && P.nm) computeStats();
 }
 function dropNames(e) {

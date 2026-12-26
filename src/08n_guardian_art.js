@@ -27,4 +27,4 @@ function guardPips(b, x, y, w) {
   if (b.guard === 'ore') row(b.plates, PLATES, '#ff9a3a'); if (b.guard === 'ringer') row(b.lit > gameT ? LIT_NEED : b.streak, LIT_NEED, '#ffe2a0');
 }
 /** A red beam that beats like a heart over an Ultra Unique on the ground. */
-function ultraBeam(i) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), b = 0.6 + 0.4 * Math.pow(Math.abs(Math.sin(gameT * 2.6)), 3), q = g.createLinearGradient(0, Y, 0, Y - 340); q.addColorStop(0, rgba(ULTRA_COL, 0.8 * b)); q.addColorStop(1, rgba(ULTRA_COL, 0)); g.fillStyle = q; g.fillRect(X - 7 * b, Y - 340, 14 * b, 340); glow(X, Y - 8, 60 * b, ULTRA_COL, 0.7); }
+function ultraBeam(i) { const X = IX(i.x, i.y), Y = IY(i.x, i.y), b = 0.6 + 0.4 * Math.pow(Math.abs(Math.sin(gameT * 2.6)), 3), q = g.createLinearGradient(0, Y, 0, Y - 340); q.addColorStop(0, rgba(hue(i.it), 0.8 * b)); q.addColorStop(1, rgba(hue(i.it), 0)); g.fillStyle = q; g.fillRect(X - 7 * b, Y - 340, 14 * b, 340); glow(X, Y - 8, 60 * b, hue(i.it), 0.7); }
