@@ -5,7 +5,7 @@
    ===================================================================== */
 const DODGE_WIN = 0.15, KEEN_FOR = 2, KEEN_DMG = 1.6, STAGGER_FOR = 4, STAGGER_DMG = 1.4, POISE_REST = 5, BOSS_POISE = 100, ELITE_POISE = 30;
 const POISE_HIT = { basic: 1, skill: 5, heavy: 12, stun: 10 };   // stun is per second held
-const HEAVY = new Set(['lance', 'sand', 'crash', 'bulwark', 'fire', 'raise', 'peal', 'cresc', 'snuff', 'wick', 'strike', 'final']);
+const HEAVY = new Set(['lance', 'sand', 'crash', 'bulwark', 'fire', 'raise', 'peal', 'cresc', 'snuff', 'wick', 'strike', 'final', 'stitch', 'unravel']);
 /** Things to run on a perfect dodge, fn(attacker or null), and when a foe is staggered, fn(foe). */
 const ON = { dodge: [], stagger: [] };
 let bullet = 0;                     // real seconds of slowed time left after a perfect dodge
@@ -41,11 +41,13 @@ const bossPoise = () => run.mode === 'story' ? 60 + 4 * run.area : BOSS_POISE;
 const POISE_GAP = { basic: 0.5, skill: 2.5 };
 /** Poise lost to one hit. Each cast counts once against each foe, however many times it strikes. */
 function hitPoise(e, o, keen) {
-  if (!e.poiseMax || srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return;
+  if (srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return; if (P.ties && P.ties.length) tiePoise(e, blowPoise(keen)); if (!e.poiseMax) return;
   const by = e.poiseBy || (e.poiseBy = []), n = P.castN[srcAb]; if (by[srcAb] === n) return;
   const at = e.poiseAt || (e.poiseAt = [0, 0, 0, 0]); if (at[srcAb] > gameT) return; at[srcAb] = gameT + (srcAb ? POISE_GAP.skill : POISE_GAP.basic); by[srcAb] = n;
-  takePoise(e, (!srcAb && maskOn() === 'brute' ? MASK.slam : POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill']) * (keen ? 2 : 1) * oathPoise() * bindPoise() * basePoise());
+  takePoise(e, blowPoise(keen));
 }
+/** What the blow being struck takes from poise. */
+const blowPoise = keen => (!srcAb && maskOn() === 'brute' ? MASK.slam : POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill']) * (keen ? 2 : 1) * oathPoise() * bindPoise() * basePoise();
 function takePoise(e, n) {
   if (!e.poiseMax || e.dead || e.stagger > 0 || e.inv > 0 || e.spawn > 0) return;
   e.poise -= n; e.poiseT = POISE_REST; if (n >= 5) e.poiseFx = 0.2; if (e.poise <= 0) breakPoise(e);
@@ -67,7 +69,7 @@ function tickPoise(e, dt) {
 /** Keepers and Remnants shrug off what would stop or finish anyone else. */
 const firm = e => e.boss || e.past || e.duel;
 function holdFoe(e, t, how) {
-  if (!firm(e)) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
+  if (!firm(e)) e[how] = Math.max(e[how], t); if (P.ties && P.ties.length) tieHold(e, t); if (!e.poiseMax) return;
   if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun * bindPoise() * basePoise());
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');

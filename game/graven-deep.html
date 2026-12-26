@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Graven Deep</title>
-<meta name="claude:search" content="Graven Deep is an action role-playing game in retro pixel art, set in a ruined kingdom where the names of the dead have been scraped from the walls. The player picks one of six heroes, learns skills from any class, joins them into combos, carves the names of fallen bosses into a weapon, follows a ten-area story campaign with three endings, then runs randomized maps from a hub, collecting loot, skills and passive tree points. It plays with touch, mouse and keyboard or a gamepad. Similar to isometric dungeon crawlers and hack and slash games.">
+<meta name="claude:search" content="Graven Deep is an action role-playing game in retro pixel art, set in a ruined kingdom where the names of the dead have been scraped from the walls. The player picks one of seven heroes, learns skills from any class, joins them into combos, carves the names of fallen bosses into a weapon, follows a ten-area story campaign with three endings, then runs randomized maps from a hub, collecting loot, skills and passive tree points. It plays with touch, mouse and keyboard or a gamepad. Similar to isometric dungeon crawlers and hack and slash games.">
 <meta name="theme-color" content="#0b0a09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="format-detection" content="telephone=no">
 <!--
   GRAVEN DEEP: a single-file action RPG. Only the recorded music (music/*.mp3) lives outside this file, and the game plays without it.
@@ -19,6 +19,7 @@
   Chronomancer  Stasis Field, volley so echoes overlap, Lance slowed foes, then Rewind to heal or ride into Overdrive
   Riftwarden    Anchor the pack in, collapse a Graviton Well, finish flail combos for charges, Bulwark while swarmed
   Blightcaller  Paint Acid, add Frost to shatter or Fire to detonate, hold for Critical Mass, raise the corpses
+  Thread-Cutter Pin foes, tie the weak ones to the strong one, kill the weak ones, Unravel at the most Threads
 -->
 <style>
 @font-face{font-family:Tidemark;src:url(data:font/ttf;base64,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ZGRkZGRkZGRkZGRkZGRkZGQAAAsAAAAAAZACvAADAAcACwAPABMAFwAbAB8AIwAnACsAABE1MxUHNTMVBzUhFQU1MxUzNTMVBTUzFTM1MxUFNTMVMzUzFQU1MxUzNTMVZGRkZAEs/tRkyGT+cGTIZP5wZMhk/nBkyGQCWGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGQABgAAAAAAZAK8AAMABwALAA8AEwAXAAARNTMVBzUzFQc1MxUHNTMVBzUzFQc1MxVkZGRkZGRkZGRkZAJYZGTIZGRkZGRkZGRkZGRkZGQACQAA/zgBLAK8AAMABwALAA8AEwAXABsAHwAjAAATNTMVBzUzFQc1MxUHNTMVBzUzFQc1MxUFNTMVMzUzFQc1MxXIZGRkZGRkZGRkZGT+1GRkZMhkAlhkZMhkZGRkZGRkZGRkZGRkZGRkZGRkZGRkAAsAAAAAAZACvAADAAcACwAPABMAFwAbAB8AIwAnACsAABE1MxUHNTMVBzUzFTM1MxUFNTMVMzUzFQU1MxUHNTMVMzUzFQU1MxUzNTMVZGRkZGTIZP5wZGRk/tTIyGRkZP7UZMhkAlhkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkAAcAAAAAAMgCvAADAAcACwAPABMAFwAbAAARNTMVBzUzFQc1MxUHNTMVBzUzFQc1MxUVNTMVZGRkZGRkZGRkZGRkAlhkZGRkZGRkZGRkZGRkZGRkZGRkZAANAAAAAAH0AfQAAwAHAAsADwATABcAGwAfACMAJwArAC8AMwAAETUhFQU1MxUzNTMVMzUzFQU1MxUzNTMVMzUzFQU1MxUzNTMVMzUzFQU1MxUzNTMVMzUzFQGQ/nBkZGRkZP4MZGRkZGT+DGRkZGRk/gxkZGRkZAGQZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkAAkAAAAAAZAB9AADAAcACwAPABMAFwAbAB8AIwAAETUhFQU1MxUzNTMVBTUzFTM1MxUFNTMVMzUzFQU1MxUzNTMVASz+1GTIZP5wZMhk/nBkyGT+cGTIZAGQZGRkZGRkZGRkZGRkZGRkZGRkZGRkZAAIAAAAAAGQAfQAAwAHAAsADwATABcAGwAfAAATNTMVBTUzFTM1MxUFNTMVMzUzFQU1MxUzNTMVBTUzFWTI/tRkyGT+cGTIZP5wZMhk/tTIAZBkZGRkZGRkZGRkZGRkZGRkZGRkZAAKAAD/OAGQAfQAAwAHAAsADwATABcAGwAfACMAJwAAETUhFQU1MxUzNTMVBTUzFTM1MxUFNTMVMzUzFQU1IRUFNTMVBzUzFQEs/tRkyGT+cGTIZP5wZMhk/nABLP7UZGRkAZBkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZAAKAAD/OAGQAfQAAwAHAAsADwATABcAGwAfACMAJwAAEzUhFQU1MxUzNTMVBTUzFTM1MxUFNTMVMzUzFQU1IRUHNTMVBzUzFWQBLP5wZMhk/nBkyGT+cGTIZP7UASxkZGRkAZBkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZAAGAAAAAAEsAfQAAwAHAAsADwATABcAABE1MxUzNTMVBTUzFQc1MxUHNTMVBzUzFWRkZP7UyMhkZGRkZAGQZGRkZGRkZGRkZGRkZGRkZAAFAAAAAAGQAfQAAwAHAAsADwATAAATNSEVBTUzFRU1MxUVNTMVBTUhFWQBLP5wZMhk/nABLAGQZGRkZGRkZGRkZGRkZGQABwAAAAABLAK8AAMABwALAA8AEwAXABsAABM1MxUHNTMVBzUhFQc1MxUHNTMVBzUzFQc1MxVkZGRkyAEsyGRkZGRkZMgCWGRkZGRkZGRkZGRkZGRkZGRkZGRkAAAJAAAAAAGQAfQAAwAHAAsADwATABcAGwAfACMAABE1MxUzNTMVBTUzFTM1MxUFNTMVMzUzFQU1MxUzNTMVBTUhFWTIZP5wZMhk/nBkyGT+cGTIZP7UASwBkGRkZGRkZGRkZGRkZGRkZGRkZGRkZGQACQAAAAAB9AH0AAMABwALAA8AEwAXABsAHwAjAAARNTMVITUzFQU1MxUhNTMVBTUzFSE1MxUFNTMVMzUzFQc1MxVkASxk/gxkASxk/gxkASxk/nBkZGTIZAGQZGRkZGRkZGRkZGRkZGRkZGRkZGRkZAAADQAAAAAB9AH0AAMABwALAA8AEwAXABsAHwAjACcAKwAvADMAABE1MxUhNTMVBTUzFTM1MxUzNTMVBTUzFTM1MxUzNTMVBTUzFTM1MxUzNTMVBTUzFTM1MxVkASxk/gxkZGRkZP4MZGRkZGT+DGRkZGRk/nBkZGQBkGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZAAJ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ZGRkZGRkAAAAAAAEADYAAQAAAAAAAQAIAAAAAQAAAAAAAgAHAAgAAwABBAkAAQAQAA8AAwABBAkAAgAOAB9UaWRlbWFya1JlZ3VsYXIAVABpAGQAZQBtAGEAcgBrAFIAZQBnAHUAbABhAHIAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXgAAAAMBAgEDAQQBBQEGAQcBCAEJAQoBCwEMAQ0BDgEPARABEQESARMBFAEVARYBFwEYARkBGgEbARwBHQEeAR8BIAEhASIBIwEkASUBJgEnASgBKQEqASsBLAEtAS4BLwEwATEBMgEzATQBNQE2ATcBOAE5AToBOwE8AT0BPgE/AUABQQFCAUMBRAFFAUYBRwFIAUkBSgFLAUwBTQFOAU8BUAFRAVIBUwFUAVUBVgFXAVgBWQFaAVsBXAFdBXUwMDQxBXUwMDQyBXUwMDQzBXUwMDQ0BXUwMDQ1BXUwMDQ2BXUwMDQ3BXUwMDQ4BXUwMDQ5BXUwMDRBBXUwMDRCBXUwMDRDBXUwMDREBXUwMDRFBXUwMDRGBXUwMDUwBXUwMDUxBXUwMDUyBXUwMDUzBXUwMDU0BXUwMDU1BXUwMDU2BXUwMDU3BXUwMDU4BXUwMDU5BXUwMDVBBXUwMDYxBXUwMDYyBXUwMDYzBXUwMDY0BXUwMDY1BXUwMDY2BXUwMDY3BXUwMDY4BXUwMDY5BXUwMDZBBXUwMDZCBXUwMDZDBXUwMDZEBXUwMDZFBXUwMDZGBXUwMDcwBXUwMDcxBXUwMDcyBXUwMDczBXUwMDc0BXUwMDc1BXUwMDc2BXUwMDc3BXUwMDc4BXUwMDc5BXUwMDdBBXUwMDMwBXUwMDMxBXUwMDMyBXUwMDMzBXUwMDM0BXUwMDM1BXUwMDM2BXUwMDM3BXUwMDM4BXUwMDM5BXUwMDJFBXUwMDJDBXUwMDNBBXUwMDNCBXUwMDIxBXUwMDNGBXUwMDI3BXUwMDIyBXUwMDJEBXUwMDJCBXUwMDJGBXUwMDI1BXUwMDI4BXUwMDI5BXUwMDVCBXUwMDVEBXUwMDNEBXUwMDVGBXUwMDI2BXUwMDJBBXUwMDIzBXUwMEQ3BXUyMjEyBXUyMDEzBXUwMEI3BXUyMDE5BXUyNUIyBXUyNUJDBXUyNUM2BXUyMDIyAAA=) format('truetype')}
@@ -5356,6 +5357,7 @@ const SKILLS = {
   bell: { n: 'Bellcraft', g: 'Mastery', col: '#ffe07a', per: ['mast', 0.3], how: 'Hit foes with Bellwright abilities', gives: v => `${v}% more Bellwright ability damage` },
   lamp: { n: 'Lamplore', g: 'Mastery', col: '#5fe8b0', per: ['mast', 0.3], how: 'Hit foes with Lamplighter abilities', gives: v => `${v}% more Lamplighter ability damage` },
   scriv: { n: 'Penmanship', g: 'Mastery', col: '#b18cff', per: ['mast', 0.3], how: 'Hit foes with Scrivener abilities', gives: v => `${v}% more Scrivener ability damage` },
+  cutter: { n: 'Needlework', g: 'Mastery', col: '#ff7fa8', per: ['mast', 0.3], how: 'Hit foes with Thread-Cutter abilities', gives: v => `${v}% more Thread-Cutter ability damage` },
   delving: { n: 'Delving', g: 'Gathering', col: '#e0c68a', per: ['luck', 0.8], how: 'Clear rooms, open chests, break urns', gives: v => `+${v}% loot rarity` },
   mining: { n: 'Mining', g: 'Gathering', col: '#c9b8a4', per: ['ore', 1], how: 'Work ore veins in the deep', gives: v => `${v}% chance of double ore` },
   herbalism: { n: 'Herbalism', g: 'Gathering', col: '#8fe07a', per: ['herb', 1], how: 'Pick herbs in the deep', gives: v => `${v}% chance of double herbs` },
@@ -5461,12 +5463,12 @@ const FARKEY = [
 ];
 /** Bridges across the middle, from a theme to the one opposite: [theme, name, first node, second node]. */
 const BRIDGES = [[1, 'The Slow Knife', { crit: 3 }, { dot: 10 }], [2, 'The Running Tap', { move: 2.5 }, { area: 5 }], [3, "The Reaper's Arm", { dmg: 9 }, { leech: 2 }], [4, 'The Paid Guard', { armor: 2.5 }, { luck: 10 }]];
-const TREE_START = { chrono: 0, bell: 2, warden: 4, lamp: 6, blight: 8, scriv: 10 };
+const TREE_START = { chrono: 0, bell: 2, warden: 4, lamp: 6, blight: 8, scriv: 10, cutter: 11 };
 /** Build nodes and links once. Coordinates are in tree units with the centre at 0,0. */
 const TREE = (() => {
   const N = {}, add = (id, r, deg, o) => { const a = (deg - 90) * Math.PI / 180; N[id] = Object.assign({ id, x: Math.cos(a) * r, y: Math.sin(a) * r, to: [], st: {} }, o); return id; };
   const link = (a, b) => { N[a].to.push(b); N[b].to.push(a); }, S = (k, m = 1) => ({ [k[0]]: Math.round(k[1] * m * 10) / 10 });
-  for (const c in TREE_START) add('s_' + c, 92, TREE_START[c] * 30, { kind: 'start', cls: c, n: c });
+  for (const c in TREE_START) add('s_' + c, TREE_START[c] % 2 ? 130 : 92, TREE_START[c] * 30, { kind: 'start', cls: c, n: c });
   THEMES.forEach((t, i) => {
     const d = i * 30, base = { col: t.col, th: i }, sm = (id, r, deg, k) => add(id, r, deg, Object.assign({ kind: 'small', n: t.n, st: S(k) }, base));
     sm(i + 'i', 165, d, t.a); sm(i + 'j', 165, d + 15, i % 2 ? t.b : ['hpP', 2]);                       // inner ring
@@ -5693,7 +5695,16 @@ const ABIL = {
   blot: { n: 'Blot', cd: 5, l: 4, tg: 'hit area cool twin', t: 'Spill ink at the cursor. It slows, and copies the longest name in the pool onto everyone else in it.' },
   carbon: { n: 'Carbon Copy', cd: 11, l: 6, tg: 'cool', t: 'For 6s, harm done to one lettered foe is copied at 50% to the others.' },
   redink: { n: 'Red Ink', cd: 12, l: 8, tg: 'cool', t: 'Pay 10% of your health. For 6s you write twice as fast and heal from what you hurt.' },
-  final: { n: 'Final Draft', cd: 7, l: 11, tg: 'hit cool', t: 'Finish every name in sight at once. Full names burst and harm those beside them.' }
+  final: { n: 'Final Draft', cd: 7, l: 11, tg: 'hit cool', t: 'Finish every name in sight at once. Full names burst and harm those beside them.' },
+  /* Thread-Cutter */
+  snips: { n: 'Snip', cd: 0.32, tg: 'hit area cool twin', t: 'A quick cut in front of you that plants a Pin in everyone it hits. Cut two pinned foes and a Thread ties them.' },
+  slipstitch: { n: 'Slip Stitch', cd: 2, t: 'Dash that pins every foe you pass.' },
+  stitch: { n: 'Stitch', cd: 4, l: 2, tg: 'hit cool', t: 'Dash through a line of foes. Each is pinned twice and tied to the one before. A foe on its own is tied to a nail in the floor.' },
+  baste: { n: 'Baste', cd: 5, cost: 14, l: 2, tg: 'hit proj cool twin', t: 'Throw a fan of needles that pin and slow. Then every pinned foe is tied to the nearest elite or keeper and pulled in tight.' },
+  unravel: { n: 'Unravel', cd: 7, l: 4, tg: 'hit cool', t: 'Yank every Thread and Pin out at once. Foes are pulled off their feet. Each Thread makes it 15% stronger, and weak foes low on health are cut loose for good.' },
+  hem: { n: 'Hem', cd: 9, cost: 18, l: 6, tg: 'hit area cool twin', t: 'Sew a ring on the floor for 6s. It ties everyone inside, cuts whoever crosses the edge, and light foes cannot get out.' },
+  mend: { n: 'Mend', cd: 11, l: 8, tg: 'hit cool', t: 'Draw your Threads through your own wounds. Heals you, wards you and cuts everyone who is tied, more for each Thread.' },
+  bobbin: { n: 'Bobbin', cd: 18, cost: 30, l: 11, tg: 'hit area cool twin', t: 'Set down a spinning spool for 7s. It pins and ties two foes at a time, winds them in, and lets you hold 2 more Threads. It bursts when it stops.' }
 };
 const POOL = {
   chrono: ['shard', 'stasis', 'lance', 'rewind', 'sand', 'clock', 'split', 'blink'],
@@ -5701,7 +5712,8 @@ const POOL = {
   blight: ['acid', 'frost', 'fire', 'raise', 'spore', 'vine', 'bitter', 'vapour'],
   bell: ['toll', 'plant', 'peal', 'note', 'hush', 'round', 'cresc', 'halfstep'],
   lamp: ['taper', 'lamp', 'snuff', 'drawn', 'moths', 'wick', 'night', 'smoke'],
-  scriv: ['nib', 'strike', 'print', 'blot', 'carbon', 'redink', 'final', 'margin']
+  scriv: ['nib', 'strike', 'print', 'blot', 'carbon', 'redink', 'final', 'margin'],
+  cutter: ['snips', 'stitch', 'baste', 'unravel', 'hem', 'mend', 'bobbin', 'slipstitch']
 };
 for (const c in POOL) for (const id of POOL[c]) { const a = ABIL[id]; a.id = id; a.cls = c; a.tg = a.tg || ''; }
 const skillsOf = cls => POOL[cls].slice(1, 7);
@@ -5730,6 +5742,13 @@ Object.assign(CLASSES, {
     pitch: 'A duellist who writes a name on the living, letter by letter, then strikes it out. Every letter is a debt.',
     resText: 'Hits write letters on foes, up to five. Skills that cash letters fill your Ink. At 100% your next skill is Signed: double damage and half the wait.',
     loop: ['Stab to write letters on the whole pack', 'Blot to copy the longest name to the rest', 'Strike Out or Final Draft to cash them', 'Save the Signed skill for the biggest debt']
+  },
+  cutter: {
+    name: 'Thread-Cutter', title: 'Maker of Shrouds', col: '#ff7fa8', dark: '#6a1a38', hp: 112, move: 248, dmg: 1,
+    res: 'Silk', resCol: '#ffb3cb',
+    pitch: 'They sewed the dead into their shrouds, and kept the last stitch. Two blades, and one thread through everyone in the room.',
+    resText: 'Hits plant Pins, up to three. Two pinned foes are tied by a Thread, and a lone one can be tied to the floor. Hits on weak foes wear down any elite or keeper they are tied to, and their deaths wound it. Slows, burning and toxin spread along Threads. Silk comes back by itself, faster while Threads hold.',
+    loop: ['Snip and dash to pin the small ones', 'Stitch or Baste to tie them to the big one', 'Kill the small ones: the big one feels it', 'Unravel when you hold the most Threads']
   }
 });
 Object.assign(SLOT_NAMES.weapon, { bell: ['Bell Hammer', 'Clapper', 'Sexton\'s Maul'], lamp: ['Wick Pole', 'Snuffer', 'Link-Boy\'s Torch'], scriv: ['Long Pen', 'Graver', 'Erasing Knife'] });
@@ -5742,7 +5761,10 @@ UPGRADES.push(
   { id: 'lamp3', g: 'Lamplighter', n: 'Deep Reservoir', t: 'Oil returns 30% faster', max: 1, c: 120 },
   { id: 'scriv1', g: 'Scrivener', n: 'Middle Name', t: 'Names can run to six letters', max: 1, c: 200 },
   { id: 'scriv2', g: 'Scrivener', n: 'Good Hand', t: 'One letter in five is written twice', max: 1, c: 140 },
-  { id: 'scriv3', g: 'Scrivener', n: 'Bottomless Well', t: 'Cashed letters give 40% more Ink', max: 1, c: 120 }
+  { id: 'scriv3', g: 'Scrivener', n: 'Bottomless Well', t: 'Cashed letters give 40% more Ink', max: 1, c: 120 },
+  { id: 'cutter1', g: 'Thread-Cutter', n: 'Spare Spool', t: 'Hold 2 more Threads', max: 1, c: 200 },
+  { id: 'cutter2', g: 'Thread-Cutter', n: 'Long Yarn', t: 'Threads tie and stretch 40% further', max: 1, c: 140 },
+  { id: 'cutter3', g: 'Thread-Cutter', n: 'Pincushion', t: 'Foes can hold a fourth Pin', max: 1, c: 120 }
 );
 /* =====================================================================
    2e. QUESTS AND LESSONS: all their words and numbers
@@ -5799,7 +5821,7 @@ const LESSONS = {
    2f. COMBOS AND CARVED NAMES: their words and numbers
    ===================================================================== */
 /**
- * Two worn skills that become something new together. Every skill is in exactly two combos,
+ * Two worn skills that become something new together. Every skill is in at least two combos,
  * and every pair of classes has two. What they do is in 05c_fusions.js.
  */
 const COMBOS = {
@@ -5838,7 +5860,20 @@ const COMBOS = {
   burnt: { n: 'Burnt Copies', of: ['snuff', 'carbon'], t: 'Snuff needs no lamp. It writes two letters on everyone it burns, and bursts again on anyone who already had some.' },
   ink: { n: 'Burning Ink', of: ['drawn', 'blot'], t: 'Drawn Flame that crosses a Blot sets it off.' },
   nightwalk: { n: 'Night Walk', of: ['wick', 'night'], t: 'During Long Night you can Walk the Wick again almost at once.' },
-  redline: { n: 'Red Line', of: ['strike', 'redink'], t: 'During Red Ink, a Strike Out that cashes a full name is ready again at once.' }
+  redline: { n: 'Red Line', of: ['strike', 'redink'], t: 'During Red Ink, a Strike Out that cashes a full name is ready again at once.' },
+  drawstring: { n: 'Drawstring', of: ['hem', 'unravel'], t: 'Unravel pulls your Hem shut. Everyone in it is dragged to the middle and cut.' },
+  intime: { n: 'A Stitch in Time', of: ['stasis', 'stitch'], t: 'Foes you Stitch inside a Stasis Field stop dead for a moment.' },
+  hands: { n: 'Four Hands', of: ['split', 'unravel'], t: 'While your second self stands, it pulls after you: everyone you Unravel is cut again.' },
+  eye: { n: 'Hook and Eye', of: ['anchor', 'baste'], t: 'Foes your anchor catches are pinned twice and tied together.' },
+  gather: { n: 'Drawn Together', of: ['well', 'bobbin'], t: 'When a Graviton Well collapses, everyone in it is pinned and tied.' },
+  hemfire: { n: 'Scorched Hem', of: ['fire', 'hem'], t: 'The floor inside your Hem burns, and harms half as much again.' },
+  thistle: { n: 'Thistledown', of: ['spore', 'baste'], t: 'Every needle carries three stacks of toxin, and Threads spread it.' },
+  rope: { n: 'Bell Rope', of: ['plant', 'bobbin'], t: 'Your bells are strung to the Bobbin. They ring whenever it pins.' },
+  chord: { n: 'Final Chord', of: ['cresc', 'unravel'], t: 'Unravel plays a ring of Crescendo for every two Threads, up to four, for no Tempo.' },
+  candlewick: { n: 'Candlewick', of: ['lamp', 'stitch'], t: 'Stitch past a lamp and the thread catches: everyone you tie burns.' },
+  motheaten: { n: 'Moth-Eaten', of: ['moths', 'mend'], t: 'Mend shakes a burning moth out of each Thread, up to six.' },
+  sewn: { n: 'Sewn Letters', of: ['print', 'hem'], t: 'Your Hem writes a letter on everyone inside each time it pins them.' },
+  signature: { n: 'Signature', of: ['carbon', 'mend'], t: 'Mend writes two letters on everyone who is tied.' }
 };
 for (const id in COMBOS) COMBOS[id].id = id;
 const combosOf = id => Object.values(COMBOS).filter(c => c.of.includes(id));
@@ -5877,7 +5912,7 @@ Object.assign(QUESTS, {
   roll: { n: 'Roll Call', who: 'edrin', when: h => questReady('carry', h) || !!h.qd.carry, ask: 'If you are collecting them, I would like to hear ten. Read them out. It does not matter in what order.', goal: 'Take different names', where: 'Ten keepers and six kinds of elite each have one.', now: () => namesHeld().length, need: 10, pay: { pp: 2, mat: { kindle: 2 } } }
 });
 Object.assign(LESSONS, {
-  combo: { t: 'Two skills, one trick', art: 'npc_tobin', p: () => ['Some skills change when you wear them together. There are 36 of these combos, most of them between two classes.', 'You do nothing special to use one. Wear both skills and use them as you like.'], go: ['See the combos', 'combos'] },
+  combo: { t: 'Two skills, one trick', art: 'npc_tobin', p: () => [`Some skills change when you wear them together. There are ${Object.keys(COMBOS).length} of these combos, most of them between two classes.`, 'You do nothing special to use one. Wear both skills and use them as you like.'], go: ['See the combos', 'combos'] },
   name: { t: 'A name in your hand', art: 'npc_hessel', p: () => ['When a keeper falls, their name comes away with you. Elites sometimes give theirs up too.', 'Carve one great name and one small name into your weapon. Each lends you something its owner could do. Taking the same name again cuts it deeper.'], go: ['Carve a name', 'names'] }
 });
 /* =====================================================================
@@ -5931,7 +5966,14 @@ const TWISTS = {
   blot: [['creep', 'Creeping Ink', 'The ink stays twice as long, creeps toward foes and keeps slowing them.'], ['dry', 'Quick to Dry', 'Bursts when it dries.'], ['sink', 'Ink Well', 'Foes caught in the spill are held still for a moment.'], ['drops', 'Spatter', 'Throws five drops outwards. Each writes a letter on whoever it hits.'], ['legacy', 'Last Words', 'Foes who die in the ink leave their letters to the three nearest.']],
   carbon: [['three', 'In Triplicate', 'Copies are weaker, but they write letters too.'], ['one', 'For the Attention Of', 'Only the toughest lettered foe gets a copy, and a stronger one.'], ['seal', 'Sealed', 'Writes a letter on up to three foes near you, and no letters fade while it lasts.'], ['ash', 'Burn After Reading', 'When it ends, every lettered foe is scorched.'], ['likeness', 'Good Likeness', 'Chill, fire and toxin are copied as well.']],
   redink: [['deep', 'Deep Cut', 'Costs twice the health and lasts 10s.'], ['open', 'Open Vein', 'Bursts around you, writing two letters on everyone it reaches.'], ['rest', 'Balance Due', 'When it ends, you get back a tenth of your health.'], ['drops', 'Dripping Pen', 'Your hits throw off red drops that seek foes, up to two a second.'], ['theirs', 'Somebody Else\'s', 'If a foe with a full name is near, it pays the health for you.']],
-  final: [['order', 'In Order', 'Names are read more slowly, each one harder than the last.'], ['one', 'Just the One', 'Strikes only the longest name, a little harder. The others keep their letters.'], ['page', 'Loose Page', 'Each full name leaves a small page behind for a moment.'], ['spread', 'Ink on Your Sleeve', 'The burst of a full name writes a letter on everyone beside it.'], ['after', 'Postscript', 'Anyone who survives is written on again with two letters.']]
+  final: [['order', 'In Order', 'Names are read more slowly, each one harder than the last.'], ['one', 'Just the One', 'Strikes only the longest name, a little harder. The others keep their letters.'], ['page', 'Loose Page', 'Each full name leaves a small page behind for a moment.'], ['spread', 'Ink on Your Sleeve', 'The burst of a full name writes a letter on everyone beside it.'], ['after', 'Postscript', 'Anyone who survives is written on again with two letters.']],
+  /* Thread-Cutter */
+  stitch: [['back', 'Backstitch', 'A moment later the thread runs back along the line and cuts everyone on it again, for about a third.'], ['long', 'Running Stitch', 'Reaches more than half as far again. It hits a fifth softer.'], ['cold', 'Cold Needle', 'Slows everyone it goes through.'], ['knot', 'French Knot', 'The last foe in the line is stunned.'], ['never', 'Never Cut the Thread', 'If it ties three foes or more, it is ready again at once, at most every 6s.']],
+  baste: [['round', 'All Round', 'Throws fourteen needles in a full circle, each a little weaker.'], ['few', 'Upholstery Needles', 'Throws three heavy needles that go through everyone in their way.'], ['hot', 'Hot Needles', 'Needles set foes alight.'], ['yank', 'Short Thread', 'Pulls foes in closer, and cuts them as they arrive.'], ['blood', 'Blood on the Cloth', 'Each needle that lands heals you a little.']],
+  unravel: [['keep', 'Loose Weave', 'Your Threads stay, and each foe loses only one Pin. It is a third weaker.'], ['whip', 'Whipcord', 'Each Thread lashes everyone standing along it.'], ['spool', 'Wound Back', 'Each Thread takes 0.3s off your other skills.'], ['wide', 'Long Pull', 'The line for cutting weak foes loose is a third higher.'], ['last', 'Last Stitch', 'Foes it kills burst, and the burst pins whoever it reaches.']],
+  hem: [['wide', 'Let Out', 'Almost half as wide again, but it cannot hold anyone in.'], ['take', 'Take In', 'Draws light foes toward the middle.'], ['walk', 'Trailing Hem', 'The ring goes where you go.'], ['selvage', 'Selvedge', 'Enemy shots break on the edge.'], ['closed', 'Closed Seam', 'When it ends, everyone inside is cut once for each Pin they hold.']],
+  mend: [['deep', 'Double Thread', 'The ward is twice as strong, but it does not heal.'], ['graft', 'Skin Graft', 'Cuts tied foes twice as hard.'], ['lace', 'Tight Lacing', 'Slows everyone who is tied.'], ['away', 'Slip the Knot', 'Shakes off slows, and nothing can touch you for a moment.'], ['full', 'Full Spool', 'Also gives back a third of your Silk, and your Pins hold longer.']],
+  bobbin: [['two', 'Pair of Bobbins', 'Sets down two smaller spools, each about two thirds as strong.'], ['roll', 'Runaway Spool', 'The spool rolls after the nearest foe.'], ['treadle', 'Treadle', 'Pins twice as often, for two thirds of the time.'], ['sprung', 'Overwound', 'The burst at the end is far bigger and harder.'], ['dead', 'Pattern Weights', 'Pinned foes near the spool take 35% more damage.']]
 };
 Object.assign(LESSONS, {
   twist: { t: 'Two ways to do it', art: 'hero', p: () => ['A skill at rank 5 can be twisted. Pick one of two changes on its page, and one of two more at rank 10.', 'Your first pick can be made anywhere. In the Sanctuary you can change your mind for free.'], go: ['Pick a twist', 'learn'] },
@@ -6128,7 +6170,14 @@ const OATHS = {
   ledger: { cls: 'scriv', n: 'Oath of the Ledger', ic: 'M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zM12 5v15M6 9h3M6 13h3M15 9h3M15 13h3', core: 'When you cash a full name, its letters are copied to the three nearest foes', nt: {
     over: ['Carried Over', 'Copied to five foes'], entry: ['Double Entry', 'Burning and toxin are copied too'], total: ['Running Total', 'Each copy gives 3% more damage for 5 seconds, up to 30%'], due: ['Balance Due', 'A foe that dies with letters passes them on'] } },
   palimpsest: { cls: 'scriv', n: 'Oath of the Palimpsest', ic: 'M5 3h11l3 3v15H5zM8 8h8M8 12h4M8 16h8M14 10l3 4M17 10l-3 4', core: 'Hitting a lettered foe with a borrowed skill writes that skill on it. Cashing the letters casts it again there, at 90% damage', nt: {
-    layers: ['Two Layers', 'A foe can hold two written skills'], old: ['Old Ink Shows', 'Written skills trigger combos as if you had cast them'], margin: ['Margin Notes', 'Borrowed skills write one letter'], clean: ['Scraped Clean', 'Each written cast takes 1 second off that skill\'s cooldown'] } }
+    layers: ['Two Layers', 'A foe can hold two written skills'], old: ['Old Ink Shows', 'Written skills trigger combos as if you had cast them'], margin: ['Margin Notes', 'Borrowed skills write one letter'], clean: ['Scraped Clean', 'Each written cast takes 1 second off that skill\'s cooldown'] } },
+  /* ---------- Thread-Cutter ---------- */
+  tailor: { cls: 'cutter', n: 'Oath of the Tailor', ic: 'M5 5h14v5H5zM12 10v11M8 21h8M8 5V3M16 5V3M5 7.5h14', core: 'You can hold twice as many Threads, and distance never snaps them. Weak foes on a Thread burst when they die, and take 8 more poise from every elite and keeper they were tied to', nt: {
+    whole: ['Whole Cloth', 'The bursts reach half as far again and pin everyone they touch'], bias: ['Cut on the Bias', 'Harm and poise damage that travel down Threads are 50% stronger'], weave: ['Close Weave', 'You take 2% less damage for each Thread, up to 20%'], twice: ['Measured Twice', 'When a foe is staggered, everyone near it is pinned twice and tied'] } },
+  seam: { cls: 'cutter', n: 'Oath of the Seam', ic: 'M12 2v4M12 9v4M12 16v4M6 4l3 4-3 4 3 4-3 4M18 4l-3 4 3 4-3 4 3 4', core: 'A Perfect Dodge leaves a Bobbined Clone for 4 seconds that keeps pinning the nearest foe. Dashing through your own Thread slices both ends of it', nt: {
+    pair: ['Pair of Hands', 'The clone lasts 6 seconds and pins two foes at a time'], razor: ['Razor Wire', 'The slice cuts everyone along the Thread, and takes 0.5 seconds off your dash'], out: ['In and Out', 'After you cross a Thread you attack 25% faster for 3 seconds'], button: ['Loose Button', 'The clone bursts when it comes apart'] } },
+  fray: { cls: 'cutter', n: 'Oath of the Fray', ic: 'M4 12h9M13 12c3 0 3-6 7-7M13 12h8M13 12c3 0 3 6 7 7M4 9v6', core: 'Unravel shreds armour for good: 3% more damage from you for each Thread pulled out of a foe, up to 10 times. Each Thread is also a Loose End. At 8, your next other skill spends them, and for 3 seconds your skills have no cooldown', nt: {
+    raw: ['Raw Edge', 'Armour can be shredded 15 times'], pull: ['Pulled Thread', 'It takes 7 Loose Ends'], unpick: ['Unpicked', 'When a shredded foe dies, half of it passes on to a foe it was tied to, or the nearest'], ravel: ['It Keeps Running', 'You deal 15% more damage while your skills have no cooldown'] } }
 };
 for (const k in OATHS) OATHS[k].id = k;
 const oathsOf = cls => Object.values(OATHS).filter(o => o.cls === cls);
@@ -6293,7 +6342,8 @@ const RIFT = { t: 90, combos: 5, from: 6, odds: 0.03, packs: 3 };
 /** What a jewel of each class does. */
 const TWISTED_T = {
   chrono: 'Your basic attack echoes once, at 30% damage', warden: 'Each foe close to you gives 2% armour, up to 10%', blight: 'Your worn skills leave a small puddle of acid where they land',
-  bell: 'You hear the beat. Whatever you do on it deals 25% more damage', lamp: 'Every sixth foe you slay leaves a burning lamp for 10 seconds', scriv: 'Critical hits write a letter on a foe. Five letters burst'
+  bell: 'You hear the beat. Whatever you do on it deals 25% more damage', lamp: 'Every sixth foe you slay leaves a burning lamp for 10 seconds', scriv: 'Critical hits write a letter on a foe. Five letters burst',
+  cutter: 'Your basic attacks plant Pins. Hit two pinned foes and a Thread ties them'
 };
 /** What a Rift asks for beyond being cleared. */
 const RIFT_ASK = { clean: 'Do not get hit', combo: `Land ${RIFT.combos} combos` };
@@ -6412,7 +6462,7 @@ const basesFor = slot => BASE_KEYS.filter(k => BASES[k].fam ? FAM_SLOTS.includes
 const baseWord = (k, slot) => BASES[k].fam ? BASES[k].fam[FAM_SLOTS.indexOf(slot)] : BASES[k].n;
 /** Which base each kind of older gear turned out to be, in the order of SLOT_NAMES. */
 const OLD_BASES = {
-  weapon: { chrono: ['staff', 'staff', 'hammer'], warden: ['hammer', 'shears', 'hammer'], blight: ['chisel', 'shears', 'chisel'], bell: ['hammer', 'chisel', 'hammer'], lamp: ['staff', 'shears', 'staff'], scriv: ['quill', 'chisel', 'quill'] },
+  weapon: { chrono: ['staff', 'staff', 'hammer'], warden: ['hammer', 'shears', 'hammer'], blight: ['chisel', 'shears', 'chisel'], bell: ['hammer', 'chisel', 'hammer'], lamp: ['staff', 'shears', 'staff'], scriv: ['quill', 'chisel', 'quill'], cutter: ['shears', 'shears', 'shears'] },
   helm: ['shroud', 'slate', 'wire'], armor: ['shroud', 'slate', 'linen']
 };
 
@@ -6785,7 +6835,7 @@ function killFoe(e, o = {}) {
   if (e.boss) { slowmo = 1.3; flash(e.x, e.y, 520, '#ffe2b0', 0.6); }
   corpses.push({ x: e.x, y: e.y, r: e.r, t: 22, rot: rand(TAU), type: e.boss ? 'boss_' + e.boss.art : e.type, elite: !!e.elite }); if (corpses.length > 40) corpses.shift();
   // class and item hooks
-  baseKill(e); deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e);
+  baseKill(e); deepKill(e); fuseKill(e); twistKill(e); oathKill(e); dropNames(e); atlasKill(e); chaseKill(e); wordKill(e); cupFill(e); graveKill(e); listKill(e); jewelKill(e); tieKill(e);
   if (P.over > 0) { P.overKills++; P.over = Math.min(P.over + 0.35, 8); }
   if (uq('leech')) heal(P.st.maxHp * 0.02);
   if (uq('dashKill')) P.cd[4] = Math.max(0, P.cd[4] - 0.6);
@@ -6915,11 +6965,15 @@ let srcAb = -1;                     // ability index whose effect is resolving, 
 function hero(cls = Save.d.cls) {
   if (run && run.lent && run.lent.cls === cls) return run.lent.h;
   const h = Save.d.ch[cls] || (Save.d.ch[cls] = { lvl: 1, xp: 0, tree: [], gear: {}, gems: [[], [], [], []] });
-  if (!h.gift) { h.gift = 1; addGem('brutal', 1); addGem(cls === 'warden' || cls === 'scriv' ? 'wide' : 'fork', 1); }
+  if (!h.gift) { h.gift = 1; addGem('brutal', 1); addGem(/warden|scriv|cutter/.test(cls) ? 'wide' : 'fork', 1); }
   if (!h.sk) giveSkills(h, cls);
+  if (cls === 'cutter' && !h.shears) { h.shears = 1; if (!h.gear.weapon) h.gear.weapon = ownShears(); }
   if (!Array.isArray(h.pack)) h.pack = [];
   return h;
 }
+
+/** The Thread-Cutter gets up with a pair of shears in hand. */
+const ownShears = () => recalc({ slot: 'weapon', rar: 0, lvl: 1, pl: 0, base: 'shears', name: 'Shroud Shears', stats: [[BASES.shears.im[0], 1]] });
 
 /* ---------- Learned skills ---------- */
 /** Heroes from before skill points keep the three skills they had, as far as their level pays for them. */
@@ -7224,7 +7278,7 @@ function fan(w) { const n = (bn('split') ? 1 : 0) + (gem('fork') ? 1 : 0); const
    ===================================================================== */
 const DODGE_WIN = 0.15, KEEN_FOR = 2, KEEN_DMG = 1.6, STAGGER_FOR = 4, STAGGER_DMG = 1.4, POISE_REST = 5, BOSS_POISE = 100, ELITE_POISE = 30;
 const POISE_HIT = { basic: 1, skill: 5, heavy: 12, stun: 10 };   // stun is per second held
-const HEAVY = new Set(['lance', 'sand', 'crash', 'bulwark', 'fire', 'raise', 'peal', 'cresc', 'snuff', 'wick', 'strike', 'final']);
+const HEAVY = new Set(['lance', 'sand', 'crash', 'bulwark', 'fire', 'raise', 'peal', 'cresc', 'snuff', 'wick', 'strike', 'final', 'stitch', 'unravel']);
 /** Things to run on a perfect dodge, fn(attacker or null), and when a foe is staggered, fn(foe). */
 const ON = { dodge: [], stagger: [] };
 let bullet = 0;                     // real seconds of slowed time left after a perfect dodge
@@ -7260,11 +7314,13 @@ const bossPoise = () => run.mode === 'story' ? 60 + 4 * run.area : BOSS_POISE;
 const POISE_GAP = { basic: 0.5, skill: 2.5 };
 /** Poise lost to one hit. Each cast counts once against each foe, however many times it strikes. */
 function hitPoise(e, o, keen) {
-  if (!e.poiseMax || srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return;
+  if (srcAb < 0 || srcAb > 3 || !P.castN || (o.proc && !o.dot) || (o.dot && !srcAb)) return; if (P.ties && P.ties.length) tiePoise(e, blowPoise(keen)); if (!e.poiseMax) return;
   const by = e.poiseBy || (e.poiseBy = []), n = P.castN[srcAb]; if (by[srcAb] === n) return;
   const at = e.poiseAt || (e.poiseAt = [0, 0, 0, 0]); if (at[srcAb] > gameT) return; at[srcAb] = gameT + (srcAb ? POISE_GAP.skill : POISE_GAP.basic); by[srcAb] = n;
-  takePoise(e, (!srcAb && maskOn() === 'brute' ? MASK.slam : POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill']) * (keen ? 2 : 1) * oathPoise() * bindPoise() * basePoise());
+  takePoise(e, blowPoise(keen));
 }
+/** What the blow being struck takes from poise. */
+const blowPoise = keen => (!srcAb && maskOn() === 'brute' ? MASK.slam : POISE_HIT[!srcAb ? 'basic' : HEAVY.has(P.kit[srcAb]) ? 'heavy' : 'skill']) * (keen ? 2 : 1) * oathPoise() * bindPoise() * basePoise();
 function takePoise(e, n) {
   if (!e.poiseMax || e.dead || e.stagger > 0 || e.inv > 0 || e.spawn > 0) return;
   e.poise -= n; e.poiseT = POISE_REST; if (n >= 5) e.poiseFx = 0.2; if (e.poise <= 0) breakPoise(e);
@@ -7286,7 +7342,7 @@ function tickPoise(e, dt) {
 /** Keepers and Remnants shrug off what would stop or finish anyone else. */
 const firm = e => e.boss || e.past || e.duel;
 function holdFoe(e, t, how) {
-  if (!firm(e)) e[how] = Math.max(e[how], t); if (!e.poiseMax) return;
+  if (!firm(e)) e[how] = Math.max(e[how], t); if (P.ties && P.ties.length) tieHold(e, t); if (!e.poiseMax) return;
   if (gameT < (e.holdAt || 0)) return; e.holdAt = gameT + t + 2; takePoise(e, t * POISE_HIT.stun * bindPoise() * basePoise());
 }
 const stunFoe = (e, t) => holdFoe(e, t, 'stun'), freezeFoe = (e, t) => holdFoe(e, t, 'freeze');
@@ -8052,7 +8108,7 @@ function tickBases(dt) { const k = famN('slate') * BASE.slate.shake * dt; if (!k
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
-  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1, 1, 1], close: 0, cb: {}, tw: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0, 0, 0], onB: [0, 0, 0, 0, 0, 0, 0], oath: null, left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
+  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1, 1, 1], close: 0, cb: {}, tw: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0, 0, 0], onB: [0, 0, 0, 0, 0, 0, 0], oath: null, ties: [], tethers: 0, lastPin: null, left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
   computeStats(); P.maxPotions = P.potions = flasks(); P.hp = P.st.maxHp; if (cls === 'warden') P.res = P.st.maxCharge;
 }
 const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.cls === 'bell' ? 1 + P.res * 0.03 : 1) * nameSpeed() * oathHaste();
@@ -8060,6 +8116,7 @@ const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.
 /** Slot a skill is worn in right now, or -1. */
 const slotOf = id => P.kit.indexOf(id);
 function setCd(i, base) {
+  if (P.loose > gameT && isWorn(i)) { P.cd[i] = P.cdm[i] = 0.3; return; }
   if (i > 0 && i < 4 && ul('clapper')) return clapCd(i);
   const c = (i === 0 ? base * (holds('hammer') ? BASE.hammer.slow : 1) / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (isWorn(i) ? 1 - RANK_CD * (P.rank[i] - 1) : 1)) / (i < 4 ? strideRate() : 1);
   const h = gem('haste', i); P.cd[i] = P.cdm[i] = i && uq('mirror') && chance(0.12) ? 0.15 : c / (1 + h / 100); if (i === 4) spareDash();
@@ -8245,7 +8302,7 @@ const CAST = {
 const STRIDE = 60;
 function footfall(ox, oy) {
   const d = hypot(P.x - ox, P.y - oy); if (d < 0.2) { P.stepD = STRIDE * 0.6; return; } if ((P.stepD = (P.stepD || 0) + d) < STRIDE) return; P.stepD -= STRIDE; P.foot = !P.foot;
-  Snd.step2(tileAt(P.x, P.y) === 2 ? 'wet' : ['stone', 'earth', 'wood', 'grit', 'hall'][L.bi], P.foot, { warden: 1.5, bell: 1.2, chrono: 0.75, scriv: 0.75 }[P.cls] || 0.95);
+  Snd.step2(tileAt(P.x, P.y) === 2 ? 'wet' : ['stone', 'earth', 'wood', 'grit', 'hall'][L.bi], P.foot, { warden: 1.5, bell: 1.2, chrono: 0.75, scriv: 0.75, cutter: 0.7 }[P.cls] || 0.95);
   if (tileAt(P.x, P.y) === 2) burst(P.x, P.y, L.biome.haz, 4, 90, 2.5, 0.3, 200); else if (L.bi === 3 || L.bi === 1) burst(P.x, P.y, L.bi === 3 ? '#cfc9b9' : '#7a6a52', 2, 40, 2.5, 0.35);
 }
 
@@ -8272,7 +8329,7 @@ function updatePlayer(dt) {
   }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
   if (ks('host') || ks('lone') || epiOn('masons')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
-  tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt); tickBases(dt);
+  tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt); tickBases(dt); tickTies(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }
   else if (Input.usingPad) {
@@ -8479,7 +8536,7 @@ function write(e, n) {
 function cash(e) { const n = e.let || 0; e.let = 0; if (n) { gainRes(P.cls === 'scriv' ? n * 0.05 * (Save.up('scriv3') ? 1.4 : 1) : n * 0.012); fuseCash(e, n); if (P.oath) oathCash(e, n); } return n; }
 /** After any real hit by the hero. */
 function kitHit(e, d) {
-  fuseHit(e, d); twistHit(e);
+  fuseHit(e, d); twistHit(e); cutHit(e);
   if (P.red > 0) heal(Math.min(d * 0.045, P.st.maxHp * 0.02), true);
   if (P.carbon > 0 && e.let > 0) { const three = tw('carbon.three'), one = tw('carbon.one'), raw = d / P.st.dmg * (cb('pressed') && srcAb === slotOf('lance') ? 1 : 0.5) * (three ? 0.7 : one ? 2.4 : 1); let n = 0, l = foes.filter(q => q !== e && awake(q) && q.let > 0 && dist(q, e) < 460); if (one) l = l.sort((a, b) => b.hp - a.hp).slice(0, 1); const pen = three && offCd('three', 0.6);
     for (const q of l) if (n++ < 8) { hitFoe(q, raw, { proc: true, col: '#b18cff' }); if (q.dead) continue; if (pen) write(q, 1); if (one) bolt(e.x, e.y - 14, q.x, q.y - 14, '#ffffff'); if (tw('carbon.likeness')) { for (const s of ['chill', 'burn']) q[s] = Math.max(q[s], Math.min(2, e[s])); if (e.poison > q.poison) { q.poison = Math.min(e.poison, q.poison + 3); q.poisonT = 4; } } if (chance(0.4)) bolt(e.x, e.y - 14, q.x, q.y - 14, '#b18cff'); } }
@@ -8545,6 +8602,196 @@ Object.assign(SOUNDS, {
   light: (s, p) => { s.noise(0.22, 900 * p, 3600, 0.12, 'bandpass', 1.5); s.tone(320 * p, 640, 0.16, 'sine', 0.06); },
   scratch: (s, p) => { s.noise(0.09, 3800 * p, 6200, 0.1, 'bandpass', 3); s.noise(0.07, 5200, 3000, 0.07, 'bandpass', 3, 0.06); }
 });
+/* =====================================================================
+   5bb. THREAD-CUTTER: Pins, Threads and the skills that use them
+   A foe holds Pins: e.pins, until e.pinT. A Thread is { a, b } in P.ties, and P.tethers is how many there are.
+   Whoever is joined, by however many Threads, shares three things:
+     poise   what a hit on a weak foe would take from poise goes to every elite and keeper on its Threads
+     death   a weak foe that dies passes part of its health on to them as harm
+     status  slows, burning and toxin spread along each Thread
+   With nobody else to tie a foe to, Stitch and Baste tie it to a nail in the floor: { peg: 1, x, y }, which stands in for the other foe.
+   Skills call pin(). Basic attacks and dashes plant Pins in cutHit, for this class and for its Class-Twisted Jewel.
+   Words are in 02d, 02f, 02g and 02k. Drawing is in 08y.
+   ===================================================================== */
+const CUT = { col: '#ff7fa8', pale: '#ffd3e0', pins: 3, stay: 8, ties: 5, near: 300, snap: 390, poise: 0.6, death: 0.45, deathMax: 60, fall: 6, ends: 8, shred: 0.03 };
+/** Elites, keepers and Remnants: whoever is worth sending harm to. */
+const isBig = e => !!(e.elite || firm(e));
+const pinned = e => e.pins > 0 && awake(e);
+const pinMax = () => CUT.pins + Save.up('cutter3');
+const tieMax = () => (CUT.ties + 2 * Save.up('cutter1') + (mine('bobbin').length ? 2 : 0)) * (oa('tailor') ? 2 : 1);
+const tieReach = () => CUT.near * (Save.up('cutter2') ? 1.4 : 1), snapAt = () => oa('tailor') ? 1e9 : CUT.snap * (Save.up('cutter2') ? 1.4 : 1);
+const setTies = l => { P.ties = l; P.tethers = l.length; };
+const onTie = (t, e) => t.a === e || t.b === e, isTied = e => P.ties.some(t => onTie(t, e));
+
+/** Join two foes. The oldest Thread gives way when there are too many. True if it is a new one. */
+function tie(a, b) {
+  if (a === b || (a.peg && b.peg) || !awake(a) || !awake(b) || dist(a, b) > snapAt() || P.ties.some(t => onTie(t, a) && onTie(t, b))) return false;
+  setTies([...P.ties, { a, b, at: gameT }].slice(-tieMax())); gainRes(P.cls === 'cutter' ? 0.03 : 0.008); Snd.play('thread', 0.12); bolt(a.x, a.y - 12, b.x, b.y - 12, CUT.pale); return true;
+}
+/** Plant Pins. A foe that was pinned already is tied to the last one struck; chain ties it at once. */
+function pin(e, n = 1, chain) {
+  if (!awake(e)) return; const was = e.pins > 0, q = P.lastPin; e.pins = Math.min(pinMax(), (e.pins || 0) + n); e.pinT = gameT + CUT.stay;
+  if ((was || chain) && q && q !== e && pinned(q) && dist(q, e) < tieReach()) tie(q, e); P.lastPin = e;
+}
+/** Tie a lone foe to a nail in the floor. */
+function nail(e, x, y) { if (e.dead || solidAt(x, y)) return; if (tie(e, { peg: 1, x, y, r: 4, pins: 1, pinT: gameT + 11 })) { Snd.play('clank', 0.1); burst(x, y, CUT.pale, 6, 120); } }
+/** Everyone joined to a foe, near or far along the Threads. */
+function web(e) { if (!P.ties.length) return []; const seen = new Set([e]), l = [e]; for (const q of l) for (const t of P.ties) if (onTie(t, q)) { const o = t.a === q ? t.b : t.a; if (!seen.has(o)) { seen.add(o); l.push(o); } } return l.slice(1).filter(q => !q.peg && awake(q)); }
+
+/* ---------- What a Thread carries ---------- */
+/** After a real hit by the hero. */
+function cutHit(e) { if ((P.cls === 'cutter' && (srcAb === 0 || srcAb === 4)) || (P.ct === 'cutter' && srcAb === 0)) pin(e); }
+/** A weak foe has no poise of its own, so the blow wears down whoever it is tied to. Each cast counts once against each of them. */
+function tiePoise(e, n) {
+  if (isBig(e)) return; for (const q of web(e)) if (q.poiseMax) { const at = q.tieAt || (q.tieAt = [0, 0, 0, 0]); if (at[srcAb] > gameT) continue; at[srcAb] = gameT + (srcAb ? POISE_GAP.skill : POISE_GAP.basic); takePoise(q, n * CUT.poise * (oa('tailor.bias') ? 1.5 : 1)); }
+}
+/** The same for a hold: t seconds of it. */
+function tieHold(e, t) { if (P.ties.length && !isBig(e)) for (const q of web(e)) if (q.poiseMax && !(q.tieHeld > gameT)) { q.tieHeld = gameT + t + 2; takePoise(q, t * POISE_HIT.stun * CUT.poise * bindPoise() * basePoise()); } }
+/** Someone on a Thread has died. */
+function tieKill(e) {
+  if (e.shred > 0 && oa('fray.unpick')) { const q = web(e)[0] || nearFoe(e.x, e.y, 320, [e]); if (q) { fray(q, Math.ceil(e.shred / 2)); bolt(e.x, e.y - 10, q.x, q.y - 10, CUT.col); } }
+  if (!isTied(e)) return; const all = web(e), next = P.ties.filter(t => onTie(t, e)).map(t => t.a === e ? t.b : t.a); setTies(P.ties.filter(t => !onTie(t, e))); const x = e.x, y = e.y;
+  if (!isBig(e)) {
+    const k = oa('tailor.bias') ? 1.5 : 1, harm = Math.min(e.max * CUT.death / P.st.dmg, CUT.deathMax) * k;
+    for (const q of all) if (isBig(q) && !q.dead) { bolt(x, y - 10, q.x, q.y - 14, CUT.col); hitFoe(q, harm, { proc: true, col: CUT.col }); takePoise(q, (CUT.fall + (oa('tailor') ? 8 : 0)) * k); }
+    if (oa('tailor')) { const wide = oa('tailor.whole'); after(0.05, () => pop(x, y, (wide ? 135 : 92) * AR(), 14, CUT.col, { kb: 120, fn: q => { if (wide) pin(q, 1, true); } })); }
+  }
+  for (let i = 1; i < next.length; i++) if (tie(next[i - 1], next[i])) burst(x, y - 8, CUT.pale, 6, 140);   // the Thread draws tight between its neighbours
+}
+/** Oath of the Fray: armour that does not come back. */
+const shredMax = () => oa('fray.raw') ? 15 : 10;
+function fray(e, n) { e.shred = Math.min(shredMax(), (e.shred || 0) + n); }
+const endsNeeded = () => CUT.ends - (oa('fray.pull') ? 1 : 0);
+
+/* ---------- Once per step ---------- */
+/** Do two lines cross? */
+function crosses(ax, ay, bx, by, cx, cy, dx, dy) { const s = (px, py, qx, qy, rx, ry) => Math.sign((qx - px) * (ry - py) - (qy - py) * (rx - px)); return s(ax, ay, bx, by, cx, cy) !== s(ax, ay, bx, by, dx, dy) && s(cx, cy, dx, dy, ax, ay) !== s(cx, cy, dx, dy, bx, by); }
+function tickTies(dt) {
+  if (P.cls === 'cutter') P.res = Math.min(100, P.res + (6 + Math.min(8, P.tethers)) * P.st.res * dt);
+  for (const e of foes) if (e.pins > 0 && e.pinT < gameT) e.pins = 0; if (P.lastPin && !pinned(P.lastPin)) P.lastPin = null;
+  if (P.ties.length) {
+    const far = snapAt(), left = P.ties.filter(({ a, b }) => { if (!pinned(a) || !pinned(b) || a.pinT < gameT || b.pinT < gameT) return false; if (dist(a, b) < far) return true; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; num(x, y, 'snapped', CUT.pale, 12); burst(x, y, CUT.pale, 8, 160); return false; });
+    if (left.length !== P.ties.length) setTies(left);
+    if ((P.tieT = (P.tieT || 0) - dt) <= 0) { P.tieT = 0.3; for (const { a, b } of P.ties) if (!a.peg && !b.peg) for (const [p, q] of [[a, b], [b, a]]) { for (const s of ['chill', 'burn']) if (p[s] > q[s]) q[s] = Math.min(3, p[s]); if (p.poison / 2 > q.poison) { q.poison = Math.floor(p.poison / 2); q.poisonT = p.poisonT; } } }
+  }
+  const D = P.dash, x = P.x, y = P.y;
+  if (D && oa('seam') && P.wire && P.ties.length) {
+    const cut = D.cutTies || (D.cutTies = new Set());
+    for (const t of P.ties.slice()) if (!cut.has(t) && crosses(P.wire.x, P.wire.y, x, y, t.a.x, t.a.y, t.b.x, t.b.y)) {
+      cut.add(t); Snd.play('snip', 0.05); Snd.play('lance', 0.1); shake(4); beams.push({ fx: true, x: t.a.x, y: t.a.y, x2: t.b.x, y2: t.b.y, w: 10, col: '#ffffff', t: 0.25, m: 0.25 }); const was = srcAb, { a, b } = t; srcAb = 4;
+      if (oa('seam.razor')) { lineHit(a.x, a.y, b.x, b.y, 26, 24, { col: CUT.pale }); if (P.cd[4] > 0) P.cd[4] = Math.max(0.15, P.cd[4] - 0.5); } else for (const e of [a, b]) if (!e.peg && !e.dead) hitFoe(e, 24, { col: CUT.pale }); srcAb = was; if (oa('seam.out')) P.inOut = gameT + 3;
+    }
+  }
+  P.wire = { x, y };
+}
+
+/* ---------- Skills ---------- */
+/** Draw every loose end in toward the nearest elite or keeper, or toward the toughest pinned foe. */
+function drawTight() {
+  const l = foes.filter(e => pinned(e) && dist(e, P) < 600), by = (a, b) => dist(a, P) - dist(b, P), to = foes.filter(e => awake(e) && isBig(e) && !e.calm && dist(e, P) < 600).sort(by)[0] || l.slice().sort((a, b) => b.hp - a.hp)[0]; if (!to || !l.length) return; if (l.length === 1 && l[0] === to) return nail(to, P.x, P.y);
+  if (!pinned(to)) pin(to); const hard = tw('baste.yank'); Snd.play('thread'); let i = 0;
+  for (const e of l) if (e !== to) { tie(e, to); if (!e.boss && !e.heavy) { const a = angTo(to, e), r = (hard ? 34 : 70) + to.r; if (dist(e, to) > r) e.pull = { t: 0.3, x: to.x + Math.cos(a) * r, y: to.y + Math.sin(a) * r }; } if (hard && i++ < 8) after(0.28, () => { if (!e.dead) hitFoe(e, 12, { col: CUT.col }); }); }
+}
+Object.assign(CAST, {
+  snips(A) {
+    const k = P.k, r = 128 * AR(), s = P.snipN = (P.snipN || 0) + 1, aim = P.aim; P.swing = { t: 0.16, m: 0.16, dir: s % 2 ? 1 : -1, r, half: 0.85, aim, third: false }; Snd.play('snip', 0.06); P.vx += Math.cos(aim) * 110; P.vy += Math.sin(aim) * 110;
+    after(0.04, () => { if (P.dead) return; if (cone(r, 0.85, 13 * k, { kb: 50, col: CUT.pale }).length) stop(0.02); }); setCd(srcAb, A.cd);
+  },
+  slipstitch(A) {
+    const done = new Set(), ab = srcAb, from = { x: P.x, y: P.y };
+    dashAt(dashDir(), 0.16, 1180, 0.28, { cut: () => { const keep = srcAb; srcAb = ab; for (const e of foes.slice()) if (awake(e) && !done.has(e) && segDist(e.x, e.y, from.x, from.y, P.x, P.y) < 40 + e.r) { done.add(e); hitFoe(e, 6, { col: CUT.pale }); } from.x = P.x; from.y = P.y; srcAb = keep; } }); setCd(srcAb, A.cd);
+  },
+  stitch(A) {
+    const a = P.aim, ab = srcAb, k = P.k * (tw('stitch.long') ? 0.8 : 1), t = tw('stitch.long') ? 0.28 : 0.18, d = rayDist(P.x, P.y, a, 1600 * t), x = P.x, y = P.y, x2 = x + Math.cos(a) * d, y2 = y + Math.sin(a) * d, done = [], at = { x, y }; let ties = 0;
+    const lamps = cb('candlewick') ? mine('lamp').filter(z => segDist(z.x, z.y, x, y, x2, y2) < 75) : []; if (lamps.length) { shout('candlewick'); Snd.play('light'); for (const z of lamps) z.rung = 0.35; }
+    Snd.play('lance', 0.05); Snd.play('thread');
+    dashAt(a, t, 1600, t + 0.14, {
+      cut: () => {
+        const keep = srcAb; srcAb = ab;
+        for (const e of foes.slice()) if (awake(e) && !done.includes(e) && segDist(e.x, e.y, at.x, at.y, P.x, P.y) < 42 + e.r) {
+          if (!done.length && !(P.lastPin && dist(P.lastPin, e) < tieReach())) P.lastPin = null; const n = P.ties.length, first = P.ties[0]; done.push(e); pin(e, 2, true); if (P.ties.length > n || P.ties[0] !== first) ties++;
+          if (tw('stitch.cold')) chillFor(e, 3); if (lamps.length) e.burn = Math.max(e.burn, 4); if (cb('intime') && e.inStasis) { shout('intime'); freezeFoe(e, 1.2); } hitFoe(e, 30 * k, { col: CUT.pale, ang: a });
+        } at.x = P.x; at.y = P.y; srcAb = keep;
+      },
+      end: () => { const e = done[done.length - 1]; if (done.length === 1 && !ties) nail(e, x, y); if (e && !e.dead && tw('stitch.knot')) { stunFoe(e, 1.1); ringFx(e.x, e.y, 44, CUT.pale, 0.3, 5); } if (ties >= 3 && tw('stitch.never') && offCd('never', 6)) { P.cd[ab] = 0; num(P.x, P.y - 20, 'again', CUT.pale, 15); } }
+    });
+    if (tw('stitch.back')) after(t + 0.28, () => { beams.push({ fx: true, x: x2, y: y2, x2: x, y2: y, w: 8, col: '#ffffff', t: 0.25, m: 0.25 }); Snd.play('snip'); lineHit(x2, y2, x, y, 40, 9 * k, { col: CUT.pale, fn: e => pin(e, 1, true) }); });
+    beams.push({ fx: true, x, y, x2, y2, w: 9, col: CUT.col, t: 0.35, m: 0.35 }); setCd(srcAb, A.cd);
+  },
+  baste(A) {
+    const few = tw('baste.few'), round = tw('baste.round'), n = few ? 3 : round ? 14 : 7, dmg = (few ? 20 : round ? 8 : 10) * P.k, gap = round ? TAU / n : few ? 0.2 : 0.13; Snd.play('snip'); Snd.play('bolt', 0.1);
+    const on = e => { chillFor(e, 2.5); pin(e, 1, true); if (tw('baste.hot')) e.burn = Math.max(e.burn, 3); if (tw('baste.blood') && offCd('blood', 0.1)) heal(P.st.maxHp * 0.008, true); if (cb('thistle')) { shout('thistle'); poison(e, 3); } };
+    for (let i = 0; i < n; i++) volley(P.x, P.y - 6, P.aim + (i - (n - 1) / 2) * gap, a => ({ vx: Math.cos(a) * 860, vy: Math.sin(a) * 860, dmg, col: CUT.pale, kind: 'needle', pierce: few ? 99 : 0, r: few ? 10 : 7, life: 0.52, kb: 30, on }));
+    after(0.45, () => { if (!P.dead) drawTight(); }); setCd(srcAb, A.cd);
+  },
+  unravel(A) {
+    const got = foes.filter(e => pinned(e) && dist(e, P) < 640); if (!got.length) { num(P.x, P.y, 'nothing pinned', CUT.pale, 13); return false; }
+    const ties = P.ties.slice(), n = Math.min(12, ties.length), keep = tw('unravel.keep'), k = P.k * (1 + 0.15 * n) * (keep ? 0.67 : 1), line = Math.min(0.32, 0.1 + 0.02 * n) * (tw('unravel.wide') ? 1.35 : 1), mates = new Map(got.map(e => [e, ties.filter(t => onTie(t, e)).map(t => t.a === e ? t.b : t.a)]));
+    Snd.play('thread'); Snd.play('snip'); Snd.play(n > 3 ? 'boom' : 'shatter', 0.05); shake(4 + n); if (n > 3) stop(0.06);
+    for (const { a, b } of ties) beams.push({ fx: true, x: a.x, y: a.y, x2: b.x, y2: b.y, w: 12, col: CUT.pale, t: 0.3, m: 0.3 });
+    if (oa('fray')) { for (const [e, l] of mates) if (l.length) fray(e, l.length); if (!(P.loose > gameT)) P.ends = Math.min(20, (P.ends || 0) + ties.length); }
+    const draw = cb('drawstring') ? mine('hem') : []; if (draw.length) { shout('drawstring'); for (const z of draw) { z.t = 0.02; for (const e of near(z.x, z.y, z.r)) { if (!e.boss && !e.heavy) e.pull = { t: 0.24, x: z.x + rand(-18, 18), y: z.y + rand(-18, 18) }; hitFoe(e, 20, { col: CUT.pale, proc: true }); } } }
+    if (tw('unravel.whip')) for (const { a, b } of ties) lineHit(a.x, a.y, b.x, b.y, 24, 6 * P.k, { col: CUT.pale, proc: true });
+    if (!keep) setTies([]);
+    for (const e of got) {
+      if (e.dead) continue; const p = e.pins, q = mates.get(e)[0], big = isBig(e), low = 1 - clamp(e.hp / e.max, 0, 1); e.pins = keep ? Math.max(1, p - 1) : 0; stunFoe(e, 0.9); if (q && !e.boss && !e.heavy) { const a = angTo(e, q), v = Math.min(90, dist(e, q) / 2); e.pull = { t: 0.2, x: e.x + Math.cos(a) * v, y: e.y + Math.sin(a) * v }; }
+      burst(e.x, e.y - 8, CUT.col, 6 + p * 3, 260, 3); hitFoe(e, (22 + 15 * p) * k * (big ? 1 + 0.5 * low : 1), { col: CUT.pale });
+      if (!e.dead && !firm(e) && !(e.inv > 0) && e.hp < e.max * line * (big ? 0.5 : 1)) { num(e.x, e.y - 16, 'cut loose', '#ffffff', 16); e.hp = 0; killFoe(e); }
+      if (e.dead && tw('unravel.last')) { const x = e.x, y = e.y; after(0.12, () => pop(x, y, 88 * AR(), 13, CUT.col, { fn: f => pin(f, 1, true) })); }
+    }
+    if (tw('unravel.spool') && n) { for (const i of wornSlots()) if (i !== srcAb) P.cd[i] = Math.max(0, P.cd[i] - 0.3 * n); num(P.x, P.y - 18, `${(0.3 * n).toFixed(1)}s back`, CUT.pale, 15); }
+    if (cb('hands') && P.split > 0) after(0.5, () => { shout('hands'); Snd.play('snip'); for (const e of got) if (!e.dead) hitFoe(e, 14 * k, { col: '#b9a5ff', proc: true }); });
+    if (cb('chord') && n > 1) { shout('chord'); const m = Math.min(4, n >> 1); asSkill('cresc', () => { for (let i = 0; i < m; i++) after(0.1 + i * 0.1, () => { const r = (95 + i * 26) * AR(); ringFx(P.x, P.y, r, '#ffe07a', 0.4, 8); Snd.play('gong', 0.04); blast(P.x, P.y, r, 15, { col: '#ffe07a', kb: 60 }); }); }); }
+    gainRes(0.02 * n); setCd(srcAb, A.cd);
+  },
+  hem(A) {
+    const s = spot(340), r = 132 * AR() * (tw('hem.wide') ? 1.4 : 1); zones.push({ type: 'hem', ab: srcAb, x: s.x, y: s.y, r, t: 6, m: 6, age: 0, tick: 0.5, sew: 1.5, k: P.k, seed: rand(99), in: new Set(near(s.x, s.y, r)) }); Snd.play('thread'); ringFx(s.x, s.y, r, CUT.pale, 0.4, 6);
+    for (const e of near(s.x, s.y, r)) { pin(e, 1, true); hitFoe(e, 12 * P.k, { col: CUT.pale }); } setCd(srcAb, A.cd);
+  },
+  mend(A) {
+    const l = [...new Set(P.ties.flatMap(t => [t.a, t.b]))].filter(e => !e.peg && awake(e)), n = Math.min(8, P.tethers), deep = tw('mend.deep'); Snd.play('heal'); Snd.play('thread'); if (!deep) heal(P.st.maxHp * (0.06 + 0.02 * n)); P.nward = Math.max(P.nward || 0, P.st.maxHp * (0.06 + 0.015 * n) * (deep ? 2 : 1)); P.sapT = gameT + 8; ringFx(P.x, P.y, 60, CUT.pale, 0.4, 6); burst(P.x, P.y - 10, CUT.pale, 18, 180, 3);
+    for (const e of l) { bolt(e.x, e.y - 10, P.x, P.y - 14, CUT.col); hitFoe(e, (tw('mend.graft') ? 26 : 13) * P.k, { col: CUT.pale }); if (e.dead) continue; if (tw('mend.lace')) chillFor(e, 3); if (cb('signature')) { shout('signature'); write(e, 2); } }
+    if (cb('motheaten') && n) { shout('motheaten'); const at = P.ties.slice(0, 6).map(t => ({ x: (t.a.x + t.b.x) / 2, y: (t.a.y + t.b.y) / 2 })); asSkill('moths', () => { for (const q of at) seeker(q.x, q.y, 15, { on: lit(2) }); }); }
+    if (tw('mend.away')) { P.slow = 0; P.inv = Math.max(P.inv, 0.7); } if (tw('mend.full')) { gainRes(0.35 / P.st.res); for (const e of l) e.pinT = gameT + CUT.stay * 1.5; } setCd(srcAb, A.cd);
+  },
+  bobbin(A) {
+    const s = spot(320), two = tw('bobbin.two'), set = (x, y, k) => plantZone({ type: 'bobbin', x, y, r: 16, reach: 270 * AR() * k, t: tw('bobbin.treadle') ? 4.7 : 7, k: P.k * k, tick: 0.15 }, two ? 2 : 1); Snd.play('clank'); Snd.play('thread'); shake(3);
+    if (two) { const a = P.aim + 1.57; for (const q of [-1, 1]) { const x = s.x + Math.cos(a) * 70 * q, y = s.y + Math.sin(a) * 70 * q; set(solidAt(x, y) ? s.x : x, solidAt(x, y) ? s.y : y, 0.65); } } else set(s.x, s.y, 1); setCd(srcAb, A.cd);
+  }
+});
+
+/* ---------- Things they leave behind. srcAb is already the slot that made them. ---------- */
+ZONE.hem = (z, dt) => {
+  if (tw('hem.walk')) { z.x = lerp(z.x, P.x, Math.min(1, dt * 5)); z.y = lerp(z.y, P.y, Math.min(1, dt * 5)); } if (tw('hem.selvage')) stopShots(s => Math.abs(hypot(s.x - z.x, s.y - z.y) - z.r) < 14 + s.r, false, CUT.pale);
+  const inn = new Set(foes.filter(e => awake(e) && dist(e, z) < z.r)), hold = !tw('hem.wide');
+  for (const e of [...inn, ...z.in]) if (!e.dead && inn.has(e) !== z.in.has(e) && !(e.hemT > gameT)) { e.hemT = gameT + 0.5; Snd.play('snip', 0.1); pin(e, 1, true); chillFor(e, 1.5); hitFoe(e, 12 * z.k, { col: CUT.pale }); }
+  if (hold) for (const e of z.in) if (!e.dead && !inn.has(e) && !e.boss && !e.heavy && dist(e, z) < z.r + 60) { tug(e, z.x, z.y, dist(e, z) - z.r + 6); inn.add(e); } z.in = inn;
+  if (tw('hem.take')) for (const e of inn) if (dist(e, z) > 40) tug(e, z.x, z.y, 60 * dt);
+  if ((z.sew -= dt) <= 0) { z.sew = 1.5; for (const e of inn) { pin(e, 1, true); if (cb('sewn')) { shout('sewn'); write(e, 1); } } }
+  if ((z.tick -= dt) <= 0) { z.tick = 0.5; for (const e of inn) { if (cb('hemfire')) { shout('hemfire'); e.burn = Math.max(e.burn, 1.5); } hitFoe(e, 6 * z.k * (cb('hemfire') ? 1.5 : 1), { dot: true, proc: true, col: CUT.pale }); } }
+  if (z.t <= 0 && tw('hem.closed')) { ringFx(z.x, z.y, z.r, '#ffffff', 0.35, 8); Snd.play('snip'); for (const e of inn) if (!e.dead) hitFoe(e, 11 * (e.pins || 0) * z.k, { col: CUT.pale }); }
+};
+ZONE.bobbin = (z, dt) => {
+  if (tw('bobbin.roll')) stalk(z, 460, 95, dt, 46); const all = near(z.x, z.y, z.reach); for (const e of all) if (pinned(e) && dist(e, z) > 60) tug(e, z.x, z.y, 46 * dt);
+  if (tw('bobbin.dead')) for (const e of all) if (pinned(e)) e.vuln = Math.max(e.vuln, 0.12);
+  if ((z.tick -= dt) <= 0) { z.tick = tw('bobbin.treadle') ? 0.35 : 0.7; const l = all.sort((a, b) => (a.pins || 0) - (b.pins || 0) || dist(a, z) - dist(b, z)).slice(0, 2); for (const e of l) { bolt(z.x, z.y - 18, e.x, e.y - 10, CUT.pale); pin(e, 1, true); hitFoe(e, 9 * z.k, { col: CUT.pale }); } if (l.length) { Snd.play('snip', 0.1); if (cb('rope') && bells().length) { shout('rope'); for (const b of bells()) ringBell(b, 8, 105); } } }
+  if (z.t <= 0) { const big = tw('bobbin.sprung'); pop(z.x, z.y, 130 * AR() * (big ? 1.4 : 1), (big ? 42 : 26) * z.k, CUT.col, { proc: false, kb: 160 }); }
+};
+/** The Bobbined Clone a Perfect Dodge leaves under the Oath of the Seam. */
+ZONE.sewn = (z, dt) => { if ((z.tick -= dt) > 0) return; z.tick = 0.6; const l = near(z.x, z.y, 440).filter(e => canSee(e, z)).sort((a, b) => dist(a, z) - dist(b, z)).slice(0, oa('seam.pair') ? 2 : 1); for (const e of l) { bolt(z.x, z.y - 16, e.x, e.y - 10, CUT.pale); pin(e, 1, true); hitFoe(e, 10, { col: CUT.pale, proc: true }); } if (l.length) Snd.play('snip', 0.1); };
+
+/* ---------- Oaths: the moments they wait for ---------- */
+ON.dodge.push(() => {
+  if (!oa('seam')) return; const at = P.castAt || P, t = oa('seam.pair') ? 6 : 4; zones.push({ type: 'sewn', ab: -1, x: at.x, y: at.y, r: 16, t, m: t, age: 0, tick: 0.1 }); ghosts.push({ x: at.x, y: at.y, t, m: t, face: P.aim, col: CUT.col }); Snd.play('thread');
+  if (oa('seam.button')) after(t, () => pop(at.x, at.y, 120 * AR(), 24, CUT.col, { kb: 160 }));
+});
+ON.stagger.push(e => { if (oa('tailor.twice')) for (const q of near(e.x, e.y, 240)) pin(q, 2, true); });
+/** After a skill is used: enough Loose Ends open three seconds without cooldowns. */
+function frayCast(id, i) {
+  if (!oa('fray') || !isWorn(i) || id === 'unravel' || P.loose > gameT || (P.ends || 0) < endsNeeded()) return; P.ends = 0; P.loose = gameT + 3; for (const j of wornSlots()) P.cd[j] = j === i ? 0.3 : 0;
+  Snd.play('overdrive'); ringFx(P.x, P.y, 120, CUT.pale, 0.5, 8); flash(P.x, P.y, 260, CUT.col, 0.3); toast('Loose Ends', CUT.pale, 1.6);
+}
+Object.assign(SOUNDS, { thread: (s, p) => { s.tone(1400 * p, 2100 * p, 0.09, 'triangle', 0.05); s.noise(0.08, 5200, 7600, 0.06, 'bandpass', 4); } });
 /* =====================================================================
    5c. COMBOS AND CARVED NAMES: what they do. Words are in 02f_fusions.js.
    ===================================================================== */
@@ -8619,7 +8866,7 @@ function fuseCast(id, i, aim) { srcAb = i; const f = FUSE_CAST[id]; if (f) f(ABI
 /* ---------- When a worn skill strikes a foe ---------- */
 function fuseHit(e, d) {
   if (srcAb < 1) return; const id = P.kit[srcAb];
-  if (id === 'anchor') { if (cb('shut')) e.hook = gameT + 3; }
+  if (id === 'anchor') { if (cb('shut')) e.hook = gameT + 3; if (cb('eye')) { shout('eye'); pin(e, 2, true); } }
   else if (id === 'crash') { if (e.hook > gameT) { e.hook = 0; shout('shut'); pop(e.x, e.y, 98 * AR(), 36, '#ffb06b', { kb: 160 }); } }
   else if (id === 'spin') { if (cb('wheel')) e.burn = Math.max(e.burn, 2.5); }
   else if (id === 'peal') { if (cb('brittle') && (e.chill > 0 || e.freeze > 0)) { shout('brittle'); e.chill = e.freeze = 0; Snd.play('shatter', 0.05); burst(e.x, e.y, '#c9f6ff', 18, 380, 4); ringFx(e.x, e.y, 84, '#c9f6ff', 0.3, 6); blast(e.x, e.y, 84 * AR(), 24, { proc: true, col: '#c9f6ff' }); } }
@@ -8646,6 +8893,7 @@ const fuseDebt = () => cb('paid') ? 85 * (1 - clamp(P.hp / P.st.maxHp, 0, 1)) : 
 /** After a well has collapsed. */
 function fuseWell(z) {
   const R = z.r * 0.62;
+  if (cb('gather')) for (const e of near(z.x, z.y, R)) { shout('gather'); pin(e, 1, true); }
   if (cb('horizon') && zones.some(q => q.type === 'stasis' && q.t > 0 && dist(q, z) < q.r + R)) { shout('horizon'); for (const i of [1, 2]) after(i * 0.36, () => { for (const e of near(z.x, z.y, z.r)) if (!e.boss && !e.heavy) { const a = angTo(z, e); e.pull = { t: 0.16, x: z.x + Math.cos(a) * 26, y: z.y + Math.sin(a) * 26 }; } ringFx(z.x, z.y, R * (1 + i * 0.12), '#8beaff', 0.35, 10); flash(z.x, z.y, 260, '#6fe0ff', 0.25); Snd.play('boom'); shake(8); blast(z.x, z.y, R * (1 + i * 0.12), 26 * z.k, { col: '#8beaff' }); }); }
   if (cb('sinkhole')) asSkill('spore', () => { for (const e of near(z.x, z.y, R)) { const n = e.poison; if (n < 1) continue; shout('sinkhole'); e.poison = 0; burst(e.x, e.y, '#a8f04a', 18, 340, 4); hitFoe(e, 2.4 * n, { proc: true, dot: true, col: '#c4ff5e' }); } zones.push({ type: 'spore', ab: srcAb, x: z.x, y: z.y, vx: 0, vy: 0, r: 92 * AR(), t: 4, age: 0, tick: 0.2, drip: 0.4, seed: rand(99) }); });
 }
@@ -9117,7 +9365,7 @@ function twistDeath() {
 /** Basic attacks knock bells away. */
 function twistBasic(aim) { if (!tw('plant.throw')) return; for (const z of bells()) if (!(z.thrown > gameT) && dist(z, P) < 125 && Math.abs(angDiff(aim, angTo(P, z))) < 0.8) { z.vx = Math.cos(aim) * 640; z.vy = Math.sin(aim) * 640; z.fly = clamp(dist(z, { x: P.ax, y: P.ay }) / 640, 0.12, 0.45); z.thrown = gameT + 4; z.rung = 0.35; Snd.play('gong'); spray(z.x, z.y, aim, 0.5, '#ffe07a', 12, 320, 3); return; } }
 /* =====================================================================
-   5e. MIRRORED SKILLS: every skill of the six heroes, turned on the hero
+   5e. MIRRORED SKILLS: every skill of the seven heroes, turned on the hero
    mirror(M, id, o) makes M cast skill id at the hero. M is whoever casts:
      x, y, r, tm     where it stands and how fast its time runs. A foe has all four already
      dead            set it, and everything it has cast stops: warnings, shots, floors, bells
@@ -9210,12 +9458,15 @@ function mWrite(M, n = 1) { const m = mSelf(M); if (!(m.letT > gameT)) m.let = 0
 const mLetters = M => { const m = mSelf(M); return m.letT > gameT ? m.let : 0; };
 /** Strike the name out. Returns how long it was. */
 const mCash = M => { const n = mLetters(M); mSelf(M).let = 0; return n; };
+/** Pin the hero, up to four times. */
+const mPins = M => { const m = mSelf(M); return m.pinT > gameT ? m.pins || 0 : 0; };
+const sewn = (M, n) => () => { const m = mSelf(M); m.pins = Math.min(4, mPins(M) + n); m.pinT = gameT + 8; num(P.x, P.y - 16, m.pins + (m.pins > 1 ? ' pins' : ' pin'), '#ffb3cb', 13); };
 const inked = (M, n) => () => mWrite(M, n);
 /** Where the caster stands, and beside it the second self while Split Second lasts. */
 const mSelves = M => { if (!mOn(M, 'split')) return [M]; const a = angTo(M, P) + 1.57; return [M, { x: M.x + Math.cos(a) * 58, y: M.y + Math.sin(a) * 58 }]; };
-const MCOL = { acid: '#a8f04a', frost: '#8fe6ff', fire: '#ffb03a', sand: '#e8d39a', hold: '#6fe0ff', well: '#ff9d4d', page: '#b18cff', ink: '#7a5ac8', spore: '#a8f04a' };
+const MCOL = { acid: '#a8f04a', frost: '#8fe6ff', fire: '#ffb03a', sand: '#e8d39a', hold: '#6fe0ff', well: '#ff9d4d', page: '#b18cff', ink: '#7a5ac8', spore: '#a8f04a', hem: '#ff7fa8' };
 
-/* ---------- All forty-eight. M casts, k is what the cast was worth ---------- */
+/* ---------- All fifty-six. M casts, k is what the cast was worth ---------- */
 const MIRROR = {
   /* Chronomancer */
   shard(M) { for (const s of mSelves(M)) { const a = angTo(s, P), x = s.x, y = s.y; mShot(M, x, y, a, 560, 0.12, { r: 7, col: '#6fe0ff' }); after(1, () => { ghosts.push({ x, y, t: 0.4, m: 0.4, face: a, col: '#b9a5ff' }); mShot(M, x, y, a, 560, 0.12, { r: 6, col: '#b9a5ff' }); }, M); } Snd.play('bolt', 0.05); },
@@ -9276,7 +9527,16 @@ const MIRROR = {
   carbon(M) { mSet(M, 'carbon', 6); Snd.play('ward'); ringFx(M.x, M.y, 200, '#b18cff', 0.6, 6); },
   redink(M) { mSet(M, 'red', 6); Snd.play('hurt'); burst(M.x, M.y, '#e0304a', 26, 240, 3.5); },
   final(M) { const n = mCash(M); Snd.play('scratch'); mSpot(M, P.x, P.y, 70 + n * 10, 0.75, 0.13 + n * 0.024, { col: '#c9adff', snd: n >= LETTERS_MAX ? 'boom' : 'shatter' }); },
-  margin(M) { if (dist(M, P) < 105) mWrite(M); mStep(M, angTo(M, P) + 1.57 * (chance(0.5) ? 1 : -1), 170, 0.14); Snd.play('dash'); }
+  margin(M) { if (dist(M, P) < 105) mWrite(M); mStep(M, angTo(M, P) + 1.57 * (chance(0.5) ? 1 : -1), 170, 0.14); Snd.play('dash'); },
+  /* Thread-Cutter: every Pin on the hero makes Unravel worse */
+  snips(M) { mSwing(M, 125, 0.85, 0.32, 0.12, { col: '#ff7fa8', snd: 'snip', on: sewn(M, 1) }); },
+  stitch(M) { const a = angTo(M, P); mLine(M, M.x, M.y, a, M.far ? 900 : 360, 24, 0.5, 0.14, { col: '#ff7fa8', on: sewn(M, 2), then: () => mStep(M, a, M.far ? 200 : 360, 0.18) }); },
+  baste(M) { const a = angTo(M, P); Snd.play('snip'); for (let i = -3; i <= 3; i++) mShot(M, M.x, M.y, a + i * 0.16, 470, 0.12, { kind: 'arrow', r: 7, col: '#ffd3e0', on: both(lag(1.6), sewn(M, 1)) }); after(0.9, () => { if (mPins(M)) { bolt(M.x, M.y - 12, P.x, P.y - 12, '#ff7fa8'); mDrag(M, M.x, M.y, 90); } }, M); },
+  unravel(M) { const n = mPins(M); mSelf(M).pins = 0; Snd.play('thread'); mSpot(M, P.x, P.y, 78 + n * 10, 0.75, 0.13 + n * 0.03, { col: '#ffd3e0', snd: n > 2 ? 'boom' : 'snip', on: lag(1) }); },
+  hem(M) { mFloor(M, 'hem', P.x, P.y, 118, 5, 0.018, { slow: 0.55 }); Snd.play('thread'); sewn(M, 1)(); },
+  mend(M) { const n = mPins(M); Snd.play('heal'); ringFx(M.x, M.y, 60, '#ffd3e0', 0.4, 6); if (M.mend) M.mend(0.05 + 0.015 * n); if (n) { bolt(P.x, P.y - 12, M.x, M.y - 12, '#ff7fa8'); linger(M, 0.015, n); } },
+  bobbin(M) { const x = P.x, y = P.y; Snd.play('clank'); mFloor(M, 'hem', x, y, 130, 4, 0.012, { pull: 40, end: () => mSpot(M, x, y, 130, 0.6, 0.17, { col: '#ff7fa8', snd: 'boom' }) }); },
+  slipstitch(M) { if (dist(M, P) < 110) sewn(M, 1)(); mStep(M, angTo(M, P) + 1.3 * (chance(0.5) ? 1 : -1), 180, 0.15); Snd.play('dash'); }
 };
 /** M casts skill id at the hero. */
 function mirrorCast(M, id, o = {}) { if (M.dead || P.dead || !MIRROR[id]) return false; const ab = srcAb; srcAb = -1; M.face = angTo(M, P); M.castT = 0.35; MIRROR[id](M, o.k || 1); srcAb = ab; return true; }
@@ -9331,7 +9591,7 @@ function swear(k) { const h = hero(); if (!canSwear(k, h)) return false; if (oat
 /** Picks can be changed for free in the Sanctuary. Out in the field only an empty place can be filled. */
 const canVow = (n, h = hero()) => { const k = oathOf(h); if (!k || !OATHS[k].nt[n]) return false; const l = vowsOf(k, h); return l.includes(n) ? oathHome() : l.length < oathPlaces(); };
 function vow(n) { const h = hero(); if (!canVow(n, h)) return false; const l = vowsOf(h.oath, h), v = h.vows || (h.vows = {}); v[h.oath] = l.includes(n) ? l.filter(q => q !== n) : [...l, n]; oathReset(); return true; }
-function oathReset() { if (run && P && P.cls === Save.d.cls) { P.rot = P.tense = P.anvil = 0; P.stacks = []; computeStats(); } }
+function oathReset() { if (run && P && P.cls === Save.d.cls) { P.rot = P.tense = P.anvil = P.ends = P.loose = 0; P.stacks = []; computeStats(); } }
 function oathBag(h) { const k = oathOf(h); if (!k) return null; const o = { [k]: 1 }; const two = oathTwo(h, OATHS[k].cls); for (const n of two ? Object.keys(OATHS[k].nt) : vowsOf(k, h)) o[k + '.' + n] = 1; if (two) { o[two] = 1; for (const n in OATHS[two].nt) o[two + '.' + n] = 1; } return o; }
 
 /* ---------- Casting something again from another place ---------- */
@@ -9374,6 +9634,7 @@ function oathMore(e, o) {
   if (oa('maw') || oa('ledger.total')) m += (oa('maw') ? 0.04 : 0.03) * stacks();
   if (oa('mire')) m += 0.05 * Math.min(10, e.mire || 0);
   if (oa('rot')) m += 0.04 * Math.floor(P.rot || 0);
+  if (oa('fray')) m += CUT.shred * (e.shred || 0) + (oa('fray.ravel') && P.loose > gameT ? 0.15 : 0);
   if (oa('moth.dust') && isBlind(e)) m += 0.35;
   if (oa('redactor') && cashing(e) && !o.dot && !o.proc) m += 0.08 * Math.floor((1 - Math.max(0, e.hp) / e.max) * 10);
   return 1 + m;
@@ -9385,10 +9646,10 @@ function oathCrit(e, o) {
   return oa('chime') && srcAb >= 0 && P.onB[srcAb] ? 0.15 : 0;
 }
 const oathPoise = () => !P.oath ? 1 : oa('great') && P.onB[srcAb] ? 3 : oa('maw') && PULLS.has(P.kit[srcAb]) ? 2 : 1;
-const oathHaste = () => oa('second.pocket') ? 1 + 0.12 * (P.pocket || 0) : 1;
+const oathHaste = () => oa('second.pocket') ? 1 + 0.12 * (P.pocket || 0) : oa('seam.out') && P.inOut > gameT ? 1.25 : 1;
 const oathStride = () => oa('rot') ? 1 + 0.02 * Math.floor(P.rot || 0) : 1;
 const oathArmor = () => oa('anvil.hot') && P.anvil > P.st.maxHp / 2 ? 0.1 : 0;
-const oathTough = () => !P.oath ? 1 : (oa('great.tower') && beatLen() - P.beat < 0.5 ? 0.8 : 1) * (oa('mire.still') && P.wade > 1 ? 0.8 : 1);
+const oathTough = () => !P.oath ? 1 : (oa('great.tower') && beatLen() - P.beat < 0.5 ? 0.8 : 1) * (oa('mire.still') && P.wade > 1 ? 0.8 : 1) * (oa('tailor.weave') ? 1 - 0.02 * Math.min(10, P.tethers) : 1);
 /** How much slower a foe's time runs. */
 function oathSlow(e) { let k = 1; if (oa('mire') && e.wet) k *= firm(e) ? 0.85 : 0.7; if (e.halt > gameT && !(e.freeze > 0)) k *= 0.25; if (e.held > gameT) k *= firm(e) ? 0.8 : 0.6; return k; }
 
@@ -9560,6 +9821,7 @@ Object.defineProperty(ELITE, 'struck', { value: { n: 'Struck', col: '#8d8478' },
 
 /* ---------- When the hero casts, hits and kills ---------- */
 function oathCast(id, i, aim) {
+  frayCast(id, i);
   if (oa('rewind')) { if (i !== 4 && id !== 'rewind') (P.casts || (P.casts = [])).push({ t: gameT, id, i, aim, far: hypot(P.ax - P.x, P.ay - P.y) }); if (id === 'rewind' && !P.mark) cleanSlate(); }
   if (id === 'rewind' && P.snap && P.snap.t === gameT) cleanSlate();
   if (id === 'bulwark') P.braceAt = gameT;
@@ -10121,12 +10383,12 @@ const remnantHere = () => foes.find(e => e.past && !e.shade && !e.dead);
 
 /* ---------- How it fights ---------- */
 /** How near it has to be for a skill to matter. Anything not here reaches across a room. */
-const PAST_REACH = { flail: 100, spin: 130, stand: 150, cresc: 180, nib: 180, clock: 195, crash: 205, bulwark: 200, hush: 225, peal: 240, rewind: 260, wick: 300, toll: 360, strike: 390 };
+const PAST_REACH = { flail: 100, snips: 115, stitch: 330, bobbin: 420, spin: 130, stand: 150, cresc: 180, nib: 180, clock: 195, crash: 205, bulwark: 200, hush: 225, peal: 240, rewind: 260, wick: 300, toll: 360, strike: 390 };
 const pastReach = id => PAST_REACH[id] || 460;
 /** How far off each hero likes to stand. */
-const PAST_STAY = { chrono: 270, warden: 80, blight: 240, bell: 200, lamp: 260, scriv: 145 };
+const PAST_STAY = { chrono: 270, warden: 80, blight: 240, bell: 200, lamp: 260, scriv: 145, cutter: 110 };
 /** Some skills are worth nothing until something else has been done. */
-const PAST_WHEN = { snuff: e => mOwn(e, 'mlamp').length > 1, final: e => mLetters(e) > 1, lamp: e => mOwn(e, 'mlamp').length < 4 };
+const PAST_WHEN = { snuff: e => mOwn(e, 'mlamp').length > 1, final: e => mLetters(e) > 1, lamp: e => mOwn(e, 'mlamp').length < 4, unravel: e => mPins(e) > 1 };
 const pastDue = (e, k, t) => { if (e.at[k] > gameT) return false; e.at[k] = gameT + t; return true; };
 function pastThink(e, dt, d, see, a) {
   if (!e.shade && (L.locked || L.ring || L.duel)) { if (dist(e, e.home) > 4 || e.hp < e.max) forget(e); e.calm = true; return; }   // it does not follow through a door that shuts
@@ -10204,7 +10466,10 @@ const PAST_OATH = {
   moth: { takes: () => 0.9, tick(e) { if (pastDue(e, 'moth', 7)) for (const o of [-0.8, 0.8]) mShot(e, e.x, e.y, angTo(e, P) + o, 230, 0.12, { r: 8, home: 2.1, life: 3.4, kind: 'mmoth' }); } },
   redactor: { tick(e) { pastForce(e, 0.35 * (1 - clamp(P.hp / P.st.maxHp, 0, 1))); } },
   ledger: { struck(e) { if (pastDue(e, 'write', 1.2)) mWrite(e, 1); } },
-  palimpsest: { skill(e) { const x = P.x, y = P.y; after(0.6, () => mSpot(e, x, y, 90, 0.8, 0.14, { col: '#b18cff', snd: 'scratch' }), e); } }
+  palimpsest: { skill(e) { const x = P.x, y = P.y; after(0.6, () => mSpot(e, x, y, 90, 0.8, 0.14, { col: '#b18cff', snd: 'scratch' }), e); } },
+  tailor: { skill(e) { const x = P.x, y = P.y; if (mPins(e)) mSpot(e, x, y, 95, 0.8, 0.14, { col: '#ff7fa8', snd: 'boom', on: sewn(e, 1) }); } },
+  seam: { dash(e) { const x = e.x, y = e.y; ghosts.push({ x, y, t: 1.4, m: 1.4, face: e.face, col: '#ff7fa8' }); for (const t of [0.6, 1.2]) after(t, () => mShot(e, x, y, Math.atan2(P.y - y, P.x - x), 480, 0.12, { r: 7, kind: 'arrow', col: '#ffd3e0', on: sewn(e, 1) }), e); } },
+  fray: { skill(e) { if (pastEvery(e, 'frayN', 5)) { for (let i = 1; i < 4; i++) e.cd[i] = Math.min(e.cd[i], 0.4 + i * 0.5); num(e.x, e.y - 24, 'loose ends', '#ffd3e0', 14); } } }
 };
 const pastParts = l => [...pastNames(l).map(k => PAST_NAME[k]), PAST_OATH[l.o]].filter(Boolean);
 function pastHook(e, on, ...o) { for (const q of pastParts(e.look)) if (q[on]) q[on](e, ...o); }
@@ -10753,7 +11018,7 @@ function enterLevel(seed, spec) {
     if (st.rest !== null) at = L.rooms[st.rest]; if (L.boss && L.boss.state === 'clear' && !spec.open) wayOut();
   }
   L.start.state = 'clear';
-  P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = 0; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
+  P.x = at.px; P.y = at.py + T; P.work = null; P.vx = P.vy = 0; P.dash = P.zip = P.mark = P.swing = null; P.over = 0; P.inv = 1; P.hitInv = 0; P.bulwark = 0; P.split = P.spin = P.stand = P.bitter = P.orbit = P.night = P.carbon = P.red = P.loose = 0; setTies([]); P.lastPin = null; if (P.cls !== 'warden') P.res = P.cls === 'lamp' ? 100 : 0;
   P.fight = 0; P.stepD = 0; if (!inHub()) { placeRemnant(); if (!away()) placeNodes(st); populate(); enterEvents(); if (ul('blank') && run.mode === 'map') drawAll(); }
   P.potions = P.maxPotions; computeStats(); P.hp = P.st.maxHp; Cam.x = P.x; Cam.y = P.y; run.intro = 3.2; updateFlow();
   Save.d.bestFloor = Math.max(Save.d.bestFloor, run.floor); Save.write(); UI.hide(); Snd.play('seal');
@@ -12575,7 +12840,7 @@ function syncActors(dt) {
   for (const p of pets) { const r = rigFor(p, 'pet'), a = motion(r, p.x, p.y, p.a, dt); r.place(p.x, p.y, Math.abs(Math.sin(p.wob)) * 6, a); r.pose({ walk: p.wob, move: 1, wind: 0, strike: 0, t: gameT }); r.material(Mat.std); r.root.scale.setScalar(p.big || 1); }
   const gh = (o, x, y, ang, col, a) => { const r = rigFor(o, P.cls); r.material(Mat.ghost(col, a)); r.place(x, y, 0, ang); r.pose({ walk: 0.8, move: 0.6, wind: 0, strike: 0.5, t: 0 }); };
   let n = 0; for (const e of echoes) if (e.t < 1 && n++ < 8) gh(e, e.x, e.y, e.ang, '#3f8fd0', 0.12 + (1 - e.t) * 0.45); n = 0; for (const q of ghosts) if (n++ < 9) gh(q, q.x, q.y, q.face, q.col, q.t / q.m * 0.5); if (P.mark) gh(P.mark, P.mark.x, P.mark.y, P.aim, '#d8b46a', 0.4);
-  for (const z of zones) if (z.type === 'bell' || z.type === 'lamp') { const r = rigFor(z, z.type === 'bell' ? 'Zbell' : 'Zlamp'); r.place(z.x, z.y, 0, 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
+  for (const z of zones) if (z.type === 'bell' || z.type === 'lamp' || z.type === 'bobbin') { const r = rigFor(z, 'Z' + z.type); r.place(z.x, z.y, 0, z.type === 'bobbin' ? gameT * 9 : 0.785); r.material(z.rung > 0.2 ? Mat.flash : Mat.std); r.root.scale.setScalar(Math.min(1, z.age * 6 + 0.2) * (z.giant ? 1.9 : 1)); r.root.rotation.z = z.type === 'bell' ? Math.sin(gameT * 22) * 0.12 * (z.rung || 0) * 3 : 0; }
   if (P.split > 0 && !P.dead) for (const [i, s] of splitSpots().entries()) { const k = i ? 'splitRig2' : 'splitRig'; P[k] = P[k] || {}; gh(P[k], s.x, s.y, Math.atan2(P.ay - s.y, P.ax - s.x), '#b9a5ff', 0.55); }
   syncProps(); syncWalkers(dt); syncMirror(dt); syncLords(dt);
   for (const i of items) if (lootShown(i)) { const r = rigFor(i, i.it.slot + 'I'); r.place(i.x, i.y, 5 + i.z + Math.sin(gameT * 3 + i.seed) * 2, gameT * 1.4 + i.seed); r.material(i.it.rar ? Mat.tint(hue(i.it)) : Mat.std); r.root.scale.setScalar(1.15); }
@@ -12629,8 +12894,8 @@ function snapCam(fn) {
 }
 function clearOverlay() { mainG.setTransform(1, 0, 0, 1, 0, 0); mainG.clearRect(0, 0, cv.width, cv.height); fxG.setTransform(1, 0, 0, 1, 0, 0); fxG.clearRect(0, 0, fxCv.width, fxCv.height); }
 
-/* ---------- Menu scene: the title, or the hero screen with its six graves ---------- */
-let menuL = null; const menuKeys = { chrono: {}, warden: {}, blight: {}, bell: {}, lamp: {}, scriv: {}, fire: {} };
+/* ---------- Menu scene: the title, or the hero screen with its seven graves ---------- */
+let menuL = null; const menuKeys = { chrono: {}, warden: {}, blight: {}, bell: {}, lamp: {}, scriv: {}, cutter: {}, fire: {} };
 function drawMenu(t) {
   if (!gl) { mainG.setTransform(DPR, 0, 0, DPR, 0, 0); mainG.clearRect(0, 0, W, H); g = mainG; label(glError, W / 2, H * 0.2, 18, '#ffb0a0', 'center'); return; }
   if (UI.open !== 'hub') { Wake.x = null; Title.draw(t); return; }
@@ -12889,7 +13154,7 @@ function drawMap(mx, my, ms) {
 }
 /** How full the class resource is, 0 to 1. */
 const resFrac = () => clamp(P.res / (P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 100), 0, 1);
-const ORBCOL = { warden: ['#ffb45a', '#6a2c06'], chrono: ['#cfb58e', '#3e3425'], blight: ['#c4f050', '#2a4a08'], bell: ['#ffe07a', '#5a4208'], lamp: ['#5fe8b0', '#0c4434'], scriv: ['#b18cff', '#2c1a5c'] };
+const ORBCOL = { warden: ['#ffb45a', '#6a2c06'], chrono: ['#cfb58e', '#3e3425'], blight: ['#c4f050', '#2a4a08'], bell: ['#ffe07a', '#5a4208'], lamp: ['#5fe8b0', '#0c4434'], scriv: ['#b18cff', '#2c1a5c'], cutter: ['#ffe4ee', '#8a5a72'] };
 function hud(F) {
   const u = PIX() ? 1 : clamp(Math.min(W / 1280, H / 720), 0.62, 1.7), vw = W / u, vh = H / u, C = CLASSES[P.cls];
   g.setTransform(KP, 0, 0, KP, 0, 0);
@@ -12902,7 +13167,7 @@ function hud(F) {
   windowLight('hp', cx - WIN_X, by, hf, P.hitInv > 0.3 ? '#ffb0a0' : '#ff5a40', '#7a0a10', 1); oathHud(cx, vh, by);
   const oc = P.over > 0 ? ['#ffffff', '#b09977'] : ORBCOL[P.cls]; windowLight('res', cx + WIN_X, by, resFrac(), oc[0], oc[1], P.cls === 'warden' ? P.st.maxCharge : P.cls === 'bell' ? 8 : 1); sheet(leadCv);
   label(Math.ceil(P.hp), cx - WIN_X, by - 6, 14, '#fff', 'center', SERIF); label(P.over > 0 ? P.over.toFixed(1) : Math.floor(P.res), cx + WIN_X, by - 6, 14, '#fff', 'center', SERIF);
-  const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= critAt() ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
+  const say = P.over > 0 ? Math.min(3, P.overKills) + ' of 3' : P.cls === 'blight' && P.res >= critAt() ? 'Critical Mass' : P.cls === 'scriv' && P.res >= 100 ? 'Signed next' : P.tethers ? P.tethers + (P.tethers > 1 ? ' Threads' : ' Thread') : ''; if (say) label(say, cx + WIN_X, by - WIN_H - 27, 12, oc[0], 'center', SERIF);
   const S = SLOT_S, h2 = S / 2, yy = vh - 39, lp = skillPoints(hero(P.cls)); P.kit.slice(0, 5).forEach((id, i) => {
     const x = cx + SLOT_X(i); if (!id) { if (lp > 0) { g.strokeStyle = rgba('#ffd66b', 0.55 + Math.sin(gameT * 5) * 0.35); g.lineWidth = 2; g.strokeRect(x - h2 + 2, yy - h2 + 2, S - 4, S - 4); label('+', x, yy + 8, 24, '#ffd66b', 'center', SERIF); } label(barKey(i), x, vh - 4, 12, '#8d887f', 'center'); return; }
     const a = ABIL[id], col = CLASSES[a.cls].col, ready = P.cd[i] <= 0 && P.res >= costOf(id), f = clamp(P.cd[i] / P.cdm[i], 0, 1); g.save(); g.beginPath(); g.rect(x - h2, yy - h2, S, S); g.clip(); const bg = g.createRadialGradient(x, yy + 8, 2, x, yy, 30); bg.addColorStop(0, ready ? rgba(col, 0.42) : 'rgba(69,63,55,.45)'); bg.addColorStop(1, 'rgba(16,13,10,1)'); g.fillStyle = bg; g.fillRect(x - h2, yy - h2, S, S);
@@ -12989,7 +13254,7 @@ function kitGround() {
   if (mine('lamp').length || (cb('vespers') && P.night > 0)) { const w = lampWeb(), n = P.night > 0 ? 1.6 : 1; for (const t of w.tri) { g.beginPath(); for (const q of t) g.lineTo(q.x, q.y); g.closePath(); g.fillStyle = rgba('#5fe8b0', (0.1 + Math.sin(gameT * 5) * 0.02) * n); g.fill(); } for (const [a, b] of w.ln) { line([a.x, a.y, b.x, b.y], rgba('#1f6a50', 0.7), 10); line([a.x, a.y, b.x, b.y], rgba('#5fe8b0', 0.8), 4 * n); for (let i = 0; i < 5; i++) { const q = (gameT * 0.4 + i / 5) % 1; g.fillStyle = '#dcfff0'; g.fillRect(lerp(a.x, b.x, q) - 3, lerp(a.y, b.y, q) - 3, 6, 6); } } }
   if (P.spin > 0) { const r = 130 * P.st.area * spinReach(); circle(P.x, P.y, r, 'rgba(255,217,168,.35)', 3); }
   if (P.red > 0) circle(P.x, P.y, 34, `rgba(224,48,74,${0.5 + Math.sin(gameT * 9) * 0.2})`, 3); if (P.stand > 0) circle(P.x, P.y, 34, 'rgba(255,176,107,.8)', 4); if (P.carbon > 0) circle(P.x, P.y, 40, 'rgba(177,140,255,.6)', 2);
-  fuseGround(); twistGround(); oathGround();
+  fuseGround(); twistGround(); oathGround(); tieGround();
 }
 const NAMES6 = ['MARTEN', 'ALDITH', 'OSWINE', 'HESTER', 'ROWENA', 'TOBIAS', 'EDMUND', 'ISOLDE'];
 /** Things drawn above the 3D figures. */
@@ -12999,13 +13264,13 @@ function kitOver() {
   if (P.spin > 0) { const r = 126 * P.st.area * spinReach(); for (let k = 0; k < 2; k++) { const a = -gameT * 15 + k * Math.PI; for (let i = 2; i < 9; i++) { const q = i / 9, x = P.x + Math.cos(a) * r * q, y = P.y + Math.sin(a) * r * q; oval(IX(x, y), IY(x, y, 26), 3.6, 2.4, '#aeaca8', 1.2); } const x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; glow(IX(x, y), IY(x, y, 24), 26, '#ff9d4d', 0.6); oval(IX(x, y), IY(x, y, 24), 9, 9, '#95938f', 2); } }
   for (const z of zones) if (z.type === 'note') for (const [a, b] of noteLines(z)) { const w = (z.flare > gameT ? 2.4 : 1) * Math.min(1, z.t * 3) * (5 + Math.sin(gameT * 30) * 1.5), p = [IX(a.x, a.y), IY(a.x, a.y, 24), IX(b.x, b.y), IY(b.x, b.y, 24)]; line(p, 'rgba(160,122,60,.7)', w * 2.4); line(p, '#ffe07a', w * 1.2); line(p, '#fffbe6', w * 0.5); }
   for (const z of zones) if (z.type === 'sand') { const X = IX(z.x, z.y), Y = IY(z.x, z.y), w = 13 * Math.min(1, z.age * 4) * Math.min(1, z.t * 3 + 0.3); g.fillStyle = 'rgba(232,211,154,.55)'; g.fillRect(X - w, Y - 300, w * 2, 300); g.fillStyle = 'rgba(255,244,210,.8)'; g.fillRect(X - w * 0.35, Y - 300, w * 0.7, 300); }
-  fuseOver(); twistOver(); oathOver();
+  fuseOver(); twistOver(); oathOver(); tieOver();
   for (const z of zones) if (z.type === 'spore') for (let i = 0; i < 6; i++) { const a = i * 1.05 + z.seed + gameT * 0.5, x = z.x + Math.cos(a) * z.r * 0.5, y = z.y + Math.sin(a) * z.r * 0.5; glow(IX(x, y), IY(x, y, 22), z.r * 0.45, '#a8f04a', 0.22 * Math.min(1, z.t)); }
 }
 /** Shots with their own shape. Returns true when it has drawn one. */
 function kitShot(s) {
   if (s.kind === 'wave') { const f = clamp(s.life * 4, 0, 1); planeAt(20, () => { g.lineCap = 'butt'; for (let i = 0; i < 3; i++) { g.strokeStyle = rgba(i ? s.col : '#fffbe6', f * (1 - i * 0.3)); g.lineWidth = 5 - i; g.beginPath(); g.arc(s.x - Math.cos(s.a) * (22 + i * 11), s.y - Math.sin(s.a) * (22 + i * 11), 28, s.a - 0.85, s.a + 0.85); g.stroke(); } }); return true; }
-  if (twistShotArt(s)) return true;
+  if (twistShotArt(s) || needleArt(s)) return true;
   if (s.kind === 'moth') { const X = IX(s.x, s.y), Y = IY(s.x, s.y, 26 + Math.sin(gameT * 9 + s.y) * 4), f = Math.abs(Math.sin(gameT * 26 + s.x)) * 5 + 2; glow(X, Y, 20, '#ffb45a', 0.7); poly([X, Y, X - 8, Y - f, X - 7, Y + 3], '#ffe2a0', 1, INK); poly([X, Y, X + 8, Y - f, X + 7, Y + 3], '#ffe2a0', 1, INK); return true; }
   return false;
 }
@@ -13090,9 +13355,9 @@ function drawFaces(t) {
   });
 }
 
-/* ---------- Who gets up: six graves round a fire. The chosen hero rises, the rest lie where they fell. ---------- */
+/* ---------- Who gets up: seven graves round a fire. The chosen hero rises, the rest lie where they fell. ---------- */
 const Wake = { up: {}, at: {}, t: 0, x: null, y: null, hit: 0 };
-const GRAVES = { bell: [-196, 74, 0.95], chrono: [-132, -34, 0.9], warden: [-48, -92, 0.82], scriv: [48, -92, 0.74], blight: [132, -34, 0.66], lamp: [196, 74, 0.6] };
+const GRAVES = { bell: [-200, 78, 0.95], chrono: [-158, -20, 0.9], warden: [-88, -84, 0.84], cutter: [0, -112, 0.78], scriv: [88, -84, 0.72], blight: [158, -20, 0.66], lamp: [200, 78, 0.6] };
 function drawWake(t, r, zoom) {
   const dt = clamp(t - Wake.t, 0, 0.1), cls = Save.d.cls, tall = H > W, spotAt = k => { const [sx, d] = GRAVES[k]; return { x: r.px + (d + sx) / 1.6, y: r.py + (d - sx) / 1.6 }; }; Wake.t = t;
   const s = spotAt(cls), z = Cam.zoom = zoom * (tall ? 1.7 : H < 500 ? 1.75 : 1.85), drop = H * (tall ? 0.2 : 0.17) / z / R2, tx = s.x * 0.86 + r.px * 0.14 + drop, ty = s.y * 0.86 + r.py * 0.14 + drop, e = 1 - Math.exp(-dt * 5);
@@ -13416,6 +13681,12 @@ const ITEM_ART = {
   'twist.carbon': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgkei5e4kdbkjha2hlbgfkeie3ie4kefbjha.ahbfekeiei5e2kedbha.2ahbfekeieie3ie2kedbha.2ahbfekei3ei4ekedbha.2ahbfeke3ieie2iekedbha.ahlbfeke3i3e2iekd2bkha2hljbfke5i4ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'twist.redink': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke4i2e4kdbkjha2hlbgfke4i2e4kefbjha.ahbfeke3i4e3kedbha.2ahbfeke2i6e2kedbha.2ahbfeke2i6e2kedbha.2ahbfeke2i6e2kedbha.ahlbfeke3i4e3kd2bkha2hljbfke4i2e4kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'twist.final': '0 51 54 55 56 57 58 139 140 141 142 143 144|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke7i2ekdbkjha2hlbgfke6ieiekefbjha.ahbfeke5ieie2kedbha.2ahbfeke4ieie3kedbha.2ahbfeke3ieie4kedbha.2ahbfeke2i3e5kedbha.ahlbfeke2i2e6kd2bkha2hljbfkeie2i5ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'twist.stitch': '0 51 54 55 56 57 58 107 108 109 110 111 112|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke7i2ekdbkjha2hlbgfke6i3ekefbjha.ahbfeke5i2e3kedbha.2ahbfekeie2i2e4kedbha.2ahbfeke2i3e5kedbha.2ahbfeke3i2e5kedbha.ahlbfeke2ie2ie4kd2bkha2hljbfkeie4ie3kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'twist.baste': '0 51 54 55 56 57 58 107 108 109 110 111 112|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgkeie3ie2iekdbkjha2hlbgfkeie3ie2iekefbjha.ahbfeke2ie2ieie2kedbha.2ahbfeke2ie2ieie2kedbha.2ahbfeke3iei2e3kedbha.2ahbfeke3i4e3kedbha.ahlbfeke4i2e4kd2bkha2hljbfke4i2e4kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'twist.unravel': '0 51 54 55 56 57 58 107 108 109 110 111 112|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgkei2e7kdbkjha2hlbgfke3i2e2ie2kefbjha.ahbfeke5i2eiekedbha.2ahbfeke2i2e4iekedbha.2ahbfekeie2ie2ie2kedbha.2ahbfekeieie2i2e2kedbha.ahlbfeke2ie2ie4kd2bkha2hljbfke3i2e5kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'twist.hem': '0 51 54 55 56 57 58 107 108 109 110 111 112|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke2i2ei2e3kdbkjha2hlbgfkeie6iekefbjha.ahbfekeie6iekedbha.2ahbfeke10kedbha.2ahbfekeie6iekedbha.2ahbfekeie6iekedbha.ahlbfeke10kd2bkha2hljbfke2i2ei2e3kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'twist.mend': '0 51 54 55 56 57 58 107 108 109 110 111 112|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgke2i2e2i2e2kdbkjha2hlbgfkei4ei3ekefbjha.ahbfekei3ei4ekedbha.2ahbfekei4ei3ekedbha.2ahbfeke2i2ei3e2kedbha.2ahbfeke3iei2e3kedbha.ahlbfeke4i2e4kd2bkha2hljbfke4ie5kdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
+  'twist.bobbin': '0 51 54 55 56 57 58 107 108 109 110 111 112|.84a7.3a.2a.3a7b7a.aha2ha.ab7f7bahlh2mhabg3f4e6dbhljhahlhbgkfe9kdbljha2hl2bgkei8ekdbkjha2hlbgfke2i6e2kefbjha.ahbfeke3i4e3kedbha.2ahbfeke3i4e3kedbha.2ahbfeke3i4e3kedbha.2ahbfeke3i4e3kedbha.ahlbfeke2i6e2kd2bkha2hljbfkei8ekdbjiha2hlhbfke9dkcbkihahlhabfd6e3d3cbhk2haha.ab7ed3c3bahkh.a.3a7b7a.aha.12a7.3a.73',
   'echo': '0 19 21 22 23 24 25 105 106 127 128 129|.10a6.13a5b6a.11ab5f6ba.9abg3f2e6fba.8abgf3e8fba.6abgf3l3k4e2dba.6abgf2el2k6e2fba.5abf2el2k8e2fba.4abfe2li5h2k2e3fba.3abfe2k10e3dba.2abfe3k9e3dba.3abfe3k2i5ke3dba.5abfe3k6e3dba.7abfe4k4e2dba.9abfe4k3e2dba.10abfe3k4edba.11abfe2k2ije3ba.10abfe2k2j2e2dba.11abfekje3d2ba.11abfe5d2ceba.10abfe2d4cb2a.12abfdb5a2.14ab2a5.17a2.12',
   'mirror': '0 19 20 21 22 23 105 106 117 118 119 125 126 127 128|.10ab2a.19abf2ba.16a2bfe2fba.14ab2fehgefba2.11abf2eohgoefb2a.9abfe2o2hgo2ef2ba.7abfe2ohohgo3e2fba.5abfeo2ho2hgo5efba.3abfeo6hgo4n2efba.2abfe3o4hgo3ne3dba.3abfk2e2o2hgo2e2m2dba.4abfk2j2e2hge2m3ldba.4abfej5hgm4ledba.4abfej5hgm3l2edba.4abfej5hgm2l3dba.6abfj5hgml4dba.6abfj5hgl5dba.6abfej3ihgl4dcba.6abfej2i2hgl4dcba.7abfe4hged3cba.8abfd8c3ba.9ab12a.11a12.30',
   'letter': '0 3 9 19 21 22 23 24 25 58|.35a6.13a5d6a.11ad5h6da.9adi2h3g5bhda.8adih2g6bcbda.7adih2g6bcbghda.6adh2g3j2gbcbg2fda.6adhg4j2bcbg4hda.5adhg3jg2jbg5fda.5adhg3jg2jg6fda.4adhg4j4g5fda.5adhg3jg4jg4fda.5adhg3jg4jg4fda.6adhg12fda.7adhg11fda.7adhg10fda.9adhg8f2da.9adhg7f2eda.10adhg2f5d2a.12adhfd5a2.14ad2a5.17a2.37',
@@ -13489,6 +13760,7 @@ const ITEM_ART = {
   'ct.bell': '0 19 21 22 23 95 96 97 98 147|.10ab2a.18a2be2ba2.14a2b2eiheb2a2.11ab2e2ihd2e2b2a.9abe2dihd2gfde2ba.7abe2dihd4f3deba.5abe2dihd5f4deba.4abed2id5f6cba.4abed3id3f7cba.4abed4ij5f4cba.4abed4j3ij3f3cba.3abed5j2i3j2f3deba.2abed5j2i3j2f3dcba.2abed5ji5jf3dcba.2abed5j3ij3f4cba.2abed6j5if3dcba.3abed9f2ifdcba.5abed8fi2dcba.7abed6fi2c2ba.9abecd4i2cb2a.11ab2ed2ihcba2.13a2beihcba.17abdcba.19ab2a.10',
   'ct.lamp': '0 19 21 22 23 147 159 160 161 162|.10ab2a.18a2be2ba2.14a2b2ejieb2a2.11ab2e2jid2e2b2a.9abe2djid2hgde2ba.7abe2djid4g3deba.5abe2djid5g4deba.4abed2jd5g6cba.4abed3jd3g7cba.4abed4jf5g4cba.4abed4f3jf3g3cba.3abed5f3j2f2g3deba.2abed5f2j3f2g3dcba.2abed5fj5fg3dcba.2abed5f2j3f2g4cba.2abed6f5jg3dcba.3abed9g2jgdcba.5abed8gj2dcba.7abed6gj2c2ba.9abecd4j2cb2a.11ab2ed2jicba2.13a2bejicba.17abdcba.19ab2a.10',
   'ct.scriv': '0 19 21 22 23 143 144 145 146 147|.10ab2a.18a2be2ba2.14a2b2eiheb2a2.11ab2e2ihd2e2b2a.9abe2dihd2gfde2ba.7abe2dihd4f3deba.5abe2dihd5f4deba.4abed2id5f6cba.4abed3id3f7cba.4abed4ij5f4cba.4abed4j4i2jf3cba.3abed5j3i2j2f3deba.2abed5j2i2j3f3dcba.2abed5ji2j4f3dcba.2abed5jij5f4cba.2abed6j5if3dcba.3abed9f2ifdcba.5abed8fi2dcba.7abed6fi2c2ba.9abecd4i2cb2a.11ab2ed2ihcba2.13a2beihcba.17abdcba.19ab2a.10',
+  'ct.cutter': '0 19 21 22 23 111 112 113 114 147|.10ab2a.18a2be2ba2.14a2b2eiheb2a2.11ab2e2ihd2e2b2a.9abe2dihd2gfde2ba.7abe2dihd4f3deba.5abe2dihd5f4deba.4abed2id5f6cba.4abed3id3f7cba.4abed4ij5f4cba.4abed4jij3ijf3cba.3abed5j2ijij2f3deba.2abed5j3ij3f3dcba.2abed5ji2ji2jf3dcba.2abed5ji2ji2jf4cba.2abed6j5if3dcba.3abed9f2ifdcba.5abed8fi2dcba.7abed6fi2c2ba.9abecd4i2cb2a.11ab2ed2ihcba2.13a2beihcba.17abdcba.19ab2a.10',
   'base.chisel': '0 3 5 7 8 9 10 59 61 63 64 65 67 71 72 73|.19a2.19a3b2a.17ab3f2ba.15abf3e2fba.13abfe3gedba.12abfe3gedba.13abfe2ge2dba.12abfe2gfe2dba.11abfe2gfe2dba.10a2bfe2gfecdba.10am2bfegfcdb2a.10ampbfegfedba2.10amp3bfed2ba.11amp3o2bfb2a.12amp2o3nbma.12ahmpo3n3ma.11ahlmo3n3ma.11ahl2mo2n3ma.11ahl2kim5a.12ahlk3jiha2.13ahk3j2ha.15ahk2j2ha.17ah4a.19a4.18',
   'base.shears': '0 3 7 8 9 10 91 95 96 97 98 163 166 167 168 169 170|.5a3.8a3.9ab3a.6ab3a.7abf2eba.4abf3ba.6abfedba.4abfedba.7abedeba.2abfedba.8abed2eba2bfe2dba.9abedcba2bfedba.10abed2eb2fe2dba.11abedcb2fedba.13abedbfedba.14abedg2edba.15abgk2gba.16agk2jhga.12a5lgihgla5.7al5ong2o2l5a.5alqp2lnml4onlp2ola.3alq3lpl3a2l3plo3la.2alpqlal2n2l2p2l2alonla.alp2la.aln2l2p2la.aln2la.alpla3ln2l2p2la3lnla.2alo2l3m2la2lo2l3m2la.3alon3mla.2alon3mla.5al2n2la.4aln2l2a.7a2l2a.6al2a2.4',
   'base.hammer': '0 3 6 8 9 10 59 63 64 69 70 71 91 93 94 95 96 97 98|.7a9.14am9a2.11amr9m2a.9amrq9r2ma.7amrq12rma.6amrsrq10pma.5amrqsq13ma.4amrqsq11p2ma.4amrsrq10p2oma.3am20a.amr3q13p4ma2mrp4o4b2o6n3ma.am8bf2bm8a.3a7bf2edba7.10abe2dcba.16akb4ja.17agi2ga.18agi2ga.17al5ka.16akj5a.17agi2ga.18agi2ga.18agi2ga.18agihga.9',
@@ -13795,6 +14067,7 @@ function oathGauge() {
   if (oa('rot')) return [(P.rot || 0) / rotMax(), '#a8f04a', P.rot >= 1 ? `Poison ${Math.floor(P.rot)}: ${Math.floor(P.rot) * 4}% more damage` : ''];
   if (oa('maw')) return [n / 10, '#ff9d4d', n ? `${n} pulled: ${n * 4}% more damage` : ''];
   if (oa('ledger.total')) return [n / 10, '#c9adff', n ? `${n} copied: ${n * 3}% more damage` : ''];
+  if (oa('fray')) return P.loose > gameT ? [(P.loose - gameT) / 3, '#ffd3e0', 'No cooldowns'] : [(P.ends || 0) / endsNeeded(), '#ff7fa8', P.ends >= endsNeeded() ? 'Loose Ends: use a skill' : P.ends ? `Loose Ends ${P.ends} of ${endsNeeded()}` : ''];
   if (oa('second.pocket')) return [(P.pocket || 0) / 3, '#b9a5ff', P.pocket ? `Pocketed ${P.pocket * 12}%` : '']; return null;
 }
 function oathGround() {
@@ -14064,6 +14337,59 @@ Object.assign(MODEL, {
   offhandI: () => prop(limb([0, 0, 0], [0, 2, 0], 6, 6, GOLD, 0.8, 8), ball([0, 8, 0], [4, 6, 4], '#ffe0a0', 1.8), [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(p => limb([p[0] * 4, 2, p[1] * 4], [p[0] * 4, 14, p[1] * 4], 0.7, 0.7, GOLD, 0.8, 4)), limb([0, 14, 0], [0, 18, 0], 6, 1, GOLD, 0.8, 8))
 });
 /* =====================================================================
+   8y. THREAD-CUTTER ART: the hero, the Bobbin, Pins, Threads, needles and icons
+   ===================================================================== */
+const SHROUD = '#d8cdc4', ROSE = '#8a2f4c', ROSED = '#5e2036', SILK = '#ff7fa8';
+/** One blade of a pair of shears, held like a long knife with its finger ring. */
+const shearBlade = s => [limb([-9, -12, 0], [-4, -12, 0], 1.3, 1.2, ROSE, 0.2, 7), part(tube(0.24, 12), [-12, -12, 0], Q(1.57, 0, 0), [4.4, 4.4, 4.4], ROSE, 0.2), slab([-2, -12, 0], [3, 2.2, 5], GOLD, 0.9), slab([9, -12, s * 0.6], [20, 0.9, 4.4], '#c4c8d0', 1), limb([19, -12, s * 0.6], [29, -12, s * 1.6], 2.3, 0.1, '#c4c8d0', 1, 4), limb([0, -11.4, s * 2.6], [27, -11.4, s * 1.8], 0.45, 0.2, SILK, 1.8, 4)];
+Object.assign(MODEL, {
+  // Thread-Cutter: a shroud-maker in funeral cloth, hem pinned up for running, a pincushion on the arm and a spool on the back
+  cutter: () => human({
+    dim: { sw: 7.2, hw: 3.4 }, ...bootLeg('#4a2a34', '#2c1a20', 2.6),
+    body: [robe([[9.6, -9], [7.6, -4], [5.8, 1], [6, 8], [7, 13], [5.4, 18], [2.6, 21]], ROSE, 0, 7, 0.16), tatter(9, -8, 9, SHROUD, 8), robe([[6.6, 0], [7, 2.4], [6.6, 4.6]], '#2c1a20', 0.1, 1, 0), slab([0, 9, 0], [12.6, 2, 13.6], SHROUD, 0, Q(0.55, 0, 0)), robe([[8.2, 12], [7.4, 16], [3.4, 20.6]], SHROUD, 0, 6, 0.14),
+      limb([-9, 9, -7], [-9, 9, 7], 3.6, 3.6, SILK, 0.7, 10), limb([-9, 9, -8.4], [-9, 9, -7], 5.4, 5.4, WOOD, 0, 10), limb([-9, 9, 7], [-9, 9, 8.4], 5.4, 5.4, WOOD, 0, 10), chainOf([[-9, 5.6, 4], [-14, -3, 7], [-12, -14, 5]], 0.5, 0.3, SILK, 1.6), [-3, 0, 3].map(z => limb([6.8, 1, z], [8, -4.4, z * 1.1], 0.35, 0.2, '#c4c8d0', 1, 4))],
+    head: [ball([0, 4.6, 0], [4.3, 5.5, 4.2], '#b08d7c'), ball([-1.2, 6, 0], [4.7, 5.2, 4.8], '#1f161a'), robe([[5.6, 5.2], [5.8, 8], [4, 11.2], [0.4, 12.4]], SHROUD, 0, 5, 0.1), slab([3.4, 2.4, 0], [2.6, 3.6, 6.4], ROSED), mirror(s => ball([4.1, 5.4, s * 1.7], [0.6, 0.7, 1], '#ffd3e0', 2)), chainOf([[-4, 6, 0], [-9, 3, 1], [-12, -5, 2]], 1.8, 0.6, '#1f161a'), limb([-7, 11, -6], [-2, 9, 7], 0.5, 0.3, '#c4c8d0', 1, 4)],
+    arm: (s, l) => [limb([0, 1, 0], [0, -l, 0], 2.8, 2.4, ROSE), ...(s > 0 ? [ball([0, -5, 2.6], [3, 2.6, 2.2], SILK, 0.3)] : [])], fore: (s, l) => [limb([0, 1, 0], [0, -l + 1, 0], 2.5, 2.4, SHROUD), [3, 6, 9].map(y => limb([0, -y, 0], [0, -y - 0.9, 0], 2.8, 2.8, ROSED, 0, 8)), ball([0, -l - 0.6, 0], 1.9, '#b08d7c')],
+    right: shearBlade(1), left: shearBlade(-1)
+  }),
+  Zbobbin: () => prop(limb([0, 0, 0], [0, 4, 0], 13, 12, WOOD, 0, 12), limb([0, 4, 0], [0, 26, 0], 7.4, 7.4, SILK, 0.9, 12), [8, 13, 18, 23].map(y => limb([0, y - 1, 0], [0, y, 0], 7.9, 7.9, ROSE, 0.3, 12)), limb([0, 26, 0], [0, 30, 0], 12, 13, WOOD, 0, 12), limb([0, 30, 0], [0, 38, 0], 1.2, 0.8, IRON, 0.9, 6), slab([9, 31, 0], [3, 2, 3], GOLD, 0.8))
+});
+Object.assign(ZCOL, { hem: SILK, bobbin: SILK, sewn: SILK });
+/** A line of running stitches round a circle. */
+const stitched = (x, y, r, a, w, turn) => { g.setLineDash([15, 9]); g.lineDashOffset = turn; circle(x, y, r, rgba(SILK, a), w); g.setLineDash([]); };
+Object.assign(ZDRAW, {
+  hem(z, a, inn) { const r = z.r * inn; g.fillStyle = rgba(cb('hemfire') ? '#ff8a4a' : SILK, 0.1 * a); g.beginPath(); g.arc(z.x, z.y, r, 0, TAU); g.fill(); circle(z.x, z.y, r, rgba(ROSED, 0.7 * a), 8); stitched(z.x, z.y, r, 0.95 * a, 4, gameT * 26); stitched(z.x, z.y, r * 0.93, 0.4 * a, 2, -gameT * 18); },
+  bobbin(z, a) { stitched(z.x, z.y, z.reach, 0.32 * a, 2, gameT * 60); circle(z.x, z.y, 24, rgba(SILK, 0.7 * a), 3); },
+  sewn(z, a) { stitched(z.x, z.y, 24, 0.9 * a, 3, gameT * 40); }
+});
+function tieGround() { for (const { a, b } of P.ties) { line([a.x, a.y, b.x, b.y], 'rgba(30,8,16,.45)', 5); for (const q of [a, b]) if (q.peg) circle(q.x, q.y, 9, rgba(SILK, 0.9), 2.5); } if (P.loose > gameT) stitched(P.x, P.y, 38, 0.95, 4, gameT * 120); }
+/** Threads hang a little when slack and go straight when they are about to snap. Pins stick out of whoever holds them. */
+function tieOver() {
+  const far = Math.min(CUT.snap * 1.4, snapAt()); g.lineCap = 'round';
+  for (const { a, b, at } of P.ties) {
+    if (!inView(a.x, a.y) && !inView(b.x, b.y)) continue; const x1 = IX(a.x, a.y), y1 = IY(a.x, a.y, a.peg ? 12 : a.boss ? 50 : 26), x2 = IX(b.x, b.y), y2 = IY(b.x, b.y, b.peg ? 12 : b.boss ? 50 : 26), k = clamp(dist(a, b) / far, 0, 1), sag = 22 * (1 - k), new1 = clamp(1 - (gameT - at) * 3, 0, 1), big = isBig(a) || isBig(b);
+    for (const [c, w] of [['rgba(94,20,44,.8)', 6], [k > 0.85 && Math.floor(gameT * 12) % 2 ? '#ffffff' : SILK, big ? 3.4 : 2.6], ['#ffe9f0', 1 + new1 * 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 + sag * 2, x2, y2); g.stroke(); }
+    for (const n of [a, b]) if (n.peg) { const X = IX(n.x, n.y), Y = IY(n.x, n.y); line([X, Y, X, Y - 13], INK, 5); line([X, Y, X, Y - 13], '#c4c8d0', 2.6); oval(X, Y - 14, 4.4, 2.6, '#e6e9f0', 1.4, INK); }
+    const q = (gameT * 0.9 + at) % 1, u = 1 - q, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + sag * 2; glow(u * u * x1 + 2 * u * q * mx + q * q * x2, u * u * y1 + 2 * u * q * my + q * q * y2, 12, SILK, 0.8);
+  }
+  for (const e of foes) { if (!(e.pins > 0) || e.dead || !inView(e.x, e.y)) continue; const X = IX(e.x, e.y), Y = IY(e.x, e.y, e.boss ? 62 : 34), fade = e.pinT - gameT < 1.5 && Math.floor(gameT * 8) % 2; if (fade) continue; for (let i = 0; i < e.pins; i++) { const a = -2.3 + i * 0.72, r = 9 + e.r * 0.5, x = X + Math.cos(a) * r, y = Y + Math.sin(a) * r, x0 = X + Math.cos(a) * 3, y0 = Y + Math.sin(a) * 3; line([x0, y0, x, y], INK, 3.6); line([x0, y0, x, y], '#e6e9f0', 1.8); oval(x, y, 3.2, 3.2, SILK, 1.4, INK); } }
+}
+/** A needle with its tail of thread. */
+function needleArt(s) {
+  if (s.kind !== 'needle') return false; const v = hypot(s.vx, s.vy) || 1, px = s.x - s.vx / v * 44, py = s.y - s.vy / v * 44, mx = s.x - s.vx / v * 20, my = s.y - s.vy / v * 20, X = IX(s.x, s.y), Y = IY(s.x, s.y, 24); glow(X, Y, 14, SILK, 0.6);
+  line([IX(px, py), IY(px, py, 24), IX(mx, my), IY(mx, my, 24)], SILK, 2); line([IX(mx, my), IY(mx, my, 24), X, Y], INK, s.r > 8 ? 6 : 4.4); line([IX(mx, my), IY(mx, my, 24), X, Y], '#f4f6fb', s.r > 8 ? 3.4 : 2.2); return true;
+}
+Object.assign(NEWICON, {
+  snips: (L, A, c) => { L([-6, 4, 9, -13], 3.4); L([6, 4, -9, -13], 3.4); for (const x of [-8, 8]) oval(x, 9, 4.4, 4.4, 'rgba(0,0,0,0)', 2.8, c); },
+  slipstitch: (L, A, c) => { for (const x of [-13, -4, 5]) L([x, 5, x + 5, 5], 3); poly([4, -11, 14, -4, 4, 3], c, 0); L([-10, -4, 5, -4], 3); },
+  stitch: (L, A, c) => { L([-13, 12, 12, -12], 3.4); poly([14, -14, 12, -5, 5, -12], c, 0); for (const [x, y] of [[-8, 1], [-1, -6], [1, 8]]) oval(x, y, 2.4, 2.4, c, 0); },
+  baste: (L, A, c) => { for (const a of [-0.6, -0.2, 0.2, 0.6]) { const x = Math.sin(a), y = -Math.cos(a); L([x * 6, 12 + y * 6, x * 26, 12 + y * 26], 2.6); } L([-9, 12, 9, 12], 3); },
+  unravel: (L, A, c) => { L([-13, -9, -4, -9, 1, -2, -5, 4, 2, 10, 13, 10], 3); poly([9, 4, 15, 10, 9, 15], c, 0); oval(-12, 3, 2.4, 2.4, c, 0); oval(8, -9, 2.4, 2.4, c, 0); },
+  hem: (L, A, c) => { g.setLineDash([6, 4]); oval(0, 0, 12, 12, 'rgba(0,0,0,0)', 3, c); g.setLineDash([]); oval(0, 0, 4, 4, c, 0); },
+  mend: (L, A, c) => { L([-13, 7, 13, -7], 3); for (const x of [-8, -1, 6]) L([x - 2, -x * 0.54 - 6, x + 3, -x * 0.54 + 6], 2.4); },
+  bobbin: (L, A, c) => { L([-10, -12, 10, -12], 4); L([-10, 12, 10, 12], 4); for (const y of [-6, -1, 4]) L([-7, y + 2, 7, y], 3); L([7, 6, 14, 3], 2); }
+});
+/* =====================================================================
    9. UI: title, Sanctuary, boons, character sheet, end screens
    ===================================================================== */
 const uiEl = document.getElementById('ui');
@@ -14111,7 +14437,7 @@ const summary = () => `<dl class="sum">${[['Time', fmtTime(run.time)], ['Slain',
 
 const storyNote = () => { const c = camp(), e = epiCount(c); return `${!c.began ? 'The story has not begun.' : c.a >= AREAS.length ? 'The story is told.' : `${CHAPTERS[AREAS[c.a].ch].n}: ${AREAS[c.a].n}.`}${e ? ` ${e} of ${EPITAPHS.length} epitaphs read.` : ''}${Save.d.mapsOpen ? ' Maps are open.' : ''}`; };
 /** Toughness, speed, reach and difficulty out of five, for the hero screen. */
-const HEROFACTS = { chrono: [2, 4, 5, 3], warden: [5, 2, 2, 1], blight: [3, 3, 4, 3], bell: [4, 3, 3, 5], lamp: [3, 4, 4, 4], scriv: [3, 5, 2, 4] };
+const HEROFACTS = { chrono: [2, 4, 5, 3], warden: [5, 2, 2, 1], blight: [3, 3, 4, 3], bell: [4, 3, 3, 5], lamp: [3, 4, 4, 4], scriv: [3, 5, 2, 4], cutter: [3, 5, 3, 4] };
 const SCREENS = {
   hub() {
     const s = Save.d, C = CLASSES[s.cls];
@@ -14151,7 +14477,7 @@ const ICON = {
   onslaught: 'M4 20 18 6M14 4h6v6M4 14l6 6', precision: 'M12 3v6M12 15v6M3 12h6M15 12h6M12 5a7 7 0 1 0 .01 0', vitality: 'M12 20C4 14 3 10 5 7c2-3 6-2 7 1 1-3 5-4 7-1 2 3 1 7-7 13', warding: 'M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6z',
   agility: 'M4 8h9M2 12h9M4 16h9M13 5l7 7-7 7', slayer: 'M5 11a7 7 0 0 1 14 0v4l-3 1v4H8v-4l-3-1zM9 11h.01M15 11h.01', chrono: 'M6 3h12M6 21h12M7 3c0 6 10 12 10 18M17 3c0 6-10 12-10 18', warden: 'M12 8a4 4 0 1 0 .01 0M4 12a8 8 0 0 1 5-7M20 12a8 8 0 0 1-5 7',
   blight: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10', delving: 'M5 21V10a7 7 0 0 1 14 0v11M9 21v-8h6v8', mining: 'M4 9c5-6 11-6 16 0M12 5v16', herbalism: 'M12 21V9M12 13C6 13 4 9 4 5c5 0 8 3 8 8M12 11c0-4 3-7 8-7 0 5-3 7-8 7',
-  smithing: 'M3 8h13c0 3 2 4 5 4v2h-7v3h3v3H7v-3h3v-3C6 14 3 12 3 8', alchemy: 'M5 9h14l-2 9a3 3 0 0 1-3 2h-4a3 3 0 0 1-3-2zM9 5c0-2 3 0 3-2M14 6c0-2 2 0 2-2', bell: 'M10 4h4M12 4c-5 0-6 4-6 8 0 3-2 4-2 5h16c0-1-2-2-2-5 0-4-1-8-6-8M10 20h4', lamp: 'M8 8h8l-1 11H9zM7 8l5-5 5 5M12 11v5M7 21h10', scriv: 'M20 4 9 15l-2 5 5-2L20 7zM4 21h7M14 6l4 4',
+  smithing: 'M3 8h13c0 3 2 4 5 4v2h-7v3h3v3H7v-3h3v-3C6 14 3 12 3 8', alchemy: 'M5 9h14l-2 9a3 3 0 0 1-3 2h-4a3 3 0 0 1-3-2zM9 5c0-2 3 0 3-2M14 6c0-2 2 0 2-2', bell: 'M10 4h4M12 4c-5 0-6 4-6 8 0 3-2 4-2 5h16c0-1-2-2-2-5 0-4-1-8-6-8M10 20h4', lamp: 'M8 8h8l-1 11H9zM7 8l5-5 5 5M12 11v5M7 21h10', scriv: 'M20 4 9 15l-2 5 5-2L20 7zM4 21h7M14 6l4 4', cutter: 'M8 3l8 13M16 3 8 16M6 15.5a3 3 0 1 0 .01 0M18 15.5a3 3 0 1 0 .01 0M12 9.5h.01',
   sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4v6M8 14v6', save: 'M4 4h13l3 3v13H4zM8 4v5h7V4M7 20v-7h10v7', leave: 'M13 4H5v16h8M10 12h10M16 8l4 4-4 4', runecutting: 'M12 3 4 9l8 12 8-12zM4 9h16M12 3l-3 6 3 12 3-12z'
 };
 const icon = (k, col) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="stroke:${col}"><path d="${ICON[k]}"/></svg>`;
@@ -14226,12 +14552,12 @@ const nodeText = n => n.kind === 'sock' ? '<p>Holds one fractured or Mirror-Cut 
 SCREENS.tree = () => {
   const h = hero(), own = new Set(h.tree), st = treeStart(Save.d.cls); own.add(st); const path = new Set(Deep.node ? treePath(Deep.node) : []), n = Deep.node && TREE[Deep.node], C = CLASSES[Save.d.cls]; let lines = '', dots = '';
   for (const id in TREE) for (const t of TREE[id].to) if (id < t) { const a = TREE[id], b = TREE[t], on = own.has(id) && own.has(t), pt = (path.has(id) || own.has(id)) && (path.has(t) || own.has(t)) && (path.has(id) || path.has(t)); lines += `<line data-l="${id}|${t}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="${on ? 'on' : pt ? 'pt' : ''}${a.br && b.br ? ' span' : ''}" ${a.br && b.br ? `style="--c:${a.col}"` : ''}/>`; }
-  for (const id in TREE) { const q = TREE[id], r = { small: 9, note: 18, key: 24, start: 27, sock: 19 }[q.kind], sign = q.kind === 'start' ? q.cls : q.kind === 'small' || q.kind === 'sock' ? null : THEME_ICON[q.th], on = own.has(id), can = !on && q.to.some(t => own.has(t)) && !spanBarred(id, h); dots += `<g data-node="${id}" ${q.kind === 'start' ? '' : 'tabindex="0" role="button"'} aria-label="${q.kind === 'start' ? CLASSES[q.cls].name : q.n}" class="nd ${q.kind} ${on ? 'on' : ''} ${can ? 'can' : ''} ${path.has(id) ? 'pt' : ''} ${nodeSleeps(q, h) ? 'asleep' : ''} ${Deep.node === id ? 'sel' : ''}" style="--c:${q.kind === 'start' ? CLASSES[q.cls].col : q.col}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})">${q.kind === 'sock' ? sockShape(r, insets(h)[id]) : (q.kind === 'key' ? `<path class="halo" d="M0-${r + 9}L${r + 9} 0 0 ${r + 9}-${r + 9} 0z"/><path d="M0-${r}L${r} 0 0 ${r}-${r} 0z"/>` : `<circle class="halo" r="${r + (sign ? 6 : 5)}"/><circle r="${r}"/>`) + (sign ? `<path class="sign" transform="scale(${(r / 17).toFixed(2)}) translate(-12 -12)" d="${ICON[sign]}"/>` : `<circle class="in" r="${r * 0.45}"/>`)}</g>`; }
+  for (const id in TREE) { const q = TREE[id], r = { small: 9, note: 18, key: 24, start: TREE_START[q.cls] % 2 ? 22 : 27, sock: 19 }[q.kind], sign = q.kind === 'start' ? q.cls : q.kind === 'small' || q.kind === 'sock' ? null : THEME_ICON[q.th], on = own.has(id), can = !on && q.to.some(t => own.has(t)) && !spanBarred(id, h); dots += `<g data-node="${id}" ${q.kind === 'start' ? '' : 'tabindex="0" role="button"'} aria-label="${q.kind === 'start' ? CLASSES[q.cls].name : q.n}" class="nd ${q.kind} ${on ? 'on' : ''} ${can ? 'can' : ''} ${path.has(id) ? 'pt' : ''} ${nodeSleeps(q, h) ? 'asleep' : ''} ${Deep.node === id ? 'sel' : ''}" style="--c:${q.kind === 'start' ? CLASSES[q.cls].col : q.col}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})">${q.kind === 'sock' ? sockShape(r, insets(h)[id]) : (q.kind === 'key' ? `<path class="halo" d="M0-${r + 9}L${r + 9} 0 0 ${r + 9}-${r + 9} 0z"/><path d="M0-${r}L${r} 0 0 ${r}-${r} 0z"/>` : `<circle class="halo" r="${r + (sign ? 6 : 5)}"/><circle r="${r}"/>`) + (sign ? `<path class="sign" transform="scale(${(r / 17).toFixed(2)}) translate(-12 -12)" d="${ICON[sign]}"/>` : `<circle class="in" r="${r * 0.45}"/>`)}</g>`; }
   const names = THEMES.map((t, i) => { const a = (i * 30 - 90) * Math.PI / 180; return `<text x="${(Math.cos(a) * 1055).toFixed(0)}" y="${(Math.sin(a) * 1030 + 10).toFixed(0)}" fill="${t.col}" data-go="${i}">${t.n}</text>`; }).join('');
   // carved rings behind the nodes, and a little of each branch's colour
   const back = `<defs>${THEMES.map((t, i) => `<radialGradient id="tg${i}"><stop offset="0" stop-color="${t.col}" stop-opacity=".13"/><stop offset="1" stop-color="${t.col}" stop-opacity="0"/></radialGradient>`).join('')}</defs>${THEMES.map((t, i) => { const a = (i * 30 - 90) * Math.PI / 180; return `<circle cx="${(Math.cos(a) * 720).toFixed(0)}" cy="${(Math.sin(a) * 720).toFixed(0)}" r="390" fill="url(#tg${i})"/>`; }).join('')}${[[118, 2, ''], [128, 6, '2 8'], [578, 2, ''], [588, 8, '2 13'], [1120, 3, ''], [1134, 14, '3 22'], [1150, 3, '']].map(q => `<circle class="ringc" r="${q[0]}" stroke-width="${q[1]}" stroke-dasharray="${q[2]}"/>`).join('')}`;
   const left = pointsLeft(h), act = !n || n.kind === 'start' ? '' : own.has(n.id) ? (canRefund(n.id) ? '<button class="alt" data-act="unnode">Refund this point</button>' : '<p class="dim">Other points depend on this one.</p>') : spanBarred(n.id, h) ? `<p class="dn1">You already hold ${BRIDGE_MAX} bridges. Refund one first.</p>` : path.size && path.size <= left ? `<button class="go" data-act="node">Take for ${path.size} ${path.size > 1 ? 'points' : 'point'}</button>` : `<p class="dim">Needs ${path.size} ${path.size > 1 ? 'points' : 'point'}. You have ${left}.</p>`;
-  return page(`<div class="split wide treemap" style="--c:${n ? n.col || C.col : C.col}"><svg id="tree" data-seekable viewBox="${(Deep.view = Deep.view || treeView()).join(' ')}">${back}${lines}${names}${dots}</svg><div class="pane">${cap(left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), h.tree.length ? '<button class="quiet" data-act="untree">Refund all</button>' : '')}${n && n.kind !== 'start' ? `<h3>${n.n}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${nodeText(n)}${nodeSleeps(n, h) ? `<p class="dn1">Asleep while you wear ${wearsUlt(h, 'own') ? ULTRAS.own.n : ULTRAS.page.n}.</p>` : ''}<div class="acts2">${act}</div>${facetPane(n, h)}` : `<p class="dim">Pick a node. ${Input.touch ? 'Pinch' : 'Scroll'} to zoom, drag to move. Pick a branch's name to go there.</p><p class="dim">${Object.keys(TREE).length - 6} nodes. ${h.tree.length} taken.</p>${facetNote(h)}`}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="treeview:all">Whole tree</button><button class="alt" data-act="treeview:home">My start</button>${undoBtn()}</div>${seekBox()}</div><div id="nodetip" hidden></div></div>`);
+  return page(`<div class="split wide treemap" style="--c:${n ? n.col || C.col : C.col}"><svg id="tree" data-seekable viewBox="${(Deep.view = Deep.view || treeView()).join(' ')}">${back}${lines}${names}${dots}</svg><div class="pane">${cap(left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), h.tree.length ? '<button class="quiet" data-act="untree">Refund all</button>' : '')}${n && n.kind !== 'start' ? `<h3>${n.n}${n.kind === 'key' ? ' <small>keystone</small>' : ''}</h3>${nodeText(n)}${nodeSleeps(n, h) ? `<p class="dn1">Asleep while you wear ${wearsUlt(h, 'own') ? ULTRAS.own.n : ULTRAS.page.n}.</p>` : ''}<div class="acts2">${act}</div>${facetPane(n, h)}` : `<p class="dim">Pick a node. ${Input.touch ? 'Pinch' : 'Scroll'} to zoom, drag to move. Pick a branch's name to go there.</p><p class="dim">${Object.keys(TREE).length - Object.keys(TREE_START).length} nodes. ${h.tree.length} taken.</p>${facetNote(h)}`}<div class="treego"><button class="alt zm" data-act="treezoom:out" aria-label="Zoom out">-</button><button class="alt zm" data-act="treezoom:in" aria-label="Zoom in">+</button><button class="alt" data-act="treeview:all">Whole tree</button><button class="alt" data-act="treeview:home">My start</button>${undoBtn()}</div>${seekBox()}</div><div id="nodetip" hidden></div></div>`);
 };
 /** Zoom with the wheel, pan by dragging, select with a click. */
 /** Whole tree on a big screen; on a phone, the part around the hero's start. */
@@ -14275,7 +14601,7 @@ SCREENS.learn = () => {
   const facts = [cost, a.cd >= 1 ? `${a.cd}s cooldown` : '', HEAVY.has(id) ? 'heavy (breaks poise faster)' : '', step ? '' : r ? `rank ${r} of ${RANK_MAX}` : ''].filter(Boolean).join(', ');
   const schools = `<div class="schools" role="group" aria-label="Class">${[cls, ...Object.keys(CLASSES).filter(q => q !== cls)].map(q => `<button class="${q === sch ? 'on' : ''}" style="--c:${CLASSES[q].col}" data-act="school:${q}" aria-pressed="${q === sch}" aria-label="${CLASSES[q].name}" title="${CLASSES[q].name}">${icon(q, 'currentColor')}</button>`).join('')}</div>`;
   const pane = `<h3>${a.n}${own ? '' : ` <small>${S.name}</small>`}</h3><p>${a.t}</p>${facts ? `<p class="dim">${facts[0].toUpperCase() + facts.slice(1)}</p>` : ''}${!step && r < RANK_MAX ? `<div class="acts2"><button class="go" data-act="learn:${id}" ${canLearn(id, h) ? '' : 'disabled'}>${r ? 'Rank up' : open ? 'Learn' : `Opens at level ${at}`}</button>${r ? `<small>+${Math.round(RANK_DMG * 100)}% damage, ${Math.round(RANK_CD * 100)}% faster</small>` : ''}</div>` : ''}${r && !born ? `<div class="wearon"><span>${touch ? 'Put on button' : 'Put on key'}</span>${[0, 1, 2].map(i => `<button class="slot ${slot === i ? 'on' : ''}" data-act="slotTo:${i}_${id}" aria-pressed="${slot === i}">${touch ? i + 1 : esc(barKey(i + 1))}</button>`).join('')}${page5.length && borrowed(id, cls) ? page5.map((q, i) => `<button class="slot ${q === id ? 'on' : ''}" data-act="slotX:${i}_${id}" aria-pressed="${q === id}">${touch ? i + 4 : esc(barKey(i + 5))}</button>`).join('') : ''}</div>` : ''}${born || step ? '' : twistNote(id) + comboNote(id)}`;
-  const note = own ? '' : `<p class="dim note">${h.lvl < BORROW_AT ? `From level ${BORROW_AT} you can learn from any class.` : `Any ${C.name} can learn these. ${{ chrono: 'Slowed foes still take double from them.', warden: 'Charges they would give back become ' + C.res + '.', blight: 'Pools still react with each other.', bell: 'A beat rings while you wear one. Cast on it for 60% more.', lamp: 'Lamps still join with burning thread.', scriv: 'Letters stay on foes for any of these to cash.' }[sch]}`}</p>`;
+  const note = own ? '' : `<p class="dim note">${h.lvl < BORROW_AT ? `From level ${BORROW_AT} you can learn from any class.` : `Any ${C.name} can learn these. ${{ chrono: 'Slowed foes still take double from them.', warden: 'Charges they would give back become ' + C.res + '.', blight: 'Pools still react with each other.', bell: 'A beat rings while you wear one. Cast on it for 60% more.', lamp: 'Lamps still join with burning thread.', scriv: 'Letters stay on foes for any of these to cash.', cutter: 'Their Pins and Threads hold just as well. Your own attacks plant none.' }[sch]}`}</p>`;
   return page(split(cap(h.lvl < 2 ? 'Reach level 2 to learn a skill' : left > 0 ? ptsTxt(left) : 'Next point at level ' + (h.lvl + 1), Object.keys(h.sk).length ? '<button class="quiet" data-act="unlearn">Refund all</button>' : '') + schools + cap(own ? S.name + ', your class' : S.name) + all.map(line).join('') + note, pane, id, CLASSES[a.cls].col));
 };
 
@@ -14420,7 +14746,7 @@ function hudTouch(F) {
   const bw = tall ? 150 : 176, he = hero(P.cls); bar(12, 12, bw, 15, P.hp / P.st.maxHp, P.hitInv > 0.3 ? '#ffb0a0' : '#e0403c', '#3a0a18'); label(Math.ceil(P.hp) + ' / ' + P.st.maxHp, 12 + bw / 2, 24, 12, '#fff', 'center');
   if (P.cls === 'warden') for (let i = 0; i < P.st.maxCharge; i++) { const w = (bw - (P.st.maxCharge - 1) * 5) / P.st.maxCharge; bar(12 + i * (w + 5), 34, w, 7, P.res - i, C.resCol); } else bar(12, 34, bw, 7, resFrac(), P.over > 0 ? '#ffffff' : C.resCol);
   g.fillStyle = '#1d1a14'; g.fillRect(12, 47, bw, 3); g.fillStyle = '#a79273'; g.fillRect(12, 47, bw * clamp(he.lvl >= CHAR_MAX ? 1 : he.xp / charNeed(he.lvl), 0, 1), 3);
-  let y = 66; if (P.over > 0) { label('Overdrive ' + Math.min(3, P.overKills) + ' of 3', 12, y, 12, '#bff0ff'); y += 16; } else if (P.cls === 'blight' && P.res >= 100) { label('Critical Mass', 12, y, 12, '#d8ff8a'); y += 16; } else if (P.cls === 'scriv' && P.res >= 100) { label('Next skill is Signed', 12, y, 12, '#c9adff'); y += 16; } else if (P.cls === 'bell' && P.res >= 1) { label('Tempo ' + Math.floor(P.res), 12, y, 12, '#ffe07a'); y += 16; }
+  let y = 66; if (P.over > 0) { label('Overdrive ' + Math.min(3, P.overKills) + ' of 3', 12, y, 12, '#bff0ff'); y += 16; } else if (P.cls === 'blight' && P.res >= 100) { label('Critical Mass', 12, y, 12, '#d8ff8a'); y += 16; } else if (P.cls === 'scriv' && P.res >= 100) { label('Next skill is Signed', 12, y, 12, '#c9adff'); y += 16; } else if (P.cls === 'bell' && P.res >= 1) { label('Tempo ' + Math.floor(P.res), 12, y, 12, '#ffe07a'); y += 16; } else if (P.tethers) { label(P.tethers + (P.tethers > 1 ? ' Threads' : ' Thread'), 12, y, 12, '#ffb3cb'); y += 16; }
   const bk = Object.keys(run.boons); bk.forEach((k, i) => label(BOONS[k].ic, 20 + (i % 8) * 20, y + (i >> 3) * 18, 15, '#ff9ab0', 'center', '"Segoe UI Symbol","Apple Symbols",sans-serif', 400)); if (bk.length) y += 18 * Math.ceil(bk.length / 8);
   const sa = inHub() ? 1 : glance('shards', Save.d.shards + ' ' + carrying()); if (sa > 0) { g.globalAlpha = sa; poly([16, y - 11, 20, y - 5, 16, y + 2, 12, y - 5], '#9fe8ff', 1); label(shardLine(), 26, y, 12, '#e6faff'); y += 16; } g.globalAlpha = 1; y += holdRow(12, y, 20);
   if (Save.d.task) { const q = Save.d.task, a = glance('task', q.k + q.n); if (a > 0) { g.globalAlpha = a; label(`${FOES[q.k].n} ${q.n} of ${q.need}`, 12, y, 12, '#cdc8c1'); } } g.globalAlpha = 1;
@@ -14564,7 +14890,7 @@ SCREENS.files = () => {
   const i = Files.on, d = Save.file(i), has = Save.used(d), f = has && fileFacts(d), here = Save.live && i === Save.i, name = `File ${i + 1}`;
   const list = Array.from({ length: FILES }, (_, n) => { const q = Save.file(n), u = Save.used(q), t = u && fileFacts(q); return row('file:' + n, n === i, u ? CLASSES[t.cls].col : '#8b857b', u ? `${CLASSES[t.cls].name}, level ${t.lvl}` : 'Empty', Save.live && n === Save.i ? 'playing' : '', `<b class="num">${n + 1}</b>`, u ? '' : 'low'); }).join('');
   const facts = has && [['Story', esc(f.story)], ['Skill levels, total', fmt(f.skills)], ['Soul Shards', fmt(f.shards)], ...(f.others ? [['Other heroes', f.others]] : []), ...(f.at ? [['Last played', f.at]] : [])];
-  const pane = !has ? `<h3>${name}</h3><p>Empty. A new game starts with every hero and every skill at level 1, and no gear.</p><div class="acts2"><button class="go" data-act="filenew" data-main>Start a new game</button></div><p class="dim">To try the endgame, skip the story: all six heroes at level ${ENDGAME.lvl} with skills and gear, and maps of every tier.</p><div class="acts2"><button class="alt" data-act="fileend">Start at the endgame</button></div>`
+  const pane = !has ? `<h3>${name}</h3><p>Empty. A new game starts with every hero and every skill at level 1, and no gear.</p><div class="acts2"><button class="go" data-act="filenew" data-main>Start a new game</button></div><p class="dim">To try the endgame, skip the story: every hero at level ${ENDGAME.lvl} with skills and gear, and maps of every tier.</p><div class="acts2"><button class="alt" data-act="fileend">Start at the endgame</button></div>`
     : Files.sure ? `<h3>${Files.sure === 'over' ? `Start file ${i + 1} over?` : `Erase file ${i + 1}?`}</h3><p>${CLASSES[f.cls].name}, level ${f.lvl}${f.others ? `, and ${f.others}` : ''}. All hero levels, skill levels, gear, quests and story in this file will be lost. This cannot be undone.</p><p class="dim">Your other files stay as they are.</p><div class="acts2"><button class="alt" data-act="filesure" data-main>Keep it</button><button class="go" data-act="${Files.sure === 'over' ? 'filenew' : 'filegone'}">${Files.sure === 'over' ? 'Start over' : 'Erase'}</button></div>`
     : `<div class="asker">${face(f.cls)}<div><h3>${CLASSES[f.cls].name}</h3><p class="dim">${name}, level ${f.lvl}</p></div></div><div class="acts2"><button class="go" data-act="fileplay" data-main>${here ? 'Keep playing' : 'Play this file'}</button><button class="alt" data-act="filesure:over">Start over</button><button class="quiet" data-act="filesure:gone">Erase</button></div><table>${facts.map(q => `<tr><th>${q[0]}</th><td>${q[1]}</td></tr>`).join('')}</table>`;
   return shell('solo', '<div class="tabs"><h2>Save files</h2></div>', `<span class="dim">${Save.healed.has(i) ? 'This file was damaged. It was brought back from its second copy.' : 'Each file is a separate game.'}</span>`, split(list, pane, i + (Files.sure || ''), has ? CLASSES[f.cls].col : undefined), 'unfiles');
@@ -14601,7 +14927,7 @@ function growTree(h, cls) {
   while (pointsLeft(h) > 0) { const id = Object.keys(TREE).filter(q => TREE[q].kind !== 'key' && canTake(q, h)).sort((a, b) => nodeWorth(TREE[b], cls) - nodeWorth(TREE[a], cls))[0]; if (!id) break; h.tree.push(id); }
 }
 /** What each hero's gear is made of: weapon, armour material, and an offhand where the weapon leaves a hand free. */
-const MADE_OF = { chrono: ['staff', 'linen'], warden: ['hammer', 'slate'], blight: ['chisel', 'linen', 'lantern'], bell: ['hammer', 'slate'], lamp: ['staff', 'shroud'], scriv: ['quill', 'wire', 'buckler'] };
+const MADE_OF = { chrono: ['staff', 'linen'], warden: ['hammer', 'slate'], blight: ['chisel', 'linen', 'lantern'], bell: ['hammer', 'slate'], lamp: ['staff', 'shroud'], scriv: ['quill', 'wire', 'buckler'], cutter: ['shears', 'shroud'] };
 /** One good piece of gear with chosen affixes. base: what it is made of, if its slot has that. */
 function fitItem(set, slot, rar, affixes, uniq, jew, base) {
   const it = makeItem(rar, slot); if (uniq) it.uniq = uniq; else delete it.uniq; if (base) it.base = base; const word = base ? baseWord(base, slot) : pick(SLOT_NAMES[slot]);
@@ -14614,7 +14940,7 @@ function endgameHero(cls, set) {
   const p = POOL[cls]; h.eq = [p[1], p[2], p[3]]; for (const id of h.eq) h.sk[id] = RANK_MAX; for (const id of p.slice(4, 7)) h.sk[id] = 1; h.sk[p[0]] = Math.min(RANK_MAX - 1, skillPoints(h)); for (const id of p.slice(4, 7)) h.sk[id] += Math.min(RANK_MAX - 1, skillPoints(h));
   growTree(h, cls);
   h.gems = [['brutal', 'chain', 'siphon', 'keen'], ...[1, 2, 3].map(() => ['brutal', 'haste', 'expose', 'cull', 'reap', 'wide'])].map((want, a) => want.filter(g => gemFits(cls, a, g)).slice(0, 4).map(g => [g, set.gem]));
-  const [wb, fam, off] = MADE_OF[cls]; h.gear.gloves = fitItem(set, 'gloves', set.rar, ['aspd', 'crit', 'dmg'], null, 'topaz', fam); h.gear.boots = fitItem(set, 'boots', set.rar, ['move', 'hp', 'cdr'], null, 'jade', fam); if (off) h.gear.offhand = fitItem(set, 'offhand', set.rar, ['area', 'hp', 'crit'], null, 'ruby', off);
+  const [wb, fam, off] = MADE_OF[cls] || [OLD_BASES.weapon[cls][0], 'linen']; h.gear.gloves = fitItem(set, 'gloves', set.rar, ['aspd', 'crit', 'dmg'], null, 'topaz', fam); h.gear.boots = fitItem(set, 'boots', set.rar, ['move', 'hp', 'cdr'], null, 'jade', fam); if (off) h.gear.offhand = fitItem(set, 'offhand', set.rar, ['area', 'hp', 'crit'], null, 'ruby', off);
   h.gear.weapon = fitItem(set, 'weapon', 3, ['dmg', 'aspd', 'crit', 'critDmg'], 'lance', 'opal', wb); h.gear.helm = fitItem(set, 'helm', set.rar, ['hp', 'cdr', 'armor'], 'leech', 'ruby', fam); h.gear.armor = fitItem(set, 'armor', set.rar, ['hp', 'armor', 'regen'], 'ward', 'jade', fam);
   h.gear.ring = fitItem(set, 'ring', set.rar, ['dmg', 'crit', 'aspd'], 'giant', 'topaz'); h.gear.relic = fitItem(set, 'relic', set.rar, ['hp', 'dmg', 'cdr'], 'critRes', 'ruby');
   const c = camp(h); c.a = AREAS.length; c.began = 1; c.done = 1; c.f.truth = 1; c.end = { wren: 1 }; EPITAPHS.forEach((e, i) => { c.epi[i] = 1; });
@@ -15342,12 +15668,12 @@ const Title = {
     x.lineWidth = 1.2; for (let i = 0; i < W2 / 5; i++) { const X = a0 + hash2(i, 71) * (a1 - a0); if (Math.abs(X - cx) < 60) continue; const Y = lip(X) + 2 + hash2(i, 72) * 20, h = 6 + hash2(i, 73) * 14; x.strokeStyle = i % 3 ? '#0b0e11' : '#3b4146'; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X, Y - h * 0.6, X + (hash2(i, 74) - 0.3) * 9, Y - h); x.stroke(); }
   },
 
-  /* ---------- The six, seen from the ground ---------- */
+  /* ---------- The seven, seen from the ground ---------- */
   company(t, wide) {
     if (!this.rigs) {
       const s = new THREE.Scene(), key = new THREE.DirectionalLight('#ff9a48', 5.2), sky = new THREE.HemisphereLight('#6f8cb0', '#1a1410', 0.62), back = new THREE.DirectionalLight('#9cc0e0', 1.5); back.position.set(-90, 60, -30); s.add(key, key.target, sky, back, back.target); this.rigs = { s, key, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000), fire: new Rig('brazier') }; for (const k of Object.keys(CLASSES)) this.rigs[k] = new Rig(k); for (const k of ['fire', ...Object.keys(CLASSES)]) { this.rigs[k].material(Mat.std); s.add(this.rigs[k].root); }
     }
-    const R = this.rigs, me = Save.d.cls, rest = ['bell', 'chrono', 'warden', 'scriv', 'blight', 'lamp'].filter(k => k !== me), spots = [[-196, 14], [-126, -16], [66, -22], [128, 2], [196, 16]], put = (k, sx, d, a) => { R[k].root.position.set((sx + d) * R2, 0, (d - sx) * R2); R[k].root.rotation.y = -a; R[k].root.visible = true; }, U3 = 1.5; // one model unit is U3 units of the picture
+    const R = this.rigs, me = Save.d.cls, rest = ['bell', 'chrono', 'warden', 'cutter', 'scriv', 'blight', 'lamp'].filter(k => k !== me), spots = [[-212, 14], [-158, -14], [-108, -26], [66, -22], [128, 2], [196, 16]], put = (k, sx, d, a) => { R[k].root.position.set((sx + d) * R2, 0, (d - sx) * R2); R[k].root.rotation.y = -a; R[k].root.visible = true; }, U3 = 1.5; // one model unit is U3 units of the picture
     put('fire', 0, 6, 0); put(me, -56 / U3, 14, 0.42); rest.forEach((k, i) => { put(k, spots[i][0] / U3, spots[i][1], 0.785 - Math.sign(spots[i][0]) * (0.3 + Math.abs(spots[i][0]) * 0.0021)); R[k].root.visible = wide; });
     for (const k of [me, ...rest]) { const n = k.charCodeAt(0); R[k].pose({ walk: 0, move: 0, wind: 0, strike: 0, t: t * 0.8 + n, cast: k === 'blight' ? 0.3 : 0, hold: 0.42 }); if (R[k].j.head) { R[k].j.head.rotation.y += Math.sin(t * 0.31 + n) * 0.22; R[k].j.head.rotation.z -= 0.06 + Math.sin(t * 0.23 + n * 2) * 0.05; } }
     const f = 1 + Math.sin(t * 11) * 0.07 + Math.sin(t * 27) * 0.05 + Math.sin(t * 5.3) * 0.05; R.key.intensity = 5.2 * f;

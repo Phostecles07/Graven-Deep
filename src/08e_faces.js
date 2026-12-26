@@ -32,9 +32,9 @@ function drawFaces(t) {
   });
 }
 
-/* ---------- Who gets up: six graves round a fire. The chosen hero rises, the rest lie where they fell. ---------- */
+/* ---------- Who gets up: seven graves round a fire. The chosen hero rises, the rest lie where they fell. ---------- */
 const Wake = { up: {}, at: {}, t: 0, x: null, y: null, hit: 0 };
-const GRAVES = { bell: [-196, 74, 0.95], chrono: [-132, -34, 0.9], warden: [-48, -92, 0.82], scriv: [48, -92, 0.74], blight: [132, -34, 0.66], lamp: [196, 74, 0.6] };
+const GRAVES = { bell: [-200, 78, 0.95], chrono: [-158, -20, 0.9], warden: [-88, -84, 0.84], cutter: [0, -112, 0.78], scriv: [88, -84, 0.72], blight: [158, -20, 0.66], lamp: [200, 78, 0.6] };
 function drawWake(t, r, zoom) {
   const dt = clamp(t - Wake.t, 0, 0.1), cls = Save.d.cls, tall = H > W, spotAt = k => { const [sx, d] = GRAVES[k]; return { x: r.px + (d + sx) / 1.6, y: r.py + (d - sx) / 1.6 }; }; Wake.t = t;
   const s = spotAt(cls), z = Cam.zoom = zoom * (tall ? 1.7 : H < 500 ? 1.75 : 1.85), drop = H * (tall ? 0.2 : 0.17) / z / R2, tx = s.x * 0.86 + r.px * 0.14 + drop, ty = s.y * 0.86 + r.py * 0.14 + drop, e = 1 - Math.exp(-dt * 5);

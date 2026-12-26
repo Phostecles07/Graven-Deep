@@ -2,7 +2,7 @@
    5. PLAYER: movement and the three class kits
    ===================================================================== */
 function newPlayer(cls) {
-  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1, 1, 1], close: 0, cb: {}, tw: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0, 0, 0], onB: [0, 0, 0, 0, 0, 0, 0], oath: null, left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
+  srcAb = -1; P = { cls, ks: {}, gemx: [{}, {}, {}, {}], work: null, moveT: 0, x: 0, y: 0, vx: 0, vy: 0, aim: 0, ax: 0, ay: 0, gear: hero(cls).gear, uniq: {}, cd: [0, 0, 0, 0, 0, 0, 0], cdm: [1, 1, 1, 1, 1, 1, 1], res: 0, hp: 1, inv: 0, hitInv: 0, flash: 0, wardT: 0, hitCount: 0, frenzy: 0, frenzyT: 0, over: 0, overKills: 0, combo: 0, comboT: 0, bulwark: 0, absorbed: 0, anchor: null, dash: null, zip: null, walk: 0, idleT: 0, castT: 0, potions: 3, maxPotions: 3, swing: null, slow: 0, stormT: 0, crowd: 0, drain: 0, kit: [], rank: [], k: 1, beat: 0, beatN: 0, split: 0, spin: 0, stand: 0, bitter: 0, orbit: 0, night: 0, carbon: 0, red: 0, boost: [1, 1, 1, 1, 1, 1, 1], close: 0, cb: {}, tw: {}, nm: { g: null, l: null, gd: 0, ld: 0 }, castN: [0, 0, 0, 0, 0, 0, 0], castT0: [0, 0, 0, 0, 0, 0, 0], onB: [0, 0, 0, 0, 0, 0, 0], oath: null, ties: [], tethers: 0, lastPin: null, left: null, dodgeCd: 0, keen: 0, keenFrom: 0, keenHit: -1 };
   computeStats(); P.maxPotions = P.potions = flasks(); P.hp = P.st.maxHp; if (cls === 'warden') P.res = P.st.maxCharge;
 }
 const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.cls === 'bell' ? 1 + P.res * 0.03 : 1) * nameSpeed() * oathHaste();
@@ -10,6 +10,7 @@ const castRate = () => P.st.aspd * (1 + frenzy()) * (P.over > 0 ? 1.6 : 1) * (P.
 /** Slot a skill is worn in right now, or -1. */
 const slotOf = id => P.kit.indexOf(id);
 function setCd(i, base) {
+  if (P.loose > gameT && isWorn(i)) { P.cd[i] = P.cdm[i] = 0.3; return; }
   if (i > 0 && i < 4 && ul('clapper')) return clapCd(i);
   const c = (i === 0 ? base * (holds('hammer') ? BASE.hammer.slow : 1) / castRate() : base * P.st.cdr * (i === 4 ? 1 + 0.2 * bn('quake') : 1) * (P.over > 0 && P.kit[i] !== 'rewind' ? 0.5 : 1) * (isWorn(i) ? 1 - RANK_CD * (P.rank[i] - 1) : 1)) / (i < 4 ? strideRate() : 1);
   const h = gem('haste', i); P.cd[i] = P.cdm[i] = i && uq('mirror') && chance(0.12) ? 0.15 : c / (1 + h / 100); if (i === 4) spareDash();
@@ -195,7 +196,7 @@ const CAST = {
 const STRIDE = 60;
 function footfall(ox, oy) {
   const d = hypot(P.x - ox, P.y - oy); if (d < 0.2) { P.stepD = STRIDE * 0.6; return; } if ((P.stepD = (P.stepD || 0) + d) < STRIDE) return; P.stepD -= STRIDE; P.foot = !P.foot;
-  Snd.step2(tileAt(P.x, P.y) === 2 ? 'wet' : ['stone', 'earth', 'wood', 'grit', 'hall'][L.bi], P.foot, { warden: 1.5, bell: 1.2, chrono: 0.75, scriv: 0.75 }[P.cls] || 0.95);
+  Snd.step2(tileAt(P.x, P.y) === 2 ? 'wet' : ['stone', 'earth', 'wood', 'grit', 'hall'][L.bi], P.foot, { warden: 1.5, bell: 1.2, chrono: 0.75, scriv: 0.75, cutter: 0.7 }[P.cls] || 0.95);
   if (tileAt(P.x, P.y) === 2) burst(P.x, P.y, L.biome.haz, 4, 90, 2.5, 0.3, 200); else if (L.bi === 3 || L.bi === 1) burst(P.x, P.y, L.bi === 3 ? '#cfc9b9' : '#7a6a52', 2, 40, 2.5, 0.35);
 }
 
@@ -222,7 +223,7 @@ function updatePlayer(dt) {
   }
   if (P.cls === 'blight') { if (P.idleT > 3) P.res = Math.max(0, P.res - 5 * dt); }
   if (ks('host') || ks('lone') || epiOn('masons')) P.close = foes.reduce((n, e) => n + (!e.dead && !e.calm && dist(e, P) < 260 ? 1 : 0), 0);
-  tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt); tickBases(dt);
+  tickKit(dt); tickFuse(dt); tickUltra(dt); tickOaths(dt); tickBases(dt); tickTies(dt);
   // Aim
   if (Input.touch && Input.tAim) { const q = Input.tAim; P.aim = q.a; P.ax = P.x + Math.cos(q.a) * q.d; P.ay = P.y + Math.sin(q.a) * q.d; }
   else if (Input.usingPad) {

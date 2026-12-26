@@ -7,11 +7,15 @@ let srcAb = -1;                     // ability index whose effect is resolving, 
 function hero(cls = Save.d.cls) {
   if (run && run.lent && run.lent.cls === cls) return run.lent.h;
   const h = Save.d.ch[cls] || (Save.d.ch[cls] = { lvl: 1, xp: 0, tree: [], gear: {}, gems: [[], [], [], []] });
-  if (!h.gift) { h.gift = 1; addGem('brutal', 1); addGem(cls === 'warden' || cls === 'scriv' ? 'wide' : 'fork', 1); }
+  if (!h.gift) { h.gift = 1; addGem('brutal', 1); addGem(/warden|scriv|cutter/.test(cls) ? 'wide' : 'fork', 1); }
   if (!h.sk) giveSkills(h, cls);
+  if (cls === 'cutter' && !h.shears) { h.shears = 1; if (!h.gear.weapon) h.gear.weapon = ownShears(); }
   if (!Array.isArray(h.pack)) h.pack = [];
   return h;
 }
+
+/** The Thread-Cutter gets up with a pair of shears in hand. */
+const ownShears = () => recalc({ slot: 'weapon', rar: 0, lvl: 1, pl: 0, base: 'shears', name: 'Shroud Shears', stats: [[BASES.shears.im[0], 1]] });
 
 /* ---------- Learned skills ---------- */
 /** Heroes from before skill points keep the three skills they had, as far as their level pays for them. */
