@@ -7,7 +7,7 @@ EVENTS.hush = {
   from: 5, odds: () => 0.1, words: 'a Silence Zone',
   build(lv, ev, from, boss) {
     const way = wayTo(from, boss), fit = eventRooms(lv, from, boss).filter(r => way.includes(r)); if (!fit.length) return; const a = pick(fit), b = way[way.indexOf(a) + 1]; lv.hush = chance(0.5) && fit.includes(b) ? [a, b] : [a];
-    for (const r of lv.hush) { lv.traps = lv.traps.filter(t => !inRoom(r, t.x, t.y, t.kind === 'vent' ? -160 : 0)); for (const s of doorways(r)) lv.props.push({ kind: 'husharch', x: s.x, y: s.y, r: -90, hp: 1e9, room: r, seed: 0, rot: s.rot, sealed: false, use: null }); }
+    for (const r of lv.hush) { r.claimed = 1; lv.traps = lv.traps.filter(t => !inRoom(r, t.x, t.y, t.kind === 'vent' ? -160 : 0)); for (const s of doorways(r)) lv.props.push({ kind: 'husharch', x: s.x, y: s.y, r: -90, hp: 1e9, room: r, seed: 0, rot: s.rot, sealed: false, use: null }); }
   },
   tick(dt, ev) {
     if (P.dead || !L.hush) return; if (hushed()) { ev.t = HUSH.keep; return; }

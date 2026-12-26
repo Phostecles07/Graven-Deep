@@ -77,7 +77,9 @@ function pourPane(m) {
 Object.assign(ACT, {
   mix(k) { if (!mix(k)) return no(); changed('glass'); },
   pour(k) { const m = Save.d.maps[Deep.map], r = pour(k, m); if (!r) return no(); Deep.msg = r === true ? '' : r; sortMaps(); Deep.map = Save.d.maps.indexOf(m); changed(k === 'black' ? 'boom' : 'glass'); },
-  topour() { const m = heldAt(Wall.on)[Wall.map] || heldAt(Wall.on)[0]; sortMaps(); Deep.map = Math.max(0, Save.d.maps.indexOf(m)); Deep.mmode = 'pour'; ACT.page('maps'); }
+  topour() { toTable('pour'); }
 });
+/** From the wall to the map table, with the same map picked. */
+function toTable(mode) { const m = heldAt(Wall.on)[Wall.map] || heldAt(Wall.on)[0]; sortMaps(); Deep.map = Math.max(0, Save.d.maps.indexOf(m)); Deep.mmode = mode; ACT.page('maps'); }
 /** What the hero carries more of than two on the weapon, for the Names page. */
 function overNote(h) { const l = SLOTS.filter(s => h.gear[s] && h.gear[s].over); return l.length ? cap('Over-Carved on your gear') + l.map(s => { const it = h.gear[s], k = it.over; return `<p>${inNames(k)} on your ${s}. ${overWorks(it) ? `Works at ${inShare}%, and weighs ${overWeight(k, nameDepth(k))}.` : 'Asleep: two extra names work already, or it is on your weapon too.'}</p>`; }).join('') : ''; }

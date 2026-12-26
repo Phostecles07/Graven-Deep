@@ -98,7 +98,7 @@ EVENTS.rift = {
   from: RIFT.from, odds: () => RIFT.odds + atl('rift') + (atl('thin') ? 0.04 : 0), words: 'an Echoing Rift',
   build(lv, ev, from, boss) {
     if (!ev.c) { ev.c = pick(Object.keys(POOL).filter(k => k !== Save.d.cls)); ev.ask = pick(Object.keys(RIFT_ASK)); } if (ev.done && !ev.offer) return;
-    const r = pick(eventRooms(lv, from, boss)); if (r) lv.props.push({ kind: 'riftdoor', x: r.px, y: r.py, r: 1, hp: 1e9, room: r, seed: 0, sealed: true, col: CLASSES[ev.c].col, use: ev.offer ? 'Choose what to keep' : 'Look into the Rift', go: 'rift' });
+    const r = pick(eventRooms(lv, from, boss)); if (!r) return; r.claimed = 1; lv.props.push({ kind: 'riftdoor', x: r.px, y: r.py, r: 1, hp: 1e9, room: r, seed: 0, sealed: true, col: CLASSES[ev.c].col, use: ev.offer ? 'Choose what to keep' : 'Look into the Rift', go: 'rift' });
   },
   tick() { if (run.state === 'play' && !(gameT < (this.at || 0))) { this.at = gameT + 0.5; if (!inFight() && L.props.some(p => p.kind === 'riftdoor' && !p.sealed && dist(p, P) < 260)) teach('rift'); } }
 };
