@@ -3,7 +3,7 @@
    ===================================================================== */
 /** Whose model speaks for a name in the dialogue. */
 const FACE_OF = { you: 'hero', You: 'hero', hessel: 'npc_hessel', wren: 'npc_wren', edrin: 'npc_edrin', Edrin: 'npc_edrin', pim: 'npc_pim', tobin: 'npc_tobin', osmer: 'boss_eye', 'King Osmer': 'boss_eye', Marrec: 'boss_bone', 'Mother Graft': 'boss_brood', 'The Six Clerks': 'boss_choir', Brannoc: 'boss_cinder', Ysolde: 'boss_moth', 'Aldous Quill': 'boss_quill', Halloran: 'boss_door' };
-const faceOf = who => { const f = FACE_OF[who]; return f === 'hero' ? Save.d.cls : f || null; };
+const faceOf = who => { const f = FACE_OF[who]; return f === 'hero' ? lookOf(Save.d.cls) : f || null; };
 const faceRigs = {}, faceCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000);
 /** Bounds of a posed model: [centre, size]. */
 function boundsOf(o) {
@@ -27,7 +27,7 @@ function drawFaces(t) {
     faceCam.position.set(f.c.x + 200, f.c.y + (f.man ? 34 : 90), f.c.z + 120); faceCam.lookAt(f.c); faceCam.left = faceCam.bottom = -f.half; faceCam.right = faceCam.top = f.half; faceCam.updateProjectionMatrix();
     const px = PIX(), w = Math.min(px ? cv2.width / 2 : cv2.width, LW, LH); U.lmOn.value = 0; gl.setRenderTarget(null); gl.setViewport(0, 0, w, w); gl.setClearColor('#000000', 0);
     if (px) { postRT.viewport.set(0, 0, w, w); gl.setRenderTarget(postRT); gl.clear(); gl.render(pScene, faceCam); gl.setRenderTarget(null); gl.clear(); gl.setViewport(0, 0, LW, LH); postMat.uniforms.fxOn.value = 0; gl.render(postScene, postCam); postMat.uniforms.fxOn.value = 1; postRT.viewport.set(0, 0, LW, LH); } else { gl.clear(); gl.render(pScene, faceCam); }
-    const x = cv2.getContext('2d'), S = cv2.width, col = CLASSES[k] ? CLASSES[k].col : /^boss|eye/.test(k) ? '#a04a3a' : '#8c7c62', bg = x.createRadialGradient(S * 0.62, S * 0.36, S * 0.05, S / 2, S / 2, S * 0.78); bg.addColorStop(0, rgba(col, 0.55)); bg.addColorStop(0.55, rgba(col, 0.16)); bg.addColorStop(1, 'rgba(8,7,6,1)');
+    const x = cv2.getContext('2d'), S = cv2.width, C = CLASSES[k.split('.')[0]], col = C ? C.col : /^boss|eye/.test(k) ? '#a04a3a' : '#8c7c62', bg = x.createRadialGradient(S * 0.62, S * 0.36, S * 0.05, S / 2, S / 2, S * 0.78); bg.addColorStop(0, rgba(col, 0.55)); bg.addColorStop(0.55, rgba(col, 0.16)); bg.addColorStop(1, 'rgba(8,7,6,1)');
     if (whole) x.clearRect(0, 0, S, S); else { x.fillStyle = '#14110d'; x.fillRect(0, 0, S, S); x.fillStyle = bg; x.fillRect(0, 0, S, S); } x.imageSmoothingEnabled = !px; x.drawImage(glCv, 0, glCv.height - w, w, w, 0, 0, S, S); pScene.remove(r.root);
   });
 }
@@ -41,7 +41,7 @@ function drawWake(t, r, zoom) {
   if (Wake.x === null) { Wake.x = tx; Wake.y = ty; } Wake.x += (tx - Wake.x) * e; Wake.y += (ty - Wake.y) * e; Cam.x = Wake.x; Cam.y = Wake.y;
   const f = 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 27) * 0.02; beginLights('#1b1d26'); light(r.px, r.py, 330 * f, '#ffb45e', 0.95); light(r.px, r.py, 170 * f, '#fff0d8', 0.7); torchLights(t); rigFor(menuKeys.fire, 'brazier').place(r.px, r.py, 0, 0);
   for (const k in GRAVES) {
-    const p = spotAt(k), on = k === cls, u = Wake.up[k] = clamp((Wake.up[k] === undefined ? +on : Wake.up[k]) + (on ? dt * 1.7 : -dt * 2.4), 0, 1), q = ease(u), rig = rigFor(menuKeys[k], k), C = CLASSES[k], hs = rig.def.dim.hip * rig.def.scale, out = 1 - q;
+    const p = spotAt(k), on = k === cls, u = Wake.up[k] = clamp((Wake.up[k] === undefined ? +on : Wake.up[k]) + (on ? dt * 1.7 : -dt * 2.4), 0, 1), q = ease(u), rig = rigFor(menuKeys[k], lookOf(k)), C = CLASSES[k], hs = rig.def.dim.hip * rig.def.scale, out = 1 - q;
     if (u > 0) { light(p.x, p.y, 210, C.col, 0.75 * q); light(p.x, p.y, 120, '#fff4e0', 0.5 * q); } if (on && u >= 1 && Wake.last !== k) { Wake.last = k; Wake.hit = t; }
     const flour = on ? clamp(1 - (t - Wake.hit) * 1.5, 0, 1) : 0; rig.material(out > 0.85 ? Mat.dead : Mat.std); rig.place(p.x, p.y, 0, lerp(2.4 + GRAVES[k][2], 0.785 + Math.sin(t * 0.6) * 0.1, q)); rig.pose({ walk: 0, move: out * 0.4, wind: flour > 0.6 ? 0.8 : 0, strike: flour > 0 && flour <= 0.6 ? flour * 1.6 : 0, t: t + p.x, cast: k === 'blight' ? 0.3 : 0, hold: 0.45 });
     rig.tilt.rotation.z = 1.46 * out; rig.tilt.position.set(hs * out, 7 * rig.def.scale * out, 0); const g0 = menuKeys['g' + k] || (menuKeys['g' + k] = {}), st = rigFor(g0, 'epi'); st.place(p.x - 34, p.y - 34, 0, Math.PI / 4);

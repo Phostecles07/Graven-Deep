@@ -16,7 +16,7 @@ const steps = (a, b, gap = 0.36, v = 0.5) => every(a, b, gap, () => Score.step(v
 const STONE = [168, 18];
 
 const FILMS = {
-  intro: () => { const hero = Save.d.cls; return {
+  intro: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: 'Graven Deep',
     score: [...chords(0, 6.1, [DM, BB, GM, AM, DM, BB, GM, AM, DM]), ...tuneAt(7.2, 1.25, n => Score.bell(n, 0.07, 3.4)), ...tuneAt(26, 1.25, n => Score.bow(n - 12, 1.7, 0.03)), [47.1, () => Score.toll(0.7)], ...tuneAt(56.5, 0.95, n => Score.bell(n, 0.06, 3)), [0, () => Score.rain(22, 0.05)], [0, () => Score.wind(8, 160, 0.09)], [32, () => Score.rain(43, 0.06)]],
     shots: [
@@ -47,13 +47,13 @@ const FILMS = {
         } },
       { d: 13.5, cut: 'flash', stage: 'rim', amb: t => (t > 2.3 && t < 2.42) || (t > 2.5 && t < 2.66) ? '#d0dcf0' : '#2a3446', cam: (t, k) => { const e = span(t, 0, 8.6), f = smooth(span(t, 6.8, 13.5)); return [lerp(lerp(546, 566, e), 520, f), lerp(lerp(384, 362, e), 330, f), lerp(lerp(3.2, 2.6, e), 1.35, f)]; }, say: [[0.9, 4, 'Now you wake in the rain upon the rim,'], [4.3, 7.5, 'a chisel in your hand,'], [8, 12.3, 'and a silence where your name should be.']], ev: [[2.3, () => Score.thunder(1)], [4.2, () => Score.step(0.8)], [4.4, () => Score.chisel(0.6)], [5.8, () => Score.step(1)]],
         act(t, k, S) {
-          const up = smooth(span(t, 3.6, 6)); S.put('hero', hero, 560, 370, lerp(0.35, FC, up), { lie: 1 - up, hold: 0.45, nod: up > 0.95 ? smooth(span(t, 6, 6.6)) * (1 - smooth(span(t, 8.4, 9.4))) * 0.5 : 0, look: t > 9.4 ? Math.sin((t - 9.4) * 1.1) * 0.5 : 0 }); S.light(560, 370, 250, '#c8d8f0', 0.8); S.light(560, 370, 130, CLASSES[hero].col, 0.45); if (up < 0.6) { S.put('chisel', 'cs_chisel', 590, 392, 0.4); S.light(590, 392, 60, '#ffffff', 0.6); if (t > 2.3 && t < 3.6) S.air(596, 394, 4, (X, Y) => { const r = Math.sin(span(t, 2.3, 3.6) * Math.PI) * 9; line([X - r, Y, X + r, Y], '#ffffff', 1.6); line([X, Y - r, X, Y + r], '#ffffff', 1.6); }); }
+          const up = smooth(span(t, 3.6, 6)); S.put('hero', hero, 560, 370, lerp(0.35, FC, up), { lie: 1 - up, hold: 0.45, nod: up > 0.95 ? smooth(span(t, 6, 6.6)) * (1 - smooth(span(t, 8.4, 9.4))) * 0.5 : 0, look: t > 9.4 ? Math.sin((t - 9.4) * 1.1) * 0.5 : 0 }); S.light(560, 370, 250, '#c8d8f0', 0.8); S.light(560, 370, 130, CLASSES[cls].col, 0.45); if (up < 0.6) { S.put('chisel', 'cs_chisel', 590, 392, 0.4); S.light(590, 392, 60, '#ffffff', 0.6); if (t > 2.3 && t < 3.6) S.air(596, 394, 4, (X, Y) => { const r = Math.sin(span(t, 2.3, 3.6) * Math.PI) * 9; line([X - r, Y, X + r, Y], '#ffffff', 1.6); line([X, Y - r, X, Y + r], '#ffffff', 1.6); }); }
           S.put('ns', 'rest', 440, 250, FC); S.light(460, 270, 220, '#ffd89a', 0.85); for (let i = 0; i < 5; i++) S.put('e' + i, 'epiread', 300 + i * 150, 190 + (i % 2) * 260, FC + (hash2(i, 3) - 0.5) * 0.3);
         } },
       { d: 8, look: 'deep', paint: (t, k) => PAINT.deep(t + 40, 1 + k * 0.5), title: ['', 'Graven Deep'], ev: [[0.4, () => Score.toll(1)]] }
     ] }; },
 
-  ch1: () => { const hero = Save.d.cls; return {
+  ch1: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[0].t, score: [...chords(0, 5.6, [DM, GM, BB, AM, DM]), ...tuneAt(1.2, 1.35, n => Score.bell(n - 12, 0.07, 3)), [0, () => Score.rain(27, 0.06)], [14, () => Score.wind(12, 120, 0.12)]],
     shots: [
       { d: 8.5, inn: 1.2, to: [418, 118, 3.2], look: 'deep', paint: (t, k) => PAINT.deep(t + 11, 1.6 + k * 1.1, { walker: [3, lerp(4.05, 4.75, k)] }), say: [[0.6, 4.9, 'The Deep falls away in terraces, each face a ledger of stone.'], [5.1, 8.4, 'Nine hundred years of chisels shaped these walls.']] },
@@ -65,7 +65,7 @@ const FILMS = {
       { d: 8, look: 'deep', paint: (t, k) => PAINT.deep(t + 60, 3 + k * 0.4), title: [CHAPTERS[0].n, CHAPTERS[0].t], ev: [[0.4, () => Score.toll(0.9)]] }
     ] }; },
 
-  ch2: () => { const hero = Save.d.cls; return {
+  ch2: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[1].t, score: [...chords(0, 6, [FM, GM, DM, BB, AM]), ...tuneAt(1, 1.5, n => Score.bow(n, 1.9, 0.022)), ...tuneAt(16, 1.2, n => Score.bell(n, 0.045, 3)), [0, () => Score.wind(30, 300, 0.06, 'bandpass', 1.5, 520)]],
     shots: [
       { d: 9.5, inn: 1.4, to: [452, 372, 3.2], look: 'orchard', paint: t => PAINT.orchard(t), say: [[0.8, 5, 'When the stone grew full, they laid the dead beneath the roots'], [5.3, 9.1, 'and hung a lantern in the boughs for each.']] },
@@ -80,7 +80,7 @@ const FILMS = {
   /** Lanterns hanging from the orchard's trees. */
   trees(t, S, on = 1) { STAGES.orchard.pillars.forEach(([x, y], i) => { const f = on * (0.9 + Math.sin(t * 6 + i * 3) * 0.08); S.light((x + 0.8) * T, (y + 0.8) * T, 220, '#ffb45a', 0.85 * f); S.air(x * T + 40, y * T + 33, 56, (X, Y) => { g.globalCompositeOperation = 'lighter'; glow(X, Y, (24 + (on > 1 ? 14 : 0)) * f + 2, '#ffb45a', Math.min(1, 0.6 * f)); g.globalCompositeOperation = 'source-over'; }); }); },
 
-  ch3: () => { const hero = Save.d.cls; return {
+  ch3: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[2].t, score: [...chords(0, 5.5, [GM, DM, BB, AM, DM]), ...tuneAt(1.5, 1.1, n => { Score.ok() && Snd.tone(Score.hz(n), Score.hz(n), 0.5, 'triangle', 0.06, 0, Score.bus); }), ...tuneAt(11.5, 0.9, n => { Score.ok() && Snd.tone(Score.hz(n + 12), Score.hz(n + 12), 0.35, 'triangle', 0.035, 0, Score.bus); })],
     shots: [
       { d: 9.5, inn: 1.2, cam: (t, k) => [400, lerp(255, 330, glide(k)), 1.14 + k * 0.08], to: [400, 420, 2.6], look: 'ledger', paint: (t, k) => PAINT.ledger(t, 0.02 + k * 0.9), say: [[0.7, 4.3, 'Every name was inked before the stone received it.'], [4.6, 9.1, 'Every erasure began with a single stroke of the pen.']], ev: every(0.55, 9, 1.508, () => { if (Score.ok()) { Snd.noise(0.75, 3600, 5200, 0.09, 'bandpass', 2.4, 0, Score.bus); } }) },
@@ -94,7 +94,7 @@ const FILMS = {
     S.put('quill', 'boss_quill', 190, 320, lerp(0.05, 0.6, turn), { nod: 0.3 * (1 - turn), cast: 0.4 }); S.light(230, 330, 280, '#e0b0a0', 0.55);
   },
 
-  ch4: () => { const hero = Save.d.cls; return {
+  ch4: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[3].t, score: [...chords(0, 5.4, [AM, DM, BB, GM, DM, AM]), ...every(0.4, 9.4, 1.8, () => { if (Score.ok()) { Snd.tone(58, 34, 0.7, 'sine', 0.3, 0, Score.bus); Snd.noise(0.2, 420, 140, 0.12, 'lowpass', 1, 0, Score.bus); } }), ...tuneAt(19.5, 1.05, n => Score.bell(n, 0.06, 3.6)), [0, () => Score.wind(19, 95, 0.2, 'lowpass', 0.8, 150)], [18.6, () => Score.wind(16, 380, 0.05, 'bandpass', 1, 600)]],
     shots: [
       { d: 9, inn: 1.2, to: [205, 125, 4.6, 1.5], stage: 'kiln', amb: '#342b29', cam: pan([540, 260, 1.12], [380, 150, 1.28]), say: [[0.8, 3.4, 'Shaved stone turns to dust.'], [3.7, 6.2, 'Fired dust turns to lime.'], [6.4, 8.8, 'Lime yields plaster—']], ev: [...every(0.2, 8.8, 0.45, () => Score.step(1.1)), [4.5, () => Snd.play('boom')], [8.5, () => Snd.play('boom')]],
@@ -129,7 +129,7 @@ const FILMS = {
     for (const [x, y] of [[640, 90], [860, 150], [150, 480]]) { S.put('bl' + x, 'barrel', x, y, 0); S.put('bm' + x, 'barrel', x + 34, y + 16, 1); }
   },
 
-  ch5: () => { const hero = Save.d.cls; return {
+  ch5: () => { const cls = Save.d.cls, hero = lookOf(cls); return {
     title: CHAPTERS[4].t, score: [...chords(0, 5.2, [DM, AM]), [10.3, () => { [-12, -5, 4, 9].forEach(n => Score.pad(n - 2 + 2, 6, 0.045)); }], [15.4, () => { [-14, -2, 5, 9].forEach(n => Score.pad(n, 4.6, 0.04)); }], ...tuneAt(10.6, 0.95, n => Score.bell(n + 12, 0.055, 2.6), TUNE_SPRING), [10.2, () => Score.wind(9.4, 1500, 0.03, 'bandpass', 0.7, 2600)], ...tuneAt(21.6, 1.5, n => Score.bow(n - 12, 1.9, 0.034)), ...chords(20.6, 5, [BB, GM, DM]), [0, () => Score.wind(10, 110, 0.1)], [19.8, () => Score.wind(17, 110, 0.1)]],
     shots: [
       { d: 10, inn: 1.6, to: [...STONE, 9.4], stage: 'hall', amb: '#2e3240', cam: pan([560, 400, 1.0], [340, 190, 1.28]), say: [[1.2, 7.4, 'At the bottom waits a black slab, polished and bare.']], ev: steps(0.8, 7.6, 0.55, 0.9),

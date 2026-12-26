@@ -54,7 +54,7 @@ function dropPlate(e) {
 }
 
 /* ---------- What all three share ---------- */
-ON.dodge.push(() => { const i = guardian('ink'), r = guardian('ringer'); if (i && i.gulp) choke(i); if (r && !(r.lit > gameT)) { if (++r.streak >= LIT_NEED) relight(r); else { Snd.play('ding'); num(P.x, P.y - 40, `${r.streak} of ${LIT_NEED}`, '#ffe2a0', 16); } } });
+ON.dodge.push(() => { if (phantom) return; const i = guardian('ink'), r = guardian('ringer'); if (i && i.gulp) choke(i); if (r && !(r.lit > gameT)) { if (++r.streak >= LIT_NEED) relight(r); else { Snd.play('ding'); num(P.x, P.y - 40, `${r.streak} of ${LIT_NEED}`, '#ffe2a0', 16); } } });
 /** Every stagger also shakes loose something to heal with, so whoever fights by the rule can outlast it. */
 ON.stagger.push(e => { if (!e.guard) return; e.gulp = null; orbs.push({ kind: 'hp', x: e.x, y: e.y, vx: rand(-200, 200), vy: rand(-200, 200), t: 20, v: 0.3 }); if (e.guard === 'ore' && e.plates > 0) dropPlate(e); });
 /** The hero has been hit. */

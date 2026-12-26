@@ -4,7 +4,7 @@
    cannot be used waits in Save.d.odd, and both come back when a version that knows them opens the file.
    ===================================================================== */
 /** The marks an item can carry, and the table each has to be found in. */
-const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES });
+const ITEM_MARKS = () => ({ uniq: UNIQUES, uniq2: UNIQUES, ult: ULTRAS, epi: EPIS, over: NAMES, bind: BINDS, word: WORDS, base: BASES, imp: IMPRINTS });
 /** Put an item right. False when there is no telling what it is. */
 function mendItem(it) {
   if (!it || typeof it !== 'object' || !SLOTS.includes(it.slot) || !Array.isArray(it.stats)) return false;

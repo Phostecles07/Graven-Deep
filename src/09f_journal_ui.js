@@ -27,7 +27,7 @@ const face = (who, cls = '') => `<canvas class="face ${cls}" data-face="${who}" 
 /* ---------- Lessons: they stay until they are answered ---------- */
 SCREENS.tip = () => {
   const D = LESSONS[Tips.id], pages = D.pages, S = pages ? pages[Tips.page] : D, last = !pages || Tips.page === pages.length - 1, way = Input.touch ? 'touch' : Input.usingPad ? 'pad' : 'keys', sk = S.sk && SKILLS[S.sk];
-  return `<div class="tip" role="dialog" aria-modal="true" aria-label="${S.t}" style="--c:${sk ? sk.col : '#ffd89a'}">${face(S.art === 'hero' ? Save.d.cls : S.art)}<div class="tiptext">${pages ? `<p class="count">${D.t}, ${Tips.page + 1} of ${pages.length}</p>` : ''}<h2>${S.t}${sk ? ` <small>level ${skill(S.sk)}</small>` : ''}</h2>${S.p(way).map(q => `<p>${q}</p>`).join('')}</div>
+  return `<div class="tip" role="dialog" aria-modal="true" aria-label="${S.t}" style="--c:${sk ? sk.col : '#ffd89a'}">${face(S.art === 'hero' ? lookOf(Save.d.cls) : S.art)}<div class="tiptext">${pages ? `<p class="count">${D.t}, ${Tips.page + 1} of ${pages.length}</p>` : ''}<h2>${S.t}${sk ? ` <small>level ${skill(S.sk)}</small>` : ''}</h2>${S.p(way).map(q => `<p>${q}</p>`).join('')}</div>
     <footer>${pages && Tips.page ? '<button class="quiet" data-act="tipback">Back</button>' : `<button class="quiet" data-act="tipoff">${pages ? 'Skip this' : 'Turn off tips'}</button>`}<i></i>${last && S.go ? `<button class="alt" data-act="tipok">Later</button><button class="go" data-act="tipgo" data-main>${S.go[0]}</button>` : `<button class="go" data-act="tipok" data-main>${last ? 'Got it' : 'Next'}</button>`}</footer></div>`;
 };
 /** Ignore presses that were already on their way when the lesson appeared. */
